@@ -333,6 +333,46 @@ def test_a_changelog_without_unreleased_gets_the_entry_printed(tmp_path, skills,
     checks.ok(read(host / "CHANGELOG.md") == "# Changelog\n\n## [1.0.0] - 2026-01-01\n", "the file is left alone")
 
 
+UPSTREAM_CHANGELOG = "# Changelog\n\n## 2.0.0\n\n- Upstream's own line.\n"
+
+
+def make_fork(tmp_path, skills, source='source = ".linkml"', name="host"):
+    """A former fork: the root changelog is upstream's, and the site reads the sidecar's own from the folder site.toml names."""
+    host = make_host(tmp_path, skills, name=name, changelog=UPSTREAM_CHANGELOG)
+    write(host / "website" / "site.toml", f'title = "Acme"\n\n[params]\nrepo = "https://example.org/acme"\n{source}\n')
+    write(host / ".linkml" / "CHANGELOG.md", CHANGELOG)
+    git = Git(host)
+    git("add", "-A")
+    git("commit", "-qm", "a fork's site")
+    git("push", "-q")
+    return host
+
+
+def test_the_entry_goes_to_the_changelog_the_site_shows(tmp_path, skills, checks):
+    host = make_fork(tmp_path, skills)
+    changed = tmp_path / "changed.txt"
+    result = sync(host, skills, "--changed", changed)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(has_line(result.out, "   entry    .linkml/CHANGELOG.md has the entry, under its Unreleased heading and Changed."), "the entry is reported in the source folder's changelog", result.out)
+    checks.ok("## [Unreleased]\n\n### Changed\n\n" + ENTRY_START in read(host / ".linkml" / "CHANGELOG.md"), "it sits under Unreleased and Changed there")
+    checks.ok(read(host / "CHANGELOG.md") == UPSTREAM_CHANGELOG, "upstream's changelog at the root is left alone")
+    listed = read(changed).split("\n")
+    checks.ok(".linkml/CHANGELOG.md" in listed and "CHANGELOG.md" not in listed, "the source folder's changelog is listed as changed", str(listed))
+
+
+@pytest.mark.parametrize(
+    "source",
+    ['source = "../elsewhere"', 'source = ".git"', 'source = "/etc"', '# source = ".linkml"', 'source = "a b"', "[params.other]\nsource = \".linkml\""],
+    ids=["outside the host", "a git folder", "an absolute path", "a comment", "not a plain path", "another table"],
+)
+def test_a_source_that_is_not_a_plain_folder_inside_the_host_means_the_root(tmp_path, skills, checks, source):
+    host = make_fork(tmp_path, skills, source=source)
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   entry    CHANGELOG\.md has no Unreleased heading, so add the entry by hand:$"), "the root changelog is the one asked for", result.out)
+    checks.ok(read(host / ".linkml" / "CHANGELOG.md") == CHANGELOG, "the folder's changelog is left alone")
+
+
 def test_the_hosts_justfile_keeps_its_first_line_and_schema_line(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     result = sync(host, skills)
@@ -586,7 +626,7 @@ def test_every_synced_copy_passes_the_publish_jobs_path_check():
     allow = re.search(r"^sync_paths='([^']+)'$", text, re.M).group(1)
     odd = re.search(r"^plain_path='([^']+)'$", text, re.M).group(1)
     owned = re.search(r"^owned_paths='([^']+)'$", text, re.M).group(1)
-    for _, copy in synced_pairs() + [("", "CHANGELOG.md"), ("", PYPROJECT), ("", LOCK), ("", "website/content/docs/_content.gotmpl"), ("", "ktl-website/layouts/_partials/route.html")]:
+    for _, copy in synced_pairs() + [("", PYPROJECT), ("", LOCK), ("", "website/content/docs/_content.gotmpl"), ("", "ktl-website/layouts/_partials/route.html")]:
         assert re.search(allow, copy), f"{copy} is outside the paths the publish job allows"
         assert re.search(odd, copy), f"{copy} has a character the publish job refuses"
         assert not re.search(owned, copy), f"{copy} is a site file the host owns"
@@ -745,6 +785,24 @@ def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
     result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 2 and "paths a sync may not" in result.out, "a path in a .git folder is refused", result.out)
     checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
+
+
+def test_apply_takes_the_changelog_the_checkouts_site_shows_and_no_other(tmp_path, skills, checks):
+    """The privileged job reads the changelog's place from its own checkout, never from the patch."""
+    fork = make_fork(tmp_path, skills)
+    patch, _ = sync_patch(tmp_path, fork, skills, "v1.1.0")
+    result = apply(fork, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   .linkml/CHANGELOG.md"), "a fork's sync goes on with its folder's changelog", result.out)
+    Git(fork)("reset", "-q", "--hard")
+    root = tmp_path / "root.patch"
+    root.write_text(hand_patch(fork, lambda h, g: write(h / "CHANGELOG.md", UPSTREAM_CHANGELOG + "- More.\n")))
+    result = apply(fork, skills, root, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "paths a sync may not" in result.out, "upstream's root changelog is refused on a fork", result.out)
+    host = make_host(tmp_path, skills, name="plain")
+    folder = tmp_path / "folder.patch"
+    folder.write_text(hand_patch(host, lambda h, g: write(h / ".linkml" / "CHANGELOG.md", CHANGELOG)))
+    result = apply(host, skills, folder, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "paths a sync may not" in result.out, "a folder's changelog is refused where the site does not name one", result.out)
 
 
 def test_apply_allows_a_script_made_executable_and_refuses_a_dirty_checkout(tmp_path, skills, checks):
