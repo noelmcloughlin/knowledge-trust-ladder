@@ -240,6 +240,15 @@ def test_prepare_reads_site_toml_as_hugo_does(tmp_path):
         assert f"$(value {name})" in prepare, name
 
 
+
+def test_the_site_scripts_run_each_other_with_bash():
+    """A sync or a copy that loses a script's executable bit leaves the build running: each script runs another through bash."""
+    direct = re.compile(r'(^\s*|\$\(\s*)"?(\$here/)?scripts/[a-z-]+\.sh')
+    for path in sorted((SITE_TEMPLATES / "scripts").glob("*.sh")):
+        for number, line in enumerate(read(path).splitlines(), 1):
+            assert not direct.search(line), f"{path.name}:{number} runs a script without bash: {line.strip()}"
+
+
 SVG = 'xmlns="http://www.w3.org/2000/svg"'
 ACTIVE_SVG = {
     "prefixed.svg": (f'<svg {SVG}><h:script xmlns:h="http://www.w3.org/1999/xhtml">alert(1)</h:script></svg>', "holds a script element"),
@@ -376,9 +385,9 @@ def test_the_build_takes_the_lock_s_own_addresses_first_where_no_index_is_named(
 def test_every_tool_of_the_build_runs_as_uv_env_says_and_no_template_turns_a_certificate_check_off():
     build = read(SITE_TEMPLATES / "scripts" / "build.sh")
     prepare_sh = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
-    assert 'mode=$(scripts/uv-env.sh "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in build
-    assert 'mode=$("$here/scripts/uv-env.sh" "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in prepare_sh
-    assert 'mode=$("$here/scripts/uv-env.sh" "$root/.lokf")\nlokf=(uv run --project "$root/.lokf" "$mode" --quiet)' in prepare_sh
+    assert 'mode=$(bash scripts/uv-env.sh "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in build
+    assert 'mode=$(bash "$here/scripts/uv-env.sh" "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in prepare_sh
+    assert 'mode=$(bash "$here/scripts/uv-env.sh" "$root/.lokf")\nlokf=(uv run --project "$root/.lokf" "$mode" --quiet)' in prepare_sh
     assert "--frozen" not in build and prepare_sh.count("--frozen") == 1, "only the schemaProject, the repository's own project, runs from its lock's addresses"
     assert "uv lock" not in build and "uv lock" not in prepare_sh, "no step of the build writes a lock"
     workflow = read(WEBSITE_TEMPLATES / "github" / "knowledge-website.yaml")

@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The site's scripts run each other through `bash`, so a copy that lost its executable bit still builds.**
+
 ## [0.71.0] - 2026-11-26
 
 ### Added

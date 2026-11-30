@@ -18,7 +18,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here"
-mode=$(scripts/uv-env.sh "$here")
+mode=$(bash scripts/uv-env.sh "$here")
 tool=(uv run --project "$here" "$mode" --quiet)
 # hugo.toml is the same on every site, and site.toml holds this repository's
 # own values, read second so that they win.
@@ -30,7 +30,7 @@ if grep -qE '<(REPO|PROJ|SITE)_[A-Z]+>' site.toml; then
   exit 1
 fi
 
-scripts/prepare.sh
+bash scripts/prepare.sh
 config=hugo.toml,site.toml
 # The mounts of a source folder, which prepare.sh writes when site.toml names one.
 [ -f generated/source.toml ] && config=$config,generated/source.toml
