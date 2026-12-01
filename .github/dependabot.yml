@@ -30,6 +30,11 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(actions)"
+    # One group, so one pull request carries every bump. The CodeQL
+    # actions must be at the same version, or the analyze step fails.
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   # The release tools semantic-release.yml installs with npm ci. They sit in
   # .release/, as the build backend sits in .pypi/, because Dependabot may
