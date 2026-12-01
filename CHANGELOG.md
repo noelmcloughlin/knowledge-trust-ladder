@@ -4,6 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **A sync writes its changelog entry into the changelog the host's site shows, in the folder `site.toml` names as `source`, so a former fork's next release carries it.**
+- **A sync looks for the site in `ktl-website/` before `website/`, as the website workflow does, and leaves another site's `website/` alone.**
+
 ## [0.71.0] - 2026-11-26
 
 ### Added
