@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.71.1] - 2026-12-01
+
 ### Fixed
 
 - **A sync writes its changelog entry into the changelog the host's site shows, in the folder `site.toml` names as `source`, so a former fork's next release carries it.**
