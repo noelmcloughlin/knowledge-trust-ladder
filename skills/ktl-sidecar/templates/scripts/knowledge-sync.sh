@@ -185,26 +185,43 @@ add_entry() {
   return 3
 }
 
-# The host's changelog, as a path from its root: CHANGELOG.md in the folder
-# that site.toml's source names under [params], which the site reads the
-# changelog from, such as a fork's sidecar folder; else CHANGELOG.md at the
-# root. A source that is not a plain folder inside the host does not count.
+# The site's folder, the first of ktl-website/ and website/ that holds
+# site.toml, as the website workflow picks it: <host>.
+site_of() {
+  local o
+  for o in ktl-website website; do
+    if [[ -f "$1/$o/site.toml" ]]; then printf '%s\n' "$o"; return; fi
+  done
+}
+
+# The changelog the site shows, as a path from the host's root: <host>. It
+# is CHANGELOG.md in the folder that site.toml's [params] source names, such
+# as a fork's .linkml/, or else at the root. A line inside a multi-line
+# string is no key, as TOML reads it. A source outside the host, or not in
+# plain characters, means the root.
 changelog_of() {
-  local dir="$1" o src="" up='(^|/)\.\.?(/|$)' dotgit='(^|/)\.[Gg][Ii][Tt](/|$)'
-  for o in website ktl-website; do
-    [[ -f "$dir/$o/site.toml" ]] || continue
-    src="$(tr -d '\r' < "$dir/$o/site.toml" | awk -v q="'" '
+  local site src="" up='(^|/)\.\.?(/|$)' dotgit='(^|/)\.[Gg][Ii][Tt](/|$)'
+  site="$(site_of "$1")"
+  if [[ -n "$site" ]]; then
+    src="$(tr -d '\r' < "$1/$site/site.toml" | awk -v q="'" '
+      ml != "" { if (index($0, ml)) ml = ""; next }
+      /^[ \t]*#/ { next }
       /^[ \t]*\[/ { t = $0; sub(/#.*/, "", t); gsub(/[ \t]/, "", t); in_params = (t == "[params]"); next }
-      in_params && tolower($0) ~ /^[ \t]*source[ \t]*=/ {
-        v = $0; sub(/^[^=]*=[ \t]*/, "", v); c = substr(v, 1, 1)
+      !/=/ { next }
+      {
+        k = $0; sub(/=.*/, "", k); gsub(/[ \t]/, "", k); k = tolower(k)
+        v = $0; sub(/^[^=]*=[ \t]*/, "", v); c = substr(v, 1, 3)
+      }
+      in_params && (k == "source" || k == "\"source\"" || k == (q "source" q)) {
+        c = substr(v, 1, 1)
         if (c == "\"" || c == q) {
           r = substr(v, 2); e = index(r, c)
           if (e > 0 && (c == q || index(substr(r, 1, e - 1), "\\") == 0)) print substr(r, 1, e - 1)
         }
         exit
-      }')"
-    break
-  done
+      }
+      (c == "\"\"\"" || c == (q q q)) && !index(substr(v, 4), c) { ml = c }')"
+  fi
   src="${src#./}"; src="${src%/}"
   if [[ -n "$src" && "$src" != "." && "$src" =~ $plain_path && "$src" != /* && ! "$src" =~ $up && ! "$src" =~ $dotgit ]]; then
     printf '%s/CHANGELOG.md\n' "$src"
@@ -560,7 +577,9 @@ workflow_publish() {
     echo
     echo "This repository's own checks run on this pull request, on the synced copies, with a read-only token. A failure there is a bundle to fix in this pull request, or the gate fails on it after the merge."
     echo
-    if git diff --cached --quiet -- "$changelog"; then
+    if [[ ! -f "$changelog" ]]; then
+      echo "There is no $changelog here, so no entry was written."
+    elif git diff --cached --quiet -- "$changelog"; then
       echo "$changelog is unchanged: it has the entry already, or it has no Unreleased heading, in which case add the entry by hand."
     else
       echo "$changelog has the entry under its Unreleased heading and Changed."
@@ -921,11 +940,9 @@ main() {
   done
 
   # The site: every template is synced, and a missing one added.
-  local website=0 site="" rel skip o new_w="$new_dir/$website_in" old_w=""
+  local website=0 site rel skip o new_w="$new_dir/$website_in" old_w=""
   [[ -z "$old_dir" ]] || old_w="$old_dir/$website_in"
-  for o in website ktl-website; do
-    if [[ -z "$site" && -f "$host/$o/site.toml" ]]; then site="$o"; fi
-  done
+  site="$(site_of "$host")"
   if [[ -n "$site" && -d "$new_w/website" ]]; then
     website=1
     while IFS= read -r rel; do
