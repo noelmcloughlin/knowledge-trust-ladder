@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **ktl-prose lists a closing clause that adds nothing, as a new part of rule 10: a conclusion the reader can draw, an echo, or a verdict such as "matches it exactly".** A reader finds it and the person decides each cut.
+
 ## [0.71.1] - 2026-12-01
 
 ### Fixed
