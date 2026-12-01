@@ -240,6 +240,19 @@ def test_prepare_reads_site_toml_as_hugo_does(tmp_path):
         assert f"$(value {name})" in prepare, name
 
 
+def test_the_site_scripts_run_each_other_through_bash_and_python_helpers_isolated():
+    """The scripts run each other through bash, so a copy that lost its executable bit still builds, and run their Python helpers with python -I."""
+    direct = re.compile(r'(?:^|[;&|(!]|\b(?:then|do|else|if|elif|while|until|exec)\b)\s*"?(?:\$\{?(?:here|root)\}?"?/|\./)?scripts/[a-z-]+\.sh')
+    helper = re.compile(r'\bpython3?((?:\s+-\w+)*)\s+"?(?:\$\{?here\}?"?/)?scripts/[a-z-]+\.py')
+    for path in sorted((SITE_TEMPLATES / "scripts").glob("*.sh")):
+        for number, line in enumerate(read(path).splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            where = f"{path.name}:{number}: {line.strip()}"
+            assert not direct.search(line), f"{where} runs a script without bash"
+            assert all("-I" in m.group(1).split() for m in helper.finditer(line)), f"{where} runs a Python helper without -I"
+
+
 SVG = 'xmlns="http://www.w3.org/2000/svg"'
 ACTIVE_SVG = {
     "prefixed.svg": (f'<svg {SVG}><h:script xmlns:h="http://www.w3.org/1999/xhtml">alert(1)</h:script></svg>', "holds a script element"),
@@ -376,9 +389,9 @@ def test_the_build_takes_the_lock_s_own_addresses_first_where_no_index_is_named(
 def test_every_tool_of_the_build_runs_as_uv_env_says_and_no_template_turns_a_certificate_check_off():
     build = read(SITE_TEMPLATES / "scripts" / "build.sh")
     prepare_sh = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
-    assert 'mode=$(scripts/uv-env.sh "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in build
-    assert 'mode=$("$here/scripts/uv-env.sh" "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in prepare_sh
-    assert 'mode=$("$here/scripts/uv-env.sh" "$root/.lokf")\nlokf=(uv run --project "$root/.lokf" "$mode" --quiet)' in prepare_sh
+    assert 'mode=$(bash scripts/uv-env.sh "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in build
+    assert 'mode=$(bash "$here/scripts/uv-env.sh" "$here")\ntool=(uv run --project "$here" "$mode" --quiet)' in prepare_sh
+    assert 'mode=$(bash "$here/scripts/uv-env.sh" "$root/.lokf")\nlokf=(uv run --project "$root/.lokf" "$mode" --quiet)' in prepare_sh
     assert "--frozen" not in build and prepare_sh.count("--frozen") == 1, "only the schemaProject, the repository's own project, runs from its lock's addresses"
     assert "uv lock" not in build and "uv lock" not in prepare_sh, "no step of the build writes a lock"
     workflow = read(WEBSITE_TEMPLATES / "github" / "knowledge-website.yaml")
