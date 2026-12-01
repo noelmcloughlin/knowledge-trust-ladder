@@ -197,8 +197,8 @@ site_of() {
 # The changelog the site shows, as a path from the host's root: <host>. It
 # is CHANGELOG.md in the folder that site.toml's [params] source names, such
 # as a fork's .linkml/, or else at the root. A line inside a multi-line
-# string is no key, as TOML reads it. A source outside the host, or not in
-# plain characters, means the root.
+# string is not a key, as TOML reads it. A source outside the host, or not
+# in plain characters, means the root.
 changelog_of() {
   local site src="" up='(^|/)\.\.?(/|$)' dotgit='(^|/)\.[Gg][Ii][Tt](/|$)'
   site="$(site_of "$1")"
@@ -241,9 +241,9 @@ plain_path='^[]A-Za-z0-9._/@+[-]+$'
 # patch's maker decided. The patch may edit and add plain files on the paths
 # above and the changelog this checkout's own site.toml names, and move the
 # pin line to <tag>'s version. `uv lock`, run here from the checkout's lock,
-# must write the patch's lock, so its hashes are the index's (`uv lock
-# --locked` does not compare hashes). A workflow pushed with
-# a token runs on that push with the repository's secrets, so every workflow
+# must write the patch's lock, so its hashes are the index's
+# (`uv lock --locked` does not compare hashes). A workflow pushed with a
+# token runs on that push with the repository's secrets, so every workflow
 # change goes to <held>, a patch a person applies on top.
 apply_patch() {
   local patch="$1" held="$2" tag="$3" paths wrong f full lane lines err changelog
