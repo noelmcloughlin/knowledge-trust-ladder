@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The shell lint runs the runner image's shellcheck instead of downloading one.**
+
 ## [0.71.1] - 2026-12-01
 
 ### Added
