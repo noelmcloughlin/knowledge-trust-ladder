@@ -36,7 +36,7 @@ A text for a younger reader is a retelling, not a rewording: it leaves detail ou
 7. Turn a run of conditions or steps into a list, every item in the same form.
 8. Use the same word for the same thing every time.
 9. Choose the plain word, and say literally what happens: a key is "added", not "landed". Keep each technical term exact, define a term where it first appears, and write abbreviations out.
-10. Cut words, and sentences, that carry nothing. Keep a hedge that states a real condition.
+10. Cut words, closing clauses and sentences that carry nothing. Keep a hedge that states a real condition.
 11. Say what is, and what to do. Keep a prohibition that guards something.
 12. Open each page by saying who it is for and what it gives them.
 13. Report what you cannot fix. Never guess.
@@ -102,7 +102,7 @@ The check script is `scripts/prose-check.py` in this skill's directory, which th
 
 [rules.md](references/rules.md#four-things-to-know-about-the-rules) says what an `unseen` finding is, and what to do with one.
 
-Then print the report, with every sentence you would cut, so that the person answers once:
+Then print the report, with every cut, so that the person answers once:
 
 ```text
 Plain prose: <bundle title>, <YYYY-MM-DD>
@@ -111,14 +111,14 @@ To reword: <n> concepts. Left alone: <a> confirmed by a person, <b> written or e
 <path>: <n> dashes, <n> sentences over 40 words, <n> paragraphs over 150 words, <n> listed words. A reader found <n> late verbs, <n> sentences with no verb, <n> second names.
 (one line per concept to reword)
 
-Sentences to cut, each quoted in full:
-1. <path>:<line>: "<sentence>" (line <n> says it)   | or: (the reader can work it out)
+To cut, each quoted in full:
+1. <path>:<line>: "<sentence or clause>" (line <n> says it)   | or: (the reader can work it out)   | or: (a verdict)
 For the author, each quoted in full: <path>:<line>: "<sentence>" (<what is vague or cannot be parsed>)   | or: none
 For ktl-librarian, not wording: <path>: a <genre> page that <what it does>   | or: none
 
 Confirmed by a person, and hard to read: <path> (<what the check found>)   | or: none
 Characters no reader sees: <path>:<line> (<code point>)   | or: none
-Reword these <n> concepts now? Cut which sentences: all, none, or which numbers?
+Reword these <n> concepts now? Cut all, none, or which numbers?
 ```
 
 Stop here when the person asked for an audit, or when no person is there to answer (Step 2).
@@ -136,7 +136,7 @@ Take the concepts the person asked for: every one the report marks `rewrite`, or
 
 1. **Keep the earlier text.** Git holds it for a file with no uncommitted change. Copy any other file to a scratch directory before you touch it: a concept ktl-librarian wrote or changed in this session has no earlier version in git.
 2. **Work one file at a time.** Note the name the file uses for each thing before you change a word, and keep to it.
-3. **Change the wording only.** Add nothing. Remove only the words that do not carry a fact and the sentences the person agreed to cut. Lay out what you reword the way the file's project does: in the bundle, one line for each paragraph and each list item, as ktl-librarian writes it. *Line breaks in the source*, in [references/rules.md](references/rules.md), gives the layout outside the bundle.
+3. **Change the wording only.** Add nothing. Remove only the words that do not carry a fact and what the person agreed to cut. Lay out what you reword the way the file's project does: in the bundle, one line for each paragraph and each list item, as ktl-librarian writes it. *Line breaks in the source*, in [references/rules.md](references/rules.md), gives the layout outside the bundle.
 4. **Leave what you cannot fix.** A sentence you cannot parse, a vague quantity or a claim that looks wrong goes in the hand-off, unchanged. A wrong fact is ktl-librarian's to correct from the source.
 5. **Read each reworded paragraph again**, with the same questions.
 
@@ -177,7 +177,7 @@ Skip the line for a run that changed nothing. Commit the rewording apart from an
 Hand the person a change scoped to `.lokf/`: a pull request where git tracks `.lokf/`, and the list of changed files where it does not. Give them:
 
 - the counts and the words before and after, from the script's `OK` line;
-- each sentence you cut, and each you left alone, with why;
+- each sentence or clause you cut or left alone, with why;
 - each concept you skipped, with its reason;
 - each note the script gave, and your decision;
 - what no script proved: that the meaning held, and what [references/limits.md](references/limits.md) lists. Each concept stays unconfirmed until a curator confirms it against its source;

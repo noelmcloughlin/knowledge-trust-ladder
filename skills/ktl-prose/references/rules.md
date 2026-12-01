@@ -6,13 +6,14 @@ One rule stands above the thirteen: a rewording changes the wording and never a 
 
 ## Reading a sentence
 
-A script does not read for rules 1, 2, 8 and 10, and a reader who looks for every fault at once finds few. Ask these questions of each sentence, in this order. The first asks whether the sentence should be there, so that you reword none that goes.
+A script does not read for rules 1, 2, 8 and 10, and a reader who looks for every fault at once finds few. Ask these questions of each sentence, in this order. The first two ask whether the sentence and its closing clause should be there, so that you do not reword what goes.
 
 1. **Does the page need it?** A sentence that the page already says, or one that says nothing, is a sentence to cut (rule 10).
-2. **Has it a verb, and does it say who acts?** A fragment needs its verb (rule 2), and the actor comes first (rule 1).
-3. **How many words come before the verb?** Past about eight, restructure (rule 1).
-4. **Is each thing called what the page calls it?** That includes "it", "this" and "here" (rule 8).
-5. **Does each word carry something?** Cut the words that do not (rule 10), and write the plain word for the rest (rule 9).
+2. **Does it end where its fact ends?** A closing clause that a reader could write from the rest of the paragraph, or one that only judges the result, is a clause to list (rule 10).
+3. **Has it a verb, and does it say who acts?** A fragment needs its verb (rule 2), and the actor comes first (rule 1).
+4. **How many words come before the verb?** Past about eight, restructure (rule 1).
+5. **Is each thing called what the page calls it?** That includes "it", "this" and "here" (rule 8).
+6. **Does each word carry something?** Cut the words that do not (rule 10), and write the plain word for the rest (rule 9).
 
 Then read the paragraph: it holds one topic (rule 3), and each step comes before its reason (rule 4). After you reword, ask the same questions of what you wrote.
 
@@ -263,11 +264,41 @@ After:  The reverse trap is a squash merge, which leaves the pin naming a commit
 
 The second pair was made for this page, after a sentence a person joined in a sibling repository.
 
-The person decides each cut, and decides them all at once. List every such sentence in the report, quoted in full, with the line that already says it or the words "the reader can work it out" (SKILL.md, Step 1). Then cut the ones the person agreed to. Whether a newcomer could work a fact out is the author's call, and the list puts that call to them before the pass. The script's `page-words` note then names each word a cut took from the page. The opening sentence of a page is never the one cut (rule 12), and in the bundle a body that repeats its `description` is doing what rule 12 asks.
+A clause that closes a sentence can add nothing too. The sentence states its fact and then runs on, after a comma and most often "so", "and", "which", "because", "since" or "as". Three kinds recur:
+
+| The closing clause | As in | Why it adds nothing |
+| --- | --- | --- |
+| A conclusion | "so one install serves every repository", after "These commands install for the user" | It says what follows from the fact, and a reader who has the fact can draw it. |
+| An echo | "because both name the same file", after "When both name the same release" | It says the fact again in other words. |
+| A verdict | "harmlessly", after "the second pathspec matches nothing" | It says that the result is right, exact, complete, safe or simple. That is the writer vouching for the text, and its source does not say it. |
+
+```text
+Before: These commands install for the user, so one install serves every repository.
+After:  These commands install for the user.
+
+Before: When both name the same release, the bundle joins the workspace once, and the lock records both domains, because both name the same file.
+After:  When both name the same release, the bundle joins the workspace once, and the lock records both domains.
+
+Before: With the Step 2 doorway the second pathspec matches nothing, harmlessly.
+After:  With the Step 2 doorway the second pathspec matches nothing.
+
+Before: An open enumeration has no value-set constraint, so it accepts any string, and the schema matches it exactly.
+After:  An open enumeration has no value-set constraint.
+```
+
+The first three pairs come from changes to this repository's bundle, docs and skills. The last comes from a draft of a generator's documentation page, where one sentence closed on a conclusion and then a verdict.
+
+A script does not find such a clause, so here is a method, as rule 1 has one for the verb. Cover the closing clause. Do not ask whether it says something, since nearly every clause does. Ask whether a reader who has the rest of the paragraph could write it without being told. A clause they could write is a conclusion or an echo, and a clause that only judges the result is a verdict.
+
+The shape does not show which closing clause adds nothing. In this repository's pages a script counted 544 sentences of 10,195 that close on "so" and a clause, about one in twenty, and most of those clauses carry a fact. So list a closing clause and do not cut it unasked, since a conclusion may be what the author wanted the page to say.
+
+The person decides each cut, and decides them all at once. List every such sentence and closing clause in the report, quoted in full, with the line that already says it, the words "the reader can work it out", or the words "a verdict" (SKILL.md, Step 1). Then cut the ones the person agreed to. Whether a newcomer could work a fact out is the author's call, and the list puts that call to them before the pass. The script's `page-words` note then names each word a cut took from the page. The opening sentence of a page is never the one cut (rule 12), and in the bundle a body that repeats its `description` is doing what rule 12 asks.
 
 A pass that cuts sentences still adds words elsewhere, as the fourth pass's figures show, so a shorter page is not the aim. A page that says each thing once is.
 
 It gives way to a hedge that states a real condition: "usually" is a fact when the exception exists. The second pass kept "actually", "really", "simply" and "just" wherever they carried a contrast, so the script lists none of them. It gives way to a sentence repeated on purpose for a reader who skims, such as a warning before the step it guards, which is rule 4's exception.
+
+It gives way to a closing clause that brings something the paragraph has not given: a name, a number, an actor, a limit, a condition or a step. Each of the two clauses that close this sentence does: "A squash merge or a rebase replaces the commits of a branch, so a pin on one names nothing afterwards, and the gate refuses it." It gives way too to a conclusion that is the point of its sentence. A threat model states the risk that follows from each choice of design, and that conclusion is why the sentence is there.
 
 ## 11. Say what is, and what to do
 
