@@ -48,9 +48,9 @@ case "${1:-}" in
     # The mark, new each build, sets off each page's raw HTML for clean-html.py.
     mark=$("${tool[@]}" python -c 'import secrets; print(secrets.token_hex(12))')
     HUGO_PARAMS_RAWMARK=$mark "${hugo[@]}" --gc --minify --cleanDestinationDir
-    "${tool[@]}" python scripts/clean-html.py dist "$mark"
+    "${tool[@]}" python -I scripts/clean-html.py dist "$mark"
     "${tool[@]}" python -m pagefind --site dist
-    "${tool[@]}" python scripts/check-links.py dist "$("${hugo[@]}" config | sed -n 's/^baseurl = //p' | tr -d "\"'")"
+    "${tool[@]}" python -I scripts/check-links.py dist "$("${hugo[@]}" config | sed -n 's/^baseurl = //p' | tr -d "\"'")"
     ;;
   serve)
     # Pagefind indexes built pages, so one build gives the server an index.
@@ -63,7 +63,7 @@ case "${1:-}" in
   preview)
     mark=$("${tool[@]}" python -c 'import secrets; print(secrets.token_hex(12))')
     HUGO_PARAMS_RAWMARK=$mark "${hugo[@]}" --gc --minify -d .preview --baseURL "http://localhost:$port/"
-    "${tool[@]}" python scripts/clean-html.py .preview "$mark"
+    "${tool[@]}" python -I scripts/clean-html.py .preview "$mark"
     "${tool[@]}" python -m pagefind --site .preview
     exec "${tool[@]}" python -m http.server "$port" --bind 127.0.0.1 --directory .preview
     ;;

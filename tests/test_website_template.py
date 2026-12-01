@@ -240,13 +240,17 @@ def test_prepare_reads_site_toml_as_hugo_does(tmp_path):
         assert f"$(value {name})" in prepare, name
 
 
-
-def test_the_site_scripts_run_each_other_with_bash():
-    """A sync or a copy that loses a script's executable bit leaves the build running: each script runs another through bash."""
-    direct = re.compile(r'(^\s*|\$\(\s*)"?(\$here/)?scripts/[a-z-]+\.sh')
+def test_the_site_scripts_run_each_other_through_bash_and_python_helpers_isolated():
+    """The scripts run each other through bash, so a copy that lost its executable bit still builds, and run their Python helpers with python -I."""
+    direct = re.compile(r'(?:^|[;&|(!]|\b(?:then|do|else|if|elif|while|until|exec)\b)\s*"?(?:\$\{?(?:here|root)\}?"?/|\./)?scripts/[a-z-]+\.sh')
+    helper = re.compile(r'\bpython3?((?:\s+-\w+)*)\s+"?(?:\$\{?here\}?"?/)?scripts/[a-z-]+\.py')
     for path in sorted((SITE_TEMPLATES / "scripts").glob("*.sh")):
         for number, line in enumerate(read(path).splitlines(), 1):
-            assert not direct.search(line), f"{path.name}:{number} runs a script without bash: {line.strip()}"
+            if line.lstrip().startswith("#"):
+                continue
+            where = f"{path.name}:{number}: {line.strip()}"
+            assert not direct.search(line), f"{where} runs a script without bash"
+            assert all("-I" in m.group(1).split() for m in helper.finditer(line)), f"{where} runs a Python helper without -I"
 
 
 SVG = 'xmlns="http://www.w3.org/2000/svg"'
