@@ -1,5 +1,10 @@
 # Change Log
 
+## 2026-11-30
+
+* **Changed**: `tests/requirements.in` now pins `pyyaml==6.0.4` and `pypdf==7.1.1`; both moved since this concept was last checked.
+* **Resolved**: `docs/three-lines.md`'s Upstream line still names only knowledge-catalog#437 and #438, not OKF issues 45 and 46, so the concept needs no change.
+
 ## 2026-11-26
 
 * **Changed**: ktl-prose skill gives rule 5 as "Do not use a dash as punctuation", and says that rule 11 now puts a negative on its verb, which the check script reports, as `CHANGELOG.md` says under Unreleased.

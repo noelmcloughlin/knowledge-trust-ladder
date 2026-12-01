@@ -544,7 +544,7 @@ def test_the_workflows_and_the_sync_look_in_either_folder():
     assert "hashFiles('website/site.toml', 'ktl-website/site.toml') != ''" in federation
     assert "if [ -d ktl-website/dist ]; then dist=ktl-website/dist; elif [ -d website/dist ]; then dist=website/dist;" in federation
     sync = read(TEMPLATES / "scripts" / "knowledge-sync.sh")
-    assert "for o in website ktl-website; do" in sync
+    assert "for o in ktl-website website; do" in sync, "the sync takes ktl-website/ first, as the website workflow does"
 
 
 def test_both_workflows_that_build_the_site_install_the_just_the_sidecar_pins():

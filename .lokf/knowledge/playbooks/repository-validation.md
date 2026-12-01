@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-11-18T11:03:45Z"
+  at: "2026-11-30T16:51:22Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -109,7 +109,7 @@ The `validate-skills` job sets up `uv` and Node.js 22, runs `scripts/validate-re
 
 The `test-scripts` job runs on two runners side by side, one per part of a matrix: `tests/test_federation.py` alone, and the rest of `tests/`. The federation builds are CPU-bound, so the second runner adds CPUs of its own. Each part sets up `uv` and Node.js 22. It installs the `just` that `.lokf/uv.lock` pins through `uv sync --locked --project .lokf`, with that command alone linked onto PATH. It installs the test packages into an environment of their own with `uv pip install --require-hashes -r tests/requirements.txt`. Each file is checked against its hash there, which `uv run --with-requirements` does not do. It then runs `pytest -n auto` on its own paths, with one worker per CPU.
 
-`tests/requirements.in` pins `pytest==9.2.0`, `pytest-xdist==3.8.0`, `pyyaml==6.0.3` and `pypdf==7.1.0`, and `uv pip compile --generate-hashes` writes `tests/requirements.txt` from it. `pytest.ini` points pytest at `tests/`. `publish.yml` makes the same install and runs `pytest -n auto` over all of `tests/` before a release, with one worker per CPU, in its read-only `verify` job (`CHANGELOG.md`).
+`tests/requirements.in` pins `pytest==9.2.0`, `pytest-xdist==3.8.0`, `pyyaml==6.0.4` and `pypdf==7.1.1`, and `uv pip compile --generate-hashes` writes `tests/requirements.txt` from it. `pytest.ini` points pytest at `tests/`. `publish.yml` makes the same install and runs `pytest -n auto` over all of `tests/` before a release, with one worker per CPU, in its read-only `verify` job (`CHANGELOG.md`).
 
 The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-prose/scripts/` and `skills/ktl-website/` on throwaway bundles and repositories. Each module says which contract check it carries:
 
