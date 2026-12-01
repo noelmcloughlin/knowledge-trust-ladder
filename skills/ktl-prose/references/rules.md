@@ -290,7 +290,7 @@ The first three pairs come from changes to this repository's bundle, docs and sk
 
 A script does not find such a clause, so here is a method, as rule 1 has one for the verb. Cover the closing clause. Do not ask whether it says something, since nearly every clause does. Ask whether a reader who has the rest of the paragraph could write it without being told. A clause they could write is a conclusion or an echo, and a clause that only judges the result is a verdict.
 
-The shape does not show which closing clause adds nothing. In this repository's pages a script counted 544 sentences of 10,195 that close on "so" and a clause, about one in twenty, and most of those clauses carry a fact. So list a closing clause and do not cut it unasked, since a conclusion may be what the author wanted the page to say.
+The shape does not show which closing clause adds nothing. In this repository's pages about one sentence in twenty closes on "so" and a clause, and most of those clauses carry a fact. So list a closing clause and do not cut it unasked, since a conclusion may be what the author wanted the page to say.
 
 The person decides each cut, and decides them all at once. List every such sentence and closing clause in the report, quoted in full, with the line that already says it, the words "the reader can work it out", or the words "a verdict" (SKILL.md, Step 1). Then cut the ones the person agreed to. Whether a newcomer could work a fact out is the author's call, and the list puts that call to them before the pass. The script's `page-words` note then names each word a cut took from the page. The opening sentence of a page is never the one cut (rule 12), and in the bundle a body that repeats its `description` is doing what rule 12 asks.
 
