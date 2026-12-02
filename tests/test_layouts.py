@@ -1263,7 +1263,7 @@ def test_a_host_with_no_ktl_installs_nothing_and_says_how_to_pin_it(install_step
     assert (
         result.rc == 1
         and not (work / "install-none" / ".agents" / "skills" / "ktl-librarian").exists()
-        and 'uv add --project .lokf "ktl==X.Y.Z"' in result.out
+        and "run the sync, .lokf/scripts/knowledge-sync.sh vX.Y.Z" in result.out
     ), f"install: exit {result.rc} with no ktl in .lokf/.venv: {result.out}"
 
 

@@ -6,7 +6,13 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Added
 
+- **The sync brings a sidecar from before the pin to a release: it adds the `ktl` pin, and writes the release's `requires-python` floor and its `lokf`, `rust-just` and `ktl` lines into `.lokf/pyproject.toml`, as the manifest's new `pinned` rule says.** The host keeps its own name, description and index, and a floor above the release's.
+- **`knowledge-sync.sh --dry-run` reports what a sync would copy, add and write, and writes nothing; `--in-place` syncs a host with no git, a gitignored `.lokf/` or other work in the tree, and writes its diff to a file.** A gitignored `.lokf/` switches to it by itself.
 - **`ktl gh` gives up a call of `gh` after 60 seconds and names it, and says on stderr what it is reading; `--timeout` and `--quiet` change both.**
+
+### Fixed
+
+- **ktl-sidecar's placeholder check and its fill command skip `.lokf/.venv/` and `.lokf/.cache/`**, since after Step 4 the venv holds the `ktl` package's own templates, placeholders and all.
 
 ## [0.71.1] - 2026-12-01
 

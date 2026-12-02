@@ -14,9 +14,15 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    and a section is added last when there is none;
 4. the host's justfile keeps its own first line and `schema :=` line;
 5. --commit works on sync-<tag> from origin's default branch. A dirty tree, a
-   branch that exists, a tag that is not a release, a release the index
-   lacks and a host with no pin are each refused, and a refused release
-   leaves the pin and the lock as they were;
+   branch that exists, a tag that is not a release and a release the index
+   lacks are each refused, and a refused release leaves the pin and the lock
+   as they were; a host with no pin, from before the sidecar had one, gets
+   the pin added;
+5a. the manifest's pinned rule writes the release's floor and its lokf,
+   rust-just and ktl lines into pyproject.toml, and the lock is written
+   again; --dry-run writes nothing in the host; --in-place syncs a host
+   with no git, a gitignored .lokf/ or other work in the tree, and writes
+   the diff to a file;
 6. the host's own copy reads the release from its own index, or from a
    --source folder of wheels, and reports a manifest rule it does not know;
 7. a manifest that names a copy path outside the host, or inside a .git
@@ -99,16 +105,26 @@ def wheel(repo, version, into):
     for path in sorted((repo / "skills").rglob("*")):
         if path.is_file() and "__pycache__" not in path.parts:
             files.append((f"ktl/{path.relative_to(repo).as_posix()}", path.read_bytes(), path.stat().st_mode))
-    meta = f"ktl-{version}.dist-info"
-    files += [
-        ("ktl/__init__.py", b"", 0o644),
-        (f"{meta}/METADATA", f"Metadata-Version: 2.1\nName: ktl\nVersion: {version}\n".encode(), 0o644),
+    return build_wheel("ktl", version, files, into)
+
+
+def stub_wheel(name, version, into):
+    """An empty wheel of one package, for a dependency the sync's pinned rule writes and the lock must then resolve."""
+    return build_wheel(name, version, [], into)
+
+
+def build_wheel(name, version, files, into):
+    module = name.replace("-", "_")
+    meta = f"{module}-{version}.dist-info"
+    files = list(files) + [
+        (f"{module}/__init__.py", b"", 0o644),
+        (f"{meta}/METADATA", f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n".encode(), 0o644),
         (f"{meta}/WHEEL", b"Wheel-Version: 1.0\nGenerator: tests\nRoot-Is-Purelib: true\nTag: py3-none-any\n", 0o644),
     ]
     digest = lambda data: base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()  # noqa: E731
     record = [f"{name},sha256={digest(data)},{len(data)}" for name, data, _ in files] + [f"{meta}/RECORD,,"]
     files.append((f"{meta}/RECORD", ("\n".join(record) + "\n").encode(), 0o644))
-    path = into / f"ktl-{version}-py3-none-any.whl"
+    path = into / f"{module}-{version}-py3-none-any.whl"
     with zipfile.ZipFile(path, "w") as z:
         for name, data, mode in files:
             info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
@@ -144,11 +160,17 @@ class Releases:
         git("tag", f"v{version}")
         self.wheels.mkdir(exist_ok=True)
         wheel(self.repo, version, self.wheels)
-        links = "".join(
-            f'<a href="../../wheels/{w.name}#sha256={hashlib.sha256(w.read_bytes()).hexdigest()}">{w.name}</a>\n'
-            for w in sorted(self.wheels.glob("*.whl"))
-        )
-        write(self.index / "ktl" / "index.html", f"<!DOCTYPE html>\n<html><body>\n{links}</body></html>\n")
+        # The packages the template's pyproject.toml names, which the lock
+        # resolves once the pinned rule has written them into the host's.
+        for name, pinned in (("lokf", "0.10.0"), ("rust-just", "1.47.0")):
+            if not (self.wheels / f"{name.replace('-', '_')}-{pinned}-py3-none-any.whl").exists():
+                stub_wheel(name, pinned, self.wheels)
+        for name in ("ktl", "lokf", "rust-just"):
+            links = "".join(
+                f'<a href="../../wheels/{w.name}#sha256={hashlib.sha256(w.read_bytes()).hexdigest()}">{w.name}</a>\n'
+                for w in sorted(self.wheels.glob(f"{name.replace('-', '_')}-*.whl"))
+            )
+            write(self.index / name / "index.html", f"<!DOCTYPE html>\n<html><body>\n{links}</body></html>\n")
 
     def hash(self, version):
         return hashlib.sha256((self.wheels / f"ktl-{version}-py3-none-any.whl").read_bytes()).hexdigest()
@@ -244,6 +266,14 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok(has_line(out, "   locking  ktl==1.1.0") and has_line(out, "   pin      v1.0.0 to v1.1.0"), "the pin moves to the release", out)
     checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT) and '"ktl==1.0.0"' not in read(host / PYPROJECT), "pyproject.toml pins the release")
     checks.ok(f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "the lock holds the release's hash from the index")
+    checks.ok(has_line(out, "   pyproject requires-python: >=3.11 (was >=3.9)"), "the release's floor is written, since the host's was lower", out)
+    checks.ok(has_line(out, '   pyproject lokf: "lokf[build,shacl]>=0.10.0" (added)') and has_line(out, '   pyproject rust-just: "rust-just==1.47.0" (added)'), "the release's lokf and rust-just lines are added", out)
+    checks.ok(has_line(out, f"   locking  again, for the lines the release writes into {PYPROJECT}"), "and the lock is written again for them", out)
+    text = read(host / PYPROJECT)
+    checks.ok('requires-python = ">=3.11"' in text and '">=3.9"' not in text, "pyproject.toml carries the floor", text)
+    checks.ok('    "lokf[build,shacl]>=0.10.0",\n    "rust-just==1.47.0",\n' in text and text.index('"ktl==1.1.0"') < text.index('"lokf['), "the lines are added after the host's own, indented as they are", text)
+    checks.ok('name = "lokf"' in read(host / LOCK) and 'name = "rust-just"' in read(host / LOCK), "the lock resolves the packages the release names")
+    checks.ok("The release also writes these lines into `.lokf/pyproject.toml`" in read(report), "the report lists the lines", read(report))
     checks.ok("a line the next release adds" in read(host / ".lokf" / "scripts" / "knowledge-report.sh"), "the copy carries the release's bytes")
     changelog = read(host / "CHANGELOG.md")
     checks.ok("## [Unreleased]\n\n### Changed\n\n" + ENTRY_START in changelog, "the entry sits under Unreleased and Changed", changelog)
@@ -431,10 +461,101 @@ def test_what_is_refused(tmp_path, skills, checks):
     checks.ok(not Git(host)("status", "--porcelain"), "and the pin and the lock are as they were")
     nowhere = run(["bash", SYNC, "--host", tmp_path, "--no-checks", "v1.1.0"], cwd=tmp_path, env=skills.env)
     checks.ok(nowhere.rc == 1 and "no .lokf/" in nowhere.out, "a directory with no sidecar is skipped", nowhere.out)
-    write(host / PYPROJECT, read(host / PYPROJECT).replace('    "ktl==1.0.0",\n', ""))
+    nogit = tmp_path / "nogit"
+    shutil.copytree(host, nogit, ignore=shutil.ignore_patterns(".git"))
+    plain = run(["bash", SYNC, "--host", nogit, "--no-checks", "v1.1.0"], cwd=nogit, env=skills.env)
+    checks.ok(plain.rc == 1 and "is not a git work tree" in plain.out and "--in-place writes it to a file" in plain.out, "a host with no git is skipped, and told the flag", plain.out)
+    both = run(["bash", SYNC, "--host", host, "--no-checks", "--in-place", "--branch", "v1.1.0"], cwd=host, env=skills.env)
+    checks.ok(both.rc == 2 and "--in-place and --dry-run do not" in both.out, "--in-place and --branch together are refused", both.out)
+
+
+def test_a_sidecar_from_before_the_pin_gets_one(tmp_path, skills, checks):
+    """A host whose pyproject.toml names no ktl, from before the sidecar pinned it, is not sent away: the pin is added at the release, last in the list."""
+    host = make_host(tmp_path, skills)
+    write(host / PYPROJECT, read(host / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "lokf[build,shacl]>=0.10.0",  # the host\'s own\n'))
+    run(["uv", "lock", "--quiet"], cwd=host / ".lokf", env=skills.env)
     Git(host)("commit", "-qam", "no pin")
-    unpinned = sync(host, skills)
-    checks.ok(unpinned.rc == 1 and 'uv add --project .lokf "ktl==1.1.0"' in unpinned.out, "a host with no pin is told the command that adds it", unpinned.out)
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(has_line(result.out, f"   pin      none in {PYPROJECT}, so the sidecar predates the pin; this sync adds it at v1.1.0"), "the host is told the pin is added", result.out)
+    checks.ok(has_line(result.out, f"   pin      added at v1.1.0; {PYPROJECT} pinned no release before"), "the pin line says it was added", result.out)
+    checks.ok(has_line(result.out, "   skill    no release was pinned before, so each changed copy is reported as the release's"), "no old release is read", result.out)
+    text = read(host / PYPROJECT)
+    checks.ok('    "lokf[build,shacl]>=0.10.0",  # the host\'s own\n    "ktl==1.1.0",\n' in text, "the pin is added after the host's own line, indented alike", text)
+    checks.ok(f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "the lock holds the release's hash")
+    checks.ok("is added at v1.1.0, since the file pinned no release before" in read(report), "the report says so", read(report))
+    checks.ok("compare/" not in read(host / "CHANGELOG.md") and "blob/v1.1.0/CHANGELOG.md" in read(host / "CHANGELOG.md"), "the entry links the release, having no earlier pin to compare")
+
+
+def test_a_dry_run_reports_what_a_sync_would_do_and_writes_nothing(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills)
+    diff = tmp_path / "sync.diff"
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--dry-run", "--diff", diff, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(has_line(result.out, "   copied   .lokf/scripts/knowledge-report.sh") and has_line(result.out, "   pin      v1.0.0 to v1.1.0"), "the report is the sync's", result.out)
+    checks.ok(has_line(result.out, "   pyproject requires-python: >=3.11 (was >=3.9)"), "down to the lines the release writes", result.out)
+    checks.ok(has_line(result.out, "   dry run  nothing was written in " + str(host) + ": the lines above are what a sync to v1.1.0 would do"), "and says it wrote nothing", result.out)
+    checks.ok(has_line(result.out, "   check    skipped (--dry-run)"), "the checks are skipped", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the host is as it was")
+    checks.ok('"ktl==1.0.0"' in read(host / PYPROJECT) and "a line the next release adds" not in read(host / ".lokf" / "scripts" / "knowledge-report.sh"), "nothing was written")
+    checks.ok(not (host / ".lokf" / "uv.lock.sync-bak").exists() and not (host / ".lokf" / ".cache").exists(), "and no file was added")
+    text = read(diff)
+    checks.ok("+++ b/.lokf/scripts/knowledge-report.sh" in text and "+# a line the next release adds" in text, "the diff shows the copy", text[:2000])
+    checks.ok("+++ b/CHANGELOG.md" in text and "+++ b/.lokf/pyproject.toml" in text and '+    "ktl==1.1.0",' in text, "the changelog entry and the pin", text[:3000])
+    checks.ok("--- /dev/null\n+++ b/.github/workflows/knowledge-sync.yaml" in text, "and an added file as new", text[:3000])
+    checks.ok("uv.lock" not in text, "uv.lock is left out of the diff")
+    checks.ok("skipped (--dry-run" in read(report), "the report is written")
+
+
+def test_a_gitignored_sidecar_is_synced_in_place_with_its_diff_in_a_file(tmp_path, skills, checks):
+    """git shows no diff of an ignored .lokf/, so the sync switches to --in-place and writes the diff where a person can read it."""
+    host = make_host(tmp_path, skills)
+    git = Git(host)
+    write(host / ".gitignore", ".lokf/\n")
+    git("rm", "-rq", "--cached", ".lokf")
+    git("add", "-A")
+    git("commit", "-qm", "the sidecar is gitignored")
+    branch = sync(host, skills, "--branch")
+    checks.ok(branch.rc == 1 and "a branch would show none of the sync: run with --in-place" in branch.out, "a branch is refused", branch.out)
+    before = read(host / ".lokf" / "scripts" / "knowledge-report.sh")
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(has_line(result.out, f"   in place .lokf/ is gitignored in {host}, so git shows no diff of it; the diff goes to a file"), "the sync says it works in place", result.out)
+    diff = host / ".lokf" / ".cache" / "knowledge-sync-v1.1.0.diff"
+    checks.ok(has_line(result.out, f"   diff     {diff}: the sync's change (uv.lock left out), which patch -R -p1 undoes from {host}"), "and where the diff is", result.out)
+    checks.ok(has_line(result.out, "   The files are synced where they are. Read the diff above; the report names what changed."), "no commit is asked for", result.out)
+    checks.ok("git add" not in result.out, "and no git add is printed", result.out)
+    checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT) and "a line the next release adds" in read(host / ".lokf" / "scripts" / "knowledge-report.sh"), "the files are synced")
+    status = git("status", "--porcelain")
+    checks.ok(" M CHANGELOG.md" in status and ".lokf" not in status, f"git sees the changelog and the added workflow files, and nothing under .lokf/: {status!r}")
+    undo = run(["patch", "-R", "-p1", "-s", "-i", diff], cwd=host)
+    checks.ok(undo.rc == 0, "the diff is a patch that undoes the sync", undo.out)
+    checks.ok(read(host / ".lokf" / "scripts" / "knowledge-report.sh") == before and '"ktl==1.0.0"' in read(host / PYPROJECT), "and the files are as they were")
+    checks.ok(not (host / ".github" / "workflows" / "knowledge-sync.yaml").exists() or not read(host / ".github" / "workflows" / "knowledge-sync.yaml"), "an added file is emptied")
+
+
+def test_in_place_leaves_other_work_alone_and_still_wants_its_own_files_clean(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills)
+    write(host / ".lokf" / "knowledge" / "index.md", "# Acme\n\nWork in progress.\n")
+    refused = sync(host, skills)
+    checks.ok(refused.rc == 1 and "or run with --in-place, which leaves them alone" in refused.out, "the plain sync names the flag", refused.out)
+    with (host / "CHANGELOG.md").open("a") as f:
+        f.write("\n- a change nobody committed\n")
+    own = sync(host, skills, "--in-place")
+    checks.ok(own.rc == 1 and "uncommitted changes to the sync's own files" in own.out and "      CHANGELOG.md" in own.out, "a sync file that changed is still refused, and named", own.out)
+    Git(host)("checkout", "--", "CHANGELOG.md")
+    diff = tmp_path / "sync.diff"
+    result = sync(host, skills, "--in-place", "--diff", diff)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / ".lokf" / "knowledge" / "index.md") == "# Acme\n\nWork in progress.\n", "the other work is as it was")
+    checks.ok(matches(result.out, r"^   git add \.lokf/scripts/knowledge-report\.sh"), "git tracks .lokf/ here, so the add command is still printed", result.out)
+    checks.ok("+++ b/.lokf/scripts/knowledge-report.sh" in read(diff), "the diff is written where asked")
+    nogit = tmp_path / "nogit"
+    shutil.copytree(host, nogit, ignore=shutil.ignore_patterns(".git"))
+    result = run(["bash", SYNC, "--host", nogit, "--no-checks", "--in-place", "v1.1.0"], cwd=nogit, env=skills.env)
+    checks.ok(result.rc == 0 and has_line(result.out, "   pin      already v1.1.0"), "a host with no git syncs in place", result.out)
 
 
 def test_a_sync_told_to_wait_asks_the_index_again_for_a_release_it_does_not_show(tmp_path, skills, checks):
@@ -523,14 +644,21 @@ def test_a_sync_to_an_older_release_says_so(tmp_path, skills, checks):
     checks.ok(matches(result.out, r"^   pin      v1\.2\.0 back to v1\.1\.0: an older release than the host had$"), "the backwards move is named", result.out)
 
 
-def test_a_sync_changes_pyproject_toml_on_the_pin_line_alone(tmp_path, skills, checks):
-    """The host's own settings, such as the index it names, stay as they were."""
+def test_a_sync_changes_pyproject_toml_on_the_pinned_rules_lines_alone(tmp_path, skills, checks):
+    """The host's own settings, such as the index it names, stay as they were; the floor, the pin and the two dependencies are the release's."""
     host = make_host(tmp_path, skills)
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
     lines = [line for line in Git(host)("diff", "-U0", "--", PYPROJECT).split("\n") if re.match(r"^[-+][^-+]", line)]
-    checks.ok(lines == ['-    "ktl==1.0.0",', '+    "ktl==1.1.0",'], "one line out, one in", str(lines))
+    checks.ok(lines == ['-requires-python = ">=3.9"', '+requires-python = ">=3.11"', '-    "ktl==1.0.0",', '+    "ktl==1.1.0",', '+    "lokf[build,shacl]>=0.10.0",', '+    "rust-just==1.47.0",'], "the floor and the pin move, two lines are added, and nothing else changes", str(lines))
     checks.ok(f'url = "{skills.index.as_uri()}"' in read(host / PYPROJECT), "the index stays")
+    git = Git(host)
+    git("add", "-A")
+    git("commit", "-qm", "synced")
+    write(host / PYPROJECT, read(host / PYPROJECT).replace('">=3.11"', '">=3.12"'))
+    git("commit", "-qam", "a higher floor of the host's own")
+    again = sync(host, skills)
+    checks.ok(again.rc == 0 and '">=3.12"' in read(host / PYPROJECT) and "pyproject requires-python" not in again.out, "a floor above the release's is the host's to keep", again.out)
 
 
 def test_an_index_without_ktl_is_not_called_a_missing_release(tmp_path, skills, checks):
@@ -711,6 +839,18 @@ def test_apply_takes_the_pin_at_the_runs_tag_and_a_lock_the_index_gives(tmp_path
     extra.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('version = "0.1.0"', 'version = "0.2.0"'))))
     result = apply(host, skills, extra, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 2 and "on a line other than the ktl pin" in result.out, "a change beside the pin is refused", result.out)
+    other = tmp_path / "other-package.patch"
+    other.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "ktl==1.1.0",\n    "requests>=2",\n'))))
+    result = apply(host, skills, other, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "on a line other than the ktl pin" in result.out, "a dependency the rule does not write is refused", result.out)
+    twice = tmp_path / "twice.patch"
+    twice.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "ktl==1.1.0",\n    "rust-just==1.47.0",\n    "rust-just==1.46.0",\n'))))
+    result = apply(host, skills, twice, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "more than one line of a kind the sync writes once" in result.out, "two lines of one package are refused", result.out)
+    gone = tmp_path / "gone.patch"
+    gone.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "ktl==1.0.0",\n', ''))))
+    result = apply(host, skills, gone, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "or removes the pin" in result.out, "a patch that removes the pin is refused", result.out)
     result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 0, "the sync's own patch goes on", result.out)
 
@@ -845,8 +985,12 @@ def test_every_synced_template_is_in_step_5_and_the_manifest_is_the_one_list():
         assert f"`{copy}`" in skill, f"{copy} is not in SKILL.md's Step 5 table"
         assert (TEMPLATES / template).is_file(), f"the manifest lists {template}, which is not a template"
     listed = {t for t, _ in pairs}
-    for rule, template, _, _ in manifest():
-        assert rule in ("copy", "titled", "always", "needs"), f"the manifest has a rule the script does not know: {rule}"
+    for rule, template, copy, _ in manifest():
+        assert rule in ("copy", "titled", "pinned", "always", "needs"), f"the manifest has a rule the script does not know: {rule}"
+        if rule == "pinned":
+            assert copy == PYPROJECT and (TEMPLATES / template).is_file(), "the pinned rule is for the sidecar's pyproject.toml"
+            assert f"`templates/{template}`" in skill and f"`{copy}`" in skill, f"{template} is not in SKILL.md's Step 1 table"
+            continue
         assert template in listed, f"the {rule} line for {template} names a template no copy line lists"
     for name in ("github", "scripts", "m365"):
         for f in (TEMPLATES / name).rglob("*"):

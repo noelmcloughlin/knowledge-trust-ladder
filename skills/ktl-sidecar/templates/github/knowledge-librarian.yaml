@@ -230,7 +230,7 @@ jobs:
           set -euo pipefail
           ktl=.lokf/.venv/bin/ktl
           if [ ! -x "$ktl" ]; then
-            echo "::error::.lokf/.venv has no ktl command, so the librarian skill cannot be installed. Either the uv sync above failed (its output says why), or .lokf/pyproject.toml pins no ktl: pin it once with uv add --project .lokf \"ktl==X.Y.Z\", the release this host's copies came from, and merge pyproject.toml and uv.lock. The weekly sync moves the pin from then on."
+            echo "::error::.lokf/.venv has no ktl command, so the librarian skill cannot be installed. Either the uv sync above failed (its output says why), or .lokf/pyproject.toml pins no ktl: run the sync, .lokf/scripts/knowledge-sync.sh vX.Y.Z, at the release this host's copies came from; it adds the pin and merges nothing itself, so merge pyproject.toml and uv.lock. The weekly sync moves the pin from then on."
             exit 1
           fi
           "$ktl" skills install --dest .agents/skills --skill ktl-librarian
