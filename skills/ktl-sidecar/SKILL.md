@@ -90,7 +90,7 @@ Copy each template to its destination, then substitute the placeholders it lists
 mkdir -p .lokf/knowledge/services
 # ...copy the rows above, then fill the placeholders, never through sed.
 export PROJ_NAME PROJ_DESC PROJ_SLUG BASE_IRI OWNER_NAME OWNER_SLUG OWNER_TYPE TODAY
-python3 <skill>/scripts/fill-placeholders.py $(find .lokf llms.txt -path '*/.??*' -prune -o -exec grep -l -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' {} + 2>/dev/null)
+python3 <skill>/scripts/fill-placeholders.py $(find .lokf llms.txt \( -name .venv -o -name .cache \) -prune -o -type f -exec grep -l -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' {} + 2>/dev/null)
 ```
 
 Give each value as plain text on one line. The script stops, before it writes a file, on an empty value, a line break, a slug, date or owner type of another form, or a `<BASE_IRI>` that is not an `http` address ending with `/`. It writes a value into frontmatter and `pyproject.toml` as an escaped string, so a colon or a quote in a description stays text.
@@ -116,10 +116,10 @@ Make three additions at the **repo root**, outside `.lokf/`. Add only, never ove
 Check for placeholder tokens only; the files legitimately contain other angle brackets:
 
 ```bash
-find .lokf/ knowledge_bundle/ llms.txt -path '*/.??*' -prune -o -exec grep -n -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' {} + 2>/dev/null
+find .lokf/ knowledge_bundle/ llms.txt \( -name .venv -o -name .cache \) -prune -o -type f -exec grep -n -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' {} + 2>/dev/null
 ```
 
-Zero hits means resolved; hidden folders are pruned, since after Step 4 `.lokf/.venv/` holds the `ktl` package and these templates. Leave the `example-service-*.md` dummies (or delete them for an empty bundle); do not enumerate real services.
+Zero hits means resolved. Leave the `example-service-*.md` dummies (or delete them for an empty bundle); do not enumerate real services.
 
 ## Step 4: validate the skeleton
 

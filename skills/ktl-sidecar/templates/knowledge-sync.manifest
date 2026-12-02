@@ -19,11 +19,12 @@
 #       host, and its own `schema :=` line, which names its domain vocabulary.
 #   pinned <template> <copy>
 #       The host keeps the file and its own lines: name, description, index
-#       and the rest. The template's `requires-python`, where it is higher
-#       than the host's, and its lokf, rust-just and ktl dependency lines
-#       are written over the host's lines for the same packages, or added,
-#       with ktl at the release being synced. The copy is pyproject.toml,
-#       which ktl-sidecar's Step 1 lays down, so a host never lacks it.
+#       and the rest. The template's `requires-python` and its lokf and
+#       rust-just dependency lines are written where the host's are lower
+#       or missing, and a line of the host's above the template's stays.
+#       The ktl line is written at the release being synced. The copy is
+#       pyproject.toml, which ktl-sidecar's Step 1 lays down, so a host
+#       never lacks it.
 #   always <template> <step>
 #       ktl-sidecar's <step> installs the template on every host, whatever
 #       else the host chose, so a host that lacks the copy gets it.

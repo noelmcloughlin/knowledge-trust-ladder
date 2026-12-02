@@ -6,13 +6,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Added
 
-- **The sync brings a sidecar from before the pin to a release: it adds the `ktl` pin, and writes the release's `requires-python` floor and its `lokf`, `rust-just` and `ktl` lines into `.lokf/pyproject.toml`, as the manifest's new `pinned` rule says.** The host keeps its own name, description and index, and a floor above the release's.
-- **`knowledge-sync.sh --dry-run` reports what a sync would copy, add and write, and writes nothing; `--in-place` syncs a host with no git, a gitignored `.lokf/` or other work in the tree, and writes its diff to a file.** A gitignored `.lokf/` switches to it by itself.
+- **The sync brings a sidecar from before the pin to a release: it adds the `ktl` pin, and raises the `requires-python` floor and the `lokf` and `rust-just` lines of `.lokf/pyproject.toml` to the release's, as the manifest's new `pinned` rule says.** The host keeps its own name, description and index, and a line already above the release's; one written another way than the template writes it is left alone and reported.
+- **`knowledge-sync.sh --dry-run` reports what a sync would copy, add and write, and writes nothing; a host with no git or a gitignored `.lokf/` is synced in place, with the diff in a file, and `--in-place` does the same beside other work in the tree.** `uv.lock` and any binary file are kept as they were beside the diff. Beside a gitignored `.lokf/` the sync writes no changelog entry and adds no workflow.
 - **`ktl gh` gives up a call of `gh` after 60 seconds and names it, and says on stderr what it is reading and the seconds so far; `--timeout` and `--quiet` change both.**
 
 ### Fixed
 
 - **ktl-sidecar's placeholder check and its fill command skip `.lokf/.venv/` and `.lokf/.cache/`**, since after Step 4 the venv holds the `ktl` package's own templates, placeholders and all.
+- **The sync checks every file it will write before it writes the first**, so a link among them stops it with the host as it was, in a dry run too.
 
 ## [0.71.1] - 2026-12-01
 

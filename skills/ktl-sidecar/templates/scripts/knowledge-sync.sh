@@ -12,21 +12,22 @@
 #     added at the tag's version;
 #   - installs that package at the lock's hash, unbuilt, into a temporary
 #     folder, and reads the manifest and templates there as data;
-#   - writes the template's `requires-python` floor and its lokf, rust-just
-#     and ktl dependency lines into .lokf/pyproject.toml (the manifest's
-#     `pinned` rule), keeping the host's own lines, and locks again;
-#   - copies each template the host carries, adds one an `always` or `needs`
-#     line asks for, and lists the rest for ktl-sidecar's Step 5;
+#   - raises the `requires-python` floor and the lokf and rust-just lines of
+#     .lokf/pyproject.toml to the template's (the manifest's `pinned` rule),
+#     keeping the host's own lines, and locks again;
+#   - checks every file it will write, then copies each template the host
+#     carries, adds one an `always` or `needs` line asks for, and lists the
+#     rest for ktl-sidecar's Step 5;
 #   - reports local edits it overwrote, and host files no manifest line names;
 #   - writes the changelog entry under "## [Unreleased]", "### Changed", in
 #     the changelog the host's site shows;
 #   - runs the sidecar's checks on the result.
 # It starts from a clean tree, on the current branch or a new one from
 # origin's default branch, and leaves the diff for git to show. Where git
-# shows none (--in-place: no git, a gitignored .lokf/, or other changes in
-# the tree) it writes the diff to a file instead. It edits the pin line and
-# runs `uv lock` because `uv add` also writes an index named in
-# UV_DEFAULT_INDEX into the file.
+# shows none (no git, or a gitignored .lokf/), and with --in-place where
+# the tree holds other changes, it writes the diff to a file instead. It
+# edits the pin line and runs `uv lock` because `uv add` also writes an
+# index named in UV_DEFAULT_INDEX into the file.
 #
 # The host's own copy runs, from a person or knowledge-sync.yaml. A manifest
 # rule it does not know is reported for the run after the newer copy is
@@ -39,16 +40,19 @@
 #                     --no-index --find-links); it must hold every package
 #                     the lock names
 #   --in-place        sync the files where they are, with no branch and no
-#                     clean tree: for a host with no git, a gitignored
-#                     .lokf/, or other work in the tree. The sync's own
-#                     files must be unchanged. The diff goes to --diff, or
-#                     to .lokf/.cache/knowledge-sync-<tag>.diff
+#                     clean tree, for a host with other work in the tree.
+#                     The sync's own files must be unchanged. The diff goes
+#                     to --diff, or to .lokf/.cache/knowledge-sync-<tag>.diff.
+#                     A host with no git, or with a gitignored .lokf/, is
+#                     synced this way without the flag
 #   --dry-run         read the release and report what a sync would copy,
 #                     add, move and write, and write nothing in the host;
 #                     the pin is locked in a copy of its files
 #   --diff <file>     write the sync's change as a unified diff, from the
-#                     files as they were to the files as written (uv.lock
-#                     left out), which `patch -R -p1` undoes
+#                     files as they were to the files as written, which
+#                     `patch -R -p1` undoes. A diff cannot carry uv.lock or
+#                     a binary file, so those are kept as they were under
+#                     <file>.before/, to copy back
 #   --branch          work on sync-<tag>, from origin's default branch
 #   --commit          --branch, then commit the sync there
 #   --push            --commit, then push the branch to origin
@@ -72,9 +76,10 @@
 # final. In a workflow step it defaults to 600.
 #
 # Exit 0 when the host is synced or already was. Exit 1 when the host was
-# skipped (no .lokf/, no git or a gitignored .lokf/ without --in-place,
-# uncommitted changes, the branch exists) or a check failed. Exit 2 when the
-# arguments or the release are unusable.
+# skipped (no .lokf/, uncommitted changes, the branch exists, or a branch
+# asked for where git shows no diff) or a check failed. Exit 2 when the
+# arguments or the release are unusable, or a file the sync writes is not
+# one it can write.
 #
 # Everything runs inside main(), called on the last line: bash reads a
 # function whole before running it, so the sync can overwrite this file.
@@ -112,8 +117,13 @@ usage() {
   exit 2
 }
 die() { echo "knowledge-sync: $*" >&2; exit 2; }
-# The sync writes plain files alone, never through a link: <path>.
-plain_file() { [[ ! -L "$1" ]] || die "$1 is a link, and the sync writes plain files alone"; }
+# The sync writes plain files alone, never through a link: <path>. Every
+# target is checked before the first is written.
+plain_file() {
+  [[ ! -L "$1" ]] || die "$1 is a link, and the sync writes plain files alone"
+  [[ ! -d "$1" ]] || die "$1 is a folder, where the sync writes a file"
+  [[ ! -e "$1" || -w "$1" ]] || die "$1 cannot be written"
+}
 
 # Lock the pin from the index: <project folder> [uv args...]. uv's words are
 # the output when it fails. For KNOWLEDGE_SYNC_INDEX_WAIT seconds, a release
@@ -135,11 +145,13 @@ lock_pin() {
   done
 }
 
-# The run's temporary folder, and the undo for a stop between moving the
-# pin and reading the release: the pin's two files, and in branch mode the
-# branch the host was on.
+# The run's temporary folder, and the undo for a stop before every file the
+# sync writes is checked: the pin's two files, and in branch mode the branch
+# the host was on. After that the files stay, and a stop leaves the diff of
+# what was written so far in record_to, where git shows none.
 work=""
 undo_host=""; undo_previous=""; undo_branch=""
+record_to=""; record_host=""
 # shellcheck disable=SC2329 # main runs it from `trap cleanup EXIT`
 cleanup() {
   if [[ -n "$undo_host" ]]; then
@@ -151,40 +163,130 @@ cleanup() {
       git -C "$undo_host" switch --quiet "$undo_previous" 2>/dev/null && git -C "$undo_host" branch --quiet -D "$undo_branch" 2>/dev/null || true
     fi
   fi
+  if [[ -n "$record_to" ]]; then
+    echo "   stopped  part-way: some of the host's files are synced, and the rest are as they were" >&2
+    write_diff "$record_host" "$record_to" host >&2 || true
+  fi
   [[ -z "$work" ]] || rm -rf "$work"
+}
+
+# Write the sync's change as a unified diff, and say where: <host> <file>
+# <side>. Each file the sync planned is compared as it was, under before/,
+# with the host's copy now, or in a dry run (<side> is `after`) with the
+# bytes the sync would write. A diff cannot carry uv.lock or a binary file,
+# so each is copied as it was to <file>.before/, at its path in the host.
+write_diff() {
+  local host="$1" out="$2" side="$3" f now tmp kept=() new=()
+  tmp="$(mktemp)"
+  : > "$out"
+  while IFS= read -r f; do
+    now="$host/$f"; [[ "$side" == host ]] || now="$work/after/$f"
+    [[ -f "$now" ]] || continue
+    if [[ -f "$work/before/$f" ]]; then
+      ! cmp -s "$work/before/$f" "$now" || continue
+      diff -u -L "a/$f" -L "b/$f" "$work/before/$f" "$now" > "$tmp" || true
+    else
+      diff -u -L /dev/null -L "b/$f" /dev/null "$now" > "$tmp" || true
+    fi
+    if [[ "$f" != "$lock" ]] && ! head -n 1 "$tmp" | grep -q '^Binary files '; then
+      cat "$tmp" >> "$out"
+    elif [[ "$side" != host ]]; then
+      :
+    elif [[ -f "$work/before/$f" ]]; then
+      mkdir -p "$out.before/$(dirname "$f")"
+      cat "$work/before/$f" > "$out.before/$f"
+      kept+=("$f")
+    else
+      new+=("$f")
+    fi
+  done < <(cd "$work/after" 2>/dev/null && find . -type f | sed 's#^\./##' | LC_ALL=C sort)
+  rm -f "$tmp"
+  if [[ "$side" == host ]]; then
+    echo "   diff     $out: the sync's change, which patch -R -p1 undoes from $host"
+  else
+    echo "   diff     $out: the change a sync would make"
+  fi
+  for f in ${kept[@]+"${kept[@]}"}; do echo "   diff     $out.before/$f: $f as it was, which a diff cannot carry; copy it back to undo it"; done
+  for f in ${new[@]+"${new[@]}"}; do echo "   diff     $f is new, and a diff cannot carry it; delete it to undo it"; done
 }
 
 # The version a host's pyproject.toml pins ktl to, or nothing: <file>, or
 # the file's text on stdin.
 pinned() { sed -nE "s/$pin_re/\\1/p" "$@" | head -n 1; }
 
-# Add the pin to a pyproject.toml that has none: <file> <version>. The line
-# goes last in the dependencies list, indented as the line before it.
-add_pin() {
-  local tmp; tmp="$(mktemp)"
-  if awk -v version="$2" '
-    /^dependencies[ \t]*=[ \t]*\[/ { in_list = 1; indent = "    " }
-    in_list && /^[ \t]*\]/ { print indent "\"ktl==" version "\","; in_list = 0; added = 1 }
-    in_list && /^[ \t]*"/ { match($0, /^[ \t]*/); indent = substr($0, 1, RLENGTH) }
-    { print }
-    END { exit added ? 0 : 3 }' "$1" > "$tmp"; then
-    cat "$tmp" > "$1"; rm -f "$tmp"; return 0
-  fi
-  rm -f "$tmp"; return 3
+# Whether a pyproject.toml writes its dependencies as the template does,
+# one quoted dependency a line between `dependencies = [` and a `]` of its
+# own: <file>. The sync reads and writes that list line by line, so a list
+# on one line, or with two dependencies on a line, is not one it can add to.
+deps_by_line() {
+  awk '
+    /^dependencies[ \t]*=/ {
+      if (seen || $0 !~ /^dependencies[ \t]*=[ \t]*\[[ \t]*(#.*)?$/) { bad = 1; exit }
+      in_list = 1; seen = 1; next
+    }
+    in_list && /^[ \t]*\][ \t]*(#.*)?$/ { in_list = 0; closed = 1; next }
+    in_list && !/^[ \t]*(#.*)?$/ && !/^[ \t]*"[^"]*"[ \t]*,?[ \t]*(#.*)?$/ { bad = 1; exit }
+    END { exit (bad || !closed) ? 1 : 0 }' "$1"
 }
 
-# Set the pin: move the line to <version>, or add it: <file> <version>.
+# Add one line last in the dependencies list, indented as the line before
+# it: <file> <line>.
+add_dep() {
+  local tmp; tmp="$(mktemp)"
+  awk -v line="$2" '
+    /^dependencies[ \t]*=[ \t]*\[/ { in_list = 1; indent = "    " }
+    in_list && /^[ \t]*\]/ { print indent line; in_list = 0 }
+    in_list && /^[ \t]*"/ { match($0, /^[ \t]*/); indent = substr($0, 1, RLENGTH) }
+    { print }' "$1" > "$tmp"
+  cat "$tmp" > "$1"; rm -f "$tmp"
+}
+
+# Set the pin: move the line to <version>, or add it to a file that has
+# none: <file> <version>.
 set_pin() {
   if [[ -n "$(pinned "$1")" ]]; then
     sed -i.sync-bak -E "s/^([[:space:]]*\"ktl==)[0-9]+\.[0-9]+\.[0-9]+(\")/\\1$2\\2/" "$1"
     rm -f "$1.sync-bak"
+  elif deps_by_line "$1"; then
+    add_dep "$1" "\"ktl==$2\","
   else
-    add_pin "$1" "$2" || die "$1 has no dependencies list to add the ktl pin to; add \"ktl==$2\" to it by hand and run the sync again"
+    die "$pyproject has no ktl pin on a line of its own, and its dependencies list is not written one dependency a line, so the sync cannot add one; write each dependency on its own line, with \"ktl==$2\" among them, and run the sync again"
   fi
 }
 
-# The floor a pyproject.toml names, as 3.N, or nothing: <file>.
-floor_of() { sed -nE 's/^[[:space:]]*requires-python[[:space:]]*=[[:space:]]*">=(3\.[0-9]+)".*/\1/p' "$1" | head -n 1; }
+# The floor a pyproject.toml names, as 3.N, or nothing when it has none or
+# writes it another way than ">=3.N": <file>, or the text on stdin.
+floor_of() { sed -nE 's/^[[:space:]]*requires-python[[:space:]]*=[[:space:]]*">=(3\.[0-9]+)"[[:space:]]*(#.*)?$/\1/p' "$@" | head -n 1; }
+# What a pyproject.toml gives requires-python, quotes and all, or nothing
+# when the key is not there: <file>.
+floor_value() { sed -nE 's/^[[:space:]]*requires-python[[:space:]]*=[[:space:]]*//p' "$1" | sed -E 's/[[:space:]]*(#.*)?$//' | head -n 1; }
+# One dependency line without its indent, comma and comment: <line>.
+bare_dep() { printf '%s\n' "$1" | sed -E 's/^[[:space:]]*//; s/[[:space:]]*,?[[:space:]]*(#.*)?$//'; }
+# The line that carries both the host's and the template's for one package:
+# <package> <host's line> <template's line>, each bare. The extras are the
+# two sets together, the host's first, and the version is the higher, so a
+# line the host raised stays. It fails on a line not written as the template
+# writes it, which the sync leaves alone.
+raised_dep() {
+  local form have_extras="" extras version
+  case "$1" in
+    lokf)
+      form='^"lokf(\[([a-z,]*)\])?>=([0-9]+\.[0-9]+\.[0-9]+)"$'
+      [[ "$2" =~ $form ]] || return 1
+      have_extras="${BASH_REMATCH[2]}"; version="${BASH_REMATCH[3]}"
+      [[ "$3" =~ $form ]] || return 1
+      extras="$(printf '%s\n' "$have_extras" "${BASH_REMATCH[2]}" | tr ',' '\n' | awk 'NF && !seen[$0]++' | paste -sd, -)"
+      version="$(printf '%s\n%s\n' "$version" "${BASH_REMATCH[3]}" | sort -V | tail -n 1)"
+      printf '"lokf%s>=%s"\n' "${extras:+[$extras]}" "$version" ;;
+    rust-just)
+      form='^"rust-just==([0-9]+\.[0-9]+\.[0-9]+)"$'
+      [[ "$2" =~ $form ]] || return 1
+      version="${BASH_REMATCH[1]}"
+      [[ "$3" =~ $form ]] || return 1
+      printf '"rust-just==%s"\n' "$(printf '%s\n%s\n' "$version" "${BASH_REMATCH[1]}" | sort -V | tail -n 1)" ;;
+    *) return 1 ;;
+  esac
+}
 # The dependency line of one package, or nothing: <file> <package>. The
 # name is read before any extras or version, with _ and . as -.
 dep_line() {
@@ -198,16 +300,24 @@ dep_line() {
     }' "$1"
 }
 
-# The `pinned` rule: write the template's floor, where it is higher than the
-# host's, and its lokf, rust-just and ktl lines into the host's file, each
-# over the host's line for the same package or added last in the list, with
-# ktl at <version>: <host file> <template> <version>. Each line written is
-# printed as "<what>: <new> (was <old>)" or "(added)".
+# The `pinned` rule: write the template's floor and its lokf, rust-just and
+# ktl lines into the host's file, with ktl at <version>: <host file>
+# <template> <version>. A line only rises: the host keeps a floor, a lokf
+# version or extra, or a rust-just pin above the template's, as Dependabot
+# may have left it. Each dependency goes over the host's line for the same
+# package, or last in the list. Each line written is printed as "wrote
+# <what>: <new> (was <old>)" or "(added)". A value written another way than
+# the template writes it stays, and is printed as "left <what>: <why>".
 migrate_pyproject() {
-  local file="$1" template="$2" version="$3" floor want have pkg line tmp
+  local file="$1" template="$2" version="$3" floor value want have was pkg line tmp
   floor="$(floor_of "$template")"
+  value="$(floor_value "$file")"
   have="$(floor_of "$file")"
-  if [[ -n "$floor" && ( -z "$have" || "$(printf '%s\n%s\n' "$have" "$floor" | sort -V | head -n 1)" != "$floor" ) ]]; then
+  if [[ -z "$floor" ]]; then
+    :
+  elif [[ -n "$value" && -z "$have" ]]; then
+    echo "left requires-python: $value stays, since the sync reads a floor only as \">=3.N\"; the release's is \">=$floor\""
+  elif [[ -z "$have" || "$(printf '%s\n%s\n' "$have" "$floor" | sort -V | head -n 1)" != "$floor" ]]; then
     line="$(grep -E "$floor_re" "$template" | head -n 1)"
     tmp="$(mktemp)"
     if [[ -n "$have" ]]; then
@@ -216,29 +326,33 @@ migrate_pyproject() {
       awk -v line="$line" '{ print } !done && /^\[project\]/ { print line; done = 1 }' "$file" > "$tmp"
     fi
     cat "$tmp" > "$file"; rm -f "$tmp"
-    echo "requires-python: >=$floor (was ${have:+>=}${have:-unset})"
+    echo "wrote requires-python: >=$floor (was ${have:+>=}${have:-unset})"
+  fi
+  if ! deps_by_line "$file"; then
+    echo "left dependencies: the list is not written one dependency a line, so its lokf and rust-just lines stay as they are"
+    return 0
   fi
   for pkg in lokf rust-just ktl; do
-    want="$(dep_line "$template" "$pkg")"
-    [[ -n "$want" ]] || continue
-    want="$(printf '%s' "$want" | sed -E 's/^[[:space:]]*//; s/[[:space:]]*(#.*)?$//')"
-    [[ "$pkg" != ktl ]] || want="\"ktl==$version\","
+    line="$(bare_dep "$(dep_line "$template" "$pkg")")"
+    [[ -n "$line" ]] || continue
+    [[ "$pkg" != ktl ]] || line="\"ktl==$version\""
     have="$(dep_line "$file" "$pkg")"
     if [[ -z "$have" ]]; then
-      tmp="$(mktemp)"
-      awk -v line="$want" '
-        /^dependencies[ \t]*=[ \t]*\[/ { in_list = 1; indent = "    " }
-        in_list && /^[ \t]*\]/ { print indent line; in_list = 0 }
-        in_list && /^[ \t]*"/ { match($0, /^[ \t]*/); indent = substr($0, 1, RLENGTH) }
-        { print }' "$file" > "$tmp"
-      cat "$tmp" > "$file"; rm -f "$tmp"
-      echo "$pkg: ${want%,} (added)"
-    elif [[ "$(printf '%s' "$have" | sed -E 's/^[[:space:]]*//; s/[[:space:]]*(#.*)?$//; s/,$//')" != "${want%,}" ]]; then
-      tmp="$(mktemp)"
-      awk -v line="$want" -v old="$have" '!done && $0 == old { match($0, /^[ \t]*/); print substr($0, 1, RLENGTH) line; done = 1; next } { print }' "$file" > "$tmp"
-      cat "$tmp" > "$file"; rm -f "$tmp"
-      echo "$pkg: ${want%,} (was $(printf '%s' "$have" | sed -E 's/^[[:space:]]*//; s/[[:space:]]*(#.*)?$//; s/,$//'))"
+      add_dep "$file" "$line,"
+      echo "wrote $pkg: $line (added)"
+      continue
     fi
+    was="$(bare_dep "$have")"
+    want="$line"
+    if [[ "$pkg" != ktl ]] && ! want="$(raised_dep "$pkg" "$was" "$line")"; then
+      echo "left $pkg: $was stays, since the sync reads the line only as the template writes it; the release's is $line"
+      continue
+    fi
+    [[ "$was" != "$want" ]] || continue
+    tmp="$(mktemp)"
+    awk -v line="$want," -v old="$have" '!done && $0 == old { match($0, /^[ \t]*/); print substr($0, 1, RLENGTH) line; done = 1; next } { print }' "$file" > "$tmp"
+    cat "$tmp" > "$file"; rm -f "$tmp"
+    echo "wrote $pkg: $want (was $was)"
   done
 }
 
@@ -341,6 +455,7 @@ changelog_of() {
 # and its lock, in the plain characters the templates use. The changelog is
 # the one changelog_of names.
 sync_paths='^(\.github/workflows/knowledge-[a-z]+\.yaml|\.github/PULL_REQUEST_TEMPLATE/knowledge-[a-z]+\.md|\.lokf/scripts/knowledge-[a-z]+\.(sh|py)|\.lokf/m365/[A-Za-z0-9._-]+|\.lokf/(schema/)?domain\.yaml|\.lokf/\.gitattributes|\.lokf/\.gitignore|\.lokf/justfile|\.lokf/pyproject\.toml|\.lokf/uv\.lock|(ktl-)?website/.+)$'
+site_paths='^(ktl-)?website/'
 owned_paths='^(ktl-)?website/(site\.toml|README\.md|assets/css/custom\.css)$'
 plain_path='^[]A-Za-z0-9._/@+[-]+$'
 
@@ -376,9 +491,10 @@ apply_patch() {
     die "the patch does more than edit and add plain files"
   fi
   git apply --index --whitespace=nowarn -- "$patch"
-  # pyproject.toml: the lines the `pinned` rule writes, and no other: the
-  # ktl pin, at <tag>'s version, the floor, and the lokf and rust-just
-  # dependencies, each one line in and at most one out. The packages are
+  # pyproject.toml: the lines the `pinned` rule writes, as it writes them.
+  # Each kind (the ktl pin, the floor, the lokf and the rust-just
+  # dependency) comes as one line in, over at most one line out; the pin is
+  # at <tag>'s version, and the other three only rise. The packages are
   # fixed by name; the versions are resolved again from the index below.
   if ! git diff --cached --quiet -- "$pyproject"; then
     lines="$(git diff --cached -U0 -- "$pyproject" | grep -E '^[-+]' | grep -vE '^(---|\+\+\+) ' || true)"
@@ -386,17 +502,35 @@ apply_patch() {
       git reset --quiet --hard
       die "the patch changes $pyproject on a line other than the ktl pin, requires-python, or the lokf and rust-just dependencies"
     fi
-    local re
-    for re in "$pin_re" "$floor_re" "$lokf_re" "$just_re"; do
-      if [[ "$(printf '%s\n' "$lines" | grep '^-' | sed 's/^-//' | grep -cE "$re")" -gt 1 || "$(printf '%s\n' "$lines" | grep '^+' | sed 's/^+//' | grep -cE "$re")" -gt 1 ]]; then
-        git reset --quiet --hard
-        die "the patch changes $pyproject on more than one line of a kind the sync writes once"
-      fi
-    done
     if printf '%s\n' "$lines" | sed 's/^[-+]//' | grep -qE "$pin_re" && [[ "$(printf '%s\n' "$lines" | grep '^+' | sed 's/^+//' | sed -nE "s/$pin_re/\\1/p")" != "${tag#v}" ]]; then
       git reset --quiet --hard
       die "the patch pins another ktl release than $tag, which this run syncs to, or removes the pin"
     fi
+    local kind re gone came raised
+    for kind in pin floor lokf rust-just; do
+      case "$kind" in pin) re="$pin_re" ;; floor) re="$floor_re" ;; lokf) re="$lokf_re" ;; *) re="$just_re" ;; esac
+      gone="$(printf '%s\n' "$lines" | sed -n 's/^-//p' | grep -E "$re" || true)"
+      came="$(printf '%s\n' "$lines" | sed -n 's/^+//p' | grep -E "$re" || true)"
+      [[ -n "$gone$came" ]] || continue
+      if [[ "$(printf '%s\n' "$gone" | grep -c .)" -gt 1 || "$(printf '%s\n' "$came" | grep -c .)" -gt 1 ]]; then
+        git reset --quiet --hard
+        die "the patch changes $pyproject on more than one line of a kind the sync writes once"
+      fi
+      if [[ -z "$came" ]]; then
+        git reset --quiet --hard
+        die "the patch takes a line out of $pyproject that the sync only writes: $(bare_dep "$gone")"
+      fi
+      [[ -n "$gone" && "$kind" != pin ]] || continue
+      if [[ "$kind" == floor ]]; then
+        raised="$(printf '%s\n%s\n' "$(printf '%s\n' "$gone" | floor_of)" "$(printf '%s\n' "$came" | floor_of)" | sort -V | tail -n 1)"
+        [[ "$raised" != "$(printf '%s\n' "$came" | floor_of)" ]] || continue
+      else
+        raised="$(raised_dep "$kind" "$(bare_dep "$gone")" "$(bare_dep "$came")" || true)"
+        [[ "$raised" != "$(bare_dep "$came")" ]] || continue
+      fi
+      git reset --quiet --hard
+      die "the patch lowers a line of $pyproject that the sync only raises: $(bare_dep "$gone") to $(bare_dep "$came")"
+    done
   fi
   if ! git diff --cached --quiet -- "$pyproject" "$lock"; then
     if ! command -v uv >/dev/null 2>&1; then
@@ -683,6 +817,8 @@ workflow_publish() {
     echo
     if [[ -n "$from" && "$from" != "$tag" ]]; then
       echo "The skills pin, ${bt}ktl${bt} in ${bt}$pyproject${bt}, moves from $from to $tag, and ${bt}$lock${bt} holds the hashes uv resolved for it in this run."
+    elif [[ -z "$(git show "HEAD:$pyproject" 2>/dev/null | pinned)" ]]; then
+      echo "The skills pin, ${bt}ktl${bt} in ${bt}$pyproject${bt}, is added at $tag, since the file pinned no release before, and ${bt}$lock${bt} holds the hashes uv resolved for it in this run."
     else
       echo "The skills pin, ${bt}ktl${bt} in ${bt}$pyproject${bt}, is at $tag already."
     fi
@@ -801,13 +937,14 @@ main() {
     return 1
   fi
   # Git shows the diff for review where the host is a work tree and .lokf/
-  # is tracked. Elsewhere --in-place writes it to a file, and --dry-run
-  # writes nothing to show.
+  # is tracked. Elsewhere the sync works in place and writes the diff to a
+  # file. The ignore rules are asked about a file: git says a folder is not
+  # ignored when the rule names its contents, as `.lokf/*` does.
   local has_git=0 ignored=0
   if git -C "$host" rev-parse --is-inside-work-tree >/dev/null 2>&1; then has_git=1; fi
-  if [[ "$has_git" -eq 1 ]] && git -C "$host" check-ignore -q .lokf 2>/dev/null; then ignored=1; fi
-  if [[ "$has_git" -eq 0 && "$in_place" -eq 0 && "$dry" -eq 0 ]]; then
-    echo "   $host is not a git work tree: the sync leaves a diff for review, and git shows none here; --in-place writes it to a file instead; skipped" >&2
+  if [[ "$has_git" -eq 1 ]] && git -C "$host" check-ignore -q "$pyproject" 2>/dev/null; then ignored=1; fi
+  if [[ "$has_git" -eq 0 && ( -n "$step" || -n "$apply" ) ]]; then
+    echo "   $host is not a git work tree, and --workflow and --apply work on a checkout; skipped" >&2
     return 1
   fi
   if [[ -n "$step" ]]; then
@@ -822,15 +959,19 @@ main() {
     ( cd "$host" && apply_patch "$apply" "$held" "$tag" )
     return
   fi
-  for out in "$changed_out" "$report_out" "$diff_out"; do
+  # --diff's file is written only when the sync changes something, so a
+  # second run keeps the first run's record.
+  for out in "$changed_out" "$report_out"; do
     [[ -z "$out" ]] || : > "$out"
   done
-  if [[ "$ignored" -eq 1 && "$in_place" -eq 0 && "$dry" -eq 0 ]]; then
+  if [[ ( "$has_git" -eq 0 || "$ignored" -eq 1 ) && "$in_place" -eq 0 && "$dry" -eq 0 ]]; then
+    local why=".lokf/ is gitignored in $host"
+    [[ "$has_git" -eq 1 ]] || why="$host is not a git work tree"
     if [[ "$branch_mode" -eq 1 ]]; then
-      echo "   .lokf/ is gitignored in $host, so a branch would show none of the sync: run with --in-place, which writes the diff to a file; skipped" >&2
+      echo "   $why, so a branch would show none of the sync: run with --in-place, which writes the diff to a file; skipped" >&2
       return 1
     fi
-    echo "   in place .lokf/ is gitignored in $host, so git shows no diff of it; the diff goes to a file"
+    echo "   in place $why, so git shows no diff of the sync; the diff goes to a file"
     in_place=1
   fi
 
@@ -866,8 +1007,15 @@ main() {
       return 1
     fi
   elif [[ "$has_git" -eq 1 ]]; then
-    local status_lines
-    status_lines="$(git -C "$host" status --porcelain --untracked-files=no | sed 's/^.. //; s/.* -> //')"
+    # git names each path from the top of the work tree, which may be above
+    # the host. The site's files are the sync's only in the folder that
+    # holds site.toml, and never the ones the host owns.
+    local status_lines prefix site_now
+    prefix="$(git -C "$host" rev-parse --show-prefix)"
+    site_now="$(site_of "$host")"
+    status_lines="$(git -C "$host" -c core.quotePath=false status --porcelain --untracked-files=no | sed 's/^.. //; s/.* -> //' \
+      | awk -v p="$prefix" 'p == "" { print; next } index($0, p) == 1 { print substr($0, length(p) + 1) }' \
+      | SITE="$site_now" ANY="$site_paths" OWNED="$owned_paths" awk '$0 ~ ENVIRON["ANY"] && (ENVIRON["SITE"] == "" || index($0, ENVIRON["SITE"] "/") != 1 || $0 ~ ENVIRON["OWNED"]) { next } { print }')"
     dirty="$({ printf '%s\n' "$status_lines" | grep -E "$sync_paths"; printf '%s\n' "$status_lines" | grep -xF -- "$(changelog_of "$host")"; } 2>/dev/null | sort -u || true)"
     if [[ -n "$dirty" ]]; then
       echo "   uncommitted changes to the sync's own files in $host: commit or stash them first, so the diff is the sync's alone; skipped:" >&2
@@ -910,10 +1058,12 @@ main() {
     fi
   fi
 
-  # The pin's files: the host's, or in a dry run a copy of them, with the
-  # uv settings beside them, so uv resolves from the host's index and the
+  # The pin's files: the host's, or in a dry run a copy of them and of the
+  # uv settings beside them, so uv resolves as it does in .lokf/ and the
   # host's files stay as they are.
   local proj="$host/.lokf"
+  plain_file "$host/$pyproject"
+  plain_file "$host/$lock"
   if [[ "$dry" -eq 1 ]]; then
     proj="$work/dry"
     mkdir -p "$proj"
@@ -921,7 +1071,6 @@ main() {
     for f in pyproject.toml uv.lock uv.toml .python-version; do
       [[ ! -f "$host/.lokf/$f" ]] || cp "$host/.lokf/$f" "$proj/$f"
     done
-    [[ -f "$proj/uv.toml" || ! -f "$host/uv.toml" ]] || cp "$host/uv.toml" "$proj/uv.toml"
   fi
 
   # Install one release as data: <requirements file> <folder>. --no-build
@@ -1028,33 +1177,38 @@ main() {
   # The pinned rule: the template's floor and its lokf, rust-just and ktl
   # lines go into the host's pyproject.toml, and a line that moved means
   # the lock is written again.
-  local migrated=() t
+  local migrated=() left=() t
   for t in ${pinned_pairs[@]+"${pinned_pairs[@]}"}; do
     [[ -f "$new_t/$t" ]] || continue
-    while IFS= read -r line; do [[ -z "$line" ]] || migrated+=("$line"); done < <(migrate_pyproject "$proj/pyproject.toml" "$new_t/$t" "$version")
+    while IFS= read -r line; do
+      case "$line" in
+        "wrote "*) migrated+=("${line#wrote }") ;;
+        "left "*) left+=("${line#left }") ;;
+      esac
+    done < <(migrate_pyproject "$proj/pyproject.toml" "$new_t/$t" "$version")
   done
+  # The first lock read the release from the index. This one resolves the
+  # lines just written, with nothing to wait for.
   if [[ ${#migrated[@]} -gt 0 ]]; then
     echo "   locking  again, for the lines the release writes into $pyproject"
-    if ! said="$(lock_pin "$proj" ${from[@]+"${from[@]}"})"; then
-      die "uv could not lock $pyproject with the release's lines ($(printf '%s' "$said" | tr '\n' ' ' | cut -c1-300)); the pin and the lock are as they were"
+    if ! said="$(cd "$proj" && uv lock --quiet ${from[@]+"${from[@]}"} 2>&1)"; then
+      die "uv could not lock $pyproject with the release's lines ($(printf '%s' "$said" | tr '\n' ' ' | cut -c1-300)); the pin and the lock are as they were${left[0]:+. The sync left this line alone, which may be why: ${left[0]}}"
     fi
   fi
-  # The manifest is checked and the pin's files are written: they stay.
-  undo_host=""
 
-  # Each file the sync writes, before and after, for the diff: the bytes to
-  # write, the host path, and the file whose executable bit the copy takes.
-  # In a dry run the host's file is left as it is.
+  # Each file the sync writes is planned first: the bytes to write, the host
+  # path, and the file whose executable bit the copy takes. The host's copy
+  # as it was goes under before/ and the bytes to write under after/, for
+  # the diff. The host is written once every target has been checked.
+  local planned=()
   put() {
     local rel="$2"
+    plain_file "$host/$rel"
     mkdir -p "$work/before/$(dirname "$rel")" "$work/after/$(dirname "$rel")"
     [[ ! -f "$host/$rel" ]] || cat "$host/$rel" > "$work/before/$rel"
     cat "$1" > "$work/after/$rel"
-    [[ "$dry" -eq 0 ]] || return 0
-    mkdir -p "$(dirname "$host/$rel")"
-    plain_file "$host/$rel"
-    cat "$1" > "$host/$rel"
-    [[ -z "${3:-}" || ! -x "$3" ]] || chmod +x "$host/$rel"
+    [[ -z "${3:-}" || ! -x "$3" ]] || chmod +x "$work/after/$rel"
+    planned+=("$rel")
   }
 
   # A template at a release, by default the one being synced:
@@ -1083,14 +1237,14 @@ main() {
     for entry in ${needs[@]+"${needs[@]}"}; do
       local t="${entry%%:*}" rest="${entry#*:}"
       local copy="${rest%%:*}" why="${rest#*:}"
-      if [[ "$t" == "$1" && -f "$host/$copy" ]]; then echo "$copy $why"; return; fi
+      if [[ "$t" == "$1" && ( -f "$host/$copy" || -f "$work/after/$copy" ) ]]; then echo "$copy $why"; return; fi
     done
   }
   # Whether a host copy differs from its template at the host's release:
   # <host copy> <that release's copy>.
   edited_here() { [[ -n "$old_dir" ]] && ! cmp -s "$2" "$1"; }
 
-  local copied=() same=() added=() absent=() pins_only=() overwrote=() pair src dst why want was
+  local copied=() same=() added=() absent=() withheld=() pins_only=() overwrote=() pair src dst why want was
   for pair in "${pairs[@]}"; do
     src="${pair%%:*}"; dst="${pair##*:}"
     [[ -f "$new_t/$src" ]] || continue  # a template this release did not have yet
@@ -1098,6 +1252,12 @@ main() {
       why="$(needed "$src")"
       if [[ -z "$why" ]]; then
         absent+=("$dst")
+        continue
+      fi
+      # A gitignored sidecar runs no workflow, since a workflow needs the
+      # bundle on a remote branch, so nothing is added outside .lokf/.
+      if [[ "$ignored" -eq 1 && "$dst" != .lokf/* ]]; then
+        withheld+=("$dst")
         continue
       fi
       put "$new_t/$src" "$dst" "$new_t/$src"
@@ -1205,15 +1365,40 @@ main() {
   done
   [[ "$old_version" == "$version" ]] || pin_moved=1
 
+  # Every target is checked, so the pin's files stay and the copies are
+  # written. Where git shows no diff, or --diff asks for one, a stop from
+  # here on still leaves the diff of what was written. In place, the file
+  # is under .lokf/.cache/, which the sidecar's .gitignore lists, under a
+  # name no earlier run has used.
+  undo_host=""
+  if [[ ${#planned[@]} -gt 0 || ${#lock_files[@]} -gt 0 ]]; then
+    if [[ -z "$diff_out" && "$in_place" -eq 1 && "$dry" -eq 0 ]]; then
+      mkdir -p "$host/.lokf/.cache"
+      diff_out="$host/.lokf/.cache/knowledge-sync-$tag.diff"
+      local nth=2
+      while [[ -e "$diff_out" ]]; do diff_out="$host/.lokf/.cache/knowledge-sync-$tag-$nth.diff"; nth=$((nth + 1)); done
+    fi
+    if [[ -n "$diff_out" && "$dry" -eq 0 ]]; then record_to="$diff_out"; record_host="$host"; fi
+  fi
+  if [[ "$dry" -eq 0 ]]; then
+    for rel in ${planned[@]+"${planned[@]}"}; do
+      mkdir -p "$(dirname "$host/$rel")"
+      cat "$work/after/$rel" > "$host/$rel"
+      [[ ! -x "$work/after/$rel" ]] || chmod +x "$host/$rel"
+    done
+  fi
+
   for f in ${copied[@]+"${copied[@]}"}; do echo "   copied   $f"; done
   for f in ${overwrote[@]+"${overwrote[@]}"}; do echo "   local    $f differed from its template at $old_pin, a local edit; the copy from $tag is written over it"; done
   for f in ${same[@]+"${same[@]}"}; do echo "   same     $f"; done
   for f in ${added[@]+"${added[@]}"}; do echo "   added    $f"; done
   for f in ${absent[@]+"${absent[@]}"}; do echo "   absent   $f (never installed here: ktl-sidecar's Step 5 decides, not this script)"; done
+  for f in ${withheld[@]+"${withheld[@]}"}; do echo "   absent   $f (not added: .lokf/ is gitignored, and a workflow needs the bundle on a remote branch, as ktl-sidecar's Step 5 says)"; done
   for f in ${pins_only[@]+"${pins_only[@]}"}; do echo "   pins     $f differed only on its action pins, which Dependabot bumped here first; the template's pins are back until the skills repository bumps them"; done
   for f in ${unknown[@]+"${unknown[@]}"}; do echo "   unknown  $f: a manifest rule this copy of knowledge-sync.sh does not know; it is left for the next sync, once the copy $tag brings is merged"; done
   for f in ${unlisted[@]+"${unlisted[@]}"}; do echo "   unlisted $f: no line of $tag's manifest names it, so the sync left it as it is"; done
   for f in ${migrated[@]+"${migrated[@]}"}; do echo "   pyproject $f"; done
+  for f in ${left[@]+"${left[@]}"}; do echo "   pyproject left alone, $f"; done
   if [[ "$pin_moved" -eq 0 ]]; then
     pin_line="already $tag"
   elif [[ "$pin_added" -eq 1 ]]; then
@@ -1288,7 +1473,9 @@ main() {
   for f in ${added[@]+"${added[@]}"}; do changed+=("${f%% (*}"); done
   for f in ${lock_files[@]+"${lock_files[@]}"}; do changed+=("$f"); done
   changelog="$(changelog_of "$host")"
-  if [[ ! -f "$host/$changelog" ]]; then
+  if [[ "$ignored" -eq 1 ]]; then
+    changelog_line="$changelog gets no entry: .lokf/ is gitignored, so the repository does not hold the sidecar the entry is about."
+  elif [[ ! -f "$host/$changelog" ]]; then
     changelog_line="There is no $changelog here, so no entry was written."
   elif grep -qF "[$tag]($link)" "$host/$changelog"; then
     changelog_line="$changelog already has the entry for $tag."
@@ -1378,7 +1565,9 @@ main() {
       for f in "${copied[@]}"; do echo "- \`$f\`"; done
     fi
     if [[ ${#overwrote[@]} -gt 0 ]]; then
-      echo; echo "A local edit this sync overwrote, since the copy differed from its template at $old_pin. Restore it from git history if it should stay, and propose it to the skills repository:"; echo
+      local history="git history"
+      [[ "$has_git" -eq 1 && "$ignored" -eq 0 ]] || history="the sync's diff"
+      echo; echo "A local edit this sync overwrote, since the copy differed from its template at $old_pin. Restore it from $history if it should stay, and propose it to the skills repository:"; echo
       for f in "${overwrote[@]}"; do echo "- \`$f\`"; done
     fi
     if [[ ${#added[@]} -gt 0 ]]; then
@@ -1392,6 +1581,10 @@ main() {
     if [[ ${#absent[@]} -gt 0 ]]; then
       echo; echo "Not added, for ktl-sidecar's Step 5 to decide:"; echo
       for f in "${absent[@]}"; do echo "- \`$f\`"; done
+    fi
+    if [[ ${#withheld[@]} -gt 0 ]]; then
+      echo; echo "Not added, since \`.lokf/\` is gitignored here and a workflow needs the bundle on a remote branch:"; echo
+      for f in "${withheld[@]}"; do echo "- \`$f\`"; done
     fi
     if [[ ${#unknown[@]} -gt 0 ]]; then
       echo; echo "Left for the next sync, since this copy of knowledge-sync.sh does not know their rule:"; echo
@@ -1413,33 +1606,28 @@ main() {
       echo; echo "The release also writes these lines into \`$pyproject\`, and the lock is resolved again for them:"; echo
       for f in "${migrated[@]}"; do echo "- \`${f//\`/}\`"; done
     fi
+    if [[ ${#left[@]} -gt 0 ]]; then
+      echo; echo "Left as they are in \`$pyproject\`, for a person to check against the release's:"; echo
+      for f in "${left[@]}"; do echo "- ${f//\`/}"; done
+    fi
     echo; echo "The sidecar's checks on the synced copies:"; echo
     for f in ${check_lines[@]+"${check_lines[@]}"}; do echo "- $f"; done
     echo; echo "$changelog_line" | head -1
   } > "$body"
   if [[ -n "$report_out" ]]; then cat "$body" > "$report_out"; fi
 
-  # The diff, for review where git shows none: each file as it was and as
-  # written, uv.lock left out, as `patch -p1` reads it. In place it goes
-  # under .lokf/.cache/, which the sidecar's .gitignore lists.
-  if [[ -z "$diff_out" && "$in_place" -eq 1 && "$dry" -eq 0 ]]; then
-    diff_out="$host/.lokf/.cache/knowledge-sync-$tag.diff"
-    mkdir -p "$host/.lokf/.cache"
-  fi
+  # The diff, for review where git shows none.
   if [[ -n "$diff_out" ]]; then
-    : > "$diff_out"
-    while IFS= read -r f; do
-      [[ "$f" != "$lock" ]] || continue
-      if [[ -f "$work/before/$f" ]]; then
-        diff -u -L "a/$f" -L "b/$f" "$work/before/$f" "$work/after/$f" >> "$diff_out" || true
-      else
-        diff -u -L /dev/null -L "b/$f" /dev/null "$work/after/$f" >> "$diff_out" || true
-      fi
-    done < <(cd "$work/after" && find . -type f | sed 's#^\./##' | LC_ALL=C sort)
-    echo "   diff     $diff_out: the sync's change (uv.lock left out), which patch -R -p1 undoes from $host"
+    if [[ "$dry" -eq 1 ]]; then write_diff "$host" "$diff_out" after; else write_diff "$host" "$diff_out" host; fi
+    record_to=""
   fi
 
-  local subject="chore(sidecar): sync copies and skills pin from $tag"
+  # What git shows of the change, for the commit: every changed file, or
+  # beside a gitignored .lokf/ the ones git does not ignore.
+  local staged=() subject="chore(sidecar): sync copies and skills pin from $tag"
+  for f in "${changed[@]}"; do
+    if [[ "$ignored" -eq 0 ]] || ! git -C "$host" check-ignore -q -- "$f" 2>/dev/null; then staged+=("$f"); fi
+  done
   if [[ "$dry" -eq 1 ]]; then
     echo ""
     echo "   dry run  nothing was written in $host: the lines above are what a sync to $tag would do"
@@ -1447,22 +1635,28 @@ main() {
     git -C "$host" add -- "${changed[@]}"
     git -C "$host" commit --quiet -m "$subject"
     echo "   commit   $(git -C "$host" rev-parse --short HEAD) $subject"
-  elif [[ "$in_place" -eq 1 && ( "$has_git" -eq 0 || "$ignored" -eq 1 ) ]]; then
-    echo ""
-    echo "   The files are synced where they are. Read the diff above; the report names what changed."
   else
     echo ""
-    local where="the current branch"; [[ "$branch_mode" -eq 0 ]] || where="$branch"
-    echo "   Then commit, from $host, on $where:"
-    echo ""
-    local staged=("${changed[@]}")
-    for i in "${!staged[@]}"; do
-      local line="     ${staged[$i]}"; [[ "$i" -eq 0 ]] && line="   git add ${staged[$i]}"
-      if [[ "$i" -lt $((${#staged[@]} - 1)) ]]; then echo "$line \\"; else echo "$line"; fi
-    done
-    echo "   git commit -m \"$subject\""
+    if [[ "$has_git" -eq 0 || "$ignored" -eq 1 ]]; then
+      echo "   The files are synced where they are. Read the diff above; the report names what changed."
+    fi
+    if [[ "$has_git" -eq 1 && ${#staged[@]} -gt 0 ]]; then
+      local where="the current branch"; [[ "$branch_mode" -eq 0 ]] || where="$branch"
+      if [[ "$ignored" -eq 1 ]]; then
+        echo "   The sync also wrote files outside .lokf/, which git shows. Commit them, from $host, on $where:"
+      else
+        echo "   Then commit, from $host, on $where:"
+      fi
+      echo ""
+      for i in "${!staged[@]}"; do
+        local line="     ${staged[$i]}"; [[ "$i" -eq 0 ]] && line="   git add ${staged[$i]}"
+        if [[ "$i" -lt $((${#staged[@]} - 1)) ]]; then echo "$line \\"; else echo "$line"; fi
+      done
+      echo "   git commit -m \"$subject\""
+    fi
   fi
-  if [[ "$dry" -eq 1 || ( "$in_place" -eq 1 && "$has_git" -eq 0 ) ]]; then
+  # A pull request needs git to show the sync, so only then is a body kept.
+  if [[ "$dry" -eq 1 || "$has_git" -eq 0 || "$ignored" -eq 1 ]]; then
     rm -f "$body"
     return "$status"
   fi
