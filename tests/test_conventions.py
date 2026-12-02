@@ -633,9 +633,10 @@ def test_the_placeholder_check_reads_the_sidecar_and_skips_its_venv_from_any_sta
     shutil.copy(SCRIPTS.parent / "pyproject.toml", packaged)
     (tmp_path / ".lokf" / ".cache").mkdir()
     shutil.copy(SCRIPTS.parent / "pyproject.toml", tmp_path / ".lokf" / ".cache" / "pyproject.toml")
-    unfilled = run(["bash", "-c", check], cwd=tmp_path)
-    assert "pyproject.toml:" in unfilled.out and "<PROJ_NAME>" in unfilled.out, f"the check misses an unfilled placeholder: {unfilled.out}"
-    assert ".venv" not in unfilled.out and ".cache" not in unfilled.out, f"the check reads the venv or the cache: {unfilled.out}"
+    # The absolute start prints the host's path on every line, and a temp root such as ~/.cache would match the folder names.
+    unfilled = run(["bash", "-c", check], cwd=tmp_path).out.replace(str(tmp_path), "<host>")
+    assert "pyproject.toml:" in unfilled and "<PROJ_NAME>" in unfilled, f"the check misses an unfilled placeholder: {unfilled}"
+    assert ".venv" not in unfilled and ".cache" not in unfilled, f"the check reads the venv or the cache: {unfilled}"
     filled = step_one(tmp_path)
     assert filled, filled.out
     assert "<PROJ_NAME>" in read(packaged), "Step 1 filled the package's own template in the venv"
