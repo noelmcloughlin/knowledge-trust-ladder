@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **`ktl gh` gives up a call of `gh` after 60 seconds and names it, and says on stderr what it is reading; `--timeout` and `--quiet` change both.**
+
 ## [0.71.1] - 2026-12-01
 
 ### Added

@@ -698,6 +698,38 @@ def test_responses_are_read_from_gh_api_include(stdout, expected):
     assert gh.parse_response(stdout) == expected
 
 
+def test_a_call_that_takes_too_long_is_given_up_and_named():
+    def slow(args, **kwargs):
+        raise subprocess.TimeoutExpired(args, kwargs.get("timeout"))
+
+    with pytest.raises(gh.GhError, match=r"^gh api repos/a/b gave no answer in 1 s; .*--timeout raises the limit$"):
+        gh.GitHub(slow, timeout=1).call("GET", "repos/a/b")
+
+
+def test_the_timeout_reaches_each_call_and_zero_means_none():
+    seen = []
+
+    def run(args, **kwargs):
+        seen.append(kwargs.get("timeout"))
+        return subprocess.CompletedProcess(args, 0, "HTTP/2.0 200 OK\n\n{}", "")
+
+    gh.GitHub(run).call("GET", "user")
+    gh.GitHub(run, timeout=5).call("GET", "user")
+    gh.GitHub(run, timeout=0).call("GET", "user")
+    assert seen == [gh.TIMEOUT, 5, None]
+    args = cli.build_parser().parse_args(["gh", "plan", "--timeout", "7"])
+    assert args.timeout == 7.0 and not args.quiet
+
+
+def test_plan_says_what_it_reads_on_stderr_unless_quiet(capsys):
+    fake = FakeGitHub()
+    assert ktl(fake, "plan") == 0
+    err = capsys.readouterr().err
+    assert "ktl gh: reading acme/host\n" in err and "ktl gh: reading the rulesets of acme/host\n" in err
+    assert ktl(fake, "plan", "--quiet") == 0
+    assert capsys.readouterr().err == ""
+
+
 def test_no_answer_from_gh_is_an_error_not_a_status():
     with pytest.raises(gh.GhError, match="not logged in"):
         gh.GitHub(lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "not logged in")).call("GET", "user")
