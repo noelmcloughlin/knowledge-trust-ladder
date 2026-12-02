@@ -35,6 +35,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -353,23 +354,15 @@ class GitHub:
         self._run = run
         self.timeout = timeout or None
 
-    def _gh(self, args: list, stdin: str | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    def _gh(self, args: list, what: str, stdin: str | None = None, cwd: Path | None = None, writes: bool = False) -> subprocess.CompletedProcess:
+        """Run gh. `what` names the call in a message, without any value sent on stdin; `writes` says it changes something."""
         try:
             return self._run(["gh", *args], input=stdin, capture_output=True, text=True, cwd=cwd, timeout=self.timeout)
         except FileNotFoundError:
             raise GhError("gh is not installed; install the GitHub CLI and sign in with `gh auth login`") from None
         except subprocess.TimeoutExpired:
-            # The call, as `gh api <path>` or `gh secret set <name>`: the
-            # words that are not an option or an option's value.
-            words, skip = [], False
-            for a in args:
-                if skip:
-                    skip = False
-                elif a.startswith("-"):
-                    skip = a in ("--method", "-H", "--input", "--jq", "--repo", "--env")
-                else:
-                    words.append(a)
-            raise GhError(f"gh {' '.join(words[:3])} gave no answer in {self.timeout:g} s; GitHub or the network is slow, and --timeout raises the limit") from None
+            landed = ". The change may have reached GitHub all the same, so run `ktl gh plan` before you repeat it" if writes else ""
+            raise GhError(f"{what} gave no answer in {self.timeout:g} s; GitHub or the network is slow, and --timeout raises the limit{landed}") from None
 
     def call(self, method: str, path: str, body: object = None) -> tuple:
         args = ["api", "--include", "--method", method, path, "-H", "X-GitHub-Api-Version: 2022-11-28"]
@@ -377,7 +370,8 @@ class GitHub:
         if body is not None:
             args += ["--input", "-"]
             stdin = json.dumps(body)
-        proc = self._gh(args, stdin)
+        writes = method != "GET"
+        proc = self._gh(args, f"gh api --method {method} {path}" if writes else f"gh api {path}", stdin, writes=writes)
         status, payload = parse_response(proc.stdout or "")
         if status is None:
             raise GhError((proc.stderr or proc.stdout or f"gh api {path} failed").strip())
@@ -392,12 +386,12 @@ class GitHub:
         args = ["secret", "set", name, "--repo", repo]
         if environment:
             args += ["--env", environment]
-        proc = self._gh(args, value)
+        proc = self._gh(args, f"gh secret set {name}", value, writes=True)
         if proc.returncode != 0:
             raise GhError((proc.stderr or "gh secret set failed").strip())
 
     def current_repo(self, cwd: Path) -> str:
-        proc = self._gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], cwd=cwd)
+        proc = self._gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], "gh repo view", cwd=cwd)
         if proc.returncode != 0 or not (proc.stdout or "").strip():
             reason = (proc.stderr or "").strip() or "it has no GitHub remote"
             raise GhError(f"cannot tell which GitHub repository {cwd} is: {reason}. Name it with --repo OWNER/NAME.")
@@ -722,8 +716,18 @@ class Options:
     roles: list = field(default_factory=list)
     reviewers: list = field(default_factory=list)
     agent: str | None = None
-    # Say on stderr what is being read, group by group, as it starts.
+    # Say on stderr what is being read, group by group, as it starts, with
+    # the seconds the command has run, so a slow plan shows where it waited.
     progress: bool = False
+    started: float = field(default_factory=lambda: time.monotonic())
+
+    def reading(self, what: str) -> None:
+        if self.progress:
+            print(f"ktl gh: reading {what} ({time.monotonic() - self.started:.0f} s so far)", file=sys.stderr, flush=True)
+
+    def read(self, what: str) -> None:
+        if self.progress:
+            print(f"ktl gh: read {what} in {time.monotonic() - self.started:.0f} s", file=sys.stderr, flush=True)
 
 
 def refs_text(branches: list, tags: list) -> str:
@@ -836,8 +840,7 @@ class Planner:
     # The whole plan
 
     def reading(self, what: str) -> None:
-        if self.options.progress:
-            print(f"ktl gh: reading {what} of {self.repo.slug}", file=sys.stderr, flush=True)
+        self.options.reading(f"{what} of {self.repo.slug}")
 
     def run(self) -> Planner:
         if not self.state.admin:
@@ -863,6 +866,7 @@ class Planner:
         self.stray()
         if self.state.unreadable:
             self.add("note", "optional", "Could not read " + ", ".join(sorted(set(self.state.unreadable))))
+        self.options.read(self.repo.slug)
         return self
 
     def add(self, verb: str, level: str, text: str, entry: dict | None = None, ops: list | None = None, stage: int = STAGE_VARIABLE, why: str = "", url: str = "", tag: str = "") -> None:
@@ -1543,16 +1547,16 @@ def catalogues_for(repo: Repository, extra: list) -> list:
 
 
 def planner_for(github: GitHub, slug: str | None, args: argparse.Namespace) -> Planner:
-    repo = remote_repository(github, slug) if slug else local_repository(github)
     options = Options(
         roles=getattr(args, "role", None) or [],
         reviewers=getattr(args, "reviewer", None) or [],
         agent=getattr(args, "agent", None),
         progress=not getattr(args, "quiet", False),
     )
+    options.reading(f"the workflows of {slug}" if slug else "which repository this clone is")
+    repo = remote_repository(github, slug) if slug else local_repository(github)
     state = State(github, repo.slug)
-    if options.progress:
-        print(f"ktl gh: reading {repo.slug}", file=sys.stderr, flush=True)
+    options.reading(repo.slug)
     # GitHub redirects a renamed repository's old name for reads, and not
     # for every write, so every call after this one uses the current name.
     current, asked = state.info.get("full_name") or repo.slug, repo.slug
@@ -1799,6 +1803,17 @@ def cmd_prune(github: GitHub, args: argparse.Namespace) -> int:
 # The command line
 
 
+def seconds(text: str) -> float:
+    """--timeout's value: 0 or more seconds."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = -1.0
+    if not 0 <= value < float("inf"):
+        raise argparse.ArgumentTypeError(f"'{text}' is not a number of seconds, 0 or more")
+    return value
+
+
 def add_parser(groups: argparse._SubParsersAction) -> None:
     gh = groups.add_parser(
         "gh",
@@ -1816,7 +1831,7 @@ def add_parser(groups: argparse._SubParsersAction) -> None:
             p.add_argument("--repo", metavar="OWNER/NAME", help="act on this repository, reading its default branch on GitHub, not the clone you are in")
         p.add_argument("--role", action="append", metavar="ROLE", help="count a role's workflows as present, for a repository that does not carry them yet: bundle, domain, ingest or website")
         p.add_argument("--catalogue", action="append", metavar="FILE", help="read this catalogue too")
-        p.add_argument("--timeout", type=float, default=TIMEOUT, metavar="SECONDS", help=f"give up a call of gh that takes longer (default {TIMEOUT}; 0 waits for it)")
+        p.add_argument("--timeout", type=seconds, default=TIMEOUT, metavar="SECONDS", help=f"give up a call of gh that takes longer (default {TIMEOUT}; 0 waits for it)")
         p.add_argument("--quiet", action="store_true", help="say nothing on stderr about what is being read")
 
     plan = verbs.add_parser("plan", help="say what is missing, different or retired, and which verb deals with it; changes nothing")

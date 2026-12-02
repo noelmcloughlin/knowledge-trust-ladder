@@ -702,8 +702,30 @@ def test_a_call_that_takes_too_long_is_given_up_and_named():
     def slow(args, **kwargs):
         raise subprocess.TimeoutExpired(args, kwargs.get("timeout"))
 
+    github = gh.GitHub(slow, timeout=1)
     with pytest.raises(gh.GhError, match=r"^gh api repos/a/b gave no answer in 1 s; .*--timeout raises the limit$"):
-        gh.GitHub(slow, timeout=1).call("GET", "repos/a/b")
+        github.call("GET", "repos/a/b")
+    with pytest.raises(gh.GhError, match=r"^gh repo view gave no answer in 1 s; "):
+        github.current_repo(Path("."))
+
+
+def test_a_write_that_takes_too_long_may_have_landed_and_its_message_holds_no_value():
+    def slow(args, **kwargs):
+        raise subprocess.TimeoutExpired(args, kwargs.get("timeout"))
+
+    github = gh.GitHub(slow, timeout=1)
+    with pytest.raises(gh.GhError, match=r"^gh api --method PUT repos/a/b/x gave no answer in 1 s; .*The change may have reached GitHub all the same, so run `ktl gh plan` before you repeat it$"):
+        github.call("PUT", "repos/a/b/x", {"k": "the body"})
+    with pytest.raises(gh.GhError, match=r"^gh secret set TOKEN gave no answer .*may have reached GitHub") as stopped:
+        github.set_secret("a/b", "TOKEN", "the-secret-value", "knowledge")
+    assert "the-secret-value" not in str(stopped.value)
+
+
+@pytest.mark.parametrize("value", ["-1", "soon", "nan", "inf"])
+def test_a_timeout_that_is_not_a_number_of_seconds_is_refused(value, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        cli.build_parser().parse_args(["gh", "plan", "--timeout", value])
+    assert stopped.value.code == 2 and "is not a number of seconds, 0 or more" in capsys.readouterr().err
 
 
 def test_the_timeout_reaches_each_call_and_zero_means_none():
@@ -721,11 +743,15 @@ def test_the_timeout_reaches_each_call_and_zero_means_none():
     assert args.timeout == 7.0 and not args.quiet
 
 
-def test_plan_says_what_it_reads_on_stderr_unless_quiet(capsys):
+def test_plan_says_what_it_reads_on_stderr_with_the_seconds_so_far_unless_quiet(capsys, monkeypatch):
     fake = FakeGitHub()
+    ticks = iter(range(0, 1000, 2))
+    monkeypatch.setattr(gh.time, "monotonic", lambda: next(ticks))
     assert ktl(fake, "plan") == 0
-    err = capsys.readouterr().err
-    assert "ktl gh: reading acme/host\n" in err and "ktl gh: reading the rulesets of acme/host\n" in err
+    err = capsys.readouterr().err.splitlines()
+    assert err[:2] == ["ktl gh: reading which repository this clone is (2 s so far)", "ktl gh: reading acme/host (4 s so far)"], err
+    assert "ktl gh: reading the rulesets of acme/host (14 s so far)" in err, err
+    assert err[-1] == "ktl gh: read acme/host in 18 s", err
     assert ktl(fake, "plan", "--quiet") == 0
     assert capsys.readouterr().err == ""
 
