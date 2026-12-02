@@ -1077,11 +1077,31 @@ main() {
   # takes wheels only, since a build runs the release's code; --no-deps keeps
   # it to one package. uv runs in .lokf/ to use the host's index settings,
   # and checks the lock's hashes when the entry has them (a --source
-  # folder's has none).
+  # folder's has none). With hashes, uv wants every constraint pinned with
+  # ==, and reads the host's constraint-dependencies as constraints, so
+  # where the settings set that key uv runs from a copy of them without it.
+  # The entry is pinned and installed alone, so the constraints add nothing.
   fetch() {
-    local hashes=()
+    local hashes=() dir="$proj" f
     grep -q -- '--hash=sha256:' "$1" && hashes=(--require-hashes)
-    (cd "$proj" && uv pip install --quiet --no-deps --no-build ${hashes[@]+"${hashes[@]}"} ${from[@]+"${from[@]}"} --target "$2" -r "$1")
+    if [[ ${#hashes[@]} -gt 0 ]] && grep -qE '^[[:space:]]*constraint-dependencies[[:space:]]*=' "$proj/pyproject.toml" "$proj/uv.toml" 2>/dev/null; then
+      dir="$work/fetch"
+      mkdir -p "$dir"
+      for f in pyproject.toml uv.toml; do
+        [[ -f "$proj/$f" ]] || continue
+        awk '
+          skip { depth += gsub(/\[/, "[") - gsub(/\]/, "]"); if (depth <= 0) skip = 0; next }
+          /^[ \t]*constraint-dependencies[ \t]*=/ {
+            line = $0; sub(/^[^=]*=/, "", line)
+            depth = gsub(/\[/, "[", line) - gsub(/\]/, "]", line)
+            if (depth > 0) skip = 1
+            next
+          }
+          { print }
+        ' "$proj/$f" > "$dir/$f"
+      done
+    fi
+    (cd "$dir" && uv pip install --quiet --no-deps --no-build ${hashes[@]+"${hashes[@]}"} ${from[@]+"${from[@]}"} --target "$2" -r "$1")
   }
 
   # The release the host pins today, from its current lock, to tell a local

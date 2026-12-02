@@ -991,6 +991,20 @@ def test_a_local_edit_the_sync_overwrites_is_not_blamed_on_the_release(tmp_path,
     checks.ok(".lokf/scripts/knowledge-feedback.sh" in read(changed).split("\n"), "the overwritten copy is staged with the rest", read(changed))
 
 
+@pytest.mark.parametrize("constraints", ['["lokf>=0.10.0"]', '[\n    "lokf>=0.10.0",\n    "rust-just>=1.0",\n]'], ids=["one line", "several lines"])
+def test_the_hosts_constraint_dependencies_do_not_stop_the_hashed_install(tmp_path, skills, checks, constraints):
+    """uv reads constraint-dependencies as constraints, and with hashes it wants each pinned with ==, so both releases are read from settings without them."""
+    host = make_host(tmp_path, skills)
+    with_pyproject(host, skills, lambda text: text.replace("package = false\n", f"package = false\nconstraint-dependencies = {constraints}\n", 1))
+    copy = host / ".lokf" / "scripts" / "knowledge-feedback.sh"
+    write(copy, read(copy) + "# a line the host added\n")
+    Git(host)("commit", "-qam", "a local edit")
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   local    \.lokf/scripts/knowledge-feedback\.sh differed from its template at v1\.0\.0"), "the old release was read, so the edit is named as local", result.out)
+    checks.ok(f"constraint-dependencies = {constraints}\n" in read(host / PYPROJECT), "the host's constraints stay", read(host / PYPROJECT))
+
+
 def test_a_host_file_no_manifest_line_names_is_reported_and_left_alone(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     write(host / ".lokf" / "scripts" / "knowledge-old.sh", "#!/usr/bin/env bash\n")

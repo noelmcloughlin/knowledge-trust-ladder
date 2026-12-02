@@ -14,6 +14,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **ktl-sidecar's placeholder check and its fill command skip `.lokf/.venv/` and `.lokf/.cache/`**, since after Step 4 the venv holds the `ktl` package's own templates, placeholders and all.
 - **The sync checks every file it will write before it writes the first**, so a link among them stops it with the host as it was, in a dry run too.
+- **The sync reads a release on a host whose uv settings set `constraint-dependencies`**, which uv's hash check refused unless each was pinned with `==`.
 
 ## [0.71.1] - 2026-12-01
 
