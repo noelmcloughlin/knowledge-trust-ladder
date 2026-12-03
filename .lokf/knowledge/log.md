@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-03
+
+* **Changed**: footnotes and excerpts added where a claim rests on a number, a name or a qualifier its source supplies.
+
 ## 2026-11-30
 
 * **Changed**: `tests/requirements.in` now pins `pyyaml==6.0.4` and `pypdf==7.1.1`; both moved since this concept was last checked.

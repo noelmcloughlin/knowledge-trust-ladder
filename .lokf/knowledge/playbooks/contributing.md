@@ -7,7 +7,7 @@ genre: how-to
 resource: CONTRIBUTING.md
 generated:
   by: process:ktl-librarian
-  at: "2026-11-23T16:04:59Z"
+  at: "2026-12-03T13:10:51Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/playbooks/repository-validation
@@ -16,7 +16,14 @@ references:
   - https://w3id.org/ktl/knowledge/policies/code-of-conduct
 sources:
   - resource: CONTRIBUTING.md
+    id: contributing-six-skills-one-tag
+    excerpt: All six skills are released together under that one tag.
+  - resource: CONTRIBUTING.md
+    id: contributing-checks-11-11a-11w
+    excerpt: Checks 11, 11a and 11w name the pairs and hold each byte-identical.
   - resource: docs/signing-commits.md
+    id: signing-required-for-human-event
+    excerpt: "In the KTL repositories it is *required* for one thing: a pull request that adds or removes a `by: human:` verification event in `.lokf/knowledge/`."
 verified:
   - by: process:ktl-librarian
     at: "2026-11-26T02:26:42Z"
@@ -26,7 +33,7 @@ verified:
 
 `CONTRIBUTING.md` is a checklist, not a design log. Each rule is a line or two linking to where its reasoning is written: a code comment, a workflow header, or a page under `docs/`. `scripts/validate-repository.sh` holds it to a word budget so it stays that way.
 
-The skills need no build step: they are Markdown, YAML, shell and Python, and only `website/` builds (`bash website/scripts/build.sh`). The repository packages and distributes the four skills and two helpers, `ktl-prose` and `ktl-website`, and all six are released together under one tag. Clone, then run `bash scripts/validate-repository.sh`. The sidecar scripts' behavioural tests are under `tests/`, and `conftest.py` there says how to run them. To try a change end-to-end before publishing, install from the local clone (`gh skill install ./knowledge-trust-ladder <skill> --from-local`, or `npx skills add ./knowledge-trust-ladder --skill <skill>`).
+The skills need no build step: they are Markdown, YAML, shell and Python, and only `website/` builds (`bash website/scripts/build.sh`). The repository packages and distributes the four skills and two helpers, `ktl-prose` and `ktl-website`, and all six are released together under one tag.[^contributing-six-skills-one-tag] Clone, then run `bash scripts/validate-repository.sh`. The sidecar scripts' behavioural tests are under `tests/`, and `conftest.py` there says how to run them. To try a change end-to-end before publishing, install from the local clone (`gh skill install ./knowledge-trust-ladder <skill> --from-local`, or `npx skills add ./knowledge-trust-ladder --skill <skill>`).
 
 Before a pull request:
 
@@ -36,7 +43,7 @@ Before a pull request:
 
 The sibling repositories link deep into this repository's files, and their own link checks follow those URLs. `validate-repository.sh` check 9 lists the paths. Move one only together with its links, and when a change in a sibling needs something new in this repository, merge this repository's change first.
 
-A change under a skill's `templates/` is copied over each of this repository's copies, ktl-docent's included, in the same pull request. Checks 11, 11a and 11w name the pairs and hold each byte-identical.
+A change under a skill's `templates/` is copied over each of this repository's copies, ktl-docent's included, in the same pull request. Checks 11, 11a and 11w name the pairs and hold each byte-identical.[^contributing-checks-11-11a-11w]
 
 When the commits would release, the pull request title must release too: `feat:`, `fix:`, `perf:`, `security:`, or a revert's `Revert`. A squash merge takes its subject from the title, and the `plan` job refuses a mismatch. Pinned action SHAs are bumped by Dependabot, and CI fails an action that floats on a tag or branch instead of a commit. The pull request template's checklist is the short form of this list.
 
@@ -55,4 +62,8 @@ After a release that changes a template or `skills/ktl-librarian/`, each sibling
 
 The pin and the copies move together because, once a sibling turns on its scheduled librarian, the pin decides which instructions run unattended.
 
-Signing a commit is required only for a pull request that records a `human:` confirmation in a knowledge bundle (`docs/signing-commits.md`). A repository running the forge-free gate also needs the signer's public key under `.lokf/curators/`, added first in a pull request of its own.
+Signing a commit is required only for a pull request that adds or removes a `human:` confirmation in a knowledge bundle (`docs/signing-commits.md`).[^signing-required-for-human-event] A repository running the forge-free gate also needs the signer's public key under `.lokf/curators/`, added first in a pull request of its own.
+
+[^contributing-six-skills-one-tag]: CONTRIBUTING.md, the first paragraph of *Releasing (maintainers)*
+[^contributing-checks-11-11a-11w]: CONTRIBUTING.md, the `templates/` bullet of *Before opening a pull request*
+[^signing-required-for-human-event]: docs/signing-commits.md, the second paragraph
