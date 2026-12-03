@@ -17,6 +17,9 @@ verified:
   at: "2026-10-06T11:10:52Z"
 - by: human:noelmcloughlin
   at: "2026-10-13T00:51:55Z"
+- by: human:noelmcloughlin
+  at: "2026-12-03T09:26:02Z"
+  revision: "sha256:a1fcc51be23fce5c1e4e198f0a71af6046a5286503959caa4009311f74fac3f1"
 stale_after: 2027-09-26
 ---
 
