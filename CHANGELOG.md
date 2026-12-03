@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-03
+
 ### Added
 
 - **ktl-prose lists a closing clause that denies what the reader never assumed, such as "which writes nothing" after `--dry-run`, as the fourth kind under rule 10.**
