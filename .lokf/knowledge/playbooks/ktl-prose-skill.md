@@ -7,13 +7,19 @@ genre: how-to
 resource: skills/ktl-prose/SKILL.md
 sources:
   - resource: skills/ktl-prose/SKILL.md
+    id: prose-skill-split-40-150
+    excerpt: Split a sentence past 40 words and a paragraph past 150
   - resource: skills/ktl-prose/references/rules.md
+    id: prose-rules-thirteen-before-after
+    excerpt: It gives each rule with a before and an after, says why the rule holds, and says when it gives way. ... Two sections apart from the thirteen say what a concept's genre asks, and where a line ends in the source.
   - resource: skills/ktl-prose/references/limits.md
   - resource: skills/ktl-prose/references/sources.md
   - resource: skills/ktl-prose/references/other-files.md
   - resource: skills/ktl-prose/references/young-readers.md
   - resource: skills/ktl-prose/scripts/prose-check.py
   - resource: docs/architecture.md
+    id: architecture-fifth-skill-prose
+    excerpt: The fifth skill, which is not a role ... It changes the wording and never a fact, and it is optional
   - resource: CHANGELOG.md
   - resource: skills/ktl-prose/assets/voa-word-book.txt
 references:
@@ -27,7 +33,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-11-26T02:26:42Z"
+  at: "2026-12-03T13:10:51Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -35,15 +41,15 @@ verified:
 ---
 # Overview
 
-A museum edits its labels before the exhibition opens. `ktl-prose` does that for the `.lokf/` knowledge bundle: it rewords what the librarian wrote, in plain English, before a person confirms it. It changes the wording and never a fact. A curator can only confirm a claim they can read. The skill is a copy editor, not an author. The librarian stays the maker of every concept it derived, so `generated` keeps naming it and keeps its `revision`, and `log.md` and git record the rewording. The architecture page calls it the fifth skill, which is not a role, and says it is optional.
+A museum edits its labels before the exhibition opens. `ktl-prose` does that for the `.lokf/` knowledge bundle: it rewords what the librarian wrote, in plain English, before a person confirms it. It changes the wording and never a fact. A curator can only confirm a claim they can read. The skill is a copy editor, not an author. The librarian stays the maker of every concept it derived, so `generated` keeps naming it and keeps its `revision`, and `log.md` and git record the rewording. The architecture page calls it the fifth skill, which is not a role, and says it is optional.[^architecture-fifth-skill-prose]
 
 # The rules
 
-`references/rules.md` gives thirteen rules, each with a before and an after.
+`references/rules.md` gives thirteen rules, each with a before and an after.[^prose-rules-thirteen-before-after]
 
 1. Put the actor first and the verb early.
 2. Give every sentence a verb.
-3. Keep one idea to a sentence and one topic to a paragraph, and split a sentence past forty words or a paragraph past 150.
+3. Keep one idea to a sentence and one topic to a paragraph, and split a sentence past forty words or a paragraph past 150.[^prose-skill-split-40-150]
 4. Say the step, then the reason.
 5. Do not use a dash as punctuation.
 6. Turn a long aside into a sentence of its own.
@@ -111,3 +117,7 @@ A pass for dyslexic readers is a rewording at tighter limits. `references/young-
 - Under a band, the script reports `i.e.`, `vs`, `cf.`, `etc.` and `via`. It also notes the words a page uses that the VOA Learning English word book does not hold. The word book is in the public domain and sits in the skill's `assets/` folder with its credit.
 - `--derived-from ADULT YOUNG` reports a number, link, code span, quotation, HTML tag or fenced block that the retelling holds and the text it retells does not, and notes what it left out.
 - `--bundle` reports the band the curation policy's `Younger readers:` line declares, as `audience: 8-12`, or `audience: none declared`.
+
+[^architecture-fifth-skill-prose]: docs/architecture.md, *The fifth skill, which is not a role*
+[^prose-rules-thirteen-before-after]: skills/ktl-prose/references/rules.md, the opening paragraph
+[^prose-skill-split-40-150]: skills/ktl-prose/SKILL.md, rule 3 of the rules list

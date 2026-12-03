@@ -9,7 +9,17 @@ resource: skills/ktl-sidecar/templates/scripts/knowledge-apply.sh
 sources:
   - resource: docs/architecture.md
   - resource: docs/how-it-works.md
+    id: how-it-works-pen-name
+    excerpt: "`knowledge-apply.sh` applies it, and is called *the pen* because the librarian writes the bundle only through it."
+  - resource: docs/how-it-works.md
+    id: how-it-works-four-writers
+    excerpt: "Four writers change the bundle, each in one way only, and programs check every write: the agents that derive concepts, the curator, the copy editor `ktl-prose` and the KTL Registrar plugin."
   - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-feedback-ten-per-patch
+    excerpt: which the script moves out of feedback.md; ten to a patch at most
+  - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-exit-code-2
+    excerpt: "`2`: no bundle, no patch file, a file that is not YAML, a `--handoff` file that cannot be written, or no runner"
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 relatedTo:
@@ -17,7 +27,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-11-26T02:26:42Z"
+  at: "2026-12-03T13:10:51Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -26,7 +36,7 @@ verified:
 
 # Overview
 
-*The pen* is the name the docs give `knowledge-apply.sh`. ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and the pen checks every operation and writes the files, or refuses the whole file and writes nothing.
+*The pen* is the name the docs give `knowledge-apply.sh`.[^how-it-works-pen-name] ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and the pen checks every operation and writes the files, or refuses the whole file and writes nothing.
 
 The pen:
 
@@ -34,7 +44,7 @@ The pen:
 - keeps a concept's `description` equal to its two index bullets;
 - files each line in `log.md`;
 - runs `lokf validate` on every concept a patch would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit;
-- moves a feedback entry the librarian handled into `.lokf/questions.md`, ten to a patch at most.
+- moves a feedback entry the librarian handled into `.lokf/questions.md`, ten to a patch at most.[^patch-md-feedback-ten-per-patch]
 
 It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
 
@@ -42,6 +52,11 @@ The pen also refuses a `question` or a `delete` on a concept a person retired, o
 
 In the scheduled run, the wrapper applies the patch file after the agent has finished, and refuses a run in which the agent changed any other file. In the agent's step the pen only checks the patch: the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`, so a run without `--dry-run` exits 2, writes nothing and leaves the patch file for the wrapper. A patch may also carry `handoff`, up to ten lines for the person reviewing the change, in the librarian's own words. The pen holds each to one line of printable text and writes none of it to the bundle. The scheduled pull request shows them under *From the librarian*.
 
-The pen exits 0 when it applied the patch, or with `--dry-run` would apply it. It exits 1 with its findings, and writes nothing. It exits 2 when there is no bundle, no patch file, a file that is not YAML or no runner, and on a run without `--dry-run` in the agent's step of a scheduled run.
+The pen exits 0 when it applied the patch, or with `--dry-run` would apply it. It exits 1 with its findings, and writes nothing. It exits 2 when there is no bundle, no patch file, a file that is not YAML or no runner, and on a run without `--dry-run` in the agent's step of a scheduled run.[^patch-md-exit-code-2]
 
-The pen is the librarian's only way to write the bundle, and the bundle has three other writers, as `docs/how-it-works.md` says. A person writes the curator's verdicts through ktl-curator or the KTL Curator plugin. ktl-prose rewords the body of a concept that an agent wrote and no person confirmed. The KTL Registrar plugin writes a `<!-- lokf:related -->` block into a concept's body, and the root `diataxis.md`. The docent does not write in the bundle. The architecture page names the pen as the registrar for the librarian.
+The pen is the librarian's only way to write the bundle, and the bundle has three other writers, as `docs/how-it-works.md` says.[^how-it-works-four-writers] A person writes the curator's verdicts through ktl-curator or the KTL Curator plugin. ktl-prose rewords the body of a concept that an agent wrote and no person confirmed. The KTL Registrar plugin writes a `<!-- lokf:related -->` block into a concept's body, and the root `diataxis.md`. The docent does not write in the bundle. The architecture page names the pen as the registrar for the librarian.
+
+[^how-it-works-pen-name]: docs/how-it-works.md, the librarian's bullet under Who writes the bundle, and what checks it
+[^how-it-works-four-writers]: docs/how-it-works.md, the first paragraph under Who writes the bundle, and what checks it
+[^patch-md-feedback-ten-per-patch]: skills/ktl-librarian/references/patch.md, the comment on `from_feedback` in the format block
+[^patch-md-exit-code-2]: skills/ktl-librarian/references/patch.md, the `2` bullet under Exit codes

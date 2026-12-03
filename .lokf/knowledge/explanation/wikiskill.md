@@ -10,11 +10,17 @@ sources:
   - resource: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
   - resource: CHANGELOG.md
   - resource: docs/architecture.md
+    id: architecture-wikiskill-credit
+    excerpt: "[WikiSkill](https://arxiv.org/abs/2608.27454) by Tang et al. (Google Research, 2026)"
   - resource: docs/how-it-works.md
   - resource: skills/ktl-docent/SKILL.md
   - resource: skills/ktl-librarian/SKILL.md
+    id: librarian-feedback-ten-oldest-first
+    excerpt: Handle at most ten entries, oldest first
   - resource: skills/ktl-librarian/references/patch.md
   - resource: skills/ktl-sidecar/references/automation.md
+    id: automation-monthly-first-seven-days
+    excerpt: A scheduled run in a month's first seven days goes ahead regardless.
   - resource: skills/ktl-sidecar/templates/github/knowledge-librarian.yaml
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -26,7 +32,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/skillwiki
 generated:
   by: process:ktl-librarian
-  at: "2026-11-12T13:38:49Z"
+  at: "2026-12-03T13:10:51Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -35,7 +41,7 @@ verified:
 
 # Overview
 
-*WikiSkill: Compiling Agent Experience into Persistent Knowledge for Skill Evolution* (Tang et al., Google Research, August 2026, arXiv:2608.27454) has an agent compile its own execution traces into a wiki, and evolves the agent's skills from it. In Knowledge Trust Ladder (KTL), an agent derives a bundle from a repository and a person confirms it. Both take their shape from Andrej Karpathy's LLM Wiki: immutable sources, a corpus a model writes, an index a reader opens first, a log, and a conventions file. WikiSkill is not SkillWiki, a 2026 paper on governing agent skills that [SkillWiki](skillwiki.md) covers.
+*WikiSkill: Compiling Agent Experience into Persistent Knowledge for Skill Evolution* (Tang et al., Google Research, August 2026, arXiv:2608.27454)[^architecture-wikiskill-credit] has an agent compile its own execution traces into a wiki, and evolves the agent's skills from it. In Knowledge Trust Ladder (KTL), an agent derives a bundle from a repository and a person confirms it. Both take their shape from Andrej Karpathy's LLM Wiki: immutable sources, a corpus a model writes, an index a reader opens first, a log, and a conventions file. WikiSkill is not SkillWiki, a 2026 paper on governing agent skills that [SkillWiki](skillwiki.md) covers.
 
 The two run the same loop:
 
@@ -55,7 +61,7 @@ Reading the paper in October 2026 changed the skills in seven places, and `CHANG
 - **A declined proposal is not proposed again.** The scheduled workflow reads the pull requests a person closed without merging, and the librarian proposes none of their changes again until the source moves, a person leaves a new note or a reader asks again. While its pull request is open, a scheduled run opens no second one.
 - **The index entry is the retrieval interface.** The paper's maintainer prompt calls the index entries "the MOST IMPORTANT part of the wiki". The docent picks one to three concepts from the `index.md` bullets before it opens anything. A bullet copies the concept's `description`, and the pen keeps the copies equal. A miss on a question an existing concept answers is a defect in that description, not a reason for a twin.
 - **A recurring question is a signal.** The pen moves each feedback entry the librarian handles into `questions.md`, a ledger that only grows, and `knowledge-report.sh` names the concepts readers keep arriving at.
-- **The maintainer's run is bounded.** The paper caps what its maintainer reads in each iteration. The librarian starts from a work list `knowledge-report.sh` computes from history, never from a clock, and handles at most ten feedback entries a run, oldest first. In a scheduled week in which nothing waits, no agent runs, except in a month's first seven days, when the run goes ahead for the sources no program compares.
+- **The maintainer's run is bounded.** The paper caps what its maintainer reads in each iteration. The librarian starts from a work list `knowledge-report.sh` computes from history, never from a clock, and handles at most ten feedback entries a run, oldest first.[^librarian-feedback-ten-oldest-first] In a scheduled week in which nothing waits, no agent runs, except in a month's first seven days, when the run goes ahead for the sources no program compares.[^automation-monthly-first-seven-days]
 - **A measured outcome beside the gate.** The paper keeps a skill change only if a validation score rises. A scheduled refresh can carry a retrieval score beside KTL's gate: the agent chooses concepts from `index.md` alone for each question in the ledger, and a program scores the reply. The pull request shows `n of m`, and a person merges as before, whatever the score.
 
 The paper's results also support two things KTL already did. Its ablation finds the persistent wiki worth fifteen points on average, and the pen refuses to delete a concept a person confirmed. The paper lists pruning as unsolved, and KTL has `stale_after`, `status: deprecated` and the librarian's orphan sweep.
@@ -63,3 +69,7 @@ The paper's results also support two things KTL already did. Its ablation finds 
 # What the paper leaves open
 
 The paper is evidence for the loop, not for the parts KTL adds. It runs no schema, derives nothing twice to test reproducibility, records no one behind a page, and has no person in the loop.
+
+[^architecture-wikiskill-credit]: docs/architecture.md, the bullet crediting WikiSkill and SkillWiki
+[^librarian-feedback-ten-oldest-first]: skills/ktl-librarian/SKILL.md, the step on reader feedback
+[^automation-monthly-first-seven-days]: skills/ktl-sidecar/references/automation.md, the paragraph "A quiet week does not run an agent"

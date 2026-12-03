@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+* **Changed**: footnotes and excerpts added where a claim rests on a number, a name or a qualifier its source supplies.
 * **Changed**: Threat model counts the librarian's six jobs, with `record` and `keep`, as `docs/threat-model.md` does. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin corrected 1 concept: the OKF specification reference moved to v0.3.
 
