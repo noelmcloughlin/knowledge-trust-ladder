@@ -90,7 +90,7 @@ Copy each template to its destination, then substitute the placeholders it lists
 mkdir -p .lokf/knowledge/services
 # ...copy the rows above, then fill the placeholders, never through sed.
 export PROJ_NAME PROJ_DESC PROJ_SLUG BASE_IRI OWNER_NAME OWNER_SLUG OWNER_TYPE TODAY
-python3 <skill>/scripts/fill-placeholders.py $(grep -rl -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' .lokf llms.txt 2>/dev/null)
+python3 <skill>/scripts/fill-placeholders.py $(find .lokf llms.txt \( -name .venv -o -name .cache \) -prune -o -type f -exec grep -l -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' {} + 2>/dev/null)
 ```
 
 Give each value as plain text on one line. The script stops, before it writes a file, on an empty value, a line break, a slug, date or owner type of another form, or a `<BASE_IRI>` that is not an `http` address ending with `/`. It writes a value into frontmatter and `pyproject.toml` as an escaped string, so a colon or a quote in a description stays text.
@@ -116,10 +116,10 @@ Make three additions at the **repo root**, outside `.lokf/`. Add only, never ove
 Check for placeholder tokens only; the files legitimately contain other angle brackets:
 
 ```bash
-grep -rn -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' .lokf/ knowledge_bundle/ llms.txt 2>/dev/null
+find .lokf/ knowledge_bundle/ llms.txt \( -name .venv -o -name .cache \) -prune -o -type f -exec grep -n -e '<PROJ_' -e '<BASE_IRI>' -e '<OWNER_' -e '<TODAY>' {} + 2>/dev/null
 ```
 
-Zero hits means fully resolved. (`knowledge_bundle/` is the same files listed twice, harmlessly; it is named so the check still holds on a host where someone has turned `.lokf/knowledge` into a link, since `grep -r` does not descend into one.) Leave the `example-service-*.md` dummies as dummies (or delete them for an empty bundle); do not enumerate real services.
+Zero hits means resolved. Leave the `example-service-*.md` dummies (or delete them for an empty bundle); do not enumerate real services.
 
 ## Step 4: validate the skeleton
 
@@ -164,6 +164,8 @@ Show the three `git config` lines from [references/gate.md](references/gate.md) 
 The wrapper looks for `ktl-librarian/SKILL.md` under `.agents/skills/`, `.claude/skills/`, `.github/skills/`, then bare `skills/` (a repo that publishes the KTL skills it also uses). Where `skills/` is the host's own collection, install them under `.agents/skills/`, or they read as the host's skills. If this repo uses another directory, add it to the script's `candidate` list now and run the script once; a mismatch otherwise fails at scheduled-run time. [references/automation.md](references/automation.md) says what each file does and needs, and [references/gate.md](references/gate.md) covers the registrar, signing and the forge-free gate. On GitHub, run `uvx ktl gh plan` and show the person what it lists; `ktl gh apply` sets it once they agree ([references/repository-settings.md](references/repository-settings.md)).
 
 Commit what this step installed on its own, once `git status --short .lokf .github` shows nothing untracked. A gitignored `.lokf/` has nothing here to commit.
+
+An older sidecar is upgraded as [references/automation.md](references/automation.md#upgrading-an-older-sidecar) says.
 
 Nothing in the host lints these files yet. Check whether the host already runs ShellCheck and `actionlint` over its tree. If it does not, say so and suggest, in one line, coverage for the nine `scripts/*.sh`, `m365/*.sh`, the `scripts/*.py` and the six `.github/workflows/*.yaml`, so a scheduled agent's wrapper is not left unchecked. A full lint and release CI is the host's choice; `validate.yml` in this skill's home repository is one shape, never copied wholesale.
 

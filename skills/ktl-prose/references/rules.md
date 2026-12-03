@@ -264,13 +264,14 @@ After:  The reverse trap is a squash merge, which leaves the pin naming a commit
 
 The second pair was made for this page, after a sentence a person joined in a sibling repository.
 
-A clause that closes a sentence can add nothing too. The sentence states its fact and then runs on, after a comma and most often "so", "and", "which", "because", "since" or "as". Three kinds recur:
+A clause that closes a sentence can add nothing too. The sentence states its fact and then runs on, after a comma and most often "so", "and", "which", "because", "since" or "as". Four kinds recur:
 
 | The closing clause | As in | Why it adds nothing |
 | --- | --- | --- |
 | A conclusion | "so one install serves every repository", after "These commands install for the user" | It says what follows from the fact, and a reader who has the fact can draw it. |
 | An echo | "because both name the same file", after "When both name the same release" | It says the fact again in other words. |
 | A verdict | "harmlessly", after "the second pathspec matches nothing" | It says that the result is right, exact, complete, safe or simple. That is the writer vouching for the text, and its source does not say it. |
+| A denial | "and writes nothing", after "`--dry-run` reports what a sync would copy, add and write" | It says what the thing does not do, where its name or the fact already said so. A dry run is a run that writes nothing, and a script that adds a pin merges nothing, since merging is a person's step. |
 
 ```text
 Before: These commands install for the user, so one install serves every repository.
@@ -284,13 +285,16 @@ After:  With the Step 2 doorway the second pathspec matches nothing.
 
 Before: An open enumeration has no value-set constraint, so it accepts any string, and the schema matches it exactly.
 After:  An open enumeration has no value-set constraint.
+
+Before: Run the sync at that release; it adds the pin and merges nothing itself, so merge `pyproject.toml` and `uv.lock`.
+After:  Run the sync at that release; it adds the pin, and you merge `pyproject.toml` and `uv.lock`.
 ```
 
-The first three pairs come from changes to this repository's bundle, docs and skills. The last comes from a draft of a generator's documentation page, where one sentence closed on a conclusion and then a verdict.
+The first three pairs come from changes to this repository's bundle, docs and skills. The fourth comes from a draft of a generator's documentation page, where one sentence closed on a conclusion and then a verdict. The last comes from a workflow's error message in this repository, written and cut on the same day.
 
-A script does not find such a clause, so here is a method, as rule 1 has one for the verb. Cover the closing clause. Do not ask whether it says something, since nearly every clause does. Ask whether a reader who has the rest of the paragraph could write it without being told. A clause they could write is a conclusion or an echo, and a clause that only judges the result is a verdict.
+A script does not find such a clause, so here is a method, as rule 1 has one for the verb. Cover the closing clause. Do not ask whether it says something, since nearly every clause does. Ask whether a reader who has the rest of the paragraph could write it without being told. A clause they could write is a conclusion or an echo, and a clause that only judges the result is a verdict. For a clause that says what the thing does not do, ask what the reader would have assumed without it. "Builds with uv and no Node" denies what a reader of a Hugo site assumes, and "runs no agent" what a reader of a threat model fears, so each carries a fact. "`--dry-run`, which writes nothing" denies nothing the reader assumed, and is a denial to list.
 
-The shape does not show which closing clause adds nothing. In this repository's pages about one sentence in twenty closes on "so" and a clause, and most of those clauses carry a fact. So list a closing clause and do not cut it unasked, since a conclusion may be what the author wanted the page to say.
+The shape does not show which closing clause adds nothing. In this repository's pages about one sentence in twenty closes on "so" and a clause, and most of those clauses carry a fact. About 45 sentences close on a denial, and all but a few deny something the reader would have assumed, most often a step that a tool of this kind takes and this one does not. So list a closing clause and do not cut it unasked, since a conclusion may be what the author wanted the page to say.
 
 The person decides each cut, and decides them all at once. List every such sentence and closing clause in the report, quoted in full, with the line that already says it, the words "the reader can work it out", or the words "a verdict" (SKILL.md, Step 1). Then cut the ones the person agreed to. Whether a newcomer could work a fact out is the author's call, and the list puts that call to them before the pass. The script's `page-words` note then names each word a cut took from the page. The opening sentence of a page is never the one cut (rule 12), and in the bundle a body that repeats its `description` is doing what rule 12 asks.
 
@@ -298,7 +302,7 @@ A pass that cuts sentences still adds words elsewhere, as the fourth pass's figu
 
 It gives way to a hedge that states a real condition: "usually" is a fact when the exception exists. The second pass kept "actually", "really", "simply" and "just" wherever they carried a contrast, so the script lists none of them. It gives way to a sentence repeated on purpose for a reader who skims, such as a warning before the step it guards, which is rule 4's exception.
 
-It gives way to a closing clause that brings something the paragraph has not given: a name, a number, an actor, a limit, a condition or a step. Each of the two clauses that close this sentence does: "A squash merge or a rebase replaces the commits of a branch, so a pin on one names nothing afterwards, and the gate refuses it." It gives way too to a conclusion that is the point of its sentence. A threat model states the risk that follows from each choice of design, and that conclusion is why the sentence is there.
+It gives way to a closing clause that brings something the paragraph has not given: a name, a number, an actor, a condition, a step, or a limit the reader would have assumed was not there. Each of the two clauses that close this sentence does: "A squash merge or a rebase replaces the commits of a branch, so a pin on one names nothing afterwards, and the gate refuses it." It gives way too to a conclusion that is the point of its sentence. A threat model states the risk that follows from each choice of design, and that conclusion is why the sentence is there.
 
 ## 11. Say what is, and what to do
 
@@ -336,7 +340,7 @@ Four more sentences put a negative on a noun, and each has a plain form:
 
 That pair and the first three rows come from a pass that set this repository's specification beside the OKF specification, and the last row from this page. OKF 0.3 writes "not" 119 times and "no" before a noun 25 times. Of those 25, 14 follow *have* or "with", three are the subject of *be*, six stand in a label or a note, and two follow another verb. A study of speech in Northern England and Ontario found the same split: "functional verbs retain no-negation, while lexical verbs favour any".
 
-The script reports as `words` a "no" that follows a word other than *have* or "with", an "and no" after a comma, and a "No" that opens a sentence before a verb other than *be* or *have*. It skips "there is no", "no longer", "no more than" and "no one", the last "no" of a series, and a "no" that opens a clause after a joining word such as "when" or "that". A table cell is a label, so the script reads neither a "No" that opens one nor an "and no" in one. "Nothing", "none" and "nowhere" after a verb are the same form, as "writes nothing" is for "does not write anything". The script does not list them, since "does nothing" is often the plain thing to say, so a reader decides.
+The script reports as `words` a "no" that follows a word other than *have* or "with", an "and no" after a comma, and a "No" that opens a sentence before a verb other than *be* or *have*. It skips "there is no", "no longer", "no more than" and "no one", the last "no" of a series, and a "no" that opens a clause after a joining word such as "when" or "that". A table cell is a label, so the script reads neither a "No" that opens one nor an "and no" in one. "Nothing", "none" and "nowhere" after a verb are the same form, as "writes nothing" is for "does not write anything". The script does not list them, since "does nothing" is often the plain thing to say, so a reader decides. One of them that closes a sentence and denies nothing the reader assumed is rule 10's fourth kind, a denial.
 
 It gives way to a prohibition that guards something. "Never write a `human:` event" is the rule itself, and a positive form does not say it as well. Keep its strength too: `must` stays `must`. A "no" stays on its noun where it states an absence after *have*, "with" or "there is", as in "has no frontmatter" and "a concept with no source". It stays as the subject of *be*, as in "No other form is valid", and in a subject that the sentence cannot name another way, such as "Nothing in the format proves the claim".
 
