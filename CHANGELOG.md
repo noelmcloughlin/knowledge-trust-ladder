@@ -4,10 +4,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-### Changed
-
-- **Links to the OKF specification point at its new home, [open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format); a citation of version 0.2 names its commit there.**
-
 ## [0.72.0] - 2026-12-03
 
 ### Added
@@ -16,6 +12,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync brings a sidecar from before the pin to a release: it adds the `ktl` pin, and raises the `requires-python` floor and the `lokf` and `rust-just` lines of `.lokf/pyproject.toml` to the release's, as the manifest's new `pinned` rule says.** The host keeps its own name, description and index, and a line already above the release's; one written another way than the template writes it is left alone and reported.
 - **`knowledge-sync.sh --dry-run` reports what a sync would copy, add and write; a host with no git or a gitignored `.lokf/` is synced in place, with the diff in a file, and `--in-place` does the same beside other work in the tree.** `uv.lock` and any binary file are kept as they were beside the diff. Beside a gitignored `.lokf/` the sync does not write a changelog entry or add a workflow.
 - **`ktl gh` gives up a call of `gh` after 60 seconds and names it, and says on stderr what it is reading and the seconds so far; `--timeout` and `--quiet` change both.**
+
+### Changed
+
+- **Links to the OKF specification point at its new home, [open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format); a citation of version 0.2 names its commit there.**
 
 ### Fixed
 
