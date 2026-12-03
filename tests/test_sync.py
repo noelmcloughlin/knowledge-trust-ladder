@@ -515,7 +515,7 @@ def test_a_dry_run_reports_what_a_sync_would_do_and_writes_nothing(tmp_path, ski
     checks.ok("+++ b/.lokf/scripts/knowledge-report.sh" in text and "+# a line the next release adds" in text, "the diff shows the copy", text[:2000])
     checks.ok("+++ b/CHANGELOG.md" in text and "+++ b/.lokf/pyproject.toml" in text and '+    "ktl==1.1.0",' in text, "the changelog entry and the pin", text[:3000])
     checks.ok("--- /dev/null\n+++ b/.github/workflows/knowledge-sync.yaml" in text, "and an added file as new", text[:3000])
-    checks.ok("uv.lock" not in text, "uv.lock is left out of the diff")
+    checks.ok(not re.search(r"^(---|\+\+\+) [ab]/\.lokf/uv\.lock$", text, re.M), "uv.lock is left out of the diff", text[:3000])
     checks.ok("skipped (--dry-run" in read(report), "the report is written")
 
 

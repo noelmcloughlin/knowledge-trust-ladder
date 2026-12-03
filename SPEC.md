@@ -6,7 +6,7 @@ This page states the rules that Knowledge Trust Ladder (KTL) adds to a [LOKF](ht
 
 ## 1. Scope
 
-KTL is an [OKF](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md) runtime. OKF defines the format and does not prescribe a runtime, and LOKF gives each field of that format its meaning. This page does not define a field, a type or a relation. A field that KTL needs is asked of LOKF.
+KTL is an [OKF](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md) runtime. OKF defines the format and does not prescribe a runtime, and LOKF gives each field of that format its meaning. This page does not define a field, a type or a relation. A field that KTL needs is asked of LOKF.
 
 The page states what neither specification states, and what more than one program applies:
 

@@ -138,7 +138,7 @@ With no `uv` or `lokf`, there is no substitute for the generated JSON Schema che
 | `templates/github/knowledge-registrar.yaml` | `.github/workflows/knowledge-registrar.yaml`: the gate ([references/gate.md](references/gate.md)) |
 | `templates/github/knowledge-librarian.yaml` | `.github/workflows/knowledge-librarian.yaml` |
 | `templates/github/knowledge-release.yaml` | `.github/workflows/knowledge-release.yaml`: attaches the bundle to a GitHub release as a zip file, and a Copilot skill zip per file under `.lokf/m365/` once `KNOWLEDGE_M365_ENABLED` is `true`, and skips a release whose bundle matches the last one released. It runs when dispatched by hand, and on each published release once the `KNOWLEDGE_RELEASE_ENABLED` variable is `true`; it does not need an agent |
-| `templates/scripts/knowledge-librarian.sh` | `.lokf/scripts/knowledge-librarian.sh` (`chmod +x`) |
+| `templates/scripts/knowledge-librarian.sh`, `templates/scripts/knowledge-runs.py`, `templates/run-record.yaml` | `.lokf/scripts/knowledge-librarian.sh`, `.lokf/scripts/knowledge-runs.py` (`chmod +x`), `.lokf/schema/run-record.yaml` |
 | `templates/scripts/knowledge-conventions.sh` | `.lokf/scripts/knowledge-conventions.sh` (`chmod +x`); the gate runs it, and so does ktl-librarian's audit |
 | `templates/scripts/knowledge-conventions.py` | `.lokf/scripts/knowledge-conventions.py` (`chmod +x`): the half of the conventions script that parses YAML. The `.sh` runs it through `uv run` and fails without it, so install the two together |
 | `templates/scripts/knowledge-preflight.sh` | `.lokf/scripts/knowledge-preflight.sh` (`chmod +x`): what this host can do; every skill runs it first (Step 0 here). Install it even when the rest of this step is skipped: it needs neither git nor GitHub |
@@ -171,7 +171,7 @@ Nothing in the host lints these files yet. Check whether the host already runs S
 
 ## Step 6: hand off to ktl-librarian
 
-The sidecar ends here. ktl-librarian's first run is a **bootstrap discovery** pass that records the repo's knowledge sources as `playbooks/knowledge-sources.md`. The librarian in turn hands off to **ktl-curator**, where a person confirms what it derived, and **ktl-docent** answers readers from the bundle, recording what it lacked for the librarian's next run. So install all four. **ktl-prose** (plain English) and **ktl-website** (a site) are optional; the preflight lists all six. In the handoff, tell the user:
+The sidecar ends here. ktl-librarian's first run is a **bootstrap discovery** pass that records the repo's knowledge sources as `playbooks/knowledge-sources.md`. The librarian then hands off to **ktl-curator**, where a person confirms what it derived, and **ktl-docent** answers readers from the bundle, recording what it lacked for the librarian's next run. So install all four. **ktl-prose** (plain English) and **ktl-website** (a site) are optional; the preflight lists all six. In the handoff, tell the user:
 
 - which Step 0 values were **guessed** rather than found (a fallback `<BASE_IRI>` above all; every `@id` starts with it, so it needs sign-off);
 - whether Step 4 validation ran, ran as the manual fallback, or was skipped;
