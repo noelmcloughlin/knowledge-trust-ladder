@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+* **Changed**: Threat model counts the librarian's six jobs, with `record` and `keep`, as `docs/threat-model.md` does. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin corrected 1 concept: the OKF specification reference moved to v0.3.
 
 ## 2026-11-30
