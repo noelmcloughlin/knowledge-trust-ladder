@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-03
+
+* **Changed**: Threat model counts the librarian's six jobs, with `record` and `keep`, as `docs/threat-model.md` does. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-11-30
 
 * **Changed**: `tests/requirements.in` now pins `pyyaml==6.0.4` and `pypdf==7.1.1`; both moved since this concept was last checked.
