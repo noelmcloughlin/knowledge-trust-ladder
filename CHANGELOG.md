@@ -21,6 +21,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **`knowledge-sync.sh --dry-run` reports what a sync would copy, add and write; a host with no git or a gitignored `.lokf/` is synced in place, with the diff in a file, and `--in-place` does the same beside other work in the tree.** `uv.lock` and any binary file are kept as they were beside the diff. Beside a gitignored `.lokf/` the sync does not write a changelog entry or add a workflow.
 - **`ktl gh` gives up a call of `gh` after 60 seconds and names it, and says on stderr what it is reading and the seconds so far; `--timeout` and `--quiet` change both.**
 
+### Changed
+
+- **Links to the OKF specification point at its new home, [open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format); a citation of version 0.2 names its commit there.**
+
 ### Fixed
 
 - **ktl-sidecar's placeholder check and its fill command skip `.lokf/.venv/` and `.lokf/.cache/`**, since after Step 4 the venv holds the `ktl` package's own templates, placeholders and all.
