@@ -22,7 +22,7 @@ uvx ktl gh check             # the gaps alone, exiting 1 while one remains
 - **`prune`** removes a variable or secret a release retired, a switch set on an Environment, where no job's condition reads it, and a repository copy of a secret its Environment now holds. It keeps a name a workflow in the repository still reads.
 - **`check`** lists what `plan` leaves to `apply`, `secrets`, `prune` or a person, and exits 1 while anything required remains. `--strict` counts the recommended items too.
 
-Each verb that changes something prints the changes and asks first, unless `--yes` is given.
+Each verb that changes something prints the changes and asks first, unless `--yes` is given. Each says on stderr what it is reading, group by group, with the seconds it has run so far, unless `--quiet` is given. A call of `gh` that takes longer than 60 seconds is given up and named; `--timeout <seconds>` changes the limit, and 0 waits. A change that timed out may have reached GitHub all the same, so run `plan` before repeating it.
 
 ## Hardening
 

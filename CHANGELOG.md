@@ -4,6 +4,19 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **ktl-prose lists a closing clause that denies what the reader never assumed, such as "which writes nothing" after `--dry-run`, as the fourth kind under rule 10.**
+- **The sync brings a sidecar from before the pin to a release: it adds the `ktl` pin, and raises the `requires-python` floor and the `lokf` and `rust-just` lines of `.lokf/pyproject.toml` to the release's, as the manifest's new `pinned` rule says.** The host keeps its own name, description and index, and a line already above the release's; one written another way than the template writes it is left alone and reported.
+- **`knowledge-sync.sh --dry-run` reports what a sync would copy, add and write; a host with no git or a gitignored `.lokf/` is synced in place, with the diff in a file, and `--in-place` does the same beside other work in the tree.** `uv.lock` and any binary file are kept as they were beside the diff. Beside a gitignored `.lokf/` the sync does not write a changelog entry or add a workflow.
+- **`ktl gh` gives up a call of `gh` after 60 seconds and names it, and says on stderr what it is reading and the seconds so far; `--timeout` and `--quiet` change both.**
+
+### Fixed
+
+- **ktl-sidecar's placeholder check and its fill command skip `.lokf/.venv/` and `.lokf/.cache/`**, since after Step 4 the venv holds the `ktl` package's own templates, placeholders and all.
+- **The sync checks every file it will write before it writes the first**, so a link among them stops it with the host as it was, in a dry run too.
+- **The sync reads a release on a host whose uv settings set `constraint-dependencies`**, which uv's hash check refused unless each was pinned with `==`.
+
 ## [0.71.1] - 2026-12-01
 
 ### Added

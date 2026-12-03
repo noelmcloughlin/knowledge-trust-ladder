@@ -621,6 +621,28 @@ def test_the_installed_skeleton_keeps_every_convention(tmp_path):
     assert result, f"the sidecar's skeleton breaks its own conventions: {result.out}"
 
 
+@pytest.mark.parametrize("start", [".lokf/", "./.lokf", "{host}/.lokf"], ids=["as written", "from ./", "an absolute path"])
+def test_the_placeholder_check_reads_the_sidecar_and_skips_its_venv_from_any_start(tmp_path, start):
+    """After Step 4 the venv holds the ktl package, whose templates carry every placeholder. A check that pruned the start point itself would pass on anything."""
+    found = re.search(r"## Step 3:.*?```bash\n(find \.lokf/ .*?)\n```", read(SCRIPTS.parent.parent / "SKILL.md"), re.S)
+    assert found, "SKILL.md's Step 3 still gives the check for placeholders"
+    check = found.group(1).replace("find .lokf/ ", f"find {start.format(host=tmp_path)} ")
+    skeleton(tmp_path)
+    packaged = tmp_path / ".lokf" / ".venv" / "lib" / "ktl" / "pyproject.toml"
+    packaged.parent.mkdir(parents=True)
+    shutil.copy(SCRIPTS.parent / "pyproject.toml", packaged)
+    (tmp_path / ".lokf" / ".cache").mkdir()
+    shutil.copy(SCRIPTS.parent / "pyproject.toml", tmp_path / ".lokf" / ".cache" / "pyproject.toml")
+    # The absolute start prints the host's path on every line, and a temp root such as ~/.cache would match the folder names.
+    unfilled = run(["bash", "-c", check], cwd=tmp_path).out.replace(str(tmp_path), "<host>")
+    assert "pyproject.toml:" in unfilled and "<PROJ_NAME>" in unfilled, f"the check misses an unfilled placeholder: {unfilled}"
+    assert ".venv" not in unfilled and ".cache" not in unfilled, f"the check reads the venv or the cache: {unfilled}"
+    filled = step_one(tmp_path)
+    assert filled, filled.out
+    assert "<PROJ_NAME>" in read(packaged), "Step 1 filled the package's own template in the venv"
+    assert run(["bash", "-c", check], cwd=tmp_path).out == "", "the check finds a placeholder in a filled skeleton"
+
+
 def test_step_one_writes_a_value_as_a_quoted_string_and_refuses_what_is_not_one_line(tmp_path):
     """The description comes from a manifest or a README, so a colon, a quote or a # in it stays text, and a line break adds no key."""
     spoken = 'Acme: the "platform" # with C:\\tools and <BASE_IRI>.'

@@ -17,6 +17,14 @@
 #   titled <template> <copy>
 #       As copy, but the host keeps its own first line, which names the
 #       host, and its own `schema :=` line, which names its domain vocabulary.
+#   pinned <template> <copy>
+#       The host keeps the file and its own lines: name, description, index
+#       and the rest. The template's `requires-python` and its lokf and
+#       rust-just dependency lines are written where the host's are lower
+#       or missing, and a line of the host's above the template's stays.
+#       The ktl line is written at the release being synced. The copy is
+#       pyproject.toml, which ktl-sidecar's Step 1 lays down, so a host
+#       never lacks it.
 #   always <template> <step>
 #       ktl-sidecar's <step> installs the template on every host, whatever
 #       else the host chose, so a host that lacks the copy gets it.
@@ -56,6 +64,7 @@ copy   m365/ktl-docent-m365.md                 .lokf/m365/ktl-docent-m365.md
 copy   gitattributes                           .lokf/.gitattributes
 copy   gitignore                               .lokf/.gitignore
 titled justfile                                .lokf/justfile
+pinned pyproject.toml                          .lokf/pyproject.toml
 
 always gitattributes                   Step 1
 always gitignore                       Step 1

@@ -65,7 +65,7 @@ The workflows are GitHub Actions. On GitLab, Codeberg, Forgejo or Gitea, [the si
 
 ## Pin to one tag
 
-All six skills are released together under one tag, so pin them to the same one. Append it to the skill name (`ktl-docent@v0.16.0`) or pass `--pin v0.16.0`. From PyPI, the package version is the tag without its `v`: `uvx ktl@X.Y.Z skills install ...` for `vX.Y.Z`. A repository with a sidecar pins it once in `.lokf/pyproject.toml`, with `uv add --project .lokf "ktl==X.Y.Z"`, and its weekly sync moves the pin. [releasing.md](releasing.md) says what each version level means.
+All six skills are released together under one tag, so pin them to the same one. Append it to the skill name (`ktl-docent@v0.16.0`) or pass `--pin v0.16.0`. From PyPI, the package version is the tag without its `v`: `uvx ktl@X.Y.Z skills install ...` for `vX.Y.Z`. A repository with a sidecar pins it in `.lokf/pyproject.toml`: the sync, `.lokf/scripts/knowledge-sync.sh vX.Y.Z`, adds the pin to a sidecar from before it and moves it from then on, by hand or weekly. [releasing.md](releasing.md) says what each version level means.
 
 ## Microsoft 365 Copilot
 

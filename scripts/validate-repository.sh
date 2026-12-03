@@ -454,7 +454,7 @@ listed=""
 while read -r rule template copy _; do
   [ -n "$rule" ] || continue
   case "$rule" in
-    copy|titled)
+    copy|titled|pinned)
       [ -f "$templates/$template" ] || err "$manifest lists $template, which is not under $templates/"
       [ -n "$copy" ] || err "$manifest has a $rule line for $template with no copy path"
       listed="$listed $template" ;;
@@ -473,7 +473,7 @@ while IFS= read -r f; do
     *) err "$f is not in $manifest, so no host would get a sync of it" ;;
   esac
 done < <(find "$templates/github" "$templates/scripts" "$templates/m365" -type f ! -path '*/__pycache__/*' | sort)
-for rule in copy titled always needs; do
+for rule in copy titled pinned always needs; do
   grep -qE "^rules=\".*\b$rule\b" "$templates/scripts/knowledge-sync.sh" || err "knowledge-sync.sh does not know the manifest rule $rule"
 done
 
@@ -511,6 +511,14 @@ while read -r rule template copy _; do
       else
         err "$dst differs from $src below the first line - copy the template over it and keep this repository's own first line"
       fi ;;
+    pinned)
+      # The host keeps the file; the template's floor and its lokf and
+      # rust-just lines must be in it. The ktl pin is a host's: this
+      # repository is the skills, and pins none.
+      for want in 'requires-python' '"lokf\[' '"rust-just=='; do
+        line="$(grep -E "^[[:space:]]*$want" "$src" | head -n 1 | sed -E 's/^[[:space:]]*//; s/[[:space:]]*,?[[:space:]]*(#.*)?$//')"
+        if grep -qF -- "$line" "$dst"; then ok "$dst carries $line, as $src does"; else err "$dst lacks $line, which $src carries - the sync's pinned rule writes it"; fi
+      done ;;
   esac
 done < <(sed 's/#.*//' "$manifest")
 
