@@ -60,7 +60,7 @@ A workspace's agent surface is the sidecar's `lokf-registry` MCP server, or a st
 - Databricks: <https://docs.databricks.com/aws/en/uc-semantics/metric-views>, <https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services>
 - Snowflake: <https://docs.snowflake.com/en/user-guide/views-semantic/overview>, <https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp>
 - dbt: <https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl>, <https://docs.getdbt.com/docs/dbt-ai/about-mcp>
-- Google Cloud Knowledge Catalog: <https://docs.cloud.google.com/knowledge-catalog/docs/metadata-overview>; OKF and its connector: <https://github.com/GoogleCloudPlatform/open-knowledge-format>, <https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/connectors/gcp-knowledge-catalog.md>
+- Google Cloud Knowledge Catalog: <https://docs.cloud.google.com/knowledge-catalog/docs/metadata-overview>; OKF and its connector: <https://github.com/open-knowledge-format/open-knowledge-format>, <https://github.com/open-knowledge-format/open-knowledge-format/blob/main/connectors/gcp-knowledge-catalog.md>
 - TopQuadrant: <https://www.topquadrant.com/tq-data-foundation>, <https://docs.topquadrant.com/latest/>
 - Microsoft GraphRAG: <https://microsoft.github.io/graphrag/>; Amazon Bedrock Knowledge Bases GraphRAG: <https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs.html>
 - JFrog Artifactory: <https://docs.jfrog.com/artifactory/docs/repository-management-overview>, <https://docs.jfrog.com/integrations/docs/webhooks>, <https://docs.jfrog.com/integrations/docs/trigger-a-github-action-using-a-custom-webhook>

@@ -1,13 +1,13 @@
 ---
 type: Reference
 id: https://w3id.org/ktl/knowledge/references/okf-specification
-title: OKF specification (v0.2)
-description: Google's Open Knowledge Format - a folder of Markdown concept files with YAML frontmatter, requiring only `type`, plus the v0.2 provenance, trust, and lifecycle families.
+title: OKF specification (v0.3)
+description: The Open Knowledge Format - a folder of Markdown concept files with YAML frontmatter, requiring only `type`, plus the v0.3 provenance, trust, and lifecycle families.
 genre: reference
-resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
+resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
 generated:
   by: human:noelmcloughlin
-  at: "2026-10-13T00:51:55Z"
+  at: "2026-12-03T09:20:10Z"
 verified:
 - by: human:noelmcloughlin
   at: "2026-09-09T16:35:55Z"
@@ -17,6 +17,9 @@ verified:
   at: "2026-10-06T11:10:52Z"
 - by: human:noelmcloughlin
   at: "2026-10-13T00:51:55Z"
+- by: human:noelmcloughlin
+  at: "2026-12-03T09:26:02Z"
+  revision: "sha256:a1fcc51be23fce5c1e4e198f0a71af6046a5286503959caa4009311f74fac3f1"
 stale_after: 2027-09-26
 ---
 

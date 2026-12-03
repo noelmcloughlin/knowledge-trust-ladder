@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-03
+
+* **Curation**: human:noelmcloughlin corrected 1 concept: the OKF specification reference moved to v0.3.
+
 ## 2026-11-30
 
 * **Changed**: `tests/requirements.in` now pins `pyyaml==6.0.4` and `pypdf==7.1.1`; both moved since this concept was last checked.

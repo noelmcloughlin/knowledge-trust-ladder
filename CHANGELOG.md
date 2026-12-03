@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **Links to the OKF specification point at its new home, [open-knowledge-format/open-knowledge-format](https://github.com/open-knowledge-format/open-knowledge-format); a citation of version 0.2 names its commit there.**
+
 ## [0.72.0] - 2026-12-03
 
 ### Added
