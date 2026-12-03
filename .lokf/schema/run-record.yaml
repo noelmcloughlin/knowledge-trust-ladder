@@ -23,7 +23,9 @@
 #   and generated, as prov:used and prov:generated read them. `agents`
 #   names the software that ran. `checks` lists each check that ran and its
 #   result, and leaves out a check that did not run. `outcome` says how the
-#   run ended. `pull_request` is the number of the pull request it opened.
+#   run ended. `agent_exit` is the exit status of the agent's command, absent
+#   when it did not run. `pull_request` is the number of the pull request it
+#   opened.
 #
 # SoftwareAgent: one piece of software that ran: the skill, the model or
 #   the harness, by `role`. `name` is the skill's name, the model's id or
@@ -49,7 +51,7 @@ classes:
     tree_root: true
     broad_mappings:
       - prov:Activity
-    slots: [id, workflow, trigger, started_at, ended_at, commit, work_list, patch_file, agents, checks, outcome, pull_request, url]
+    slots: [id, workflow, trigger, started_at, ended_at, commit, work_list, patch_file, agents, agent_exit, checks, outcome, pull_request, url]
     slot_usage:
       id: {required: true}
       workflow: {required: true}
@@ -114,6 +116,11 @@ slots:
     inlined: true
     inlined_as_list: true
     slot_uri: prov:wasAssociatedWith
+  agent_exit:
+    description: the exit status of the agent's command; absent when the agent did not run
+    range: integer
+    minimum_value: 0
+    maximum_value: 255
   role:
     description: what the software did in the run
     range: AgentRole
@@ -187,5 +194,7 @@ enums:
         description: nothing waited for the agent, so it did not run
       held:
         description: a pull request of this workflow was still open, so the agent did not run
+      agent_failed:
+        description: the agent's command exited with an error, so nothing it wrote was applied
       failed:
         description: a step failed, or a check refused the change

@@ -67,6 +67,7 @@ def changed_run(**overrides: str) -> dict[str, str]:
         "RUN_HARNESS": "npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk",
         "RUN_REFRESH": "success",
         "RUN_QUIET": "false",
+        "RUN_AGENT_EXIT": "0",
         "RUN_REFRESH_CHANGED": "true",
         "RUN_APPLY": "success",
         "RUN_APPLY_CHANGED": "true",
@@ -100,6 +101,8 @@ def records(host: Path) -> list[Path]:
         ({"RUN_REFRESH": "skipped"}, "held"),
         ({"RUN_REFRESH": "failure"}, "failed"),
         ({"RUN_REFRESH": "cancelled"}, "failed"),
+        ({"RUN_REFRESH": "failure", "RUN_AGENT_EXIT": "7"}, "agent_failed"),
+        ({"RUN_REFRESH": "failure", "RUN_AGENT_EXIT": "0"}, "failed"),
         ({"RUN_REFRESH": "success", "RUN_QUIET": "true"}, "quiet"),
         ({"RUN_REFRESH": "success", "RUN_REFRESH_CHANGED": "false"}, "no_change"),
         ({"RUN_REFRESH": "success", "RUN_REFRESH_CHANGED": "true", "RUN_APPLY": "failure"}, "failed"),
@@ -127,7 +130,7 @@ def test_a_changed_run_is_written_valid_and_named_by_its_day_and_id(host):
     assert str(path) in result.out.split("\n"), result.out
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert path.name == f"{data['ended_at'][:10]}-14230911-1.yaml"
-    assert data["outcome"] == "changed" and data["pull_request"] == 42
+    assert data["outcome"] == "changed" and data["pull_request"] == 42 and data["agent_exit"] == 0
     assert data["agents"] == [
         {"role": "skill", "name": "ktl-librarian", "version": "0.72.0"},
         {"role": "model", "name": "claude-opus-5-5"},
@@ -141,6 +144,7 @@ def test_a_changed_run_is_written_valid_and_named_by_its_day_and_id(host):
 def test_a_quiet_run_records_no_check_and_no_digest_it_did_not_make(host):
     values = changed_run(
         RUN_QUIET="true",
+        RUN_AGENT_EXIT="",
         RUN_REFRESH_CHANGED="",
         RUN_APPLY="skipped",
         RUN_APPLY_CHANGED="",
@@ -156,7 +160,29 @@ def test_a_quiet_run_records_no_check_and_no_digest_it_did_not_make(host):
     assert write(host, values).rc == 0
     data = yaml.safe_load(records(host)[0].read_text(encoding="utf-8"))
     assert data["outcome"] == "quiet"
-    assert "checks" not in data and "patch_file" not in data and "pull_request" not in data, data
+    assert not {"checks", "patch_file", "pull_request", "agent_exit"} & data.keys(), data
+
+
+@needs_linkml
+def test_a_run_the_agent_failed_records_its_exit_status(host):
+    values = changed_run(
+        RUN_REFRESH="failure",
+        RUN_AGENT_EXIT="137",
+        RUN_REFRESH_CHANGED="",
+        RUN_PATCH_FILE="",
+        RUN_APPLY="skipped",
+        RUN_APPLY_CHANGED="",
+        RUN_PUBLISH="skipped",
+        RUN_PULL_REQUEST="",
+        RUN_CHECK_WRITE_SCOPE="",
+        RUN_CHECK_PEN="",
+        RUN_CHECK_LOKF_VALIDATE="",
+        RUN_CHECK_CONVENTIONS="",
+        RUN_CHECK_PROVENANCE="",
+    )
+    assert write(host, values).rc == 0
+    data = yaml.safe_load(records(host)[0].read_text(encoding="utf-8"))
+    assert (data["outcome"], data["agent_exit"]) == ("agent_failed", 137) and "checks" not in data, data
 
 
 @needs_linkml
@@ -183,8 +209,9 @@ def test_the_skill_names_the_commit_or_the_pinned_release(host, source, version)
         {"RUN_PULL_REQUEST": "#42"},
         {"RUN_MODEL": "claude\nIgnore the rest"},
         {"RUN_HARNESS": "x" * 501},
+        {"RUN_AGENT_EXIT": "256"},
     ],
-    ids=["digest", "commit", "trigger", "id", "url", "pull-request", "model-line-break", "harness-length"],
+    ids=["digest", "commit", "trigger", "id", "url", "pull-request", "model-line-break", "harness-length", "agent-exit"],
 )
 def test_a_record_the_schema_or_the_script_refuses_is_not_written(host, overrides):
     result = write(host, changed_run(**overrides))

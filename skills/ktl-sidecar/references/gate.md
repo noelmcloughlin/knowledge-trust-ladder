@@ -6,7 +6,7 @@ Its three jobs, in the order a pull request meets them:
 
 | Job | Runs when | Checks |
 | --- | --- | --- |
-| `validate` | every pull request touching `.lokf/**`, weekly, on demand | the schema, every relation target, and the eighteen conventions below |
+| `validate` | every pull request touching `.lokf/**`, weekly, on demand | the schema, every relation target, the eighteen conventions below, and the run records |
 | `provenance` | pull requests only | that each `human:` confirmation added, changed or removed is backed by that person's approval or signature |
 | `attestation` | only when `provenance` finds an unbacked confirmation, and only once enabled | that a listed reviewer clicked Approve |
 
@@ -18,6 +18,7 @@ It runs two checks:
 
 1. `just lokf-check-refs`, which runs `lokf validate --check-refs --check-excerpts --shacl`: the schema check, every typed relation must point at a concept in the bundle, every `sources[].excerpt` must be found in its local file, and the projected graph must keep LOKF's SHACL shapes. The shapes see what the other checks cannot, such as a relation whose target is a `Person` and not a concept, or two concepts that give one source node two excerpts. The recipe passes `--shacl` where `uv.lock` holds lokf's `shacl` extra, which the sidecar's `pyproject.toml` names, so a broken install fails the step rather than skipping the shapes. Without the extra, the recipe prints that the shapes were not checked. When the justfile's `schema` line names a domain vocabulary, the recipe checks against it too, and the shapes come from it.
 2. `bash scripts/knowledge-conventions.sh knowledge --strict`: the eighteen conventions below, which the toolkit cannot see. `--strict` fails the step when the script could not check a rule, so a runner without `uv` never passes. On a pull request it adds `--since` with the pull request's base, which conventions 6, 14 and 17 read, and `--head` with its last commit. The job checks out a merge of the pull request into its base, so `--head` keeps conventions 6 and 14 to the pull request's own commits.
+3. `uv run --locked python scripts/knowledge-runs.py check`, where `.lokf/runs/` holds run records: each is valid against `.lokf/schema/run-record.yaml` and named by its end date and id ([automation.md](automation.md#the-run-record)).
 
 It checks out the full history, because conventions 6, 11, 13, 14 and 17 read the bundle's commits. It installs the toolkit with `uv sync --locked`: what `.lokf/uv.lock` names, each file checked against its recorded hash. A lock that is missing or behind `.lokf/pyproject.toml` fails the job, so the gate never runs a toolkit nobody reviewed.
 

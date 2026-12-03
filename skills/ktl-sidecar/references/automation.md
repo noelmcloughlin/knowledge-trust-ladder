@@ -206,15 +206,13 @@ Whichever agent, the wrapper's prompt does not name a vendor. It tells the agent
 Every run that gets past `KNOWLEDGE_LIBRARIAN_ENABLED` leaves one file in `.lokf/runs/`, named by the day it ended and its run id, such as `2026-12-08-14230911-1.yaml`. It says:
 
 - which software ran: the ktl-librarian skill at its release, or at the commit in the skills repository itself; the model `AGENT_MODEL` names; and the harness, `AGENT_CLI` as the variable gives it;
-- what the run used and generated: the commit it read, the digest of the work list the agent started from and the digest of the patch file the agent wrote;
-- which checks ran and how each ended: the write scope, the pen, `lokf validate`, the conventions script and the check `publish` makes on the patch. A check that did not run is left out;
-- how the run ended: `changed`, `no_change`, `quiet`, `held` when a pull request of its own was still open, or `failed`; and the pull request it opened.
+- what the run used and generated: the commit it read, and the digests of the work list the agent started from and of the patch file it wrote;
+- which checks ran and how each ended: the write scope, the pen, `lokf validate`, the conventions script and the check `publish` makes on the patch; a check that did not run is left out;
+- how the run ended: `changed`, `no_change`, `quiet`, `held` while a pull request of its own was open, `agent_failed` when the agent's command exited with an error, or `failed`; the agent's exit status; and the pull request it opened.
 
-`record` writes the record from what the workflow knows, in a job that runs no agent, and `.lokf/scripts/knowledge-runs.py` checks it against `.lokf/schema/run-record.yaml` before it is written. A record the schema refuses is not written, and `record` fails. `keep` adds the record to one standing pull request from the branch `knowledge-run-records`. Merge it when you choose; the next run then starts the branch again from the default branch and opens a new one. Closing it without merging drops the records it held from the branch.
+`record` writes it, in a job that runs no agent, once `.lokf/scripts/knowledge-runs.py` has checked it against `.lokf/schema/run-record.yaml`; a record the schema refuses is not written, and `record` fails. `keep` adds it to one standing pull request from the branch `knowledge-run-records`. Merge that pull request when you choose, and the next run opens a new one; closing it unmerged drops its records. The gate checks every record again, weekly and on a pull request a person pushes, and `just lokf-check-runs` does so by hand.
 
-A record is not a concept. It sits outside `.lokf/knowledge/`, no trust label reads it, and it never changes what a concept claims. A run with no record blocks nothing. A record a person changes by hand is checked with `just lokf-check-runs` from `.lokf/`.
-
-The record quotes `AGENT_CLI` as the variable gives it, so keep a credential out of that variable, as the table above says. An `AGENT_CLI` kept as a secret is never read for the record, and the record then names no harness.
+A record is not a concept: it sits outside `.lokf/knowledge/`, no trust label reads it, and a run with no record blocks nothing. The record quotes `AGENT_CLI`, so keep a credential out of that variable, as the table above says; an `AGENT_CLI` kept as a secret is never read for the record, which then names no harness.
 
 ### Before turning on the schedule
 
@@ -241,6 +239,7 @@ The workflow relies on this contract:
 - the agent writes one file, `.lokf/patch.yaml`, and the wrapper applies it with `knowledge-apply.sh`, so the bundle, a handled feedback entry and its ledger line change only through that script;
 - before it applies the file, the wrapper copies it as the agent wrote it to the file `KNOWLEDGE_PATCH_OUT` names, which the workflow hands on. It refuses a patch file that is a link, a refused run does not leave a copy, and a retrieval call that changes the copy refuses the run;
 - the patch file's hand-off reaches the file `KNOWLEDGE_HANDOFF_OUT` names through the same script, when one is named. The wrapper removes that file, the copy's and the retrieval score's once the agent returns. So the workflow reads only what was written after the agent, and a link that the agent left there cannot send a write into the checkout. The retrieval test calls the agent a second time, so the wrapper writes the pen's hand-off there again after that call;
+- the agent command's exit status reaches the file `KNOWLEDGE_AGENT_STATUS_OUT` names once the agent returns, for the run record. An agent that exits with an error fails the run with that status, and nothing it wrote is applied;
 - a run in which the agent changed any other path, or whose result touches a person's record, is refused;
 - it never commits, pushes or opens pull requests;
 - it exits 0 whether or not anything changed. The workflow diffs the tree to decide about a pull request. With `KNOWLEDGE_SKIP_QUIET` set to `true`, a bundle `knowledge-report.sh quiet` finds quiet ends the run before the agent is called. The workflow makes that decision in a step of its own, so that its run record reads it, and does not call the wrapper on a quiet week;

@@ -83,6 +83,7 @@ INHERITED = (
     "KNOWLEDGE_RETRIEVAL_OUT",
     "KNOWLEDGE_HANDOFF_OUT",
     "KNOWLEDGE_PATCH_OUT",
+    "KNOWLEDGE_AGENT_STATUS_OUT",
     "KNOWLEDGE_SKIP_QUIET",
     "KNOWLEDGE_DECLINED",
     "MEDDLE",
@@ -455,6 +456,18 @@ def test_an_agent_that_applies_its_own_patch_leaves_it_for_the_wrapper(host, age
     assert (status, wrote, patch_left) == (0, True, False), (
         f"{agent}: the patch was not left for the wrapper to apply (exit {status}, wrote {wrote}, patch left {patch_left})"
     )
+
+def test_the_agent_s_exit_status_reaches_its_file_and_an_agent_that_failed_hands_nothing_on(host, agents, tmp_path):
+    """The run record reads the agent command's status from this file, which the wrapper writes after clearing a link planted there; the wrapper's own status stays the agent's, and the patch is not applied."""
+    status_file = tmp_path / "agent-status.txt"
+    status_file.symlink_to(host / "README.md")
+    status = wrapper(host, {"AGENT_CLI": agents["poison"], "POISON_THEN": "fail", "KNOWLEDGE_AGENT_STATUS_OUT": status_file})
+    assert status == 7 and not status_file.is_symlink() and read(status_file).strip() == "7", (status, read(status_file) if status_file.exists() else None)
+    assert not (host / ".lokf" / "patch.yaml").exists(), "a failed agent's patch file was left for the pen"
+    reset(host)
+    status = wrapper(host, {"AGENT_CLI": agents["patch"], "PATCH_TEXT": CREATE_OP, "KNOWLEDGE_AGENT_STATUS_OUT": status_file})
+    assert status == 0 and read(status_file).strip() == "0" and (host / ".lokf" / "knowledge" / "playbooks" / "b.md").is_file(), status
+
 
 @pytest.mark.parametrize(("way", "want"), [("fail", 7), ("term", 143)])
 def test_the_wrapper_restores_git_config_and_hooks_on_every_way_out(host, agents, way, want):
@@ -2110,6 +2123,17 @@ def test_the_decision_and_the_work_list_come_from_a_step_before_the_agent():
     assert "steps.before.outputs.quiet != 'true'" in steps[agent]["if"], steps[agent]["if"]
 
 
+def test_the_agent_s_exit_status_is_read_after_the_agent_whether_it_passed_or_failed():
+    """The record tells a run the agent failed from one a check refused, so the step runs when the agent step failed too, and passes on a number alone."""
+    steps = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]["refresh"]["steps"]
+    names = [s.get("name") for s in steps]
+    agent, status = names.index("Run the librarian agent"), names.index("Read the agent's exit status")
+    assert agent < status and steps[agent]["id"] == "run" and "KNOWLEDGE_AGENT_STATUS_OUT" in steps[agent]["env"], steps[agent]
+    condition = steps[status]["if"]
+    assert all(s in condition for s in ("!cancelled()", "steps.run.outcome != 'skipped'", "steps.before.outputs.quiet != 'true'")), condition
+    assert "grep -xE '[0-9]{1,3}'" in steps[status]["run"], steps[status]["run"]
+
+
 def test_keep_checks_out_nothing_and_adds_the_record_to_its_own_branch():
     """keep holds the write token, so it runs no repository code: no checkout and no shell step. Its branch does not start with knowledge-librarian/, so earlier never takes the records pull request for one of the librarian's."""
     text = read(LIBRARIAN_YAML)
@@ -2123,3 +2147,10 @@ def test_keep_checks_out_nothing_and_adds_the_record_to_its_own_branch():
     assert not re.search(r"knowledge-librarian/", keep), "keep's branch could be taken for one of the librarian's"
     download = next(s for s in jobs["keep"]["steps"] if "download-artifact" in str(s.get("uses", "")))
     assert download["with"]["name"] == "librarian-run-record", download
+
+
+def test_the_gate_checks_the_run_records_again():
+    """record checked each record before keep wrote it; the gate checks the records on the branch again, so one edited by hand is refused."""
+    steps = yaml.safe_load(read(REGISTRAR_YAML))["jobs"]["validate"]["steps"]
+    step = next(s for s in steps if s.get("name") == "Check the run records")
+    assert "uv run --locked python scripts/knowledge-runs.py check" in step["run"] and step["working-directory"] == ".lokf", step

@@ -28,6 +28,8 @@
 #   RUN_REFRESH, RUN_APPLY, RUN_PUBLISH  the result of each job: success,
 #                              failure, cancelled or skipped
 #   RUN_QUIET                  `true` when nothing waited for the agent
+#   RUN_AGENT_EXIT             the exit status of the agent's command; empty
+#                              when the agent did not run
 #   RUN_REFRESH_CHANGED, RUN_APPLY_CHANGED  `true` when that job's diff
 #                              found a change to the bundle
 #   RUN_CHECK_WRITE_SCOPE, RUN_CHECK_PEN, RUN_CHECK_LOKF_VALIDATE,
@@ -75,16 +77,23 @@ def env(name: str) -> str:
     return os.environ.get(name, "").strip()
 
 
+def agent_exit(values: dict[str, str]) -> int | None:
+    """The exit status of the agent's command, or None when it did not run."""
+    status = values.get("RUN_AGENT_EXIT", "")
+    return int(status) if status.isdigit() else None
+
+
 def outcome(values: dict[str, str]) -> str:
     """How the run ended, from the results of its jobs. `held` and `quiet`
-    are the two ways the agent does not run; the rest follow the change
-    through refresh, apply and publish, and any job that did not succeed
-    where it should have makes the run `failed`."""
+    are the two ways the agent does not run, and `agent_failed` an agent
+    that exited with an error; the rest follow the change through refresh,
+    apply and publish, and any job that did not succeed where it should
+    have makes the run `failed`."""
     refresh = values.get("RUN_REFRESH", "")
     if refresh == "skipped":
         return "held"
     if refresh != "success":
-        return "failed"
+        return "agent_failed" if agent_exit(values) not in (None, 0) else "failed"
     if values.get("RUN_QUIET") == "true":
         return "quiet"
     if values.get("RUN_REFRESH_CHANGED") != "true":
@@ -146,6 +155,9 @@ def build(values: dict[str, str], now: datetime, lock: Path) -> dict:
     if values.get("RUN_HARNESS"):
         agents.append({"role": "harness", "name": one_line("AGENT_CLI", values["RUN_HARNESS"])})
     record["agents"] = agents
+    status = agent_exit(values)
+    if status is not None:
+        record["agent_exit"] = status
 
     checks = [{"name": name, "result": values[var]} for name, var in CHECKS if values.get(var) in ("success", "failure")]
     if checks:
