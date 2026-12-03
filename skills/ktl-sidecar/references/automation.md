@@ -28,6 +28,7 @@ Every variable below is a **repository variable**: Settings, Secrets and variabl
 | `KNOWLEDGE_LIBRARIAN_ENABLED` | variable | `knowledge-librarian.yaml` | `true` runs the agent; anything else skips it |
 | `AGENT_CLI` | variable, or a secret in `knowledge-librarian` when it must embed a credential | `knowledge-librarian.yaml` | the agent command ([below](#setting-it-up)) |
 | `AGENT_PROMPT_FLAG` | variable | `knowledge-librarian.yaml` | optional: where the prompt goes, `-p` by default ([below](#any-other-agent)) |
+| `AGENT_MODEL` | variable | `knowledge-librarian.yaml` | optional: the model's id, which each run record names ([below](#the-run-record)) |
 | `AGENT_API_KEY_ENV` | variable | `knowledge-librarian.yaml` | the name the agent reads its credential from |
 | `AGENT_API_KEY` | secret, in `knowledge-librarian` | `knowledge-librarian.yaml` | the agent's key or token; never a variable, which anyone with access can read |
 | `AGENT_USE_JOB_TOKEN` | variable | `knowledge-librarian.yaml` | `true` for Copilot CLI, which pays with the job's token, and for a domain host's members script, which verifies attestations with it |
@@ -84,14 +85,16 @@ The workflows still read a repository secret of the same name, so a host keeps w
 
 ## `knowledge-librarian.yaml`: the scheduled refresh loop
 
-It runs weekly (Mondays 05:00 UTC) and on demand, in four jobs:
+It runs weekly (Mondays 05:00 UTC) and on demand, in six jobs:
 
 - **`earlier`** reads what became of the pull requests this workflow opened before. Its token can read pull requests and nothing else. It checks nothing out and does not run an agent.
 - **`refresh`** is read-only. It checks out the full history, sets up `uv`, installs the sidecar, runs the reviewed agent wrapper, and diffs `.lokf/knowledge/` only, so tool artifacts such as a fresh `uv.lock` never trigger a pull request. If anything changed it uploads the patch file the agent wrote, and nothing it made from it. The agent shares this job's runner, so the job's own pen and checks only stop a bad run early.
 - **`apply`** is read-only and does not run an agent, on a runner of its own. It installs the sidecar from its lock, writes the patch file with the default branch's pen, runs `lokf validate --check-refs` and the conventions script, and packages the change as a patch artifact. The patch carries `.lokf/feedback.md`, the reader-feedback file ktl-docent writes and the librarian consumes, and `.lokf/questions.md`, the ledger a handled entry moves into. The hand-off the pen took from the patch file is uploaded beside it.
 - **`publish`** is the privileged job and does not run agent code. It applies that patch on a clean checkout and checks the result before it commits. Then it commits to a fresh `knowledge-librarian/<date>-<run_id>` branch and opens a review pull request via `github-script`. It fills that pull request itself, with `knowledge-report.sh` on its own checkout: the bundle's health line, and what the change does to the record. The pull request also says how `lokf validate` and the conventions script ended in `apply`, since the registrar's gate does not run on a pull request this workflow opens. The hand-off goes under *From the librarian*, as the agent's own words.
+- **`record`** is read-only and does not run an agent. It runs after the others, however they ended, and writes the run record ([below](#the-run-record)).
+- **`keep`** holds `contents: write` and `pull-requests: write`, checks out nothing and runs no repository code. It adds the record to the standing pull request of run records.
 
-**A quiet week does not run an agent.** A scheduled run asks `knowledge-report.sh quiet` first, and skips the agent when nothing waits for it. Work waits when a source moved after its concept's stamp, its own body changed since, or a person left a note after the librarian last wrote or checked that concept. It waits too when reader feedback is on file, or a concept has no stamp, as the skeleton's do. A scheduled run in a month's first seven days goes ahead regardless. The work list never fetches a source given as a URL and does not name a file that the source map leaves out, so the librarian reads both at least monthly. A run you start from the Actions tab always runs the agent. Change the cadence in the agent step's `run` line.
+**A quiet week does not run an agent.** A scheduled run asks `knowledge-report.sh quiet` first, in a step before the agent's, and skips the agent when nothing waits for it. Work waits when a source moved after its concept's stamp, its own body changed since, or a person left a note after the librarian last wrote or checked that concept. It waits too when reader feedback is on file, or a concept has no stamp, as the skeleton's do. A scheduled run in a month's first seven days goes ahead regardless. The work list never fetches a source given as a URL and does not name a file that the source map leaves out, so the librarian reads both at least monthly. A run you start from the Actions tab always runs the agent. Change the cadence in the `run` line of the step that decides, *Decide whether the agent runs*.
 
 A moved source stops making work once the librarian's own question covers it: an open question of its own that names the source's path, committed no earlier than the source's last change. The usual case is a concept a person confirmed whose source is then deleted. Only the curator retires that concept, so the librarian asks once and the week is quiet again. The source makes work again when it changes after the question.
 
@@ -106,7 +109,7 @@ Each declined item makes work again once it changes after that pull request: its
 
 The guardrails:
 
-- Only `publish` holds `contents: write` and `pull-requests: write`, and only its push step holds the token. The agent runs in a `contents: read` job with no persisted credentials.
+- Only `publish` and `keep` hold `contents: write` and `pull-requests: write`. Only the push step of `publish` holds the token, and `keep` writes the record through the API without checking anything out. The agent runs in a `contents: read` job with no persisted credentials.
 - The agent's job does not save a uv or npm cache, and `apply`, the release's `pack` and the registrar's gate do not restore a uv cache. setup-uv's cache key does not name a job, so a cache the agent's job saved could be what the release packs.
 - It never pushes to the default branch and never auto-merges.
 - It does not open a pull request when nothing changed, or run an agent in a scheduled week when nothing waits or while a pull request of its own is still open.
@@ -126,6 +129,7 @@ The workflow is **inert until set up**. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset
 | `AGENT_API_KEY_ENV` | the environment variable the agent reads its credential from: `COPILOT_GITHUB_TOKEN` for Copilot CLI, `ANTHROPIC_API_KEY` for Claude Code |
 | `AGENT_USE_JOB_TOKEN` | `true`: the job's own `GITHUB_TOKEN` is the credential, passed under that name. Copilot CLI accepts it, and so does a [domain host's](#knowledge-federationyaml-the-workspace-of-a-domain-host) members script; leave it unset for any other agent |
 | `KNOWLEDGE_RETRIEVAL` | optional. `true`: each run that changes the bundle makes one more agent call and the pull request carries a retrieval score ([below](#knowledge-reportsh-what-a-program-can-say-about-the-bundle)). Unset, nothing is scored |
+| `AGENT_MODEL` | optional. The model's id, such as `claude-opus-5-5`, which each run record names ([below](#the-run-record)). The workflow does not pass it to the agent: name the same model in `AGENT_CLI` when the agent should run it. Unset, the record names no model |
 
 Set each one under **Repository variables** (Settings, Secrets and variables, Actions, Variables), or with `gh variable set <name> --body <value>`. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because this workflow's `earlier` job and `knowledge-federation.yaml`'s `nudge` job read it in their own `if:`, and a job's `if:` reads only repository and organization variables. This workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. Keep them beside the switch all the same, so that every switch sits in one place.
 
@@ -197,6 +201,21 @@ The job sets up Node 22 and uv before the agent step, so a command that runs thr
 
 Whichever agent, the wrapper's prompt does not name a vendor. It tells the agent to write the patch file with its own file-writing tool, since an unattended run may deny a shell write, and the skill it follows says the same.
 
+### The run record
+
+Every run that gets past `KNOWLEDGE_LIBRARIAN_ENABLED` leaves one file in `.lokf/runs/`, named by the day it ended and its run id, such as `2026-12-08-14230911-1.yaml`. It says:
+
+- which software ran: the ktl-librarian skill at its release, or at the commit in the skills repository itself; the model `AGENT_MODEL` names; and the harness, `AGENT_CLI` as the variable gives it;
+- what the run used and generated: the commit it read, the digest of the work list the agent started from and the digest of the patch file the agent wrote;
+- which checks ran and how each ended: the write scope, the pen, `lokf validate`, the conventions script and the check `publish` makes on the patch. A check that did not run is left out;
+- how the run ended: `changed`, `no_change`, `quiet`, `held` when a pull request of its own was still open, or `failed`; and the pull request it opened.
+
+`record` writes the record from what the workflow knows, in a job that runs no agent, and `.lokf/scripts/knowledge-runs.py` checks it against `.lokf/schema/run-record.yaml` before it is written. A record the schema refuses is not written, and `record` fails. `keep` adds the record to one standing pull request from the branch `knowledge-run-records`. Merge it when you choose; the next run then starts the branch again from the default branch and opens a new one. Closing it without merging drops the records it held from the branch.
+
+A record is not a concept. It sits outside `.lokf/knowledge/`, no trust label reads it, and it never changes what a concept claims. A run with no record blocks nothing. A record a person changes by hand is checked with `just lokf-check-runs` from `.lokf/`.
+
+The record quotes `AGENT_CLI` as the variable gives it, so keep a credential out of that variable, as the table above says. An `AGENT_CLI` kept as a secret is never read for the record, and the record then names no harness.
+
 ### Before turning on the schedule
 
 Type every value in the Settings form without quotes. GitHub stores exactly what you type, so a quote becomes part of the value: `AGENT_API_KEY_ENV` is then refused, and `AGENT_CLI` passes the quote to the agent.
@@ -224,7 +243,7 @@ The workflow relies on this contract:
 - the patch file's hand-off reaches the file `KNOWLEDGE_HANDOFF_OUT` names through the same script, when one is named. The wrapper removes that file, the copy's and the retrieval score's once the agent returns. So the workflow reads only what was written after the agent, and a link that the agent left there cannot send a write into the checkout. The retrieval test calls the agent a second time, so the wrapper writes the pen's hand-off there again after that call;
 - a run in which the agent changed any other path, or whose result touches a person's record, is refused;
 - it never commits, pushes or opens pull requests;
-- it exits 0 whether or not anything changed. The workflow diffs the tree to decide about a pull request. With `KNOWLEDGE_SKIP_QUIET` set to `true`, as the workflow sets it on a scheduled run, a bundle `knowledge-report.sh quiet` finds quiet ends the run before the agent is called;
+- it exits 0 whether or not anything changed. The workflow diffs the tree to decide about a pull request. With `KNOWLEDGE_SKIP_QUIET` set to `true`, a bundle `knowledge-report.sh quiet` finds quiet ends the run before the agent is called. The workflow makes that decision in a step of its own, so that its run record reads it, and does not call the wrapper on a quiet week;
 - `KNOWLEDGE_DECLINED`, which the workflow sets on a scheduled run, names the record of what a person declined. The wrapper passes it on untouched, and `knowledge-report.sh` reads it for the quiet check and for the agent's work list.
 
 ## `knowledge-release.yaml`: the bundle as a release asset

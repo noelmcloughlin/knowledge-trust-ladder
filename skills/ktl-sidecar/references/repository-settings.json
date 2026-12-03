@@ -151,6 +151,15 @@
     },
     {
       "kind": "variable",
+      "name": "AGENT_MODEL",
+      "workflows": ["knowledge-librarian.yaml"],
+      "level": "optional",
+      "pattern": "[A-Za-z0-9][A-Za-z0-9._:/@-]*",
+      "why": "The model the agent runs, as its id. Each run record names it; unset, the record names no model.",
+      "docs": "automation.md#the-run-record"
+    },
+    {
+      "kind": "variable",
       "name": "AGENT_API_KEY_ENV",
       "workflows": ["knowledge-librarian.yaml"],
       "level": "optional",

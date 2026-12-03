@@ -44,6 +44,8 @@ copy   github/knowledge-federation.yaml        .github/workflows/knowledge-feder
 copy   github/knowledge-sync.yaml              .github/workflows/knowledge-sync.yaml
 copy   github/knowledge-sync-pull-request.md   .github/PULL_REQUEST_TEMPLATE/knowledge-sync.md
 copy   scripts/knowledge-librarian.sh          .lokf/scripts/knowledge-librarian.sh
+copy   scripts/knowledge-runs.py               .lokf/scripts/knowledge-runs.py
+copy   run-record.yaml                         .lokf/schema/run-record.yaml
 copy   scripts/knowledge-conventions.sh        .lokf/scripts/knowledge-conventions.sh
 copy   scripts/knowledge-conventions.py        .lokf/scripts/knowledge-conventions.py
 copy   scripts/knowledge-preflight.sh          .lokf/scripts/knowledge-preflight.sh
@@ -79,6 +81,8 @@ always m365/ktl-docent-m365.md         Step 5
 # half. The librarian workflow installs the skill from the ktl pin, and
 # only the sync workflow and the sync script keep that pin current.
 needs scripts/knowledge-librarian.sh        .github/workflows/knowledge-librarian.yaml   cannot run without it
+needs scripts/knowledge-runs.py             .github/workflows/knowledge-librarian.yaml   writes each run's record with it
+needs run-record.yaml                       .lokf/scripts/knowledge-runs.py              checks each record against it
 needs scripts/knowledge-conventions.sh      .github/workflows/knowledge-registrar.yaml   cannot run without it
 needs scripts/knowledge-conventions.py      .github/workflows/knowledge-registrar.yaml   cannot run without it
 needs scripts/knowledge-provenance.sh       .github/workflows/knowledge-registrar.yaml   cannot run without it

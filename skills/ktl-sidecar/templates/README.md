@@ -19,7 +19,8 @@ You write normal Markdown; you get a validated, queryable graph for free.
 |   |-- services/         # concepts (grow into metrics/ policies/ playbooks/ glossary/ ...)
 |-- pyproject.toml        # declares the `lokf` toolkit as a dependency
 |-- justfile              # convenience commands (below)
-|-- scripts/              # the librarian wrapper and its apply script, the report script, the preflight, the gate's two checks, the docent's feedback recorder and the ingest
+|-- scripts/              # the librarian wrapper and its apply script, the report script, the preflight, the gate's two checks, the docent's feedback recorder, the ingest and the run record's writer
+|-- schema/               # the run record's schema, and a domain vocabulary where the host has one
 |-- ingest.yaml.sample    # the ingest's example manifest, unused until copied to ingest.yaml
 |-- ingest.yaml           # appears on a host that mirrors sources outside the repository: what the ingest fetches, and from where
 |-- mirror/               # appears with it: the fetched pages and documents, one Markdown file each, which the librarian cites
@@ -29,6 +30,7 @@ You write normal Markdown; you get a validated, queryable graph for free.
 |-- curators/             # appears once a curator's public key is on file; who may confirm at the gate
 |-- feedback.md           # appears once a reader's agent records a gap; input for the librarian, not knowledge
 |-- questions.md          # appears once the librarian handles a reader's entry; the questions readers asked, kept by the apply script
+|-- runs/                 # appears once the librarian's records pull request is merged; one record a run, not knowledge
 ```
 
 The `knowledge_bundle` link at the repository root is this same `knowledge/` directory under an ordinary, visible name. It is there for folder pickers and file managers that hide dot-directories, and for Obsidian's "Open folder as vault". Open the link *itself* as a vault, never the repository root, which cannot see a dot-folder or a link that resolves inside it. Git carries the link; a sync service does not, so `just lokf-link` recreates it on a machine where it is missing (Windows: `mklink /J knowledge_bundle .lokf\knowledge`). Every command below works without it.

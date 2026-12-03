@@ -815,7 +815,8 @@ LIBRARIAN_LINES = [
         "template lets a scheduled run skip a quiet week, outside a month's first seven days",
         [
             "KNOWLEDGE_SKIP_QUIET: ${{ github.event_name == 'schedule' }}",
-            'if [ "$(date -u +%d)" -le 7 ]; then export KNOWLEDGE_SKIP_QUIET=false; fi',
+            'if [ "$(date -u +%d)" -le 7 ]; then KNOWLEDGE_SKIP_QUIET=false; fi',
+            "if: vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true' && steps.before.outputs.quiet != 'true'",
         ],
     ),
     (
@@ -872,7 +873,10 @@ def test_a_librarian_that_is_not_switched_on_runs_no_job():
         needs = job["needs"] if isinstance(job["needs"], list) else [job["needs"]]
         condition = str(job.get("if", ""))
         assert "earlier" in needs, f"{name} does not need earlier, so it runs when the librarian is off"
-        assert not re.search(r"always\(\)|failure\(\)|cancelled\(\)", condition), f"{name} runs after a skipped earlier: {condition}"
+        # The run record's two jobs run however the others ended, and only
+        # once earlier ran, so a librarian that is off still runs neither.
+        if re.search(r"always\(\)|failure\(\)|cancelled\(\)", condition):
+            assert "needs.earlier.result == 'success'" in condition, f"{name} runs after a skipped earlier: {condition}"
 
 
 @pytest.mark.parametrize("path", [LIBRARIAN_YAML, SCRIPTS / "knowledge-sync.sh"], ids=["librarian", "sync"])
@@ -2080,3 +2084,42 @@ def test_the_release_carries_the_provenance_it_signed_named_after_its_zip(tmp_pa
     assert (release / expected).read_text() == bundle.read_text()
     upload = section(read(yaml_path), r"^      - name: Upload to the release$", r"working-directory:")
     assert "./*.intoto.jsonl" in upload and "shopt -s nullglob" in upload, "the provenance is uploaded, and a release with none skips it"
+
+
+def test_the_run_record_is_written_by_a_read_only_job_that_runs_no_agent():
+    """Every run that got past the switch gets a record, however the other jobs ended. The job that writes it reads only a read-only token and repository variables, and hands on one file."""
+    text = read(LIBRARIAN_YAML)
+    jobs = yaml.safe_load(text)["jobs"]
+    record = section(text, r"^  record:", r"^  keep:")
+    assert jobs["record"]["permissions"] == {"contents": "read"} and "environment" not in jobs["record"], jobs["record"].get("permissions")
+    assert jobs["record"]["needs"] == ["earlier", "refresh", "apply", "publish"], jobs["record"]["needs"]
+    assert jobs["record"]["if"] == "always() && needs.earlier.result == 'success'", jobs["record"]["if"]
+    assert not re.search(r"secrets\.|github\.token|knowledge-librarian\.sh", record), "record holds a secret or the token, or runs the agent"
+    assert set(re.findall(r"vars\.(AGENT_[A-Z_]+)", record)) == {"AGENT_MODEL", "AGENT_CLI"}, re.findall(r"vars\.(AGENT_[A-Z_]+)", record)
+    assert "uv run --locked python scripts/knowledge-runs.py write" in record
+    uploads = [s for s in jobs["record"]["steps"] if "upload-artifact" in str(s.get("uses", ""))]
+    assert [s["with"]["name"] for s in uploads] == ["librarian-run-record"], uploads
+
+
+def test_the_decision_and_the_work_list_come_from_a_step_before_the_agent():
+    """The record reads whether the agent ran and what it started from. Both come from a step that ran before the agent did, so the agent cannot set them."""
+    steps = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]["refresh"]["steps"]
+    ids = [s.get("id") for s in steps]
+    agent = next(i for i, s in enumerate(steps) if s.get("name") == "Run the librarian agent")
+    assert ids.index("before") < agent, ids
+    assert "steps.before.outputs.quiet != 'true'" in steps[agent]["if"], steps[agent]["if"]
+
+
+def test_keep_checks_out_nothing_and_adds_the_record_to_its_own_branch():
+    """keep holds the write token, so it runs no repository code: no checkout and no shell step. Its branch does not start with knowledge-librarian/, so earlier never takes the records pull request for one of the librarian's."""
+    text = read(LIBRARIAN_YAML)
+    jobs = yaml.safe_load(text)["jobs"]
+    keep = section(text, r"^  keep:")
+    assert jobs["keep"]["permissions"] == {"contents": "write", "pull-requests": "write"}, jobs["keep"]["permissions"]
+    assert jobs["keep"]["needs"] == ["earlier", "record"], jobs["keep"]["needs"]
+    assert not any("run" in s for s in jobs["keep"]["steps"]), "keep runs a shell step"
+    assert "actions/checkout" not in keep and not re.search(r"AGENT_|secrets\.", keep), "keep checks out the repository or reads an agent setting"
+    assert "const branch = 'knowledge-run-records';" in keep
+    assert not re.search(r"knowledge-librarian/", keep), "keep's branch could be taken for one of the librarian's"
+    download = next(s for s in jobs["keep"]["steps"] if "download-artifact" in str(s.get("uses", "")))
+    assert download["with"]["name"] == "librarian-run-record", download

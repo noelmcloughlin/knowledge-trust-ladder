@@ -4,6 +4,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **Each run of the scheduled librarian leaves a run record in `.lokf/runs/`: the skill, model and harness that ran, the commit it read, the digests of the work list and the patch file, the checks that ran and how the run ended.** Two new jobs that run no agent write it, check it against `.lokf/schema/run-record.yaml` and add it to one standing pull request of records; the new `AGENT_MODEL` variable names the model, and `just lokf-check-runs` checks the records by hand.
+
+### Changed
+
+- **The librarian workflow decides whether a scheduled week is quiet in a step before the agent's, and skips the agent step then, so the run record reads the same decision.**
+
 ## [0.72.0] - 2026-12-03
 
 ### Added
