@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-06
+
+* **Changed**: the releasing and contributing pages say host, any repository that carries the KTL sidecar, where `docs/releasing.md` and `CONTRIBUTING.md` no longer say sibling; the releasing description no longer says a release asks hosts to sync.
+
 ## 2026-12-03
 
 * **Changed**: footnotes and excerpts added where a claim rests on a number, a name or a qualifier its source supplies.
