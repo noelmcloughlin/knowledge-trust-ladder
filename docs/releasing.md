@@ -46,6 +46,8 @@ The sibling repositories carry byte-identical copies of the templates and their 
 
 Each sibling keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in `.lokf/pyproject.toml` and asks its package index for the newest release each day. When the pin is behind, it runs the sibling's own `.lokf/scripts/knowledge-sync.sh`, which reads what to copy from the release's `templates/knowledge-sync.manifest`, and opens one pull request with the diff: the copies, the pin, and the changelog entry under `## [Unreleased]` and `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the sibling: nothing a sibling's users run changes, and its next release carries the sync. The sync keeps one pull request open: a later run refreshes it to the newest release until it is merged.
 
+The workflow checks the patch's paths with the sibling's own script, from the release it is leaving. So a release cannot sync a file to a path that only its own script allows: the path goes into `sync_paths` in one release, and the manifest line that writes there in a later one. `tests/test_sync.py` checks every path the manifest writes against the newest tag's script.
+
 No workflow here tells a sibling about a release. Each sibling finds the new `ktl` package on its own index within a day, so a release never waits on a sibling or needs a token for one. The sidecar's [automation.md](../skills/ktl-sidecar/references/automation.md#knowledge-syncyaml-keeping-the-sidecar-current) says what each sibling sets up.
 
 A new template goes in the manifest and in ktl-sidecar's Step 5 table, and nowhere else: the preflight and contract check 11 read the manifest.
