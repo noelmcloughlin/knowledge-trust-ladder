@@ -33,9 +33,8 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    returns, and so does a copy that ends with a bare `main "$@"`;
 9. --apply takes the pin's line at the run's tag, the pinned rule's other
    lines where they rise, and a lock uv writes the same from the index,
-   and holds every workflow change; every path a sync writes passes the
-   path check of this script and of the last release's, which is the copy
-   a host runs;
+   and holds every workflow change. Every path a sync writes passes this
+   script's path check, and the last release's, which a host runs;
 10. --workflow runs the steps of knowledge-sync.yaml: read picks the
     release, sync writes the patch, apply holds the workflow changes, and
     publish pushes the branch and opens or refreshes the pull request.
@@ -1049,12 +1048,12 @@ def synced_pairs():
 
 
 def synced_paths():
-    """The paths a sync writes: each copy the manifest names, the pin and its lock, and one site file in each folder."""
+    """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder."""
     return [c for _, c in synced_pairs()] + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
 
 
 def path_checks(text):
-    """The publish job's three path patterns, as a copy of knowledge-sync.sh sets them."""
+    """The publish job's three path patterns, from one copy of knowledge-sync.sh."""
     return [re.search(rf"^{name}='([^']+)'$", text, re.M).group(1) for name in ("sync_paths", "plain_path", "owned_paths")]
 
 
@@ -1071,7 +1070,7 @@ def test_every_synced_copy_passes_the_publish_jobs_path_check():
 
 
 def test_every_synced_copy_passes_the_last_releases_path_check():
-    """The publish job checks the patch with the host's own script, which is the last release's, so a new path must be allowed one release before a sync writes it."""
+    """The publish job checks a patch with the host's own script, the last release's, so a path must be allowed a release before a sync writes it."""
     tag = run(["git", "-C", REPO, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"], stdout_only=True)
     if not tag:
         pytest.skip("no release tag in this checkout; CI fetches the full history")

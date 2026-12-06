@@ -37,10 +37,9 @@
 # not know is reported there and left for the next run, once the pull
 # request that brings the newer script is merged.
 #
-# The workflow checks the patch's paths with the host's own script, so a
-# copy on a path that script does not allow stops every host's sync. Add
-# the path to knowledge-sync.sh's sync_paths in one release, and the line
-# that writes there in a later one.
+# Allow a new path in knowledge-sync.sh's sync_paths one release before a
+# line here writes to it. The workflow checks a patch's paths with the
+# host's own script, which refuses a path its release did not allow.
 
 copy   github/knowledge-registrar.yaml         .github/workflows/knowledge-registrar.yaml
 copy   github/knowledge-librarian.yaml         .github/workflows/knowledge-librarian.yaml
