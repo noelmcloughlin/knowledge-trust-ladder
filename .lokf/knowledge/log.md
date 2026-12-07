@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-07
+
+* **Changed**: the repository validation page says other repositories, not siblings, for the five that check 9 guards, as `scripts/validate-repository.sh` now does.
+
 ## 2026-12-06
 
 * **Changed**: the releasing and contributing pages say host, any repository that carries the KTL sidecar, where `docs/releasing.md` and `CONTRIBUTING.md` no longer say sibling; the releasing description no longer says a release asks hosts to sync.
