@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-11-30T16:51:22Z"
+  at: "2026-12-07T17:02:16Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -109,7 +109,7 @@ The `validate-skills` job sets up `uv` and Node.js 22, runs `scripts/validate-re
 
 The `test-scripts` job runs on two runners side by side, one per part of a matrix: `tests/test_federation.py` alone, and the rest of `tests/`. The federation builds are CPU-bound, so the second runner adds CPUs of its own. Each part sets up `uv` and Node.js 22. It installs the `just` that `.lokf/uv.lock` pins through `uv sync --locked --project .lokf`, with that command alone linked onto PATH. It installs the test packages into an environment of their own with `uv pip install --require-hashes -r tests/requirements.txt`. Each file is checked against its hash there, which `uv run --with-requirements` does not do. It then runs `pytest -n auto` on its own paths, with one worker per CPU.
 
-`tests/requirements.in` pins `pytest==9.2.0`, `pytest-xdist==3.8.0`, `pyyaml==6.0.4` and `pypdf==7.1.1`, and `uv pip compile --generate-hashes` writes `tests/requirements.txt` from it. `pytest.ini` points pytest at `tests/`. `publish.yml` makes the same install and runs `pytest -n auto` over all of `tests/` before a release, with one worker per CPU, in its read-only `verify` job (`CHANGELOG.md`).
+`tests/requirements.in` pins `pytest==9.2.0`, `pytest-xdist==3.8.0`, `pyyaml==6.0.4` and `pypdf==7.2.0`, and `uv pip compile --generate-hashes` writes `tests/requirements.txt` from it. `pytest.ini` points pytest at `tests/`. `publish.yml` makes the same install and runs `pytest -n auto` over all of `tests/` before a release, with one worker per CPU, in its read-only `verify` job (`CHANGELOG.md`).
 
 The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-prose/scripts/` and `skills/ktl-website/` on throwaway bundles and repositories. Each module says which contract check it carries:
 
@@ -144,6 +144,9 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 - `test_sync.py`: `knowledge-sync.sh` on a host whose `.lokf/pyproject.toml` pins the first of two `ktl` wheels, built from the real templates on a local `file://` index. It also checks that the report calls a copy a pin bump only when its `uses:` lines are all that differ. It also tests `--apply`, which holds every workflow change, takes the pin's line at the run's tag, and takes the patch's lock only when uv writes the same lock from the index. `--apply` refuses a deletion, a link, a path a sync may not touch, a copy inside a `.git` folder and a dirty checkout.
 
   A host with a site gets the site templates in whichever folder holds it, `website/` or `ktl-website/`, and the sync leaves another site's `website/` alone. It checks that a local edit the sync overwrites is not blamed on the release, and that a host file no manifest line names is reported and left alone.
+
+
+It also tests the pinned rule, which raises the `requires-python`, `lokf` and `rust-just` lines of a sidecar from before the pin to the release's while it leaves the host's own lines alone and reports one written another way, and `--dry-run`, which reports what a sync would copy, add and write without writing it. It tests that a host with no git, or a gitignored `.lokf/`, is synced in place, with the diff written to a file, and that `--in-place` does the same beside other work in the tree.
 - `test_website_preflight.py`: `website-preflight.sh` on this repository and on a bare directory, and its refusal to run under `sh`; check 12w keeps the rows its lines need. It checks that the preflight prints no credential a remote's address carries. It also checks which folder the site goes in: `website/` when it is this skill's, `ktl-website/` beside another site's `website/`, the earlier Astro site named as one to move, and two foreign folders as a stop. It checks that a schema is found at the root first and then under `.linkml/`, that a domain host is named by its federation workflow, and what the docs folder gives the home page.
 - `test_website_template.py`: the ktl-website templates installed on a temporary host, with no placeholder left, and the three files a host owns named alike in the skill's page, its preflight, the contract and the sidecar's `knowledge-sync.sh`. It checks that `site.toml` is valid TOML once filled and that the build refuses a placeholder left behind.
 
