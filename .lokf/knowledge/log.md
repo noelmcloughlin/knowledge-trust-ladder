@@ -1,5 +1,13 @@
 # Change Log
 
+## 2026-12-07
+
+* **Changed**: the scheduled run now has a read-only `record` job that writes a run record into `.lokf/runs/` and a privileged `keep` job that adds it to a standing pull request, as `.github/workflows/knowledge-librarian.yaml` and `references/scheduled-task.md` say since 0.72.0. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the librarian workflow's walkthrough now names the `record` and `keep` jobs, and the sync paragraph now says how a sidecar from before the pin gets one and what `--dry-run` and `--in-place` do, as `CHANGELOG.md`'s 0.72.0 entry and the workflow and script now say. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: `tests/requirements.in` now pins `pypdf==7.2.0`, and the `test_sync.py` bullet now names its tests of the pinned rule, `--dry-run` and `--in-place`, which `tests/requirements.in` and `tests/test_sync.py` hold since 0.72.0.
+* **Changed**: the dogfooded-copies row now names `.lokf/scripts/knowledge-runs.py` and `.lokf/schema/run-record.yaml`, and its count moves from sixteen to eighteen, since the run-record feature added both in 0.72.0. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: a required reviewer on a `release` Environment is `optional` in the sidecar's catalogue, not `recommended`, as `skills/ktl-sidecar/references/repository-settings.json` now has it.
+
 ## 2026-12-03
 
 * **Changed**: footnotes and excerpts added where a claim rests on a number, a name or a qualifier its source supplies.
