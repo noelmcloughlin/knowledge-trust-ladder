@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.73.1] - 2026-12-08
+
 ### Changed
 
 - **The gate, the pen, the preflight and the federation build no longer allow for lokf releases below the floor**: the pen always checks excerpts, and conventions rule 9 names no lokf release when a frontmatter value holds `---`.
