@@ -1,7 +1,7 @@
 name: Semantic release (version + changelog only)
 
 # Computes the next version from Conventional Commits on `main`, using the
-# same pinned semantic-release tool as the sibling plugin repositories, but
+# same pinned semantic-release tool as the two KTL plugin repositories, but
 # never lets it create a tag or a release itself. `publish.yml`'s
 # `gh skill publish --tag` is this repository's one and only tag creator
 # (see that workflow's own header comment for why). Two tools racing to
@@ -160,7 +160,7 @@ jobs:
 
       # This job pushes a commit to `main` itself (see below), so it keeps the
       # checkout action's default credential helper rather than disabling it,
-      # like the equivalent job in the sibling plugin repositories. Nothing
+      # like the equivalent job in the two KTL plugin repositories. Nothing
       # untrusted runs here, only the pinned release tool above and this
       # repository's own reviewed script below.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

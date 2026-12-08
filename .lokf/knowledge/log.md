@@ -12,6 +12,11 @@
 * **Changed**: `tests/requirements.in` now pins `pypdf==7.2.0`, and the `test_sync.py` bullet now names its tests of the pinned rule, `--dry-run` and `--in-place`, which `tests/requirements.in` and `tests/test_sync.py` hold since 0.72.0.
 * **Changed**: the dogfooded-copies row now names `.lokf/scripts/knowledge-runs.py` and `.lokf/schema/run-record.yaml`, and its count moves from sixteen to eighteen, since the run-record feature added both in 0.72.0. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: a required reviewer on a `release` Environment is `optional` in the sidecar's catalogue, not `recommended`, as `skills/ktl-sidecar/references/repository-settings.json` now has it.
+* **Changed**: the repository validation page says other repositories, not siblings, for the five that check 9 guards, as `scripts/validate-repository.sh` now does.
+
+## 2026-12-06
+
+* **Changed**: the releasing and contributing pages say host, any repository that carries the KTL sidecar, where `docs/releasing.md` and `CONTRIBUTING.md` no longer say sibling; the releasing description no longer says a release asks hosts to sync.
 
 ## 2026-12-03
 

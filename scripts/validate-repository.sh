@@ -258,19 +258,19 @@ fi
 # 8. The layout tests are in tests/test_layouts.py: the wrapper, the three
 #    workflows and the lokf-link recipe, with and without the doorway link.
 
-# 9. The sibling repositories link into files here by URL, as
+# 9. Five repositories link into files here by URL: the two Obsidian
+#    plugins, ktl-federation, ai-linkmo and gist. They link as
 #    github.com/noelmcloughlin/knowledge-trust-ladder/blob/main/<path> or as
 #    the site's persistent address, w3id.org/ktl/docs/<page>/ and
 #    w3id.org/ktl/knowledge/<id>, and their link checks follow those links.
 #    Moving or renaming one of these paths passes every check here and breaks
-#    the build of the sibling that links to it: the two Obsidian plugins,
-#    ktl-federation, ai-linkmo or gist. An entry that names a heading, as
-#    path#anchor, also needs that heading, since a link can still find its
-#    page after the heading has gone. CONTRIBUTING.md says which side merges
-#    first; this list holds the paths.
+#    the build of the repository that links to it. An entry that names a
+#    heading, as path#anchor, also needs that heading, since a link can still
+#    find its page after the heading has gone. CONTRIBUTING.md says which
+#    side merges first; this list holds the paths.
 say ""
-say "Checking the paths sibling repositories link into..."
-sibling_paths=(
+say "Checking the paths other repositories link into..."
+inbound_paths=(
   "AI_COVENANT.md"
   "SECURITY.md"
   ".lokf/knowledge/glossary/registrar.md"
@@ -315,31 +315,31 @@ heading_anchors() {
   awk '/^[[:space:]]*(```|~~~)/ { fence = !fence; next } !fence && /^#+ / { sub(/^#+ +/, ""); print }' "$1" \
     | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9 _-]//g; s/ /-/g'
 }
-for entry in "${sibling_paths[@]}"; do
+for entry in "${inbound_paths[@]}"; do
   p="${entry%%#*}"
   if [[ ! -e "$p" ]]; then
-    err "sibling-linked path is gone: $p - a sibling repository links to it by URL; restore it, or update that sibling's links in the same change"
+    err "linked path is gone: $p - another repository links to it by URL; restore it, or update that repository's links in the same change"
   elif [[ "$entry" == *#* ]] && ! heading_anchors "$p" | grep -qxF "${entry#*#}"; then
-    err "sibling-linked heading is gone: $entry - a sibling repository links to it by URL; restore the heading, or update that sibling's links in the same change"
+    err "linked heading is gone: $entry - another repository links to it by URL; restore the heading, or update that repository's links in the same change"
   else
-    ok "sibling-linked path exists: $entry"
+    ok "linked path exists: $entry"
   fi
 done
 
-# 9a. Where the siblings are cloned beside this repository, check that the
+# 9a. Where those repositories are cloned beside this one, check that the
 #     list above records every path they link to, since check 9 does not
-#     cover a link the list lacks. A sibling that adds a link records its
-#     path here in the same change. CI clones no sibling, so this half runs
-#     only locally.
+#     cover a link the list lacks. A repository that adds a link records its
+#     path here in the same change. CI clones none of them, so this half
+#     runs only locally.
 mapfile -t cloned < <(for s in obsidian-ktl-curator obsidian-ktl-registrar ktl-federation ai-linkmo gist; do
   [[ -d "../$s/.git" ]] && printf '%s\n' "../$s"
 done || true)
 if [[ ${#cloned[@]} -eq 0 ]]; then
-  say "      (no sibling clones beside this repo - skipping the completeness cross-check)"
+  say "      (none of those repositories is cloned beside this one - skipping the completeness cross-check)"
 else
-  # Skip .agents and .claude: each sibling installs these skills under
-  # .agents/skills, with .claude/skills a link to it, and the links between
-  # those copies are not a sibling depending on this repository. Skip .venv,
+  # Skip .agents and .claude: each of those repositories installs these
+  # skills under .agents/skills, with .claude/skills a link to it, and the
+  # links between those copies are not a dependency on this repository. Skip .venv,
   # which is only slow. Plain grep, unlike a git-aware one, reads what
   # .gitignore hides.
   #
@@ -347,10 +347,10 @@ else
   # the front page as README.md#anchor, apart from GitHub's #readme. A
   # w3id.org/ktl address names a file by its page: docs/<page>/ is
   # docs/<page>.md, knowledge/<id> is .lokf/knowledge/<id>.md, and the site's
-  # root is the README. A sibling's own namespace under w3id.org/ktl/ is not
+  # root is the README. A cloned repository's own namespace under w3id.org/ktl/ is not
   # a link into this repository, and is dropped.
   #
-  # Skip what a sibling's build writes and git ignores. Its website build
+  # Skip what a cloned repository's build writes and git ignores. Its website build
   # copies its pages under the site's folder, where a link quoted in a folded
   # YAML string ends in a backslash. A domain host's snapshot/ holds each
   # member's bundle, this repository's among them, whose IRIs would read as
@@ -365,20 +365,20 @@ else
   unrecorded=0
   for l in "${linked[@]}"; do
     found=0
-    for p in "${sibling_paths[@]}"; do
+    for p in "${inbound_paths[@]}"; do
       [[ "$l" == "$p" ]] && { found=1; break; }
     done
     if [[ "$found" -eq 0 ]]; then
       lp="${l%%#*}"
       if [[ ! -e "$lp" ]] || { [[ "$l" == *#* ]] && ! heading_anchors "$lp" | grep -qxF "${l#*#}"; }; then
-        err "a sibling links to '$l', which this repository no longer has - update the sibling's link"
+        err "a cloned repository links to '$l', which this repository no longer has - update that link"
       else
-        err "a sibling links to '$l', which check 9's list does not record - add it there"
+        err "a cloned repository links to '$l', which check 9's list does not record - add it there"
       fi
       unrecorded=1
     fi
   done
-  [[ "$unrecorded" -eq 0 ]] && ok "every path the ${#cloned[@]} cloned sibling(s) link to is recorded here (${#linked[@]} target(s))"
+  [[ "$unrecorded" -eq 0 ]] && ok "every path the cloned repositories (${#cloned[@]}) link to is recorded here (${#linked[@]} target(s))"
 fi
 
 # 10. CONTRIBUTING.md is a checklist, not a design log, and SECURITY.md is a
@@ -388,8 +388,8 @@ fi
 #     or agent, reads. CONTRIBUTING sits between 700 and 850 words in the
 #     three repositories, and past 1000 it becomes a design log again.
 #     SECURITY sits between 450 and 800, and was 1,400 to 1,900 before
-#     docs/threat-model.md took the design, so 900 is its line. The siblings
-#     check the same budgets.
+#     docs/threat-model.md took the design, so 900 is its line. The two plugin
+#     repositories check the same budgets.
 say ""
 say "Checking CONTRIBUTING.md and SECURITY.md stay short..."
 for spec in "CONTRIBUTING.md:1000:a checklist" "SECURITY.md:900:a policy"; do
