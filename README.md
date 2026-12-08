@@ -26,7 +26,7 @@ Install the skills:
 gh skill install noelmcloughlin/knowledge-trust-ladder --all --scope user
 ```
 
-Or [`ktl`](https://pypi.org/project/ktl/) from PyPI. Pass `--agent` to change default (GitHub Copilot):
+Or [`ktl`](https://pypi.org/project/ktl/) from PyPI. Pass `--agent` to change the default (GitHub Copilot):
 
 ```bash
 uvx ktl skills install --scope user
