@@ -14,6 +14,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The home page has a door for the guide and a door for the bundle in place of its row of buttons; the bundle's door shows the ladder, and a button whose page is missing is not drawn.**
 - **LOKF core or a domain vocabulary, shown where the repository has no schema of its own, is a *Bundle schema* line of the bundle's part, with no Schema part of the navigation and no button on the home page.**
 
+### Fixed
+
+- **The website's navigation marks the line a retelling belongs to as the current item, not the current page, for a screen reader.**
+
 ## [0.72.1] - 2026-12-08
 
 ### Fixed

@@ -490,6 +490,12 @@ def test_the_home_page_has_a_door_for_the_guide_and_one_for_the_bundle():
     assert home.count('{{ partial "heroes.html" . }}') == 1 and home.index("</section>") < home.index('{{ partial "heroes.html" . }}'), "the doors follow the schema's lead"
 
 
+def test_the_guide_s_door_names_the_readme_and_the_docs_only_where_the_site_has_them():
+    heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
+    assert '{{- if .Content }}{{ $words = $words | append "the README below" }}{{ end -}}\n{{- if $docs }}{{ $words = $words | append "its docs" }}{{ end -}}' in heroes
+    assert '(dict "part" "guide" "title" "Guide" "lead" $lead' in heroes and "README below, and its docs" not in heroes, "a host with no README or no docs is not told it has them"
+
+
 def test_the_specification_s_button_follows_architecture_in_the_guide_s_door():
     heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
     assert '(dict "text" "Architecture" "link" $link.architecture)\n        (dict "text" "Specification" "link" $link.spec)\n' in heroes
@@ -522,12 +528,14 @@ def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
     assert key.index(core) < key.index('{{- else if .Params.schemaKind }}{{ $key = printf "schema:%s" .Params.schemaKind -}}'), "its pages open the bundle's part"
     base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
     assert '{{- if and .Params.schemaKind (ne .Params.schemaKind "schema") (resources.Get "gendoc/core.txt") }}{{ with site.GetPage "/schema" }}{{ $retells = .RelPermalink }}{{ end }}{{ end }}' in base, "an element's page marks that line"
+    assert '<span>{{ if .Params.schemaKind }}The schema its concepts are written in.{{ else }}Concepts about the repository' in base, "its pages say they are the schema, not concepts"
 
 
 def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_colour():
     base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
     assert '{{- $key := partial "nav-key.html" . }}' in base and '<body{{ with $part }} data-part="{{ . }}"{{ end }}>' in base
     assert '{{- partialCached "sidebar.html" $key $key }}' in base, "the navigation is still built once per key"
+    assert '{{ if eq .RelPermalink $to }}<span class="wing__name">Knowledge bundle</span>{{ else }}<a href="{{ $to }}">Knowledge bundle</a>{{ end }}' in base, "the bundle's own page does not link itself"
     assert '{{- if and (not .IsHome) (in (slice "guide" "bundle") $part) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
     sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
     assert re.findall(r'<details class="section" data-part="([a-z]+)" name="part"', sidebar) == ["guide", "schema", "bundle"]
@@ -927,6 +935,29 @@ globalThis.mermaid = {
     assert result, result.out
     light, dark = "rgb(250, 250, 250)", "rgb(20, 20, 20)"
     assert json.loads(result.out) == [{"paper": paper, "source": "graph TD; A-->B;", "processed": None, "onLoad": False} for paper in (light, dark, light)], result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_page_with_no_line_of_its_own_marks_the_line_it_belongs_to_as_the_current_item():
+    """A retelling, or a page of the schema the bundle is written in, marks the line data-retells names: the current item, not the current page."""
+    script = BROWSER + r"""
+const link = (pathname) => element({ pathname, hash: "", scrollIntoView() {} });
+const lines = [link("/acme-platform/graph/"), link("/acme-platform/schema/")];
+document.querySelectorAll = (selector) => (selector === "#nav a" ? lines : []);
+globalThis.location = new URL("https://acme.example" + process.env.HERE);
+ids.main = element({ dataset: process.env.RETELLS ? { retells: process.env.RETELLS } : {} });
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  await settle();
+  console.log(JSON.stringify(lines.map((a) => a.attributes["aria-current"] ?? null)));
+})();
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    own = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/graph/"})
+    assert own and json.loads(own.out) == ["page", None], own.out
+    element = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/schema/classes/Concept/", "RETELLS": "/acme-platform/schema/"})
+    assert element and json.loads(element.out) == [None, "true"], element.out
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")

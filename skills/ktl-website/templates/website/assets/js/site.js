@@ -48,11 +48,13 @@ addEventListener("DOMContentLoaded", () => {
   applyPrefs();
 
   // The navigation is built once per group, so the current page's link is marked here.
-  // A page that retells another has no link of its own, and the page it retells is marked.
+  // A page with no link of its own, such as a retelling, marks the link its main names in data-retells,
+  // as the current item and not the current page.
   const links = [...document.querySelectorAll("#nav a")].filter((a) => !a.hash);
   const here = [location.pathname, new URL(document.getElementById("main").dataset.retells ?? "", location).pathname];
-  for (const a of links.filter((a) => a.pathname === here.find((path) => links.some((link) => link.pathname === path)))) {
-    a.setAttribute("aria-current", "page");
+  const current = here.find((path) => links.some((link) => link.pathname === path));
+  for (const a of links.filter((a) => a.pathname === current)) {
+    a.setAttribute("aria-current", current === location.pathname ? "page" : "true");
     a.scrollIntoView({ block: "nearest" });
   }
 
