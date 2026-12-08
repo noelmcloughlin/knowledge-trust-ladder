@@ -174,7 +174,7 @@ def test_prints_no_credential_a_remote_address_carries(tmp_path):
 def test_finds_a_schema_at_the_root_first_then_in_the_linkml_sidecar(tmp_path):
     skeleton(tmp_path)
     result = preflight(tmp_path)
-    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* shows LOKF core"), f"preflight found a schema in a bare host: {result.out}"
+    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* a Bundle schema line for LOKF core"), f"preflight found a schema in a bare host: {result.out}"
     write(tmp_path / ".linkml" / "src" / "acme" / "schema" / "acme.yaml", "id: https://acme.example/schema\nname: acme\n")
     write(tmp_path / ".linkml" / "src" / "acme" / "schema" / "other.yaml", "id: https://acme.example/other\nname: other\n")
     result = preflight(tmp_path)
@@ -188,7 +188,7 @@ def test_names_the_schema_site_toml_sets_and_else_the_domain_vocabulary(tmp_path
     skeleton(tmp_path)
     write(tmp_path / ".lokf" / "schema" / "domain.yaml", read(TEMPLATES / "domain.yaml"))
     result = preflight(tmp_path)
-    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* shows \.lokf/schema/domain\.yaml, the domain vocabulary"), (
+    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* a Bundle schema line for \.lokf/schema/domain\.yaml, the domain vocabulary"), (
         f"preflight did not offer a domain host's vocabulary: {result.out}"
     )
     write(tmp_path / "website" / "hugo.toml", "")
