@@ -486,6 +486,9 @@ def test_the_home_page_has_a_door_for_the_guide_and_one_for_the_bundle():
     assert '<a class="button{{ if $i }} button--secondary{{ end }}" href="{{ $b.link }}">' in heroes and "aria-disabled" not in heroes
     assert '<section class="door" data-part="{{ $door.part }}" aria-labelledby="door-{{ $door.part }}">' in heroes, "a door carries its part, which gives the bundle its colour"
     assert '{{- if and (eq $door.part "bundle") $total }}\n    <p class="ladder" role="img" aria-label=' in heroes, "the bundle's door shows the ladder, in words too"
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert ".doors { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem;" in css
+    assert "@container (width < 41rem) { .door__lead { display: none; } }" in css, "doors one under the other, 2 x 20rem and a 1rem gap apart from side by side, drop their leads"
     home = read(SITE_TEMPLATES / "layouts" / "home.html")
     assert home.count('{{ partial "heroes.html" . }}') == 1 and home.index("</section>") < home.index('{{ partial "heroes.html" . }}'), "the doors follow the schema's lead"
 

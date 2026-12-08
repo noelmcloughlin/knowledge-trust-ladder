@@ -178,7 +178,7 @@ pre:hover .copy, .copy:focus-visible { opacity: 1; }
 .button { padding: .45rem .6rem; border: 1px solid var(--brand); border-radius: 999px; background: var(--brand); color: var(--bg); text-align: center; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .button--secondary { background: none; color: var(--brand); }
 /* The home page's two doors, side by side, or one under the other on a narrow screen. Each has its part's colour along its top, and its buttons along its foot. */
-.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; margin: 0 0 2.2rem; }
+.doors { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem; margin: 0 0 2.2rem; }
 .door { display: flex; flex-direction: column; padding: 1rem 1.2rem 1.1rem; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 10px; background: var(--card); box-shadow: 0 6px 18px -12px #0006; }
 .door__title { display: flex; gap: .6rem; align-items: center; margin: 0; color: var(--brand); font: 600 1.35rem/1.2 var(--serif); }
 .door__lead { margin: .5rem 0 .8rem; color: var(--muted); }
@@ -186,6 +186,8 @@ pre:hover .copy, .copy:focus-visible { opacity: 1; }
 .door__states { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0 0 .9rem; padding: 0; list-style: none; color: var(--muted); font-size: .85rem; }
 .door__states b { color: var(--fg); }
 .door .actions { margin: auto 0 0; font-size: .95rem; }
+/* Two doors side by side need 41rem. Where they stand one under the other, as on a phone, they drop their leads, so the README's title is still on the first screen. */
+@container (width < 41rem) { .door__lead { display: none; } }
 /* A figure or a diagram at full size, over the dimmed page. It takes the window, and Escape or Close puts it away. */
 .figure { cursor: zoom-in; }
 .zoom { width: 96vw; height: 94vh; max-width: none; max-height: none; padding: 3rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--fg); cursor: zoom-out; }
