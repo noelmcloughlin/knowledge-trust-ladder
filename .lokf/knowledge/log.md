@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+* **Changed**: Domain bundle drops what concepts written under earlier lokf releases did with a checksum, as ktl-curator's `references/domain-bundle.md` now says.
 * **Changed**: Domain schema and Domain vocabulary drop the note on what earlier lokf releases called the file, which ktl-librarian's `references/domain-vocabulary.md` no longer makes.
 * **Changed**: LOKF toolkit says what the toolkit does without the release that brought each part.
 * **Changed**: LOKF toolkit: the floor is 0.11.0, and the no-Python schema and the cited `cli.py` move to the v0.11.0 commit, as `skills/ktl-sidecar/templates/pyproject.toml` and ktl-librarian's `SKILL.md` say.
