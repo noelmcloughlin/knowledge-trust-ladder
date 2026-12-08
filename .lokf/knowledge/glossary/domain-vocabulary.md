@@ -11,9 +11,6 @@ sources:
   - resource: skills/ktl-librarian/references/domain-vocabulary.md
     id: domain-vocabulary-schema-line
     excerpt: 'In the sidecar''s `justfile`, set the one variable: `schema := "schema/<slug>.yaml"`. The `lokf-validate`, `lokf-check-refs`, `lokf-convert` and `lokf-serve` recipes pass it as `--schema`'
-  - resource: skills/ktl-librarian/references/domain-vocabulary.md
-    id: domain-vocabulary-names-lokf-0-10
-    excerpt: From lokf 0.10.0, LOKF's specification uses both names as this page does; earlier releases called the vocabulary a *LOKF domain schema*.
   - resource: skills/ktl-curator/references/domain-vocabularies.md
     id: curator-sidecar-domain-yaml
     excerpt: "The sidecar includes one domain vocabulary: `domain.yaml`, for a bundle that federates other bundles"
@@ -29,7 +26,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/lokf
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-08T22:44:46Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -42,11 +39,10 @@ LOKF's vocabulary is a short list of classes and typed relations, kept small so 
 
 It sits in `.lokf/schema/`, beside a pinned copy of LOKF's `lokf.yaml`. The `schema :=` line in `.lokf/justfile` names it, and the recipes pass it to `lokf validate` as `--schema`.[^domain-vocabulary-schema-line] A file that imports `lokf` belongs in `.lokf/schema/`.
 
-A domain vocabulary is not a [domain schema](domain-schema.md), which models a domain in a LinkML project and never imports LOKF. `lokf adapt` reads a published release of a domain schema and writes a domain vocabulary from it, and the librarian writes one by hand when only the bundle needs it. LOKF's specification uses the same two names from lokf 0.10.0; earlier releases called this file a *LOKF domain schema*.[^domain-vocabulary-names-lokf-0-10]
+A domain vocabulary is not a [domain schema](domain-schema.md), which models a domain in a LinkML project and never imports LOKF. `lokf adapt` reads a published release of a domain schema and writes a domain vocabulary from it, and the librarian writes one by hand when only the bundle needs it.
 
 One domain vocabulary is released with the sidecar: `domain.yaml`, for a bundle that federates other bundles, as the curator's `domain-vocabularies.md` says.[^curator-sidecar-domain-yaml] When bundles are federated, each domain vocabulary is released with its bundle.
 
 [^how-it-works-vocabulary-stops-fitting]: docs/how-it-works.md, the first paragraph under "When the vocabulary stops fitting"
 [^domain-vocabulary-schema-line]: skills/ktl-librarian/references/domain-vocabulary.md, step 4, "Name the domain vocabulary"
-[^domain-vocabulary-names-lokf-0-10]: skills/ktl-librarian/references/domain-vocabulary.md, the paragraph after the table
 [^curator-sidecar-domain-yaml]: skills/ktl-curator/references/domain-vocabularies.md, the paragraph on the vocabulary the sidecar includes
