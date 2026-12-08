@@ -2284,10 +2284,9 @@ def test_the_work_list_counts_the_footnoted_sources_that_quote_nothing(quoting):
     "say, rc, want",
     [
         (None, 0, "Excerpts: not checked here, since .lokf/.venv holds no lokf toolkit"),
-        ("echo 'No such option: --check-excerpts' >&2", 2, "Excerpts: not checked here, since lokf validate gave no verdict on them"),
         ("echo '[ERROR] x/rate.md: type is required' >&2", 1, "Excerpts: not checked here, since lokf validate gave no verdict on them"),
     ],
-    ids=["no toolkit", "a toolkit before lokf 0.9.0", "a bundle the schema rejects"],
+    ids=["no toolkit", "a bundle the schema rejects"],
 )
 def test_without_a_verdict_on_the_excerpts_the_work_list_says_none_holds(quoting, say, rc, want):
     """Nothing is said to hold unless the toolkit said so of the excerpts."""

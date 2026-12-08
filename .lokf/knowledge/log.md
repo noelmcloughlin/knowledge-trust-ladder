@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+* **Changed**: Domain bundle drops what concepts written under earlier lokf releases did with a checksum, as ktl-curator's `references/domain-bundle.md` now says.
+* **Changed**: Domain schema and Domain vocabulary drop the note on what earlier lokf releases called the file, which ktl-librarian's `references/domain-vocabulary.md` no longer makes.
+* **Changed**: LOKF toolkit says what the toolkit does without the release that brought each part.
+* **Changed**: LOKF toolkit: the floor is 0.11.0, and the no-Python schema and the cited `cli.py` move to the v0.11.0 commit, as `skills/ktl-sidecar/templates/pyproject.toml` and ktl-librarian's `SKILL.md` say.
+* **Changed**: ktl-librarian: the W012 note names the v0.11.0 commit and wheel, as `SKILL.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: Build, preview and edit the website says the home page has a door for the guide and one for the bundle, with no button whose page is missing, and that the schema the bundle is written in is a *Bundle schema* line of the bundle's part, as `website/README.md` now says. `playbooks/website.md` was edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the home page has a door for the guide and one for the bundle, a button whose page is missing is not drawn, and the schema the bundle is written in is a *Bundle schema* line, as `skills/ktl-website/SKILL.md` now says.
 * **Changed**: the website tests and the smoke test check the home page's two doors, not its five buttons.

@@ -114,7 +114,7 @@ CURATOR_ACTOR = "process:ktl-curator"
 # Matched case-insensitively, and including the event-internal keys, so a
 # patch cannot write a top-level `by: human:...` or a `Verified:` that a line
 # reader would skip but a person, or another parser, could read as provenance.
-# `revised` and `refuted`, the event slots of LOKF 0.9.0, each carry an actor,
+# `revised` and `refuted`, LOKF's event slots, each carry an actor,
 # so they belong to the script and the curator like the rest.
 DENIED_SET = {"id", "type", "generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
 DENIED_CREATE = {"generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
@@ -1498,11 +1498,9 @@ def schema_findings(root: Path, files: dict) -> tuple:
     no toolkit, the toolkit cannot run, or the justfile's schema line is not
     in the form the release reads.
 
-    When a concept carries a `sources[].excerpt`, the validator also looks for
-    each excerpt in its local file, as the gate's `just lokf-check-refs` does,
-    and counts an excerpt on a URL without fetching it. `--check-excerpts` is
-    passed only then, since a toolkit older than lokf 0.9.0 knows neither the
-    flag nor the key.
+    The validator also looks for each excerpt in its local file, as the gate's
+    `just lokf-check-refs` does, and counts an excerpt on a URL without
+    fetching it.
     """
     lokf_dir = root / ".lokf"
     exe = next((p for p in (lokf_dir / ".venv" / "bin" / "lokf", lokf_dir / ".venv" / "Scripts" / "lokf.exe") if p.is_file()), None)
@@ -1518,8 +1516,7 @@ def schema_findings(root: Path, files: dict) -> tuple:
         schema = (lokf_dir / named.group(1)).resolve()
         cmd, cwd = cmd + ["--schema", schema.name], schema.parent
     quoting = any(EXCERPT_LINE.search((split_frontmatter(text) or ("", ""))[0]) for text in files.values())
-    if quoting:
-        cmd += ["--check-excerpts", "--root", str(resource_root(lokf_dir))]
+    cmd += ["--check-excerpts", "--root", str(resource_root(lokf_dir))]
     stage = Path(tempfile.mkdtemp(dir=str(lokf_dir), prefix=".pen-check-"))
     staged = stage / "knowledge"
     try:
@@ -1541,9 +1538,6 @@ def schema_findings(root: Path, files: dict) -> tuple:
         return [], note
     out = (done.stdout + done.stderr).replace(str(staged), ".lokf/knowledge")
     lines = [shown(line) for line in out.splitlines() if line.strip()]
-    if quoting and not any(line.startswith(FAILING) for line in lines) and "--check-excerpts" in out:
-        return ["schema: the toolkit in .lokf/.venv does not take --check-excerpts, so it is older than lokf 0.9.0, "
-                "whose schema first holds `excerpt`; raise the floor in .lokf/pyproject.toml and run uv sync, or leave the excerpt out"], ""
     if not any(line.startswith(FAILING) for line in lines):
         return [], f"schema not checked: lokf validate could not run ({lines[0][:200] if lines else f'exit {done.returncode}'})"
     # The validator echoes a rejected concept whole on one line, and gives the

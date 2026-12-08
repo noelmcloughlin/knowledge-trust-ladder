@@ -1807,8 +1807,8 @@ def test_delete_takes_a_dot_slash_fragment_link_out_of_a_list_of_links(fragment_
 
 
 def fake_lokf(root, rc):
-    """A toolkit in .lokf/.venv whose validate rejects every concept it is given, or accepts them all."""
-    say = 'echo "[ERROR] $2/playbooks/draft.md: sources is not of type object"' if rc else 'echo "OK"'
+    """A toolkit in .lokf/.venv whose validate rejects every concept it is given, or accepts them all. The bundle is its last argument."""
+    say = 'for a; do last=$a; done; echo "[ERROR] $last/playbooks/draft.md: sources is not of type object"' if rc else 'echo "OK"'
     write(root / ".lokf" / ".venv" / "bin" / "lokf", f"#!/bin/sh\n{say}\nexit {rc}\n").chmod(0o755)
 
 
@@ -2112,22 +2112,9 @@ def test_the_pen_has_the_toolkit_look_for_an_excerpt_in_its_file(ka):
     )
 
 
-def test_a_patch_that_quotes_nothing_is_validated_without_the_excerpt_check(ka):
-    """A toolkit before lokf 0.9.0 does not take the flag, and a host on one writes no excerpt."""
-    calls = recording_lokf(ka, "echo OK", 0)
-    applies(ka, DRAFT_EDIT)
-    assert "--check-excerpts" not in read(calls), f"the pen passed the excerpt check with no excerpt to find: {read(calls)}"
-
-
 def test_an_excerpt_its_file_does_not_hold_writes_nothing(ka):
     recording_lokf(ka, "echo \"[ERROR] https://acme.example/knowledge/playbooks/draft: \\`sources[0].excerpt\\` ('600 requests') is not in 'docs/limits.md'\" >&2", 1)
     refuses(ka, quoting('"600 requests"'), "an excerpt its file does not hold", "is not in 'docs/limits.md'")
-
-
-def test_a_toolkit_without_the_excerpt_check_refuses_an_excerpt(ka):
-    """Its schema has no `excerpt` either, so the concept would fail the gate once written."""
-    recording_lokf(ka, "echo 'No such option: --check-excerpts' >&2", 2)
-    refuses(ka, quoting('"600 requests"'), "an excerpt under a toolkit before lokf 0.9.0", "older than lokf 0.9.0")
 
 
 def test_an_excerpt_is_a_passage_and_not_the_page(ka):

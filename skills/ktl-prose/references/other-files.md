@@ -23,8 +23,8 @@ grep -rnF 'resource: <path>' .lokf/knowledge
 
 A rewording does not change a fact in the source, and it still costs those concepts something. Tell the person what, before you start:
 
-- **The file's revision moves.** From lokf 0.9.0 an event may carry the `revision` of the source it rested on. Each such event now names a state the file has left, so a person must open the source again to learn that nothing changed.
-- **An excerpt may no longer be found.** From lokf 0.9.0 a source may carry an `excerpt`: a passage copied from the file word for word. Reword that passage and the copy matches nothing.
+- **The file's revision moves.** An event may carry the `revision` of the source it rested on. Each such event now names a state the file has left, so a person must open the source again to learn that nothing changed.
+- **An excerpt may no longer be found.** A source may carry an `excerpt`: a passage copied from the file word for word. Reword that passage and the copy matches nothing.
 - **The librarian checks again.** Its next run finds the source changed and goes through each concept derived from it.
 
 Say how many concepts rest on the file, and how many of those a person confirmed. Then wait for a yes. Afterwards name **ktl-librarian** as the next step, so those concepts are checked against the reworded source.
