@@ -22,7 +22,7 @@ sources:
   - resource: skills/ktl-sidecar/references/portability.md
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-26T02:26:42Z"
+    at: "2026-12-07T17:02:16Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:20:21Z"
 status: draft

@@ -10,7 +10,7 @@ generated:
   at: "2026-12-03T13:01:25Z"
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-30T16:51:22Z"
+    at: "2026-12-07T17:02:16Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:15:05Z"
   - by: human:noelmcloughlin

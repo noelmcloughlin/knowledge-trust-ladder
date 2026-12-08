@@ -36,6 +36,11 @@
 # so an add in one run sees the copy it is for. A rule a host's script does
 # not know is reported there and left for the next run, once the pull
 # request that brings the newer script is merged.
+#
+# Add a new path to knowledge-sync.sh's sync_paths one release before a
+# line here writes to it. A host checks each sync with the copy of
+# knowledge-sync.sh it already has, and that copy refuses any path missing
+# from its list.
 
 copy   github/knowledge-registrar.yaml         .github/workflows/knowledge-registrar.yaml
 copy   github/knowledge-librarian.yaml         .github/workflows/knowledge-librarian.yaml
