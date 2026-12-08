@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The sidecar names `lokf[build,shacl]>=0.11.0`, the release that writes the hosts' adapted copies, and the no-Python schema names its commit.**
+
 ## [0.73.0] - 2026-12-08
 
 ### Added
