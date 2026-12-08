@@ -1,5 +1,10 @@
 # Change Log
 
+## 2026-12-08
+
+* **Changed**: the `record` job runs however the other jobs ended only when the first job, `earlier`, succeeded, as `references/scheduled-task.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the `AGENT_MODEL` variable is no longer called new, a word that dates. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-07
 
 * **Changed**: the scheduled run now has a read-only `record` job that writes a run record into `.lokf/runs/` and a privileged `keep` job that adds it to a standing pull request, as `.github/workflows/knowledge-librarian.yaml` and `references/scheduled-task.md` say since 0.72.0. Edited since a person confirmed it; the label says so until the curator looks again.
