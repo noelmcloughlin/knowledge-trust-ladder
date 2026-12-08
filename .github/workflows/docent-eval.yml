@@ -58,7 +58,7 @@ jobs:
       # Same audit-mode egress monitor the other workflows use; this job
       # installs packages and runs a third-party agent.
       - name: Harden the runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -70,7 +70,7 @@ jobs:
       # cache this job saved after the agent ran could be what publish.yml
       # restores, and uv trusts the wheels it unpacked there.
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
 
@@ -87,7 +87,7 @@ jobs:
       # installs through npm and needs Node 18 or newer, which a runner
       # image does not promise.
       - name: Set up Node for Claude Code
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           package-manager-cache: false # no npm cache either, so nothing this job saves reaches another run
