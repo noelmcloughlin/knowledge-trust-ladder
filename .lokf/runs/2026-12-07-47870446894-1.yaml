@@ -1,0 +1,30 @@
+id: 47870446894-1
+workflow: knowledge-librarian
+trigger: schedule
+started_at: '2026-12-07T16:46:01Z'
+ended_at: '2026-12-07T17:03:32Z'
+commit: 21cc4907780697ffaa908a86d38e8bdeeb9f8260
+work_list: sha256:fdfb85d61ad8a92e2dc9838fc234fa4fe6fbde90f6b51db6504cc90b91147725
+patch_file: sha256:a42afc213db35872b6f0fa9fa1cbfbde1ad28ab6c888641d70d96c1ea91cf466
+agents:
+- role: skill
+  name: ktl-librarian
+  version: 21cc4907780697ffaa908a86d38e8bdeeb9f8260
+- role: harness
+  name: npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools
+    Read,Edit(.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)
+agent_exit: 0
+checks:
+- name: write-scope
+  result: success
+- name: pen
+  result: success
+- name: lokf-validate
+  result: success
+- name: conventions
+  result: success
+- name: provenance
+  result: success
+outcome: changed
+pull_request: 429
+url: https://github.com/noelmcloughlin/knowledge-trust-ladder/actions/runs/47870446894/attempts/1

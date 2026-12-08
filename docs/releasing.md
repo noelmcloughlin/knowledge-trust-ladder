@@ -48,6 +48,8 @@ Each host keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in
 
 No workflow here tells a host about a release. Each host finds the new `ktl` package on its own index within a day, so a release never waits on a host or needs a token for one. The sidecar's [automation.md](../skills/ktl-sidecar/references/automation.md#knowledge-syncyaml-keeping-the-sidecar-current) says what each host sets up.
 
+A host checks each sync with the copy of `knowledge-sync.sh` it already has, not the copy in the new release. That older copy refuses any path missing from its `sync_paths` list. So add a new path to `sync_paths` in one release, and sync a file to it no earlier than the next. `tests/test_sync.py` fails when the manifest writes to a path that the last release's script refuses.
+
 A new template goes in the manifest and in ktl-sidecar's Step 5 table, and nowhere else: the preflight and contract check 11 read the manifest.
 
 To open a host's pull request within minutes of a release, once its `ktl` package is on PyPI, start the host's `knowledge-sync.yaml` by hand with the tag, or run `.lokf/scripts/knowledge-sync.sh --pr <tag>` in a clone of it. A release that touched neither the templates nor the librarian skill does not need a sync, and the workflow and the script both say so.
