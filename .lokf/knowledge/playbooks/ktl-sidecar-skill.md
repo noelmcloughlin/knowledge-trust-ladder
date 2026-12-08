@@ -7,7 +7,7 @@ genre: how-to
 resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-07T17:02:16Z"
+  at: "2026-12-08T13:53:21Z"
 hasPart:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
@@ -134,7 +134,7 @@ With an optional variable, `KNOWLEDGE_RETRIEVAL`, each run that changes the bund
 
 A first job, `earlier`, reads what became of the pull requests the workflow opened before. While one is still open, every scheduled run stops before the agent, in the first seven days too. On a scheduled run, the quiet check counts none of what a person declined by closing one without merging, and the librarian proposes none of it again until it changes. The librarian's hand-off, its own words for the reviewer, goes with the patch, and `publish` shows it under *From the librarian*, in a code block. `refresh` uploads only the patch file the agent wrote. A read-only `apply` job, on a runner of its own, writes it with the default branch's pen, runs `lokf validate --check-refs` and the conventions script, and packages the change for `publish`.
 
-A read-only `record` job, which runs no agent, writes a run record into `.lokf/runs/` once the other jobs have ended: which skill, model and harness ran, on which commit, which checks ran and how the run ended. It checks the record against `.lokf/schema/run-record.yaml`, and the new `AGENT_MODEL` variable names the model the record carries. A privileged `keep` job adds the record to one standing pull request of run records, on the branch `knowledge-run-records`, which a person merges when they choose.
+A read-only `record` job, which runs no agent, writes a run record into `.lokf/runs/` once the other jobs have ended: which skill, model and harness ran, on which commit, which checks ran and how the run ended. It checks the record against `.lokf/schema/run-record.yaml`, and the `AGENT_MODEL` variable names the model the record carries. A privileged `keep` job adds the record to one standing pull request of run records, on the branch `knowledge-run-records`, which a person merges when they choose.
 
 The third workflow, `knowledge-release.yaml`, needs no agent. It attaches the bundle to a GitHub release as `knowledge-<tag>-<repository>.zip` with a checksum. It also attaches one Copilot skill zip per instructions file under `.lokf/m365/` beside it, built by `.lokf/m365/knowledge-m365.sh`, once the `KNOWLEDGE_M365_ENABLED` repository variable is `true`. That variable is unset by default while the Copilot skill is unfinished. It attaches an evidence table beside the bundle, `evidence-<tag>-<name>.tsv`, with its checksum: one row for each concept's `generated` record and each `verified` event, for an auditor's spreadsheet. It skips a release whose bundle matches the last one released. On a public repository it also records an attestation of the files' build provenance, and the release carries it as `provenance-<tag>-<name>.intoto.jsonl`, so `gh attestation verify --bundle` with that file checks a file without GitHub's attestation API.
 
