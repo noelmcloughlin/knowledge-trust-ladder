@@ -22,15 +22,15 @@ Nothing sets what the site shows: the build looks for each of these and shows wh
 | `SPEC.md` | the Specification page |
 | `docs/**.md` | the Guide part, a page per file |
 | `docs/<page>.<language>-simple.md` | a retelling, which `docs/<page>.md` offers above its title |
-| `docs/architecture.md` | the home page's Architecture button |
+| `docs/architecture.md` | the Architecture button in the home page's Guide door |
 | `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`, or the file `site.toml`'s `schema` names | the Schema part, written by LinkML's `gen-doc`, and the home page leads with the schema |
-| `.lokf/schema/domain.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, the Schema part shows the bundle's domain vocabulary or LOKF core, and the home page does not lead with it |
+| `.lokf/schema/domain.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary or LOKF core. There is no Schema part, and the home page neither leads with it nor has a button for it |
 | `CHANGELOG.md` | a page per release |
 | `.assets/` | the figures |
 | `.lokf/ingest.lock.yaml` | a mirrored source's origin, on its concept's card |
 | `.github/workflows/knowledge-federation.yaml` | the workspace, on the graph page |
 
-The home page has five buttons on every site: the schema, the bundle, the architecture page, the glossary and the quick start. One whose page is not there is greyed, never linked. [references/inputs.md](references/inputs.md) gives the rule for each input.
+The site has two parts a reader must tell apart: the guide, which is the repository's own pages, and the knowledge bundle, whose concepts each carry a trust label. The home page has a door for each, with that part's buttons, and a button whose page is not there is not drawn. The bundle's part, its door and its pages have a colour of their own, and each page names its part above its title. [references/inputs.md](references/inputs.md) gives the rule for each input.
 
 ## Scope
 
@@ -139,7 +139,7 @@ Tell the person:
 - which folder the site is in, and why when it is `ktl-website/`;
 - which Step 0 values were **guessed** rather than found (`<PROJ_DESC>` above all);
 - whether Step 4's build ran and passed, or was skipped, and its last line (`check-links: N pages, 0 broken link(s)`);
-- which parts the site found (README, docs, retellings, changelog, figures, schema, workspace, mirror records, data), and which home buttons are greyed and what file would light each;
+- which parts the site found (README, docs, retellings, changelog, figures, schema, workspace, mirror records, data), and which buttons the home page's two doors lack and what file would add each;
 - what was left alone: another site's `website/`, the lint configurations, Pages and the variable;
 - when the site replaces an mkdocs site or an Astro one, the values carried over and the steps that are still the maintainer's;
 - the preflight's last line, as printed;

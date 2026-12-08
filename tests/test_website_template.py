@@ -476,20 +476,64 @@ def test_a_source_folder_moves_the_five_root_mounts_and_build_reads_it_last(tmp_
     assert build.index("scripts/prepare.sh") < build.index("config=$config,generated/source.toml") < build.index('hugo=("${tool[@]}" hugo --config "$config")')
 
 
-def test_the_home_page_has_five_buttons_and_greys_the_one_it_cannot_find():
+def test_the_home_page_has_a_door_for_the_guide_and_one_for_the_bundle():
+    """Each door holds its own part's buttons, the first of them filled, and a button whose page is missing is not drawn."""
     heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert re.findall(r'\(dict "text" "([^"]+)" "link" \S+ "missing"', heroes) == ["The schema", "The bundle", "Architecture", "Glossary", "Quick start"]
-    assert '"architecture" (slice "/docs/architecture")' in heroes and '"schema" (slice "/schema")' in heroes
-    assert '<span class="button button--missing" role="link" aria-disabled="true" title="{{ .missing }}">' in heroes, "a missing page is a greyed word, never a link"
+    assert re.findall(r'\(dict "part" "([^"]+)" "title" "([^"]+)"', heroes) == [("guide", "Guide"), ("bundle", "Knowledge bundle")]
+    assert re.findall(r'\(dict "text" "([^"]+)" "link"', heroes) == ["Quick start", "Architecture", "Specification", "The bundle", "Glossary", "Knowledge graph"]
+    assert '"architecture" (slice "/docs/architecture")' in heroes and "/schema" not in heroes, "the schema has no button: its own leads the page, and the bundle's is a line of the navigation"
+    assert "{{- range $door.buttons }}{{ if .link }}{{ $found = $found | append . }}{{ end }}{{ end }}\n  {{- with $found }}\n  <section class=\"door\"" in heroes, "only a button with a page to go to is drawn"
+    assert '<a class="button{{ if $i }} button--secondary{{ end }}" href="{{ $b.link }}">' in heroes and "aria-disabled" not in heroes
+    assert '<section class="door" data-part="{{ $door.part }}" aria-labelledby="door-{{ $door.part }}">' in heroes, "a door carries its part, which gives the bundle its colour"
+    assert '{{- if and (eq $door.part "bundle") $total }}\n    <p class="ladder" role="img" aria-label=' in heroes, "the bundle's door shows the ladder, in words too"
+    home = read(SITE_TEMPLATES / "layouts" / "home.html")
+    assert home.count('{{ partial "heroes.html" . }}') == 1 and home.index("</section>") < home.index('{{ partial "heroes.html" . }}'), "the doors follow the schema's lead"
 
 
-def test_the_specification_s_button_follows_architecture_and_is_never_greyed():
-    """Most hosts have no SPEC.md, so its button names no reason for a missing page, and a button with none is not drawn."""
+def test_the_specification_s_button_follows_architecture_in_the_guide_s_door():
     heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert re.findall(r'\(dict "text" "([^"]+)"', heroes) == ["The schema", "The bundle", "Architecture", "Specification", "Glossary", "Quick start"]
-    assert '(dict "text" "Specification" "link" $link.spec)\n' in heroes
+    assert '(dict "text" "Architecture" "link" $link.architecture)\n        (dict "text" "Specification" "link" $link.spec)\n' in heroes
     assert '{{- with partialCached "spec.html" "spec" }}{{ $link = merge $link (dict "spec" .RelPermalink) }}{{ end -}}' in heroes
-    assert '{{- else if .missing }}\n  <span class="button button--missing"' in heroes, "a button whose page is missing is greyed only when it names a reason"
+
+
+def test_the_site_links_back_to_the_repository_from_the_guide_s_door_and_the_narrow_menu():
+    """The header's button is hidden on a narrow screen, so the menu there has a line for the repository, and the guide's door always has its button."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    heroes = read(partials / "heroes.html")
+    assert '(dict "text" "Specification" "link" $link.spec)\n        (dict "text" $forge "link" site.Params.repo)))' in heroes, "the repository's button is the guide's last"
+    assert '{{- $forge := cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}' in heroes, "another forge is named by a plain word"
+    sidebar = read(partials / "sidebar.html")
+    assert sidebar.rstrip().endswith('{{- with site.Params.repo }}\n<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ cond (strings.Contains . "//github.com/") "GitHub" "Repository" }}</a>\n{{- end }}')
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    hidden, narrow = css.index(".sidebar a.section--repo { display: none; }"), css.index("@media (max-width: 56rem)")
+    assert hidden < narrow < css.index(".sidebar a.section--repo { display: flex; }") and css.index(".top__github { display: none; }") > narrow, "the menu shows it exactly where the header hides its own"
+    assert '"repo" "M6 3v12' in read(partials / "icon.html")
+
+
+def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
+    """LOKF core or a domain vocabulary, shown where the repository has no schema of its own, has no part of the navigation and no button."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    sidebar = read(partials / "sidebar.html")
+    assert '{{- $core := resources.Get "gendoc/core.txt" -}}\n{{- with and (not $core) (site.GetPage "/schema") }}\n<details class="section" data-part="schema"' in sidebar, "the Schema part is for a schema of the repository's own"
+    line = '    {{- if $core }}{{ with site.GetPage "/schema" }}\n    <li><a href="{{ .RelPermalink }}">Bundle schema</a></li>\n    {{- end }}{{ end }}\n'
+    assert sidebar.index('<details class="section" data-part="bundle"') < sidebar.index(line) < sidebar.index("{{- $all := partialCached"), "its line is among the bundle's own pages"
+    key = read(partials / "nav-key.html")
+    core = '{{- else if and .Params.schemaKind (resources.Get "gendoc/core.txt") }}{{ $key = "bundle" -}}'
+    assert key.index(core) < key.index('{{- else if .Params.schemaKind }}{{ $key = printf "schema:%s" .Params.schemaKind -}}'), "its pages open the bundle's part"
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '{{- if and .Params.schemaKind (ne .Params.schemaKind "schema") (resources.Get "gendoc/core.txt") }}{{ with site.GetPage "/schema" }}{{ $retells = .RelPermalink }}{{ end }}{{ end }}' in base, "an element's page marks that line"
+
+
+def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_colour():
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '{{- $key := partial "nav-key.html" . }}' in base and '<body{{ with $part }} data-part="{{ . }}"{{ end }}>' in base
+    assert '{{- partialCached "sidebar.html" $key $key }}' in base, "the navigation is still built once per key"
+    assert '{{- if and (not .IsHome) (in (slice "guide" "bundle") $part) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
+    sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
+    assert re.findall(r'<details class="section" data-part="([a-z]+)" name="part"', sidebar) == ["guide", "schema", "bundle"]
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert '[data-part="bundle"]:is(.section, .door), body[data-part="bundle"] :is(.top, main, .aside) { --brand: var(--bundle); --tint: color-mix(in srgb, var(--bundle) 14%, transparent); }' in css
+    assert "data-part" not in read(SITE_TEMPLATES / "scripts" / "clean-html.py"), "a file's raw HTML cannot claim a part: the cleaner keeps no data-part"
 
 
 def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_missing():

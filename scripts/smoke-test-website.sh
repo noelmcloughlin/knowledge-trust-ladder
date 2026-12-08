@@ -265,10 +265,16 @@ assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_
 assert "the home page is the README's" "grep -q 'The platform Acme runs' \"$dist/index.html\""
 assert "the README's link to the guide goes to its page" "grep -q 'href=\"\\?/acme-platform/docs/guide/\"\\?' \"$dist/index.html\""
 assert "the home page leads with the schema" "grep -q 'On exhibit' \"$dist/index.html\" && grep -q 'Acme platform schema' \"$dist/index.html\""
-assert "four buttons are links (schema, bundle, architecture, quick start) and the glossary's, which the bundle lacks, is greyed" \
-  "grep -q 'href=\"\\?/acme-platform/schema/>The schema' \"$dist/index.html\" && grep -q 'href=\"\\?/acme-platform/docs/architecture/' \"$dist/index.html\" && grep -q 'href=\"\\?/acme-platform/docs/how-to/first/#quick-start' \"$dist/index.html\" && [[ \$(grep -o 'button--missing' \"$dist/index.html\" | wc -l) -eq 1 ]] && grep -q 'The bundle has no glossary group' \"$dist/index.html\""
-assert "the quick start is the filled button, and the schema's, found first, is not" \
-  "grep -q 'class=\"\\?button\"\\? href=\"\\?/acme-platform/docs/how-to/first/#quick-start' \"$dist/index.html\" && grep -q 'class=\"button button--secondary\" href=\"\\?/acme-platform/schema/' \"$dist/index.html\""
+assert "the home page has a door for the guide and one for the bundle, and the schema, which leads the page, has no button" \
+  "[[ \$(grep -o '<section class=\"\\?door\"\\? data-part=\"\\?\\(guide\\|bundle\\)' \"$dist/index.html\" | wc -l) -eq 2 ]] && ! grep -q '>The schema</a>' \"$dist/index.html\""
+assert "the guide's door has the quick start, filled, and the architecture page; the bundle's has the bundle, filled, and the graph, and no glossary, which the bundle lacks" \
+  "grep -q 'class=\"\\?button\"\\? href=\"\\?/acme-platform/docs/how-to/first/#quick-start' \"$dist/index.html\" && grep -q 'class=\"button button--secondary\" href=\"\\?/acme-platform/docs/architecture/' \"$dist/index.html\" && grep -q 'class=\"\\?button\"\\? href=\"\\?/acme-platform/knowledge/\"\\?>The bundle' \"$dist/index.html\" && grep -q 'class=\"button button--secondary\" href=\"\\?/acme-platform/graph/\"\\?>Knowledge graph' \"$dist/index.html\" && ! grep -q '>Glossary</a>' \"$dist/index.html\""
+assert "the guide's door and the menu of a narrow screen link back to the repository" \
+  "grep -q 'class=\"button button--secondary\" href=\"\\?https://github.com/acme/acme-platform\"\\?>GitHub</a>' \"$dist/index.html\" && grep -q 'class=\"section--link section--repo\" href=\"\\?https://github.com/acme/acme-platform\"\\?>' \"$dist/index.html\""
+assert "the bundle's door shows the ladder, and a page of each part says which it is in" \
+  "grep -q '<p class=\"\\?ladder\"\\? role=\"\\?img\"\\?' \"$dist/index.html\" && grep -q '<body data-part=\"\\?bundle\"\\?>' \"$dist/knowledge/services/example-service-a/index.html\" && grep -q '<p class=\"\\?wing\"\\?[^>]*>.*Knowledge bundle</a>' \"$dist/knowledge/services/example-service-a/index.html\" && grep -q '<body data-part=\"\\?guide\"\\?>' \"$dist/docs/guide/index.html\" && grep -q '<p class=\"\\?wing\"\\?[^>]*>.*Guide</a>' \"$dist/docs/guide/index.html\" && ! grep -q 'class=\"\\?wing' \"$dist/index.html\""
+assert "the repository's own schema is a part of the navigation, and the bundle's part has no line for it" \
+  "grep -q 'Schema</summary>' \"$dist/index.html\" && ! grep -q '>Bundle schema</a>' \"$dist/index.html\" && grep -q '<body data-part=\"\\?schema\"\\?>' \"$dist/schema/classes/Service/index.html\""
 assert "the header shows the Knowledge Trust Ladder logo" "grep -q 'brand/knowledge-trust-ladder-logo.svg' \"$dist/index.html\""
 assert "a concept page carries its trust label" "grep -qi 'checked' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "a concept page links the graph opened on it" "grep -q 'graph/?concept=services%2fexample-service-a' \"$dist/knowledge/services/example-service-a/index.html\""
@@ -317,7 +323,7 @@ assert "SPEC.md's Markdown is served at spec.md, from its title, with every addr
 assert "a link to SPEC.md goes to its page from the README, a docs page, the changelog and a concept" \
   "grep -q 'href=\"\\?/acme-platform/spec/#1-rules\"\\?>the specification' \"$dist/index.html\" && grep -q 'href=\"\\?/acme-platform/spec/\"\\?>the specification' \"$dist/docs/guide/index.html\" && grep -q 'href=\"\\?/acme-platform/spec/\"\\?>its specification' \"$dist/changelog/version/1-0-0/index.html\" && grep -q 'href=\"\\?/acme-platform/spec/\"\\?>the specification' \"$dist/knowledge/services/example-service-a-simple/index.html\""
 assert "the navigation lists the specification right under Home, and its page opens the Guide part, the first" \
-  "grep -q 'Home</a></li><li><a href=\"\\?/acme-platform/spec/\"\\?>Specification</a></li>' \"$dist/docs/guide/index.html\" && [[ \"\$(grep -o '<details class=\"\\?section\"\\? name=\"\\?part\"\\?[^>]*>' \"$dist/spec/index.html\" | head -n 1)\" == *' open>' ]]"
+  "grep -q 'Home</a></li><li><a href=\"\\?/acme-platform/spec/\"\\?>Specification</a></li>' \"$dist/docs/guide/index.html\" && [[ \"\$(grep -o '<details class=\"\\?section\"\\? data-part=\"\\?guide\"\\? name=\"\\?part\"\\?[^>]*>' \"$dist/spec/index.html\" | head -n 1)\" == *' open>' ]]"
 assert "the home page has the specification's button right after Architecture" \
   "grep -q '^<a class=\"button button--secondary\" href=\"\\?/acme-platform/spec/\"\\?>Specification</a>\$' <<<\"\$(grep -A 1 '>Architecture</a>\$' \"$dist/index.html\")\""
 assert "a link from the root, one to a release's heading and one in raw HTML go to their pages" \
@@ -355,11 +361,10 @@ assert "with no SPEC.md there is no specification page, no line for it in the na
   "[[ ! -e \"$dist/spec\" && ! -e \"$dist/spec.md\" ]] && ! grep -q '>Specification<' \"$dist/index.html\" && ! grep -q 'spec\.md' \"$dist/llms.txt\""
 assert "the schema pages show LOKF core from the lokf package, served beside them" \
   "grep -q 'Linked Open Knowledge Format' \"$dist/schema/index.html\" && grep -q 'pypi.org/project/lokf/' \"$dist/schema/index.html\" && [[ -f \"$dist/schema/lokf.yaml\" && -f \"$dist/schema/classes/Concept/index.html\" ]]"
-assert "the home page keeps its five buttons, with the schema's and the bundle's links and the architecture page's and the quick start's greyed, and does not lead with LOKF core" \
-  "grep -q 'href=\"\\?/acme-platform/schema/\"\\?>The schema' \"$dist/index.html\" && [[ \$(grep -o 'button--missing' \"$dist/index.html\" | wc -l) -ge 2 ]] && grep -q 'This repository has no docs/architecture.md' \"$dist/index.html\" && ! grep -q 'On exhibit' \"$dist/index.html\""
-assert "with no quick start, the schema's button, the first one found, is filled" \
-  "grep -q 'class=\"\\?button\"\\? href=\"\\?/acme-platform/schema/\"\\?>The schema' \"$dist/index.html\""
-assert "the navigation has a Schema part and no changelog" "grep -q 'Schema</summary>' \"$dist/index.html\" && ! grep -q 'changelog/' \"$dist/index.html\""
+assert "the home page has both doors, the guide's with the repository's button alone, filled, and neither leads with LOKF core nor has a button for it" \
+  "[[ \$(grep -o '<section class=\"\\?door\"\\?' \"$dist/index.html\" | wc -l) -eq 2 ]] && grep -q 'class=\"\\?button\"\\? href=\"\\?https://github.com/acme/acme-platform\"\\?>GitHub</a>' \"$dist/index.html\" && ! grep -q '>Architecture</a>' \"$dist/index.html\" && grep -q 'class=\"\\?button\"\\? href=\"\\?/acme-platform/knowledge/\"\\?>The bundle' \"$dist/index.html\" && ! grep -q '>The schema</a>' \"$dist/index.html\" && ! grep -q 'On exhibit' \"$dist/index.html\""
+assert "the navigation has no Schema part and no changelog, and LOKF core is a line of the bundle's part, which its pages open" \
+  "! grep -q 'Schema</summary>' \"$dist/index.html\" && ! grep -q 'changelog/' \"$dist/index.html\" && grep -q 'href=\"\\?/acme-platform/schema/\"\\?>Bundle schema</a>' \"$dist/index.html\" && grep -q '<body data-part=\"\\?bundle\"\\?>' \"$dist/schema/classes/Concept/index.html\" && grep -q 'data-retells=\"\\?/acme-platform/schema/\"\\?' \"$dist/schema/classes/Concept/index.html\""
 assert "the graph page greys the workspace" "grep -q 'aria-disabled=\"\\?true\"\\?[^>]*>The workspace' \"$dist/graph/index.html\" && ! grep -q 'graph=workspace' \"$dist/graph/index.html\""
 assert "the bundle's pages, the health page and the graph are still there" \
   "[[ -f \"$dist/knowledge/index.html\" && -f \"$dist/health/index.html\" && -f \"$dist/graph/index.html\" ]]"
@@ -378,7 +383,7 @@ build
 assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_root/build.log\""
 assert "the schema pages show the domain vocabulary from .lokf/schema/, served beside them, and say it adds to LOKF core" \
   "grep -q 'Domain vocabulary' \"$dist/schema/index.html\" && grep -q 'the domain vocabulary its knowledge bundle is written in, which adds to LOKF' \"$dist/schema/index.html\" && grep -q 'blob/[^ >]*/\\.lokf/schema/domain\\.yaml' \"$dist/schema/index.html\" && [[ -f \"$dist/schema/domain.yaml\" && -f \"$dist/schema/lokf.yaml\" && -f \"$dist/schema/classes/MemberBundle/index.html\" ]]"
-assert "the home page does not lead with it, and its elements have no old addresses" "! grep -q 'On exhibit' \"$dist/index.html\" && [[ ! -d \"$dist/elements\" ]]"
+assert "the home page does not lead with it, it is a line of the bundle's part, and its elements have no old addresses" "! grep -q 'On exhibit' \"$dist/index.html\" && ! grep -q 'Schema</summary>' \"$dist/index.html\" && grep -q '>Bundle schema</a>' \"$dist/index.html\" && [[ ! -d \"$dist/elements\" ]]"
 
 echo ""
 if [[ "$fail" -eq 0 ]]; then

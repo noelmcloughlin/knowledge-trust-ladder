@@ -295,12 +295,12 @@ if [ -d "$root/docs" ]; then
   else
     n="$(find "$root/docs/" -name '*.md' | wc -l | tr -d ' ')"
   fi
-  arch="no architecture.md, so the home page's Architecture button is greyed"
+  arch="no architecture.md, so the home page has no Architecture button"
   [ -f "$root/docs/architecture.md" ] && arch="architecture.md, the home page's Architecture button"
   simple="$(find "$root/docs/" -name '*.*-simple.md' | wc -l | tr -d ' ')"
   ok docs "docs/, $n Markdown page(s) as git sees them: the Guide part; $arch; $simple retelling(s) named <page>.<language>-simple.md"
 else
-  info docs "no docs/ - the Guide part lists the home page alone, and the home page's Architecture button is greyed"
+  info docs "no docs/ - the Guide part lists the home page alone, and the home page has no Architecture button"
 fi
 if [ -f "$root/CHANGELOG.md" ]; then
   n="$(grep -cE '^## \[[^]]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}' "$root/CHANGELOG.md" || true)"
@@ -333,9 +333,9 @@ done
 if [ -n "$schema" ]; then
   ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and the home page leads with it"
 elif [ -f "$root/.lokf/schema/domain.yaml" ]; then
-  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the Schema part shows .lokf/schema/domain.yaml, the domain vocabulary the bundle is written in, and the home page does not lead with it"
+  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/domain.yaml, the domain vocabulary the bundle is written in, and the home page does not lead with it"
 else
-  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the Schema part shows LOKF core, the schema the bundle is written in, and the home page does not lead with it"
+  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for LOKF core, the schema the bundle is written in, and the home page does not lead with it"
 fi
 if [ -f "$root/.github/workflows/knowledge-federation.yaml" ]; then
   ok workspace ".github/workflows/knowledge-federation.yaml: a domain host, so the graph page offers the workspace"
