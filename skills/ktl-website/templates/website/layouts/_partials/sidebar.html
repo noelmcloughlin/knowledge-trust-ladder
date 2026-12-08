@@ -6,15 +6,16 @@
   names itself in `data-part`, which gives the bundle its own colour. A page that retells another has no
   line of its own: the page it retells offers it. The parts share one `name` and the
   groups another, so the browser closes the others when one opens, with no
-  script. The page passes its key from nav-key.html, and its part and its
-  group are the ones drawn open. Called cached by that key, so the links are
-  built once per group, not per page; site.js marks the current page's link.
+  script. The page passes its key from nav-key.html and the part baseof.html
+  works out from it, and that part and the key's group are the ones drawn
+  open. Called cached by the key, so the links are built once per group, not
+  per page; site.js marks the current page's link.
   The guide lists the specification's page under Home when the repository
   has a root SPEC.md. The data, when the site serves it, the changelog and,
   on a narrow screen, the repository come last.
 */ -}}
-{{- $open := . -}}
-{{- $part := cond (hasPrefix $open "docs:") "guide" (cond (hasPrefix $open "/knowledge") "bundle" (index (split $open ":") 0)) -}}
+{{- $open := .key -}}
+{{- $part := .part -}}
 <details class="section" data-part="guide" name="part"{{ if eq $part "guide" }} open{{ end }}>
   <summary>{{ partial "icon.html" "guide" }}Guide</summary>
   <ul>
@@ -94,5 +95,5 @@
 {{- end }}
 {{- /* The repository, in the menu of a narrow screen, where the header has no room for its button. */ -}}
 {{- with site.Params.repo }}
-<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ cond (strings.Contains . "//github.com/") "GitHub" "Repository" }}</a>
+<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ partialCached "forge.html" "forge" }}</a>
 {{- end }}

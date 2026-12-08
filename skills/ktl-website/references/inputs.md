@@ -38,7 +38,7 @@ The schema has no button. A schema of the repository's own leads the page, and t
 - The guide is the home page, the specification and the docs pages. The knowledge bundle is the bundle's own page, its groups and concepts, the health page, the graph and the log. The changelog, the data and the page for a missing address are in neither.
 - The two keep apart by colour and by words. The bundle's part of the navigation, its door and its pages take the bundle's colour, `--bundle` in `site.css`, where the rest of the site has `--brand`. The line under the header is in the colour of the page's part.
 - A page of either part names its part above its title. The name links that part's first page, except on that page. On a page of the schema the bundle is written in, the line says so. The home page has the doors instead.
-- Every page links back to the repository: the header's button, or on a narrow screen, where the header has no room for it, the last line of the menu.
+- Every page links back to the repository: the header's button, or on a narrow screen, where the header has no room for it, the last line of the menu. Each says GitHub for a repository on GitHub, and Repository on another forge, as the guide's door does.
 - A schema of the repository's own is a third part, in the guide's colour. Its pages name it in the line above their titles.
 
 ## The specification

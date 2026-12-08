@@ -99,13 +99,13 @@
       </fieldset>
       {{- end }}
     </div>
-    <a class="top__button top__github" href="{{ site.Params.repo }}">GitHub</a>
+    <a class="top__button top__github" href="{{ site.Params.repo }}">{{ partialCached "forge.html" "forge" }}</a>
     <a class="top__button top__menu" href="#nav">Menu</a>
   </header>
   <div class="layout">
     <nav id="nav" class="sidebar" aria-label="Site">
       <a class="sidebar__close" href="#main">Close the menu</a>
-      {{- partialCached "sidebar.html" $key $key }}
+      {{- partialCached "sidebar.html" (dict "key" $key "part" $part) $key }}
     </nav>
     {{- /* Search leaves out the release pages and the schema's slots and types, which would outnumber everything else. */ -}}
     {{- /* A page that retells another has no line in the navigation, so site.js marks the line of the page it retells. */ -}}

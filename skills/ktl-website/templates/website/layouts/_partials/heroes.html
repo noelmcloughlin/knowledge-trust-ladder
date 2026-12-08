@@ -40,8 +40,7 @@
 {{- if $docs }}{{ $words = $words | append "its docs" }}{{ end -}}
 {{- $lead := "The repository in its own words." -}}
 {{- with $words }}{{ $lead = printf "The repository in its own words: %s." (delimit . ", and ") }}{{ end -}}
-{{- /* The repository's button says where it goes: GitHub, or another forge by a plain word. */ -}}
-{{- $forge := cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}
+{{- $forge := partialCached "forge.html" "forge" -}}
 {{- $doors := slice
     (dict "part" "guide" "title" "Guide" "lead" $lead
       "buttons" (slice

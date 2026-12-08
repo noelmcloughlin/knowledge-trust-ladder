@@ -507,9 +507,11 @@ def test_the_site_links_back_to_the_repository_from_the_guide_s_door_and_the_nar
     partials = SITE_TEMPLATES / "layouts" / "_partials"
     heroes = read(partials / "heroes.html")
     assert '(dict "text" "Specification" "link" $link.spec)\n        (dict "text" $forge "link" site.Params.repo)))' in heroes, "the repository's button is the guide's last"
-    assert '{{- $forge := cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}' in heroes, "another forge is named by a plain word"
+    assert '{{- $forge := partialCached "forge.html" "forge" -}}' in heroes
+    assert '{{- return cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}' in read(partials / "forge.html"), "another forge is named by a plain word"
+    assert '<a class="top__button top__github" href="{{ site.Params.repo }}">{{ partialCached "forge.html" "forge" }}</a>' in read(SITE_TEMPLATES / "layouts" / "baseof.html"), "the header names the forge as the door does"
     sidebar = read(partials / "sidebar.html")
-    assert sidebar.rstrip().endswith('{{- with site.Params.repo }}\n<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ cond (strings.Contains . "//github.com/") "GitHub" "Repository" }}</a>\n{{- end }}')
+    assert sidebar.rstrip().endswith('{{- with site.Params.repo }}\n<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ partialCached "forge.html" "forge" }}</a>\n{{- end }}')
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     hidden, narrow = css.index(".sidebar a.section--repo { display: none; }"), css.index("@media (max-width: 56rem)")
     assert hidden < narrow < css.index(".sidebar a.section--repo { display: flex; }") and css.index(".top__github { display: none; }") > narrow, "the menu shows it exactly where the header hides its own"
@@ -534,7 +536,8 @@ def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
 def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_colour():
     base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
     assert '{{- $key := partial "nav-key.html" . }}' in base and '<body{{ with $part }} data-part="{{ . }}"{{ end }}>' in base
-    assert '{{- partialCached "sidebar.html" $key $key }}' in base, "the navigation is still built once per key"
+    assert '{{- partialCached "sidebar.html" (dict "key" $key "part" $part) $key }}' in base, "the navigation is still built once per key"
+    assert '{{- $open := .key -}}\n{{- $part := .part -}}\n' in read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html"), "the part is worked out once, in baseof.html"
     assert '{{ if eq .RelPermalink $to }}<span class="wing__name">Knowledge bundle</span>{{ else }}<a href="{{ $to }}">Knowledge bundle</a>{{ end }}' in base, "the bundle's own page does not link itself"
     assert '{{- if and (not .IsHome) (in (slice "guide" "bundle") $part) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
     sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")

@@ -6,16 +6,17 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Added
 
-- **The website's Guide door and its menu on a narrow screen link back to the repository**, where the header's GitHub button is hidden.
+- **The website's Guide door and its menu on a narrow screen link back to the repository**, where the header's button is hidden.
 
 ### Changed
 
-- **The website tells its two parts apart: the knowledge bundle's part of the navigation and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.**
+- **The website tells its two parts apart: the knowledge bundle's part of the navigation and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.** A site that sets `--brand` in `custom.css` sets `--bundle` there too, to keep one colour.
 - **The home page has a door for the guide and a door for the bundle in place of its row of buttons; the bundle's door shows the ladder, and a button whose page is missing is not drawn.**
 - **LOKF core or a domain vocabulary, shown where the repository has no schema of its own, is a *Bundle schema* line of the bundle's part, with no Schema part of the navigation and no button on the home page.**
 
 ### Fixed
 
+- **The website's header button says Repository, not GitHub, for a repository on another forge.**
 - **The website's navigation marks the line a retelling belongs to as the current item, not the current page, for a screen reader.**
 
 ## [0.72.1] - 2026-12-08
