@@ -944,6 +944,34 @@ globalThis.mermaid = {
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_diagram_opens_from_a_button_of_its_own_and_is_no_button_itself():
+    """A schema class's diagram links each class it names, and a link may not sit inside a button, so the Enlarge button beside the drawing opens it, as a click on the drawing away from a link does."""
+    script = BROWSER + r"""
+const looked = [];
+const listening = (extra = {}) => element({ heard: {}, addEventListener(type, call) { this.heard[type] = call; }, ...extra });
+const pre = listening({ querySelector: (selector) => (looked.push(selector), null) });
+const box = element({ added: [], querySelector: (selector) => (selector === ".mermaid" ? pre : null), append(...nodes) { this.added.push(...nodes); } });
+document.querySelectorAll = (selector) => (selector === ".prose .diagram" ? [box] : []);
+document.createElement = () => listening();
+const click = (onLink) => ({ target: { closest: (selector) => (selector === "a" && onLink ? element() : null) } });
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  await settle();
+  const [button] = box.added;
+  pre.heard.click(click(true));
+  const onLink = looked.length;
+  pre.heard.click(click(false));
+  button.heard.click(click(false));
+  console.log(JSON.stringify({ role: pre.attributes.role ?? null, tabIndex: pre.tabIndex ?? null, keys: "keydown" in pre.heard, added: box.added.length, type: button.type, text: button.textContent, onLink, looked }));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": SITE_TEMPLATES / "assets" / "js" / "site.js"})
+    assert result, result.out
+    assert json.loads(result.out) == {"role": None, "tabIndex": None, "keys": False, "added": 1, "type": "button", "text": "Enlarge", "onLink": 0, "looked": ["svg", "svg"]}, result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
 def test_a_page_with_no_line_of_its_own_marks_the_line_it_belongs_to_as_the_current_item():
     """A retelling, or a page of the schema the bundle is written in, marks the line data-retells names: the current item, not the current page."""
     script = BROWSER + r"""

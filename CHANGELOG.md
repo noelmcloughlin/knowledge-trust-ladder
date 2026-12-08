@@ -18,6 +18,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The website's header button says Repository, not GitHub, for a repository on another forge.**
 - **The website's navigation marks the line a retelling belongs to as the current item, not the current page, for a screen reader.**
+- **A diagram on the website opens at full size from an Enlarge button beside it, so the links in a schema class's diagram no longer sit inside a button.**
 
 ## [0.72.1] - 2026-12-08
 

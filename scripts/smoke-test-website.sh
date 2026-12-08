@@ -307,6 +307,8 @@ assert "a quoted diagram with words after its language is drawn, and a page with
   "grep -q 'class=\"\\?mermaid' \"$dist/docs/architecture/index.html\" && grep -q 'js/vendor/mermaid' \"$dist/docs/architecture/index.html\" && ! grep -q 'js/vendor/mermaid' \"$dist/docs/guide/index.html\""
 assert "a class page has gen-doc's diagram and its YAML as a code block, without the mkdocs wrapper" \
   "grep -q 'class=\"\\?mermaid' \"$dist/schema/classes/Service/index.html\" && grep -q '<summary>YAML</summary>' \"$dist/schema/classes/Service/index.html\" && ! grep -q 'data-search-exclude' \"$dist/schema/classes/Service/index.html\""
+assert "a diagram sits in a box of its own, for the Enlarge button the site's script puts beside the drawing" \
+  "grep -q 'class=\"\\?diagram\"\\?><pre class=\"\\?mermaid' \"$dist/schema/classes/Service/index.html\" && grep -q 'class=\"\\?diagram\"\\?><pre class=\"\\?mermaid' \"$dist/docs/architecture/index.html\""
 assert "search leaves the schema's slots and types out" "! grep -q 'data-pagefind-body' \"$dist/schema/slots/owner/index.html\" && grep -q 'data-pagefind-body' \"$dist/schema/classes/Service/index.html\""
 assert "a page and its retelling offer each other, among the docs and in the bundle, and a page with none offers nothing" \
   "grep -q 'docs/guide.en-simple/[^>]*>For readers aged 13 to 18</a>' \"$dist/docs/guide/index.html\" && grep -q 'docs/guide/[^>]*>Full</a>' \"$dist/docs/guide.en-simple/index.html\" && grep -q 'example-service-a-simple/[^>]*>For readers aged 13 to 18</a>' \"$dist/knowledge/services/example-service-a/index.html\" && ! grep -q 'Reading level' \"$dist/docs/architecture/index.html\""

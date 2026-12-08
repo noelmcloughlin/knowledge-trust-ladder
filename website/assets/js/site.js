@@ -122,18 +122,21 @@ addEventListener("DOMContentLoaded", () => {
   }
 
   // A Mermaid diagram moves into the same window, where the wheel or the buttons zoom it and a drag moves it.
-  // Mermaid draws it after the page loads, so the drawing is looked for on each click, not now.
-  for (const pre of document.querySelectorAll(".prose .mermaid")) {
-    Object.assign(pre, { tabIndex: 0, title: "Show the diagram at full size" });
-    pre.setAttribute("role", "button");
-    pre.classList.add("figure");
+  // The Enlarge button beside it opens it there, and so does a click on the drawing away from a link. The
+  // drawing is no button itself, since a link may not sit inside one, and a schema class's diagram links each
+  // class it names. Mermaid draws it after the page loads, so the drawing is looked for on each click, not now.
+  for (const box of document.querySelectorAll(".prose .diagram")) {
+    const pre = box.querySelector(".mermaid");
     const open = () => {
       const svg = pre.querySelector("svg");
       if (svg?.viewBox.baseVal?.width) enlarge(svg, "The diagram at full size", diagramView(svg, pre));
     };
-    pre.addEventListener("click", open);
-    pre.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") (event.preventDefault(), open());
+    const button = Object.assign(document.createElement("button"), { type: "button", className: "enlarge", textContent: "Enlarge" });
+    button.addEventListener("click", open);
+    box.append(button);
+    pre.classList.add("figure");
+    pre.addEventListener("click", (event) => {
+      if (!event.target.closest("a")) open();
     });
   }
 

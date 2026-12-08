@@ -133,7 +133,7 @@ main { min-width: 0; padding: 1.5rem 0 4rem; }
 /* The page's own words. They keep to a line a reader can follow. A table, a diagram, long code and the home page's lead may run wider. */
 .prose { max-width: 62rem; }
 .prose > * { max-width: 46rem; }
-.prose > :is(table, .mermaid, .hero, .doors), .prose.wide > * { max-width: none; }
+.prose > :is(table, .diagram, .hero, .doors), .prose.wide > * { max-width: none; }
 .prose > .highlight { width: fit-content; min-width: min(46rem, 100%); max-width: 100%; }
 /* Above everything: the part of the site the page is in, drawn as that part's heading is in the navigation. */
 .wing { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: center; max-width: 46rem; margin: 0 0 1rem; color: var(--muted); font-size: .88rem; }
@@ -166,8 +166,8 @@ main { min-width: 0; padding: 1.5rem 0 4rem; }
 .prose blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
 .anchor { margin-left: .4rem; color: var(--muted); text-decoration: none; opacity: 0; }
 :is(h2, h3, h4):hover .anchor, .anchor:focus-visible { opacity: 1; }
-.copy { position: absolute; top: .4rem; right: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--muted); font: .8rem var(--sans); opacity: 0; }
-pre:hover .copy, .copy:focus-visible { opacity: 1; }
+.copy, .enlarge { position: absolute; top: .4rem; right: .4rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--muted); font: .8rem var(--sans); opacity: 0; }
+pre:hover .copy, .diagram:hover .enlarge, :is(.copy, .enlarge):focus-visible { opacity: 1; }
 .lead { color: var(--muted); font-size: 1.1rem; }
 .alert { margin: 1rem 0; padding: .4rem 1rem; border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; background: var(--panel); }
 .alert__title { margin: .3rem 0; font-weight: 600; }
@@ -190,6 +190,8 @@ pre:hover .copy, .copy:focus-visible { opacity: 1; }
 @container (width < 41rem) { .door__lead { display: none; } }
 /* A figure or a diagram at full size, over the dimmed page. It takes the window, and Escape or Close puts it away. */
 .figure { cursor: zoom-in; }
+/* A diagram's Enlarge button sits in its corner, as a code block's Copy button does. */
+.diagram { position: relative; }
 .zoom { width: 96vw; height: 94vh; max-width: none; max-height: none; padding: 3rem 1rem 1rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--fg); cursor: zoom-out; }
 .zoom[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .zoom::backdrop { background: var(--scrim); }
@@ -378,4 +380,4 @@ a[data-preview]:is(:hover, :focus-visible)::after { content: attr(data-preview) 
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (forced-colors: active) { .dot, .label, .chip, .card, .seg > * { forced-color-adjust: auto; border: 1px solid CanvasText; } .seg > :is(:has(:checked), [aria-current]) { background: Highlight; color: HighlightText; } }
-@media print { .top, .sidebar, .aside, .tools, .pager, .copy, .edit, .skip, .wing, .doors { display: none !important; } .layout { display: block; } .card__more > dl { display: grid; } }
+@media print { .top, .sidebar, .aside, .tools, .pager, .copy, .enlarge, .edit, .skip, .wing, .doors { display: none !important; } .layout { display: block; } .card__more > dl { display: grid; } }
