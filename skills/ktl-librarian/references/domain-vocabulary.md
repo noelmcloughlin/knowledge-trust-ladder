@@ -18,7 +18,7 @@ A *domain schema* is a LinkML schema that models a domain, and a LinkML project 
 
 `lokf adapt` reads a domain schema and writes a domain vocabulary. Nothing writes a schema from the bundle, so never add a `lokf` import to a file outside `.lokf/schema/`.
 
-A domain vocabulary is itself a LinkML file, so its folder is `schema/` and its flag is `--schema`. From lokf 0.10.0, LOKF's specification uses both names as this page does; earlier releases called the vocabulary a *LOKF domain schema*.
+A domain vocabulary is itself a LinkML file, so its folder is `schema/` and its flag is `--schema`.
 
 ## What the validator expects
 
@@ -118,13 +118,13 @@ A domain host moves `domain.yaml` and `lokf.yaml` the same way before its first 
 
 ## Adapting a published schema
 
-A domain vocabulary can take its classes from a published domain schema instead of, or as well as, declaring classes of its own. Import a copy that `lokf adapt` makes, never the schema itself. LinkML merges imported names into one namespace without a warning and keeps the last definition, so a schema's own `id`, `type`, `name` or `Person` would replace LOKF's. `lokf adapt`, from lokf 0.9.0, replaces the schema's identifier and type slots with LOKF's, renames every other shared name while keeping its IRI, and re-roots the schema's top classes on `Concept`, so they become types a concept can name ([adapt](https://lokf.nolan-nichols.com/toolkit/adapt/)):
+A domain vocabulary can take its classes from a published domain schema instead of, or as well as, declaring classes of its own. Import a copy that `lokf adapt` makes, never the schema itself. LinkML merges imported names into one namespace without a warning and keeps the last definition, so a schema's own `id`, `type`, `name` or `Person` would replace LOKF's. `lokf adapt` replaces the schema's identifier and type slots with LOKF's, renames every other shared name while keeping its IRI, and re-roots the schema's top classes on `Concept`, so they become types a concept can name ([adapt](https://lokf.nolan-nichols.com/toolkit/adapt/)):
 
 ```bash
 cd .lokf/schema && uv run lokf adapt <schema>.yaml --root <TopClass> ...   # writes <schema>_lokf.yaml
 ```
 
-List `<schema>_lokf` under `imports:` with `lokf`. A schema whose root class carries an identifier, such as biolink-model's `entity`, does not need `--root`: `adapt` finds it. `--root` re-roots a class on `Concept` only, never on a LOKF class such as `Service`. LOKF's [domain vocabularies guide](https://lokf.nolan-nichols.com/guide/domain-vocabularies/) walks through biolink-model. When `.lokf/schema/` already holds another adapted copy, pass it with `--beside` (lokf 0.10.0): the new copy then shares none of its names, and `adapt` checks that the two import together. Two rules remain:
+List `<schema>_lokf` under `imports:` with `lokf`. A schema whose root class carries an identifier, such as biolink-model's `entity`, does not need `--root`: `adapt` finds it. `--root` re-roots a class on `Concept` only, never on a LOKF class such as `Service`. LOKF's [domain vocabularies guide](https://lokf.nolan-nichols.com/guide/domain-vocabularies/) walks through biolink-model. When `.lokf/schema/` already holds another adapted copy, pass it with `--beside`: the new copy then shares none of its names, and `adapt` checks that the two import together. Two rules remain:
 
 - **Name the class in frontmatter.** `type: SlsaSourceRepository` projects as `a slsa:SlsaSourceRepository`.
 - **List its slots on a class of your own.** Every class is closed, and a schema such as gist attaches few slots to its classes. Declare `GovernedRequirement: {is_a: Requirement, class_uri: gist:Requirement, slots: [is_governed_by]}` and write `type: GovernedRequirement`. A slot ranging over one of the schema's classes takes a concept IRI that `--check-refs` checks. One ranging over `Any` takes an IRI that `--check-refs` leaves alone.
@@ -146,9 +146,9 @@ Which schema to adapt, if any, is the team's call ([ktl-curator/references/domai
 
 ## What a domain vocabulary does not do
 
-- **The graph, unless the command is given the file.** The core JSON-LD context declares `@vocab: https://w3id.org/lokf/`, so a key that no schema declares projects in LOKF's namespace, as `lokf:ects`. Up to lokf 0.8.0 an undeclared type projects the same way (`a lokf:Module`). From lokf 0.9.0 it projects as `a lokf:Concept` with the name kept in `schema:additionalType "Module"`, so filter on that literal rather than on a generated class such as `lokf:Module`.
+- **The graph, unless the command is given the file.** The core JSON-LD context declares `@vocab: https://w3id.org/lokf/`, so a key that no schema declares projects in LOKF's namespace, as `lokf:ects`. An undeclared type projects as `a lokf:Concept` with the name kept in `schema:additionalType "Module"`, so filter on that literal rather than on a generated class such as `lokf:Module`.
 
-  From lokf 0.9.0, `convert`, `query`, `serve` and `export` take `--schema` as `validate` does, and project each class and slot the domain vocabulary declares under its own IRI. The `lokf-convert` and `lokf-serve` recipes and the website's export pass it. A bare `lokf query` or `lokf export` takes `--schema schema/<slug>.yaml`, or reads `[tool.lokf] schema`. Without it, read `lokf:<key>` in a query result as "declared to the validator, not yet to the graph".
+  `convert`, `query`, `serve` and `export` take `--schema` as `validate` does, and project each class and slot the domain vocabulary declares under its own IRI. The `lokf-convert` and `lokf-serve` recipes and the website's export pass it. A bare `lokf query` or `lokf export` takes `--schema schema/<slug>.yaml`, or reads `[tool.lokf] schema`. Without it, read `lokf:<key>` in a query result as "declared to the validator, not yet to the graph".
 - **Keeping the copy current.** Section 1's tooling-version step gains one line on such a host. When the floor moves, or the lock otherwise pins another `lokf` release, copy the pinned `lokf.yaml` again from the installed package in the same change, and re-run `just lokf-validate`. A copy older than the toolkit validates against classes and slots the toolkit no longer means.
 - **A domain bundle.** A bundle whose concepts are other bundles has a ready-made domain vocabulary, `templates/domain.yaml` in ktl-sidecar, and its own page: the **curator**'s [domain-bundle.md](../../ktl-curator/references/domain-bundle.md).
 - **Deciding whether to do it.** That is the **curator**'s conversation and the team's call: [ktl-curator/references/domain-vocabularies.md](../../ktl-curator/references/domain-vocabularies.md). Until a domain vocabulary exists, a concept with a type or key of its own is still knowledge under Rule 7. It is also still outside what `lokf validate` checks, so the **registrar** gate stays red. The **librarian**'s choices are to fit the concept onto a built-in class with no extra keys, or to write the domain vocabulary, never to loosen the validator.

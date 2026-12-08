@@ -114,7 +114,7 @@ CURATOR_ACTOR = "process:ktl-curator"
 # Matched case-insensitively, and including the event-internal keys, so a
 # patch cannot write a top-level `by: human:...` or a `Verified:` that a line
 # reader would skip but a person, or another parser, could read as provenance.
-# `revised` and `refuted`, the event slots of LOKF 0.9.0, each carry an actor,
+# `revised` and `refuted`, LOKF's event slots, each carry an actor,
 # so they belong to the script and the curator like the rest.
 DENIED_SET = {"id", "type", "generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
 DENIED_CREATE = {"generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}

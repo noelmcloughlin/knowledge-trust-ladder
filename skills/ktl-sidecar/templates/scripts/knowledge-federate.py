@@ -182,9 +182,9 @@ GITHUB_REPO = re.compile(r"(?!\.{1,2}$)[A-Za-z0-9_.-]+")
 def named_digest(checksum) -> str:
     """The sha256 digest a distribution's checksum names, lowercase, or "" when it names none.
 
-    LOKF 0.9.0 writes a checksum as {algorithm: sha256, checksum_value:
-    <hex>}. A member domain released before then names the string
-    sha256:<hex> in its member concepts, so the build reads both forms.
+    LOKF writes a checksum as {algorithm: sha256, checksum_value: <hex>}.
+    A member domain's older release may name the string sha256:<hex> in its
+    member concepts, so the build reads both forms.
     """
     if isinstance(checksum, dict):
         checksum = f"{checksum.get('algorithm')}:{checksum.get('checksum_value')}"
@@ -193,7 +193,7 @@ def named_digest(checksum) -> str:
 
 
 def sha256_checksum(sha: str) -> dict:
-    """A distribution's checksum as LOKF 0.9.0 writes it."""
+    """A distribution's checksum as LOKF writes it."""
     return {"algorithm": "sha256", "checksum_value": sha}
 
 
