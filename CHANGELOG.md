@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.72.1] - 2026-12-08
+
 ### Fixed
 
 - **The pen's `insert_after` keeps one blank line before content that opens on two newlines, so a scheduled run no longer leaves a double blank line that markdownlint refuses.**
