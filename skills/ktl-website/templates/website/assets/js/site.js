@@ -13,12 +13,15 @@ try {
 function applyPrefs() {
   root.dataset.theme = prefs.theme;
   root.dataset.size = prefs.size;
-  // A figure with a dark version, and the code colours, follow the choice too.
+  // A figure with a dark version, and the code colours, follow the choice too. The light code colours apply
+  // wherever the dark ones do not.
   const media = { auto: "(prefers-color-scheme: dark)", dark: "all", light: "not all" }[prefs.theme];
   for (const el of document.querySelectorAll('source[media*="prefers-color-scheme"], source[data-dark], #code-dark')) {
     el.dataset.dark = "";
     el.media = media;
   }
+  const light = document.getElementById("code-light");
+  if (light) light.media = { auto: "not all and (prefers-color-scheme: dark)", dark: "not all", light: "all" }[prefs.theme];
   // The graph page draws on a canvas, which takes its colours again on this.
   document.dispatchEvent(new Event("displaychange"));
 }

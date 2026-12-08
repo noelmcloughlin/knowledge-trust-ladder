@@ -952,6 +952,33 @@ globalThis.mermaid = {
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_each_set_of_code_colours_applies_in_its_own_scheme_alone():
+    """The light code colours style tokens the dark ones leave alone, such as punctuation, so each set applies only where its scheme is shown, as the Display menu chooses."""
+    script = BROWSER + r"""
+const dark = element();
+document.querySelectorAll = (selector) => (selector.includes("#code-dark") ? [dark] : []);
+globalThis.localStorage = { getItem: () => JSON.stringify({ theme: process.env.THEME }), setItem() {} };
+vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+console.log(JSON.stringify([dark.media, ids["code-light"].media]));
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    seen = {}
+    for theme in ("auto", "dark", "light"):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "THEME": theme})
+        assert result, result.out
+        seen[theme] = json.loads(result.out)
+    assert seen == {
+        "auto": ["(prefers-color-scheme: dark)", "not all and (prefers-color-scheme: dark)"],
+        "dark": ["all", "not all"],
+        "light": ["not all", "all"],
+    }, seen
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '<link rel="stylesheet" href="{{ $light.RelPermalink }}" media="not all and (prefers-color-scheme: dark)" id="code-light">' in base
+    assert base.index('id="code-light"') < base.index("{{ $css.RelPermalink }}") < base.index('id="code-dark"'), "custom.css comes after the light code colours, and the dark ones after both"
+    assert '{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/custom.css") | resources.Concat "css/site.css" | minify }}' in base, "the site's stylesheet holds no code colours"
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
 def test_a_diagram_opens_from_a_button_of_its_own_and_is_no_button_itself():
     """A schema class's diagram links each class it names, and a link may not sit inside a button, so the Enlarge button beside the drawing opens it, as a click on the drawing away from a link does."""
     script = BROWSER + r"""
