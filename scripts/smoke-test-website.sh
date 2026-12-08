@@ -105,6 +105,8 @@ MD
   printf '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><script xmlns="http://www.w3.org/1999/xhtml">alert(1)</script></rdf:RDF>\n' > docs/feed.rdf
   # shellcheck disable=SC2016 # literal backticks: a Markdown code fence
   printf '# Architecture\n\nHow the platform is built.\n\n> ```mermaid title="The platform"\n> flowchart LR\n>   web --> api\n> ```\n' > docs/architecture.md
+  # A table with no words in its header row, and one with none in its corner.
+  printf '\n| | |\n| --- | --- |\n| **Owner** | the platform team |\n\n| | Before | After |\n| --- | --- | --- |\n| Deploys | weekly | daily |\n' >> docs/architecture.md
   # A docs folder as an mkdocs site leaves it: an index.md, a folder with one
   # of its own, and a figure. It also holds a page whose frontmatter gives its
   # title and tries to move it, and the templates and pages gen-doc keeps
@@ -309,6 +311,8 @@ assert "a class page has gen-doc's diagram and its YAML as a code block, without
   "grep -q 'class=\"\\?mermaid' \"$dist/schema/classes/Service/index.html\" && grep -q '<summary>YAML</summary>' \"$dist/schema/classes/Service/index.html\" && ! grep -q 'data-search-exclude' \"$dist/schema/classes/Service/index.html\""
 assert "a diagram sits in a box of its own, for the Enlarge button the site's script puts beside the drawing" \
   "grep -q 'class=\"\\?diagram\"\\?><pre class=\"\\?mermaid' \"$dist/schema/classes/Service/index.html\" && grep -q 'class=\"\\?diagram\"\\?><pre class=\"\\?mermaid' \"$dist/docs/architecture/index.html\""
+assert "a table's header row with no words is left out, and an empty header cell is an ordinary cell" \
+  "grep -q '<table><tbody><tr><td><strong>Owner</strong></td>' \"$dist/docs/architecture/index.html\" && grep -q '<thead><tr><td></td><th>Before</th><th>After</th></tr></thead>' \"$dist/docs/architecture/index.html\" && ! grep -q '<th></th>' \"$dist/docs/architecture/index.html\""
 assert "search leaves the schema's slots and types out" "! grep -q 'data-pagefind-body' \"$dist/schema/slots/owner/index.html\" && grep -q 'data-pagefind-body' \"$dist/schema/classes/Service/index.html\""
 assert "a page and its retelling offer each other, among the docs and in the bundle, and a page with none offers nothing" \
   "grep -q 'docs/guide.en-simple/[^>]*>For readers aged 13 to 18</a>' \"$dist/docs/guide/index.html\" && grep -q 'docs/guide/[^>]*>Full</a>' \"$dist/docs/guide.en-simple/index.html\" && grep -q 'example-service-a-simple/[^>]*>For readers aged 13 to 18</a>' \"$dist/knowledge/services/example-service-a/index.html\" && ! grep -q 'Reading level' \"$dist/docs/architecture/index.html\""

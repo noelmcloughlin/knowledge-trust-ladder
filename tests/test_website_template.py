@@ -777,6 +777,14 @@ def test_the_raw_html_cleaner_keeps_none_of_the_site_s_own_classes(tmp_path):
     assert set(re.findall(r'class="([^"]*)"', page)) == {"highlight"}, "a class the site styles reached the page from a file"
 
 
+def test_a_table_has_no_empty_heading():
+    """A header row with no words, as above a list of names and values, is left out, and an empty header cell, as a table's corner, is an ordinary cell."""
+    hook = read(SITE_TEMPLATES / "layouts" / "_markup" / "render-table.html")
+    assert "{{- range .THead }}{{ range . }}{{ if .Text }}{{ $words = true }}{{ end }}{{ end }}{{ end -}}" in hook
+    assert hook.index("{{- if $words }}") < hook.index("<thead>") < hook.index("</thead>\n  {{- end }}"), "a header row with no words is left out"
+    assert "{{ if .Text }}<th{{ with .Alignment }}" in hook and "{{ else }}<td{{ with .Alignment }}" in hook, "an empty header cell is an ordinary cell"
+
+
 def test_each_template_that_writes_into_a_page_s_text_marks_what_it_writes():
     """The cleaner keeps a class or a data-* attribute on an element that names the mark, so each hook and partial that writes one must name it."""
     hooks = SITE_TEMPLATES / "layouts" / "_markup"
