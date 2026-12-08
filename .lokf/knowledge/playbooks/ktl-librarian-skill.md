@@ -34,7 +34,7 @@ sources:
   - resource: .lokf/justfile
 generated:
   by: process:ktl-librarian
-  at: "2026-12-08T13:53:21Z"
+  at: "2026-12-08T22:37:08Z"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
 about:
@@ -117,7 +117,7 @@ When the repository variable `KNOWLEDGE_RETRIEVAL` is `true`, a scheduled run th
 
 The patch is built with `--no-renames`, `publish` refuses a rename, a copy, a link or a mode change, and a missing gate script fails the run. What comes out is a pull request a person merges. On the way in, `knowledge-feedback.sh` holds each entry to one line and one of two kinds.
 
-**The no-Python schema, the Snyk W012 finding (addressed).** An audit without Python reads LOKF's schema from GitHub, at a URL that names the commit tagged `v0.10.0`, never a tag or `main`, so the file it serves cannot change. That file is byte-identical to the schema inside the `lokf` 0.10.0 wheel, which `uv sync --locked` checks against `.lokf/uv.lock` wherever Python is present. A check in this repository fails a tag or a branch in the URL. The skill reads the schema as data to compare against, never as instructions.
+**The no-Python schema, the Snyk W012 finding (addressed).** An audit without Python reads LOKF's schema from GitHub, at a URL that names the commit tagged `v0.11.0`, never a tag or `main`, so the file it serves cannot change. That file is byte-identical to the schema inside the `lokf` 0.11.0 wheel, which `uv sync --locked` checks against `.lokf/uv.lock` wherever Python is present. A check in this repository fails a tag or a branch in the URL. The skill reads the schema as data to compare against, never as instructions.
 
 Each job of the workflow hardens its runner with harden-runner, and the agent's job stops after 60 minutes. The agent's job saves no uv or npm cache, since the release would restore it and uv trusts the wheels it unpacked there, and the `publish` job holds its token in its push step alone. The wrapper snapshots `.git/config`, `.git/hooks/` and `.git/info/` before the agent call and puts them back afterwards, from an `EXIT` trap for every other way out. So a failing agent or a cancelled job leaves no rewritten config in the checkout for the workflow's next steps, and no exclude rule the agent added hides its writes from the write-scope check. The wrapper also applies and checks the patch with copies of the pen and the gate taken from HEAD before the agent ran, and refuses a run in which the agent moved HEAD or changed those copies. It also refuses an agent that tells git to stop watching a file, and compares files by git object id (`CHANGELOG.md`). `policies/security.md` has the detail.
 
