@@ -44,7 +44,7 @@ npx skills add ./knowledge-trust-ladder --skill ktl-sidecar
 - Run `bash scripts/validate-repository.sh` and `pytest`. CI runs both plus ShellCheck, `actionlint`, markdownlint, lychee and codespell.
 - Run `gh skill publish --dry-run` if you have the GitHub CLI: the Agent Skills spec check `validate.yml` runs.
 - If a change alters what a skill *does*, not just its wording, add a line or two under `## [Unreleased]` in `CHANGELOG.md`. The reasoning belongs beside the code.
-- Files here are deep-linked from the sibling repositories, whose link checks follow those URLs; check 9 lists the paths. Move one only together with their links, and when a change *there* needs something new *here*, merge this side first.
+- Files here are deep-linked from other repositories, whose link checks follow those URLs; check 9 names those repositories and lists the paths. Move one only together with their links, and when a change *there* needs something new *here*, merge this side first.
 - Copy a change under a skill's `templates/` over each of this repository's copies, ktl-docent's included, in the same pull request. Checks 11, 11a and 11w name the pairs and hold each byte-identical.
 - When the commits would release, the pull request title must too (`feat:`, `fix:`, `perf:`, `security:` or `Revert`): a squash merge takes its subject from the title, and the `plan` job refuses a mismatch.
 - Dependabot bumps the pinned action SHAs, and CI fails an action that is not pinned to a commit.
@@ -57,7 +57,7 @@ This repository packages and distributes the four skills and two helpers, `ktl-p
 
 ## Code of conduct
 
-Participation here is covered by the [Contributor Covenant](CODE_OF_CONDUCT.md), the same one the sibling KTL repositories use.
+Participation here is covered by the [Contributor Covenant](CODE_OF_CONDUCT.md), the same one the other KTL repositories use.
 
 ## Using AI tools
 
@@ -67,6 +67,6 @@ AI assistance is welcome; these skills exist for agents to run. You remain the a
 
 Commits typed with [Conventional Commits](https://www.conventionalcommits.org/) decide the version, and `## [Unreleased]` is the release note. On a merge to `main`, [`semantic-release.yml`](.github/workflows/semantic-release.yml) promotes the changelog and commits it, but never tags. A maintainer then runs [`publish.yml`](.github/workflows/publish.yml) by hand with the version to release, typed **with** its `v`, and the workflow cross-checks it against the promoted changelog before anything reaches the registry. All six skills are released together under that one tag.
 
-After a release that changes a template or `skills/ktl-librarian/`, each sibling's `knowledge-sync.yaml` opens a pull request that moves its copies and pin to the release within a day. To open one sooner, start that workflow by hand with the tag, or run `.lokf/scripts/knowledge-sync.sh --pr <tag>` in the sibling. The pin and the copies move together, from one tag, because once a sibling turns on its scheduled librarian, the pin decides which agent instructions run unattended.
+After a release that changes a template or `skills/ktl-librarian/`, each host's `knowledge-sync.yaml` opens a pull request that moves its copies and pin to the release within a day. To open one sooner, start that workflow by hand with the tag, or run `.lokf/scripts/knowledge-sync.sh --pr <tag>` in the host. The pin and the copies move together, from one tag, because once a host turns on its scheduled librarian, the pin decides which agent instructions run unattended.
 
 [How the three repositories release](docs/releasing.md) has the whole pipeline and the repository settings it depends on. The template's own pin moves by itself at each release: [what follows a releasing merge](docs/releasing.md#after-a-releasing-merge-to-knowledge-trust-ladder-what-follows).

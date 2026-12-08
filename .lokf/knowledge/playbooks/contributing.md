@@ -7,7 +7,7 @@ genre: how-to
 resource: CONTRIBUTING.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-06T23:57:33Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/playbooks/repository-validation
@@ -41,7 +41,7 @@ Before a pull request:
 - run `gh skill publish --dry-run` if the GitHub CLI is present;
 - add a line or two under `CHANGELOG.md`'s `[Unreleased]` when behaviour changes. The reasoning belongs beside the code, not in the changelog entry.
 
-The sibling repositories link deep into this repository's files, and their own link checks follow those URLs. `validate-repository.sh` check 9 lists the paths. Move one only together with its links, and when a change in a sibling needs something new in this repository, merge this repository's change first.
+Other repositories link deep into this repository's files, and their own link checks follow those URLs. `validate-repository.sh` check 9 names those repositories and lists the paths. Move one only together with its links, and when a change in one of them needs something new in this repository, merge this repository's change first.
 
 A change under a skill's `templates/` is copied over each of this repository's copies, ktl-docent's included, in the same pull request. Checks 11, 11a and 11w name the pairs and hold each byte-identical.[^contributing-checks-11-11a-11w]
 
@@ -54,13 +54,13 @@ A change to what an agent should actually *do* needs its *why* in the pull reque
 - `ktl-prose` changes wording and never a fact, a frontmatter byte or a concept a person vouched for;
 - `ktl-website` presents the bundle and never writes it.
 
-Participation is covered by the Contributor Covenant, shared with the sibling KTL repositories ([code of conduct](../policies/code-of-conduct.md)). AI assistance is welcome, since these skills exist for agents to run. But the person submitting is still the author, responsible for defending the change in review. An agent may not take part in discussion on their behalf ([the AI covenant](../policies/ai-covenant.md)).
+Participation is covered by the Contributor Covenant, shared with the other KTL repositories ([code of conduct](../policies/code-of-conduct.md)). AI assistance is welcome, since these skills exist for agents to run. But the person submitting is still the author, responsible for defending the change in review. An agent may not take part in discussion on their behalf ([the AI covenant](../policies/ai-covenant.md)).
 
 Releasing is maintainer-gated. Conventional Commits decide the version, and `[Unreleased]` is the release note. A merge to `main` promotes the changelog but never tags, and a maintainer runs `publish.yml` by hand ([releasing](releasing.md)).
 
-After a release that changes a template or `skills/ktl-librarian/`, each sibling's `knowledge-sync.yaml` opens a pull request that moves its copies and pin to the release within a day. To open one sooner, a maintainer starts that workflow by hand with the tag, or runs `.lokf/scripts/knowledge-sync.sh --pr <tag>` in the sibling.
+After a release that changes a template or `skills/ktl-librarian/`, each host's `knowledge-sync.yaml` opens a pull request that moves its copies and pin to the release within a day. To open one sooner, a maintainer starts that workflow by hand with the tag, or runs `.lokf/scripts/knowledge-sync.sh --pr <tag>` in the host.
 
-The pin and the copies move together because, once a sibling turns on its scheduled librarian, the pin decides which instructions run unattended.
+The pin and the copies move together because, once a host turns on its scheduled librarian, the pin decides which instructions run unattended.
 
 Signing a commit is required only for a pull request that adds or removes a `human:` confirmation in a knowledge bundle (`docs/signing-commits.md`).[^signing-required-for-human-event] A repository running the forge-free gate also needs the signer's public key under `.lokf/curators/`, added first in a pull request of its own.
 

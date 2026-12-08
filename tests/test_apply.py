@@ -1052,6 +1052,23 @@ def test_an_edit_may_not_glue_a_protected_heading_onto_the_line_before(sent_back
     )
 
 
+def test_insert_after_leaves_one_blank_line_before_content_that_opens_on_two(ka):
+    """A scheduled run once left a second blank line before each paragraph it inserted, which markdownlint's MD012 refuses."""
+    applies(
+        ka,
+        lines(
+            "ops:",
+            "  - op: patch",
+            "    path: playbooks/draft.md",
+            "    edits:",
+            r'      - insert_after: {target: "# Overview", content: "\n\nA new paragraph.\n"}',
+            "    log: one more paragraph",
+        ),
+    )
+    draft = read(kb_of(ka) / "playbooks" / "draft.md")
+    assert "# Overview\n\nA new paragraph.\n\nThe old text." in draft, f"insert_after left more than one blank line: {draft!r}"
+
+
 def test_the_librarian_re_derives_a_sent_back_concept_and_the_send_back_stays(sent_back):
     applies(
         sent_back,

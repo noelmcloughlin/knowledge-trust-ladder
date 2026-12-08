@@ -2,12 +2,12 @@
 type: Playbook
 id: https://w3id.org/ktl/knowledge/playbooks/releasing
 title: Releasing
-description: "How a release happens: `semantic-release.yml` computes the version from Conventional Commits and promotes `CHANGELOG.md` on merge to `main` but never tags, and a maintainer's `publish.yml` run checks that version against the changelog, lets `gh skill publish` create the tag and release, dispatches `knowledge-release.yaml` to attach the bundle's zip, its domain vocabulary, its evidence table and, once `KNOWLEDGE_M365_ENABLED` is `true`, the Copilot zips, and asks the sibling hosts to sync."
+description: "How a release happens: `semantic-release.yml` computes the version from Conventional Commits and promotes `CHANGELOG.md` on merge to `main` but never tags, and a maintainer's `publish.yml` run checks that version against the changelog, lets `gh skill publish` create the tag and release, dispatches `knowledge-release.yaml` to attach the bundle's zip, its domain vocabulary, its evidence table and, once `KNOWLEDGE_M365_ENABLED` is `true`, the Copilot zips, and leaves each host to find the release and sync."
 genre: how-to
 resource: .github/workflows/publish.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-11-23T16:04:59Z"
+  at: "2026-12-06T23:57:33Z"
 status: draft
 dependsOn:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
@@ -40,13 +40,13 @@ sources:
   - resource: .pypi
   - resource: docs/releasing.md
     id: releasing-hosts-poll
-    excerpt: No workflow here tells a sibling about a release.
+    excerpt: No workflow here tells a host about a release.
   - resource: docs/releasing.md
     id: releasing-sync-commit
-    excerpt: the changelog entry under ... `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the sibling
+    excerpt: the changelog entry under ... `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the host
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-30T16:51:22Z"
+    at: "2026-12-07T17:02:16Z"
 ---
 
 # Overview
@@ -94,15 +94,15 @@ No workflow here tells a host about a release.[^releasing-hosts-poll] Each host'
 
 `docs/releasing.md` states this release-process detail for the three KTL repositories in one place. All six skills are released together under one tag, so a consumer can pin them to a single release. Required reviewers on the `release` Environment wait until releases have downstream users, so until then a qualifying merge is released unattended. A maintainer then adds them in each repository's settings, or with `ktl gh apply --recommended`, and `ktl gh check --strict` names a repository without one. Changes reach `main` by pull request, but no ruleset enforces it, and "Require signed commits" as a branch rule is off and must stay off.
 
-The sibling repositories (the two Obsidian plugins) carry byte-identical copies of the sidecar templates and their own skills pin. Only the first line of `.lokf/justfile`, which names the host, and its `schema :=` line are a sibling's own.
+A host is any repository that carries the KTL sidecar. Each host carries byte-identical copies of the sidecar templates and its own skills pin. Only the first line of `.lokf/justfile`, which names the host, and its `schema :=` line are the host's own.
 
-Each sibling keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in `.lokf/pyproject.toml` and asks its package index for the newest release each day. When the pin is behind, it runs the sibling's own `.lokf/scripts/knowledge-sync.sh`, which reads what to copy from the release's `templates/knowledge-sync.manifest`, and opens one pull request with the diff: the copies, the pin, and the changelog entry under `## [Unreleased]` and `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the sibling.[^releasing-sync-commit] A later run refreshes that one pull request to the newest release until it is merged. The branch the sync pushes carries no workflow a release wrote (`CHANGELOG.md`). `publish` keeps every workflow as the default branch has it, and holds the release's workflow changes for a person to apply. The header of `knowledge-sync.sh` says what a sync copies, adds and refuses.
+Each host keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in `.lokf/pyproject.toml` and asks its package index for the newest release each day. When the pin is behind, it runs the host's copy of `.lokf/scripts/knowledge-sync.sh`, which reads what to copy from the release's `templates/knowledge-sync.manifest`. The workflow then opens one pull request with the diff: the copies, the pin, and the changelog entry under `## [Unreleased]` and `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the host.[^releasing-sync-commit] A later run refreshes that one pull request to the newest release until it is merged. The branch the sync pushes carries no workflow a release wrote (`CHANGELOG.md`). `publish` keeps every workflow as the default branch has it, and holds the release's workflow changes for a person to apply. The header of `knowledge-sync.sh` says what a sync copies, adds and refuses.
 
 A new template goes in the manifest and in ktl-sidecar's Step 5 table, and nowhere else, because the preflight and contract check 11 read the manifest.
 
-To open a sibling's pull request on the day of a release, once its `ktl` package is on PyPI, a maintainer starts the sibling's `knowledge-sync.yaml` by hand with the tag, or runs `.lokf/scripts/knowledge-sync.sh --pr <tag>` in a clone of it.
+To open a host's pull request on the day of a release, once its `ktl` package is on PyPI, a maintainer starts the host's `knowledge-sync.yaml` by hand with the tag, or runs `.lokf/scripts/knowledge-sync.sh --pr <tag>` in a clone of it.
 
-The pin and the copies move together because the skill a tag installs is written against the wrapper, gate and preflight that tag includes. Once a sibling turns on its scheduled librarian, the pin also decides which instructions run unattended. A release that touched neither the templates nor the librarian skill needs no sync, and the workflow and the script both say so. The template's pin is never bumped by hand, which would cut a pointless release.
+The pin and the copies move together because the skill a tag installs is written against the wrapper, gate and preflight that tag includes. Once a host turns on its scheduled librarian, the pin also decides which instructions run unattended. A release that touched neither the templates nor the librarian skill needs no sync, and the workflow and the script both say so. The template's pin is never bumped by hand, which would cut a pointless release.
 
 Both checks read the `workflow_dispatch` version input through an `env:` variable rather than interpolating `${{ inputs.version }}` straight into the shell script. That hardening change closes a script-injection vector without changing what the checks verify.
 
@@ -118,6 +118,6 @@ Before the first upload to each index, a maintainer registers a pending publishe
 [^releasing-pending-publisher]: docs/releasing.md, The ktl package on PyPI (quoted)
 [^releasing-check-15]: docs/releasing.md, After a releasing merge to `knowledge-trust-ladder`, what follows (quoted)
 
-[^releasing-hosts-poll]: docs/releasing.md, the paragraph on keeping the siblings current (quoted)
+[^releasing-hosts-poll]: docs/releasing.md, the paragraph on keeping the hosts current (quoted)
 
-[^releasing-sync-commit]: docs/releasing.md, the paragraph on each sibling keeping itself current (quoted)
+[^releasing-sync-commit]: docs/releasing.md, the paragraph on each host keeping itself current (quoted)

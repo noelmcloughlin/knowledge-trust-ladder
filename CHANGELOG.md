@@ -14,6 +14,13 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The home page has a door for the guide and a door for the bundle in place of its row of buttons; the bundle's door shows the ladder, and a button whose page is missing is not drawn.**
 - **LOKF core or a domain vocabulary, shown where the repository has no schema of its own, is a *Bundle schema* line of the bundle's part, with no Schema part of the navigation and no button on the home page.**
 
+## [0.72.1] - 2026-12-08
+
+### Fixed
+
+- **The pen's `insert_after` keeps one blank line before content that opens on two newlines, so a scheduled run no longer leaves a double blank line that markdownlint refuses.**
+- **The librarian's and the sidecar's references say the `record` job writes a run record only when the first job, `earlier`, succeeded.**
+
 ## [0.72.0] - 2026-12-03
 
 ### Added

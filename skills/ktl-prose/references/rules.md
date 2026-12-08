@@ -1,6 +1,6 @@
 # The rules: plain English for a knowledge bundle
 
-This page is for whoever rewords a text with **ktl-prose**, agent or person. It gives each rule with a before and an after, says why the rule holds, and says when it gives way. The pairs come from the three hand passes that set this style, in the repository these skills are published from, and from a fourth over three sibling bundles. A script checks parts of five of the rules, and a reader checks the rest, in the order *Reading a sentence* gives. Two sections apart from the thirteen say what a concept's genre asks, and where a line ends in the source. [sources.md](sources.md) names the books and pages the rules come from.
+This page is for whoever rewords a text with **ktl-prose**, agent or person. It gives each rule with a before and an after, says why the rule holds, and says when it gives way. The pairs come from the three hand passes that set this style, in the repository these skills are published from, and from a fourth over the bundles of three other repositories. A script checks parts of five of the rules, and a reader checks the rest, in the order *Reading a sentence* gives. Two sections apart from the thirteen say what a concept's genre asks, and where a line ends in the source. [sources.md](sources.md) names the books and pages the rules come from.
 
 One rule stands above the thirteen: a rewording changes the wording and never a fact. When a rule and a fact pull apart, the fact wins and the sentence stays as it was.
 
@@ -38,7 +38,7 @@ Before: Screenshots of each door - the API starting, the web UI and its record v
 After:  Screenshots of each door are in [byo/images/](byo/images/): the API starting, the web UI and its record viewer, curate mode, the CLI, a crosswalk, and the graph in Neo4j.
 ```
 
-Both pairs come from passes over this repository's docs and a sibling's README.
+Both pairs come from passes over this repository's docs and another repository's README.
 
 It gives way to a passive when the actor does not matter or is not known, as in "the key was revoked".
 
@@ -238,7 +238,7 @@ Before: It never touches the Node build (`build.yml`) or the LOKF bundle's own s
 After:  It never touches the Node build (`build.yml`) or the LOKF bundle's semantics. The tool is installed at exact pinned versions inside the workflow.
 ```
 
-A fourth pass reworded the bundles of three sibling repositories. It cut "own" 58 times of 84, and "itself" or "themselves" 33 times of 43. It kept each one that draws a contrast, as "its own two checks" and "approves itself" do, so the script lists neither word.
+A fourth pass reworded the bundles of three other repositories. It cut "own" 58 times of 84, and "itself" or "themselves" 33 times of 43. It kept each one that draws a contrast, as "its own two checks" and "approves itself" do, so the script lists neither word.
 
 A later reading added two words to the list. "Outright" is an intensifier, and Pinker's point about intensifiers holds for it: an unmodified word is read as absolute, and the modifier turns it into a graded claim. So the reader asks what the comparison is, and the sentence never says. "At all" follows a negative that is already whole. The script reports each as `words`, and a reading decides.
 
@@ -262,7 +262,7 @@ Before: The reverse trap is the common one. A squash merge leaves the pin naming
 After:  The reverse trap is a squash merge, which leaves the pin naming a commit that the branch never held.
 ```
 
-The second pair was made for this page, after a sentence a person joined in a sibling repository.
+The second pair was made for this page, after a sentence a person joined in another repository.
 
 A clause that closes a sentence can add nothing too. The sentence states its fact and then runs on, after a comma and most often "so", "and", "which", "because", "since" or "as". Four kinds recur:
 
