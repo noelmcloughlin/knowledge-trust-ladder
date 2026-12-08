@@ -803,7 +803,7 @@ def check_file(
         return findings
     fm_text, body = split
     if "---" in fm_text:
-        findings.append(f"{path}: frontmatter holds '---' - write the value another way")
+        findings.append(f"{path}: frontmatter holds '---' - check the block ends where you mean it to, and write the value another way")
 
     try:
         frontmatter = yaml.safe_load(fm_text)

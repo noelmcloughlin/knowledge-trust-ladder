@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **The gate, the pen, the preflight and the federation build no longer allow for lokf releases below the floor**: the pen always checks excerpts, and conventions rule 9 names no lokf release when a frontmatter value holds `---`.
+
 ### Fixed
 
 - **The sidecar names `lokf[build,shacl]>=0.11.0`, the release that writes the hosts' adapted copies, and the no-Python schema names its commit.**

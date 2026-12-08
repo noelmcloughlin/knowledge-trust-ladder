@@ -383,7 +383,7 @@ REPORTED = [
     "qa-rootflow.md: frontmatter uses a flow mapping for the whole frontmatter",
     "qb-break.md: frontmatter uses a line break a line reader does not see (U+2028)",
     "qc-cr.md: frontmatter uses a bare carriage return",
-    "qd-dashes.md: frontmatter holds '---' - write the value another way",
+    "qd-dashes.md: frontmatter holds '---' - check the block ends where you mean it to, and write the value another way",
     "qf-blank.md: blank lines stand before the frontmatter block",
     "qg-spaced.md: a frontmatter delimiter has spaces or tabs after '---'",
     "qe-link.md: is a symbolic link",

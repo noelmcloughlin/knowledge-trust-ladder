@@ -40,8 +40,8 @@
 #   9. Every concept is a file, not a symbolic link, and starts with a `---`
 #      frontmatter block that closes. It has no byte order mark or blank line in
 #      front of it, no space or tab after a `---` delimiter, and no other `---`
-#      inside it. Otherwise LOKF reads more or less of
-#      the file as frontmatter than this script does.
+#      inside it. Otherwise LOKF reads more or less of the file as frontmatter
+#      than this script does.
 #  10. The fields the provenance gates read line by line are spelt so that a
 #      line reader and a parser read the same thing. They are `id`, `verified`,
 #      `generated`, and `by`, `at` and `revision` at any depth. Each has no
