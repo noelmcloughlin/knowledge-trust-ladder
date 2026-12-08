@@ -49,7 +49,7 @@ The schema has no button. A schema of the repository's own leads the page, and t
 ## The docs pages
 
 - Each `.md` file under `docs/` becomes a page at `/docs/<name>/`, in lower case. A folder's `index.md` is that folder's own page. A file or folder whose name starts with a dot is left out, and so is a folder `docsExclude` names.
-- The title is the frontmatter's `title`, or the file's first `#` heading. Other frontmatter keys do not reach Hugo.
+- The title is the frontmatter's `title`, or the file's first `#` heading. Other frontmatter keys do not reach Hugo. Under a frontmatter title, a file whose sections start at `#` has them drawn a level down, and one whose sections start at `##` keeps them, so no page skips a level below its title.
 - Each page's Markdown is served at `/docs/<name>.md`: the file from its `#` title down, with every link, image and raw-HTML address made a full one, so it reads the same away from the site. Fenced code is left as written. The page's head names the file as its `text/markdown` alternate, and `llms.txt` lists it.
 - A figure or a PDF file of the folder is served as it is: a file whose name ends in `.avif`, `.gif`, `.ico`, `.jpeg`, `.jpg`, `.pdf`, `.png`, `.svg` or `.webp`, in capitals or not. No file of another kind is served, since a browser would run an HTML or XML document, whatever its name ends in, as a page of the site's origin. A link to one goes to the file on GitHub. The same holds for `.assets/`, and the bundle serves its Markdown alone.
 - The pages sit in groups in the navigation, found or set as [customising.md](customising.md) says.

@@ -21,6 +21,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A diagram on the website opens at full size from an Enlarge button beside it, so the links in a schema class's diagram no longer sit inside a button.**
 - **The website draws a table's empty header cell as an ordinary cell, and leaves out a header row with no words, so a screen reader meets no empty heading.**
 - **In the dark scheme, punctuation and a few other tokens in the website's highlighted code no longer keep their near-black light-scheme colour.**
+- **A release's page on the website draws its sections, such as Added and Fixed, one level under the version, not two.**
+- **A website page with a frontmatter title moves its headings down a level only when its sections start at `#`, so one whose sections start at `##` no longer skips a level, on the page or in `llms-full.txt`.**
 
 ## [0.72.1] - 2026-12-08
 

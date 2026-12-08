@@ -777,6 +777,24 @@ def test_the_raw_html_cleaner_keeps_none_of_the_site_s_own_classes(tmp_path):
     assert set(re.findall(r'class="([^"]*)"', page)) == {"highlight"}, "a class the site styles reached the page from a file"
 
 
+def test_no_page_skips_a_heading_level_below_its_title():
+    """A release's sections move up under its version, and a page with a frontmatter title moves its headings down only when its sections start at `#` outside code."""
+    layouts = SITE_TEMPLATES / "layouts"
+    hook = read(layouts / "_markup" / "render-heading.html")
+    assert "{{- with .Page.Params.move }}{{ $level = math.Min 6 (math.Max 2 (add $.Level .)) }}{{ end -}}" in hook, "no heading moves to h1, the title's level"
+    top = read(layouts / "_partials" / "top-sections.html")
+    assert "{{- else if and (not $fence) (findRE `^ {0,3}#[ \\t]` . 1) -}}" in top, "a `#` line in fenced code is no section"
+    for adapter in ("docs", "knowledge"):
+        text = read(SITE_TEMPLATES / "content" / adapter / "_content.gotmpl")
+        assert '{{- if partial "top-sections.html" $body }}{{ $move = 1 }}{{ end -}}' in text, adapter
+        assert text.index("{{- $titled = true -}}") < text.index('{{- if partial "top-sections.html" $body }}'), f"{adapter}: only a titled page moves its headings down"
+    assert '"release" true "move" -1' in read(SITE_TEMPLATES / "content" / "changelog" / "_content.gotmpl"), "a release's sections move up under its version"
+    assert "{{ $toc = .Fragments.ToHTML (sub 2 $move) (sub 3 $move) false }}" in read(layouts / "_partials" / "tools.html"), "the list of sections follows the move"
+    assert '"shift" (eq (.page.Params.move | default 0) 1)' in read(layouts / "home.llmsfull.txt"), "llms-full.txt moves a concept's headings as its page does"
+    used = [path.name for path in layouts.rglob("*") if path.is_file() and "Params.shift" in read(path)]
+    assert not used, f"the shift is now titled and move: {used}"
+
+
 def test_a_table_has_no_empty_heading():
     """A header row with no words, as above a list of names and values, is left out, and an empty header cell, as a table's corner, is an ordinary cell."""
     hook = read(SITE_TEMPLATES / "layouts" / "_markup" / "render-table.html")

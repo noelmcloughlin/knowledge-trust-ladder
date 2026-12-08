@@ -116,6 +116,9 @@ MD
   printf '# How-to guides\n\nTask by task.\n' > docs/how-to/index.md
   printf '# A first service\n\n## Quick start\n\nRun it.\n' > docs/how-to/first.md
   printf -- '---\ntitle: About Acme\nurl: /stolen/\ndraft: true\n---\n\n# About Acme\n\nWho runs the platform.\n' > docs/about.md
+  # Its sections start at `##`, under the title, and a `#` line in its code is no section.
+  # shellcheck disable=SC2016 # literal backticks: a Markdown code fence
+  printf '\n## On call\n\n```sh\n# not a heading\nwho-is-on-call\n```\n' >> docs/about.md
   printf 'not really a png\n' > docs/img/map.png
   printf '# Templates for gen-doc\n' > docs/templates-linkml/README.md
   printf '# Class: Old\n' > docs/elements/Old.md
@@ -313,6 +316,8 @@ assert "a diagram sits in a box of its own, for the Enlarge button the site's sc
   "grep -q 'class=\"\\?diagram\"\\?><pre class=\"\\?mermaid' \"$dist/schema/classes/Service/index.html\" && grep -q 'class=\"\\?diagram\"\\?><pre class=\"\\?mermaid' \"$dist/docs/architecture/index.html\""
 assert "a table's header row with no words is left out, and an empty header cell is an ordinary cell" \
   "grep -q '<table><tbody><tr><td><strong>Owner</strong></td>' \"$dist/docs/architecture/index.html\" && grep -q '<thead><tr><td></td><th>Before</th><th>After</th></tr></thead>' \"$dist/docs/architecture/index.html\" && ! grep -q '<th></th>' \"$dist/docs/architecture/index.html\""
+assert "no page skips a heading level below its title: a release's sections, a titled page's that start at ##, and a titled concept's that start at #" \
+  "grep -q '<h2 id=\"\\?added\"\\?' \"$dist/changelog/version/1-0-0/index.html\" && ! grep -q '<h3' \"$dist/changelog/version/1-0-0/index.html\" && grep -q '<h2 id=\"\\?on-call\"\\?' \"$dist/docs/about/index.html\" && ! grep -q '<h3' \"$dist/docs/about/index.html\" && grep -q '<h2 id=\"\\?overview\"\\?' \"$dist/knowledge/services/example-service-a/index.html\" && grep -q '^## Overview' \"$dist/llms-full.txt\""
 assert "search leaves the schema's slots and types out" "! grep -q 'data-pagefind-body' \"$dist/schema/slots/owner/index.html\" && grep -q 'data-pagefind-body' \"$dist/schema/classes/Service/index.html\""
 assert "a page and its retelling offer each other, among the docs and in the bundle, and a page with none offers nothing" \
   "grep -q 'docs/guide.en-simple/[^>]*>For readers aged 13 to 18</a>' \"$dist/docs/guide/index.html\" && grep -q 'docs/guide/[^>]*>Full</a>' \"$dist/docs/guide.en-simple/index.html\" && grep -q 'example-service-a-simple/[^>]*>For readers aged 13 to 18</a>' \"$dist/knowledge/services/example-service-a/index.html\" && ! grep -q 'Reading level' \"$dist/docs/architecture/index.html\""
