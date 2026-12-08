@@ -33,7 +33,9 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    returns, and so does a copy that ends with a bare `main "$@"`;
 9. --apply takes the pin's line at the run's tag, the pinned rule's other
    lines where they rise, and a lock uv writes the same from the index,
-   and holds every workflow change;
+   and holds every workflow change. Every path a sync writes passes the
+   path check in this script and in the last release's copy, which hosts
+   still run;
 10. --workflow runs the steps of knowledge-sync.yaml: read picks the
     release, sync writes the patch, apply holds the workflow changes, and
     publish pushes the branch and opens or refreshes the pull request.
@@ -1046,19 +1048,40 @@ def synced_pairs():
     return [(t, c) for rule, t, c, _ in manifest() if rule in ("copy", "titled")]
 
 
+def synced_paths():
+    """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder."""
+    return [c for _, c in synced_pairs()] + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
+
+
+def path_checks(text):
+    """The publish job's three path patterns, from one copy of knowledge-sync.sh."""
+    return [re.search(rf"^{name}='([^']+)'$", text, re.M).group(1) for name in ("sync_paths", "plain_path", "owned_paths")]
+
+
 def test_every_synced_copy_passes_the_publish_jobs_path_check():
     """A template the script lays down that the privileged job would refuse is a sync that can never open its pull request."""
-    text = read(SYNC)
-    allow = re.search(r"^sync_paths='([^']+)'$", text, re.M).group(1)
-    odd = re.search(r"^plain_path='([^']+)'$", text, re.M).group(1)
-    owned = re.search(r"^owned_paths='([^']+)'$", text, re.M).group(1)
-    for _, copy in synced_pairs() + [("", PYPROJECT), ("", LOCK), ("", "website/content/docs/_content.gotmpl"), ("", "ktl-website/layouts/_partials/route.html")]:
+    allow, odd, owned = path_checks(read(SYNC))
+    for copy in synced_paths():
         assert re.search(allow, copy), f"{copy} is outside the paths the publish job allows"
         assert re.search(odd, copy), f"{copy} has a character the publish job refuses"
         assert not re.search(owned, copy), f"{copy} is a site file the host owns"
     for path in ("website/site.toml", "website/README.md", "website/assets/css/custom.css", "ktl-website/site.toml"):
         assert re.search(owned, path), path
     assert "knowledge-sync.sh --workflow apply" in read(WORKFLOW), "the publish job puts the patch on with the host's own script"
+
+
+def test_every_synced_copy_passes_the_last_releases_path_check():
+    """A host checks each sync with the copy of knowledge-sync.sh it already has, so a path must be allowed one release before a sync writes it."""
+    tag = run(["git", "-C", REPO, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"], stdout_only=True)
+    if not tag:
+        pytest.skip("no release tag in this checkout; CI fetches the full history")
+    released = run(["git", "-C", REPO, "show", f"{tag.out}:{SYNC.relative_to(REPO).as_posix()}"], stdout_only=True)
+    assert released, f"{tag.out} has no {SYNC.name}"
+    allow, odd, owned = path_checks(released.out)
+    for copy in synced_paths():
+        assert re.search(allow, copy), f"{tag.out}'s sync refuses {copy}: allow its path in one release, and sync a file there in a later one"
+        assert re.search(odd, copy), f"{copy} has a character {tag.out}'s sync refuses"
+        assert not re.search(owned, copy), f"{copy} is a site file {tag.out}'s sync leaves to the host"
 
 
 def sync_patch(tmp_path, host, skills, tag):
