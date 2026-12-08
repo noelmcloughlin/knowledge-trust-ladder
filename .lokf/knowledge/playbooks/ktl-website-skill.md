@@ -8,12 +8,12 @@ resource: skills/ktl-website/SKILL.md
 sources:
   - resource: skills/ktl-website/SKILL.md
     id: skill.md
-    excerpt: "The home page has five buttons on every site: the schema, the bundle, the architecture page, the glossary and the quick start."
+    excerpt: The home page has a door for each, with that part's buttons, and a button whose page is not there is not drawn.
   - resource: skills/ktl-website/references/customising.md
   - resource: skills/ktl-website/references/deploy.md
   - resource: skills/ktl-website/references/inputs.md
     id: inputs.md
-    excerpt: one that is not found keeps its place, greyed, with the reason on hover
+    excerpt: Each door holds its part's buttons, the first of them filled. Each button is looked for among the site's pages, and one that is not found is not drawn
   - resource: skills/ktl-website/references/prerequisites.md
   - resource: skills/ktl-website/scripts/website-preflight.sh
   - resource: skills/ktl-website/templates/github/knowledge-website.yaml
@@ -37,7 +37,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-11-18T11:53:34Z"
+  at: "2026-12-08T10:35:38Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -60,15 +60,15 @@ No setting names what the site shows. `site.toml`'s `source` can move where the 
 - `docs/**.md`: the Guide part, a page per file, each also served as Markdown at `/docs/<name>.md` with every address made full.
 - `docs/<page>.<language>-simple.md`: a retelling, which `docs/<page>.md` offers above its title. A concept that names its readers in `audience` or in a tag such as `audience-13-18` retells the one concept it is `derivedFrom`.
 - `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`: the Schema part, written by LinkML's `gen-doc` with the LinkML that `.lokf/uv.lock` already pins. Each element also answers at `/elements/<Name>/`, the address mkdocs gave it and the one a schema's w3id rules point at, and the home page leads with the schema.
-- `.lokf/schema/domain.yaml`, else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package: with no schema of the repository's own, the Schema part shows the bundle's domain vocabulary or LOKF core, and the home page does not lead with it.
+- `.lokf/schema/domain.yaml`, else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package: with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary or LOKF core. There is no Schema part, and the home page neither leads with it nor has a button for it.
 - `CHANGELOG.md`: a page per release.
 - `.assets/`: the figures.
 - `.lokf/ingest.lock.yaml`: a mirrored source's origin, version and day of fetching, on its concept's card.
 - `.github/workflows/knowledge-federation.yaml`: the workspace, on the graph page.
 
-The home page has five buttons on every site: the schema, the bundle, the architecture page, the glossary and the quick start.[^skill.md] A button whose page is not there keeps its place, greyed, with the reason on hover.[^inputs.md] Quick start is the filled one, or, on a site without a quick start, the first button found. One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, because the databases go on the public site. The site serves them under `/browse/`, with a page that opens each in Datasette Lite.
+The site has two parts a reader must tell apart, the guide and the knowledge bundle, and the home page has a door for each, with that part's buttons.[^skill.md] A door's first button is filled, and a button whose page is not there is not drawn.[^inputs.md] The bundle's door shows the ladder, and the bundle's part has a colour of its own. One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, because the databases go on the public site. The site serves them under `/browse/`, with a page that opens each in Datasette Lite.
 
-A sixth button, *Specification*, follows *Architecture* when the repository has a root `SPEC.md`. Without one it is not drawn.[^inputs.md]
+In the guide's door, *Specification* follows *Architecture* when the repository has a root `SPEC.md`, and *GitHub* links back to the repository.[^inputs.md]
 
 `references/inputs.md` gives the rule for each input. It also says that raw HTML in any Markdown the site renders is cleaned after the build, by `scripts/clean-html.py`, to the tags GitHub allows in a README, with a Content-Security-Policy in every page as a second guard. An SVG that holds a script, an event handler or a `javascript:` address stops the build. After the build, `scripts/check-links.py` fails it on a link between the site's own pages that does not resolve.
 
@@ -95,7 +95,7 @@ It has eight steps, 0 to 6 with a 5b:
 - **Step 4.** Build with `bash website/scripts/build.sh`. It runs `scripts/prepare.sh`, which runs `lokf export`, `gen-doc` for a schema and the report script from `.lokf/`'s own environment. Then it runs Hugo and Pagefind, which uv installs from PyPI at the versions the site's `uv.lock` holds. The raw-HTML cleaning and the link check run last. `build.sh serve` serves the site locally and rebuilds it on each edit. With no uv, report the build as skipped.
 - **Step 5.** Optionally copy the deploy workflow, `knowledge-website.yaml`. Skip it when `.lokf/` is gitignored or the repository is not on GitHub.
 - **Step 5b.** When the preflight's `mkdocs` line found `mkdocs.yml`, give the maintainer the retirement list in `references/deploy.md`, and run none of its Pages or branch steps. In order, the list says to remove both publishers, remove what only mkdocs used, switch Pages to Actions, check the kept addresses, and delete the `gh-pages` branch last. With the maintainer's agreement, put the list's file changes on the site's branch, and say once that the pull request preview is lost.
-- **Step 6.** Hand off: the site's folder, the guessed values, the build's result, which parts the site found and which home buttons are greyed, what was left alone, the preflight's last line, and the site's `/knowledge/` address as a candidate `base_iri`.
+- **Step 6.** Hand off: the site's folder, the guessed values, the build's result, which parts the site found and which buttons the home page's doors lack, what was left alone, the preflight's last line, and the site's `/knowledge/` address as a candidate `base_iri`.
 
 `references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and a mirror's address for Cytoscape and Mermaid. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
 

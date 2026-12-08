@@ -1,5 +1,10 @@
 # Change Log
 
+## 2026-12-08
+
+* **Changed**: the home page has a door for the guide and one for the bundle, a button whose page is missing is not drawn, and the schema the bundle is written in is a *Bundle schema* line, as `skills/ktl-website/SKILL.md` now says.
+* **Changed**: the website tests and the smoke test check the home page's two doors, not its five buttons.
+
 ## 2026-12-03
 
 * **Changed**: footnotes and excerpts added where a claim rests on a number, a name or a qualifier its source supplies.
