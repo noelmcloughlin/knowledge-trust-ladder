@@ -19,17 +19,27 @@ A file the repository lacks is passed over without a setting: its mount finds no
 
 - `README.md`, as written, its `#` title included. Its frontmatter is read as data, so no key in it can move or hide the page. Its Markdown is served at `/index.md`, as a docs page's is. With no README, the page opens with the site's title, its description and the bundle's own introduction.
 - A repository with a LinkML schema of its own leads with it: the schema's title and description, how many classes, slots, enumerations and types it has, and its first six classes.
-- Five buttons, the same on every site and in the same order. Quick start is the filled one, or, on a site without a quick start, the first button found. Each is looked for among the site's pages, and one that is not found keeps its place, greyed, with the reason on hover:
+- Two doors, one for each part of the site a reader chooses between. *Guide* is the repository's own pages. *Knowledge bundle* is the bundle's concepts, and its door shows the ladder: how many concepts stand at each state. Each door holds its part's buttons, the first of them filled. Each button is looked for among the site's pages, and one that is not found is not drawn:
 
-| Button | Found when |
-| --- | --- |
-| The schema | always: the repository's own schema, or else the bundle's domain vocabulary or LOKF core, as *The schema's pages* below says |
-| The bundle | always |
-| Architecture | `docs/architecture.md` exists |
-| Glossary | the bundle has a `glossary` group, or `docs/glossary.md` exists |
-| Quick start | a docs page is named `quick-start`, `quickstart` or `getting-started`; or the install page, another docs page or the README has a heading of one of those names, or *Get started* |
+| Door | Button | Found when |
+| --- | --- | --- |
+| Guide | Quick start | a docs page is named `quick-start`, `quickstart` or `getting-started`; or the install page, another docs page or the README has a heading of one of those names, or *Get started* |
+| Guide | Architecture | `docs/architecture.md` exists |
+| Guide | Specification | the repository has a root `SPEC.md` |
+| Guide | GitHub | always: it goes to the repository `site.toml`'s `repo` names, and reads *Repository* for another forge |
+| Knowledge bundle | The bundle | always |
+| Knowledge bundle | Glossary | the bundle has a `glossary` group, or `docs/glossary.md` exists |
+| Knowledge bundle | Knowledge graph | always |
 
-A sixth button, *Specification*, follows *Architecture* when the repository has a root `SPEC.md`. Without one it is not drawn.
+The schema has no button. A schema of the repository's own leads the page, and the schema the bundle is written in is a line of the bundle's part of the navigation, as *The schema's pages* below says.
+
+## The two parts
+
+- The guide is the home page, the specification and the docs pages. The knowledge bundle is the bundle's own page, its groups and concepts, the health page, the graph and the log. The changelog, the data and the page for a missing address are in neither.
+- The two keep apart by colour and by words. The bundle's part of the navigation, its door and its pages take the bundle's colour, `--bundle` in `site.css`, where the rest of the site has `--brand`. The line under the header is in the colour of the page's part.
+- A page of either part names its part above its title. The name links that part's first page, except on that page. On a page of the schema the bundle is written in, the line says so. The home page has the doors instead.
+- Every page links back to the repository: the header's button, or on a narrow screen, where the header has no room for it, the last line of the menu. Each says GitHub for a repository on GitHub, and Repository on another forge, as the guide's door does.
+- A schema of the repository's own is a third part, in the guide's colour. Its pages name it in the line above their titles.
 
 ## The specification
 
@@ -39,7 +49,7 @@ A sixth button, *Specification*, follows *Architecture* when the repository has 
 ## The docs pages
 
 - Each `.md` file under `docs/` becomes a page at `/docs/<name>/`, in lower case. A folder's `index.md` is that folder's own page. A file or folder whose name starts with a dot is left out, and so is a folder `docsExclude` names.
-- The title is the frontmatter's `title`, or the file's first `#` heading. Other frontmatter keys do not reach Hugo.
+- The title is the frontmatter's `title`, or the file's first `#` heading. Other frontmatter keys do not reach Hugo. Under a frontmatter title, a file whose sections start at `#` has them drawn a level down, and one whose sections start at `##` keeps them, so no page skips a level below its title.
 - Each page's Markdown is served at `/docs/<name>.md`: the file from its `#` title down, with every link, image and raw-HTML address made a full one, so it reads the same away from the site. Fenced code is left as written. The page's head names the file as its `text/markdown` alternate, and `llms.txt` lists it.
 - A figure or a PDF file of the folder is served as it is: a file whose name ends in `.avif`, `.gif`, `.ico`, `.jpeg`, `.jpg`, `.pdf`, `.png`, `.svg` or `.webp`, in capitals or not. No file of another kind is served, since a browser would run an HTML or XML document, whatever its name ends in, as a page of the site's origin. A link to one goes to the file on GitHub. The same holds for `.assets/`, and the bundle serves its Markdown alone.
 - The pages sit in groups in the navigation, found or set as [customising.md](customising.md) says.
@@ -53,7 +63,7 @@ A sixth button, *Specification*, follows *Architecture* when the repository has 
 ## The schema's pages
 
 - The schema is the file `site.toml`'s `schema` names, when it is set: a path from the root, or `pkg:<package>/<path>` for a schema inside a Python package, found without importing it in the environment of the uv project `schemaProject` names. Otherwise it is the first `src/<name>/schema/<name>.yaml` whose folder and file share a name, in `site.toml`'s `linkml` folder, at the root, then under `.linkml/`.
-- With none, it is the schema the bundle is written in: the domain vocabulary in `.lokf/schema/domain.yaml`, on a host whose bundle federates others, or else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package that `.lokf/uv.lock` pins. Its overview says so and names LOKF's version, and its elements have no `/elements/<Name>/` address, since their identifiers resolve elsewhere.
+- With none, it is the schema the bundle is written in: the domain vocabulary in `.lokf/schema/domain.yaml`, on a host whose bundle federates others, or else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package that `.lokf/uv.lock` pins. Its overview says so and names LOKF's version, and its elements have no `/elements/<Name>/` address, since their identifiers resolve elsewhere. It describes the bundle and not the repository, so it has no part of the navigation and no button: the bundle's part has one line for it, *Bundle schema*, its pages are in the bundle's colour, and its overview lists its elements.
 - `prepare.sh` runs LinkML's `gen-doc` on it, with the LinkML that `.lokf/uv.lock` already pins, so the site does not add a tool for it. Each class, slot, enumeration and type has `gen-doc`'s own page under `/schema/classes/`, `/schema/slots/`, `/schema/enums/` and `/schema/types/`, its name's case kept: a class has its Mermaid diagram, its slots with the inherited ones, where it is used, its mappings, and its YAML as written and as induced. Imports are read, so a type such as `string` has a page.
 - Each element also answers at `/elements/<Name>/`, whatever its kind, which sends the browser on to its page. That is the address mkdocs gave it and the one a schema's w3id rules point at, so it does not need a setting. `/elements/` itself goes to the overview.
 - The overview shows an entity-relationship diagram of the whole schema, which `gen-erdiagram` writes, unless it is too large for Mermaid to draw. The schema file is served beside the pages, with each local file it imports at the same relative path, so the served copy loads as the repository's does.

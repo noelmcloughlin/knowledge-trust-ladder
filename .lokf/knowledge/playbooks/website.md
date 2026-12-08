@@ -18,7 +18,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-11-18T11:53:34Z"
+  at: "2026-12-08T14:51:34Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -42,20 +42,22 @@ No setting names any of these, though `site.toml`'s `source` can move where the 
 
 - Each concept in `.lokf/knowledge/` becomes a page under `knowledge/`, with its trust label from `knowledge-report.sh`, its sources and its relations both ways. The bundle also gives the health page, the graph, the four files `lokf export` writes, each concept's Markdown and JSON-LD, the bundle log as an Atom feed, `knowledge/log.xml`, and `badge.json`, labelled `KTL scorecard`: how many of the bundle's concepts a person confirmed, as `n of m`, where `m` counts every concept, a retired one included, as the health line does, in the form a shields.io endpoint badge reads. A README shows it as a badge that links to the health page.
 - The README becomes the home page, and its Markdown is served at `index.md`. With no README, the home page opens with the bundle's own introduction.
-- A root `SPEC.md` becomes the specification's page, `spec/`, with a line under Home in the navigation and a Specification button on the home page after Architecture. Its Markdown is served at `spec.md`.
+- A root `SPEC.md` becomes the specification's page, `spec/`, with a line under Home in the navigation and a Specification button after Architecture in the home page's Guide door. Its Markdown is served at `spec.md`.
 - Each page under `docs/` becomes a page under `docs/`, and its Markdown is served at `docs/<name>.md`, with every address made full.
 - `docs/<page>.<language>-simple.md` is a retelling of `docs/<page>.md`. Both pages offer each other above their titles, and the retelling has no line in the navigation. A concept tagged `audience-13-18` retells the one concept it is `derivedFrom` in the same way.
-- `docs/architecture.md` lights the home page's Architecture button.
+- `docs/architecture.md` adds the Architecture button to the home page's Guide door.
 - `CHANGELOG.md` becomes a page per release under `changelog/`, which search leaves out.
 - `.assets/` gives the figures, under `assets/`.
 - `.lokf/ingest.lock.yaml` says where each source the ingest mirrored came from, on its concept's card.
 - A LinkML schema at `src/<name>/schema/<name>.yaml`, the same under `.linkml/`, or the file `site.toml`'s `schema` names, gives the Schema part: a page per class, slot, enumeration and type, written by LinkML's `gen-doc`, each also at `elements/<Name>/`, where a schema's w3id rules point. The home page then leads with the schema.
-- With no schema of the repository's own, the Schema part shows the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/domain.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has `elements/` addresses, and the home page does not lead with either.
+- With no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/domain.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has a Schema part, a button or `elements/` addresses, and the home page does not lead with either.
 - `.github/workflows/knowledge-federation.yaml` adds, on the graph page, the workspace a domain host's federation serves.
 
 One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, which the site serves under `browse/` with a page that opens each in Datasette Lite.
 
-The home page has the same five buttons on every site: the schema, the bundle, the architecture page, the glossary and the quick start. One whose page is not there is greyed. The quick start is the filled button, and on a site without one, the first button found is filled. The glossary is the bundle's `glossary` group or `docs/glossary.md`. The quick start is a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names.
+The home page has two doors: one for the guide, the repository's own pages, and one for the knowledge bundle, which shows how many concepts stand at each state of the ladder. The guide's door has the quick start, the architecture page, the specification and the repository itself, and the bundle's has the bundle, its glossary and its graph. A door's first button is filled, and a button whose page is not there is not drawn. The glossary is the bundle's `glossary` group or `docs/glossary.md`. The quick start is a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names.
+
+The bundle's part of the navigation, its door and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.
 
 A release page links the repository, the docs and the bundle at the release's tag. The commit that promotes a release's changelog skips CI, so its page appears with the next build: the workflow's weekly run at the latest, or a run by hand.
 

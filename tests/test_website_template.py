@@ -476,20 +476,79 @@ def test_a_source_folder_moves_the_five_root_mounts_and_build_reads_it_last(tmp_
     assert build.index("scripts/prepare.sh") < build.index("config=$config,generated/source.toml") < build.index('hugo=("${tool[@]}" hugo --config "$config")')
 
 
-def test_the_home_page_has_five_buttons_and_greys_the_one_it_cannot_find():
+def test_the_home_page_has_a_door_for_the_guide_and_one_for_the_bundle():
+    """Each door holds its own part's buttons, the first of them filled, and a button whose page is missing is not drawn."""
     heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert re.findall(r'\(dict "text" "([^"]+)" "link" \S+ "missing"', heroes) == ["The schema", "The bundle", "Architecture", "Glossary", "Quick start"]
-    assert '"architecture" (slice "/docs/architecture")' in heroes and '"schema" (slice "/schema")' in heroes
-    assert '<span class="button button--missing" role="link" aria-disabled="true" title="{{ .missing }}">' in heroes, "a missing page is a greyed word, never a link"
+    assert re.findall(r'\(dict "part" "([^"]+)" "title" "([^"]+)"', heroes) == [("guide", "Guide"), ("bundle", "Knowledge bundle")]
+    assert re.findall(r'\(dict "text" "([^"]+)" "link"', heroes) == ["Quick start", "Architecture", "Specification", "The bundle", "Glossary", "Knowledge graph"]
+    assert '"architecture" (slice "/docs/architecture")' in heroes and "/schema" not in heroes, "the schema has no button: its own leads the page, and the bundle's is a line of the navigation"
+    assert "{{- range $door.buttons }}{{ if .link }}{{ $found = $found | append . }}{{ end }}{{ end }}\n  {{- with $found }}\n  <section class=\"door\"" in heroes, "only a button with a page to go to is drawn"
+    assert '<a class="button{{ if $i }} button--secondary{{ end }}" href="{{ $b.link }}">' in heroes and "aria-disabled" not in heroes
+    assert '<section class="door" data-part="{{ $door.part }}" aria-labelledby="door-{{ $door.part }}">' in heroes, "a door carries its part, which gives the bundle its colour"
+    assert '{{- if and (eq $door.part "bundle") $total }}\n    <p class="ladder" role="img" aria-label=' in heroes, "the bundle's door shows the ladder, in words too"
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert ".doors { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem;" in css
+    assert "@container (width < 41rem) { .door__lead { display: none; } }" in css, "doors one under the other, 2 x 20rem and a 1rem gap apart from side by side, drop their leads"
+    home = read(SITE_TEMPLATES / "layouts" / "home.html")
+    assert home.count('{{ partial "heroes.html" . }}') == 1 and home.index("</section>") < home.index('{{ partial "heroes.html" . }}'), "the doors follow the schema's lead"
 
 
-def test_the_specification_s_button_follows_architecture_and_is_never_greyed():
-    """Most hosts have no SPEC.md, so its button names no reason for a missing page, and a button with none is not drawn."""
+def test_the_guide_s_door_names_the_readme_and_the_docs_only_where_the_site_has_them():
     heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert re.findall(r'\(dict "text" "([^"]+)"', heroes) == ["The schema", "The bundle", "Architecture", "Specification", "Glossary", "Quick start"]
-    assert '(dict "text" "Specification" "link" $link.spec)\n' in heroes
+    assert '{{- if .Content }}{{ $words = $words | append "the README below" }}{{ end -}}\n{{- if $docs }}{{ $words = $words | append "its docs" }}{{ end -}}' in heroes
+    assert '(dict "part" "guide" "title" "Guide" "lead" $lead' in heroes and "README below, and its docs" not in heroes, "a host with no README or no docs is not told it has them"
+
+
+def test_the_specification_s_button_follows_architecture_in_the_guide_s_door():
+    heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
+    assert '(dict "text" "Architecture" "link" $link.architecture)\n        (dict "text" "Specification" "link" $link.spec)\n' in heroes
     assert '{{- with partialCached "spec.html" "spec" }}{{ $link = merge $link (dict "spec" .RelPermalink) }}{{ end -}}' in heroes
-    assert '{{- else if .missing }}\n  <span class="button button--missing"' in heroes, "a button whose page is missing is greyed only when it names a reason"
+
+
+def test_the_site_links_back_to_the_repository_from_the_guide_s_door_and_the_narrow_menu():
+    """The header's button is hidden on a narrow screen, so the menu there has a line for the repository, and the guide's door always has its button."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    heroes = read(partials / "heroes.html")
+    assert '(dict "text" "Specification" "link" $link.spec)\n        (dict "text" $forge "link" site.Params.repo)))' in heroes, "the repository's button is the guide's last"
+    assert '{{- $forge := partialCached "forge.html" "forge" -}}' in heroes
+    assert '{{- return cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}' in read(partials / "forge.html"), "another forge is named by a plain word"
+    assert '<a class="top__button top__github" href="{{ site.Params.repo }}">{{ partialCached "forge.html" "forge" }}</a>' in read(SITE_TEMPLATES / "layouts" / "baseof.html"), "the header names the forge as the door does"
+    sidebar = read(partials / "sidebar.html")
+    assert sidebar.rstrip().endswith('{{- with site.Params.repo }}\n<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ partialCached "forge.html" "forge" }}</a>\n{{- end }}')
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    hidden, narrow = css.index(".sidebar a.section--repo { display: none; }"), css.index("@media (max-width: 56rem)")
+    assert hidden < narrow < css.index(".sidebar a.section--repo { display: flex; }") and css.index(".top__github { display: none; }") > narrow, "the menu shows it exactly where the header hides its own"
+    assert '"repo" "M6 3v12' in read(partials / "icon.html")
+
+
+def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
+    """LOKF core or a domain vocabulary, shown where the repository has no schema of its own, has no part of the navigation and no button."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    sidebar = read(partials / "sidebar.html")
+    assert '{{- $core := resources.Get "gendoc/core.txt" -}}\n{{- with and (not $core) (site.GetPage "/schema") }}\n<details class="section" data-part="schema"' in sidebar, "the Schema part is for a schema of the repository's own"
+    line = '    {{- if $core }}{{ with site.GetPage "/schema" }}\n    <li><a href="{{ .RelPermalink }}">Bundle schema</a></li>\n    {{- end }}{{ end }}\n'
+    assert sidebar.index('<details class="section" data-part="bundle"') < sidebar.index(line) < sidebar.index("{{- $all := partialCached"), "its line is among the bundle's own pages"
+    key = read(partials / "nav-key.html")
+    core = '{{- else if and .Params.schemaKind (resources.Get "gendoc/core.txt") }}{{ $key = "bundle" -}}'
+    assert key.index(core) < key.index('{{- else if .Params.schemaKind }}{{ $key = printf "schema:%s" .Params.schemaKind -}}'), "its pages open the bundle's part"
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '{{- if and .Params.schemaKind (ne .Params.schemaKind "schema") (resources.Get "gendoc/core.txt") }}{{ with site.GetPage "/schema" }}{{ $retells = .RelPermalink }}{{ end }}{{ end }}' in base, "an element's page marks that line"
+    assert '<span>{{ if .Params.schemaKind }}The schema its concepts are written in.{{ else }}Concepts about the repository' in base, "its pages say they are the schema, not concepts"
+
+
+def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_colour():
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '{{- $key := partial "nav-key.html" . }}' in base and '<body{{ with $part }} data-part="{{ . }}"{{ end }}>' in base
+    assert '{{- partialCached "sidebar.html" (dict "key" $key "part" $part) $key }}' in base, "the navigation is still built once per key"
+    assert '{{- $open := .key -}}\n{{- $part := .part -}}\n' in read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html"), "the part is worked out once, in baseof.html"
+    assert '{{ if eq .RelPermalink $to }}<span class="wing__name">Knowledge bundle</span>{{ else }}<a href="{{ $to }}">Knowledge bundle</a>{{ end }}' in base, "the bundle's own page does not link itself"
+    assert '{{- if and (not .IsHome) (in (slice "guide" "bundle") $part) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
+    sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
+    assert re.findall(r'<details class="section" data-part="([a-z]+)" name="part"', sidebar) == ["guide", "schema", "bundle"]
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert '[data-part="bundle"]:is(.section, .door), body[data-part="bundle"] :is(.top, main, .aside) { --brand: var(--bundle); --tint: color-mix(in srgb, var(--bundle) 14%, transparent); }' in css
+    assert "data-part" not in read(SITE_TEMPLATES / "scripts" / "clean-html.py"), "a file's raw HTML cannot claim a part: the cleaner keeps no data-part"
+    assert '(hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}' in read(SITE_TEMPLATES / "layouts" / "_partials" / "nav-key.html"), "the page for a missing address is in no part, so it names none"
 
 
 def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_missing():
@@ -507,7 +566,7 @@ def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_
     sidebar = read(partials / "sidebar.html")
     line = '    <li><a href="{{ "" | relURL }}">Home</a></li>\n    {{- with partialCached "spec.html" "spec" }}\n    <li><a href="{{ .RelPermalink }}">Specification</a></li>\n    {{- end }}\n'
     assert line in sidebar and sidebar.index(line) < sidebar.index('{{- with site.GetPage "/docs" }}'), "its line is right under Home"
-    assert '{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse")) }}{{ $key = "guide" -}}' in read(partials / "nav-key.html"), "its page opens the guide"
+    assert '{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}' in read(partials / "nav-key.html"), "its page opens the guide"
     llms = read(SITE_TEMPLATES / "layouts" / "home.llms.txt")
     assert '{{- with partialCached "spec.html" "spec" }}{{ $s := . }}{{ with partialCached "markdown-file.html" $s $s.RelPermalink }}\n- [{{ $s.Title }}]({{ .Permalink }}){{ end }}{{ end }}' in llms, "llms.txt lists its Markdown as a docs page's"
     workflow = read(WEBSITE_TEMPLATES / "github" / "knowledge-website.yaml")
@@ -718,6 +777,32 @@ def test_the_raw_html_cleaner_keeps_none_of_the_site_s_own_classes(tmp_path):
     assert set(re.findall(r'class="([^"]*)"', page)) == {"highlight"}, "a class the site styles reached the page from a file"
 
 
+def test_no_page_skips_a_heading_level_below_its_title():
+    """A release's sections move up under its version, and a page with a frontmatter title moves its headings down only when its sections start at `#` outside code."""
+    layouts = SITE_TEMPLATES / "layouts"
+    hook = read(layouts / "_markup" / "render-heading.html")
+    assert "{{- with .Page.Params.move }}{{ $level = math.Min 6 (math.Max 2 (add $.Level .)) }}{{ end -}}" in hook, "no heading moves to h1, the title's level"
+    top = read(layouts / "_partials" / "top-sections.html")
+    assert "{{- else if and (not $fence) (findRE `^ {0,3}#[ \\t]` . 1) -}}" in top, "a `#` line in fenced code is no section"
+    for adapter in ("docs", "knowledge"):
+        text = read(SITE_TEMPLATES / "content" / adapter / "_content.gotmpl")
+        assert '{{- if partial "top-sections.html" $body }}{{ $move = 1 }}{{ end -}}' in text, adapter
+        assert text.index("{{- $titled = true -}}") < text.index('{{- if partial "top-sections.html" $body }}'), f"{adapter}: only a titled page moves its headings down"
+    assert '"release" true "move" -1' in read(SITE_TEMPLATES / "content" / "changelog" / "_content.gotmpl"), "a release's sections move up under its version"
+    assert "{{ $toc = .Fragments.ToHTML (sub 2 $move) (sub 3 $move) false }}" in read(layouts / "_partials" / "tools.html"), "the list of sections follows the move"
+    assert '"shift" (eq (.page.Params.move | default 0) 1)' in read(layouts / "home.llmsfull.txt"), "llms-full.txt moves a concept's headings as its page does"
+    used = [path.name for path in layouts.rglob("*") if path.is_file() and "Params.shift" in read(path)]
+    assert not used, f"the shift is now titled and move: {used}"
+
+
+def test_a_table_has_no_empty_heading():
+    """A header row with no words, as above a list of names and values, is left out, and an empty header cell, as a table's corner, is an ordinary cell."""
+    hook = read(SITE_TEMPLATES / "layouts" / "_markup" / "render-table.html")
+    assert "{{- range .THead }}{{ range . }}{{ if .Text }}{{ $words = true }}{{ end }}{{ end }}{{ end -}}" in hook
+    assert hook.index("{{- if $words }}") < hook.index("<thead>") < hook.index("</thead>\n  {{- end }}"), "a header row with no words is left out"
+    assert "{{ if .Text }}<th{{ with .Alignment }}" in hook and "{{ else }}<td{{ with .Alignment }}" in hook, "an empty header cell is an ordinary cell"
+
+
 def test_each_template_that_writes_into_a_page_s_text_marks_what_it_writes():
     """The cleaner keeps a class or a data-* attribute on an element that names the mark, so each hook and partial that writes one must name it."""
     hooks = SITE_TEMPLATES / "layouts" / "_markup"
@@ -882,6 +967,84 @@ globalThis.mermaid = {
     assert result, result.out
     light, dark = "rgb(250, 250, 250)", "rgb(20, 20, 20)"
     assert json.loads(result.out) == [{"paper": paper, "source": "graph TD; A-->B;", "processed": None, "onLoad": False} for paper in (light, dark, light)], result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_each_set_of_code_colours_applies_in_its_own_scheme_alone():
+    """The light code colours style tokens the dark ones leave alone, such as punctuation, so each set applies only where its scheme is shown, as the Display menu chooses."""
+    script = BROWSER + r"""
+const dark = element();
+document.querySelectorAll = (selector) => (selector.includes("#code-dark") ? [dark] : []);
+globalThis.localStorage = { getItem: () => JSON.stringify({ theme: process.env.THEME }), setItem() {} };
+vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+console.log(JSON.stringify([dark.media, ids["code-light"].media]));
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    seen = {}
+    for theme in ("auto", "dark", "light"):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "THEME": theme})
+        assert result, result.out
+        seen[theme] = json.loads(result.out)
+    assert seen == {
+        "auto": ["(prefers-color-scheme: dark)", "not all and (prefers-color-scheme: dark)"],
+        "dark": ["all", "not all"],
+        "light": ["not all", "all"],
+    }, seen
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '<link rel="stylesheet" href="{{ $light.RelPermalink }}" media="not all and (prefers-color-scheme: dark)" id="code-light">' in base
+    assert base.index('id="code-light"') < base.index("{{ $css.RelPermalink }}") < base.index('id="code-dark"'), "custom.css comes after the light code colours, and the dark ones after both"
+    assert '{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/custom.css") | resources.Concat "css/site.css" | minify }}' in base, "the site's stylesheet holds no code colours"
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_diagram_opens_from_a_button_of_its_own_and_is_no_button_itself():
+    """A schema class's diagram links each class it names, and a link may not sit inside a button, so the Enlarge button beside the drawing opens it, as a click on the drawing away from a link does."""
+    script = BROWSER + r"""
+const looked = [];
+const listening = (extra = {}) => element({ heard: {}, addEventListener(type, call) { this.heard[type] = call; }, ...extra });
+const pre = listening({ querySelector: (selector) => (looked.push(selector), null) });
+const box = element({ added: [], querySelector: (selector) => (selector === ".mermaid" ? pre : null), append(...nodes) { this.added.push(...nodes); } });
+document.querySelectorAll = (selector) => (selector === ".prose .diagram" ? [box] : []);
+document.createElement = () => listening();
+const click = (onLink) => ({ target: { closest: (selector) => (selector === "a" && onLink ? element() : null) } });
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  await settle();
+  const [button] = box.added;
+  pre.heard.click(click(true));
+  const onLink = looked.length;
+  pre.heard.click(click(false));
+  button.heard.click(click(false));
+  console.log(JSON.stringify({ role: pre.attributes.role ?? null, tabIndex: pre.tabIndex ?? null, keys: "keydown" in pre.heard, added: box.added.length, type: button.type, text: button.textContent, onLink, looked }));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": SITE_TEMPLATES / "assets" / "js" / "site.js"})
+    assert result, result.out
+    assert json.loads(result.out) == {"role": None, "tabIndex": None, "keys": False, "added": 1, "type": "button", "text": "Enlarge", "onLink": 0, "looked": ["svg", "svg"]}, result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_page_with_no_line_of_its_own_marks_the_line_it_belongs_to_as_the_current_item():
+    """A retelling, or a page of the schema the bundle is written in, marks the line data-retells names: the current item, not the current page."""
+    script = BROWSER + r"""
+const link = (pathname) => element({ pathname, hash: "", scrollIntoView() {} });
+const lines = [link("/acme-platform/graph/"), link("/acme-platform/schema/")];
+document.querySelectorAll = (selector) => (selector === "#nav a" ? lines : []);
+globalThis.location = new URL("https://acme.example" + process.env.HERE);
+ids.main = element({ dataset: process.env.RETELLS ? { retells: process.env.RETELLS } : {} });
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  await settle();
+  console.log(JSON.stringify(lines.map((a) => a.attributes["aria-current"] ?? null)));
+})();
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    own = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/graph/"})
+    assert own and json.loads(own.out) == ["page", None], own.out
+    element = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/schema/classes/Concept/", "RETELLS": "/acme-platform/schema/"})
+    assert element and json.loads(element.out) == [None, "true"], element.out
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")

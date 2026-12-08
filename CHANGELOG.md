@@ -4,6 +4,26 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **The website's Guide door and its menu on a narrow screen link back to the repository**, where the header's button is hidden.
+
+### Changed
+
+- **The website tells its two parts apart: the knowledge bundle's part of the navigation and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.** A site that sets `--brand` in `custom.css` sets `--bundle` there too, to keep one colour.
+- **The home page has a door for the guide and a door for the bundle in place of its row of buttons; the bundle's door shows the ladder, and a button whose page is missing is not drawn.**
+- **LOKF core or a domain vocabulary, shown where the repository has no schema of its own, is a *Bundle schema* line of the bundle's part, with no Schema part of the navigation and no button on the home page.**
+
+### Fixed
+
+- **The website's header button says Repository, not GitHub, for a repository on another forge.**
+- **The website's navigation marks the line a retelling belongs to as the current item, not the current page, for a screen reader.**
+- **A diagram on the website opens at full size from an Enlarge button beside it, so the links in a schema class's diagram no longer sit inside a button.**
+- **The website draws a table's empty header cell as an ordinary cell, and leaves out a header row with no words, so a screen reader meets no empty heading.**
+- **In the dark scheme, punctuation and a few other tokens in the website's highlighted code no longer keep their near-black light-scheme colour.**
+- **A release's page on the website draws its sections, such as Added and Fixed, one level under the version, not two.**
+- **A website page with a frontmatter title moves its headings down a level only when its sections start at `#`, so one whose sections start at `##` no longer skips a level, on the page or in `llms-full.txt`.**
+
 ## [0.72.1] - 2026-12-08
 
 ### Fixed

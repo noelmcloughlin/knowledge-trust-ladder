@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+* **Changed**: Build, preview and edit the website says the home page has a door for the guide and one for the bundle, with no button whose page is missing, and that the schema the bundle is written in is a *Bundle schema* line of the bundle's part, as `website/README.md` now says. `playbooks/website.md` was edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the home page has a door for the guide and one for the bundle, a button whose page is missing is not drawn, and the schema the bundle is written in is a *Bundle schema* line, as `skills/ktl-website/SKILL.md` now says.
+* **Changed**: the website tests and the smoke test check the home page's two doors, not its five buttons.
 * **Changed**: the `record` job runs however the other jobs ended only when the first job, `earlier`, succeeded, as `references/scheduled-task.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the `AGENT_MODEL` variable is no longer called new, a word that dates. Edited since a person confirmed it; the label says so until the curator looks again.
 
