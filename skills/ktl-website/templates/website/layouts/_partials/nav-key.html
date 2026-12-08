@@ -6,7 +6,8 @@
   A page of the schema the bundle is written in, shown where the repository
   has no schema of its own, sits under the bundle.
   A docs page that retells another sits where that page sits. A changelog
-  page and the data page sit under none, and their key is "".
+  page, the data page and the page for a missing address sit under none, and
+  their key is "".
 */ -}}
 {{- $key := "" -}}
 {{- $full := . -}}
@@ -20,6 +21,6 @@
 {{- else if hasPrefix .Path "/docs" -}}
   {{- $key = "guide" -}}
   {{- with index (partialCached "docs-groups.html" "docs").by .Path }}{{ $key = printf "docs:%s" . }}{{ end -}}
-{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse")) }}{{ $key = "guide" -}}
+{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}
 {{- end -}}
 {{- return $key -}}

@@ -534,6 +534,7 @@ def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     assert '[data-part="bundle"]:is(.section, .door), body[data-part="bundle"] :is(.top, main, .aside) { --brand: var(--bundle); --tint: color-mix(in srgb, var(--bundle) 14%, transparent); }' in css
     assert "data-part" not in read(SITE_TEMPLATES / "scripts" / "clean-html.py"), "a file's raw HTML cannot claim a part: the cleaner keeps no data-part"
+    assert '(hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}' in read(SITE_TEMPLATES / "layouts" / "_partials" / "nav-key.html"), "the page for a missing address is in no part, so it names none"
 
 
 def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_missing():
@@ -551,7 +552,7 @@ def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_
     sidebar = read(partials / "sidebar.html")
     line = '    <li><a href="{{ "" | relURL }}">Home</a></li>\n    {{- with partialCached "spec.html" "spec" }}\n    <li><a href="{{ .RelPermalink }}">Specification</a></li>\n    {{- end }}\n'
     assert line in sidebar and sidebar.index(line) < sidebar.index('{{- with site.GetPage "/docs" }}'), "its line is right under Home"
-    assert '{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse")) }}{{ $key = "guide" -}}' in read(partials / "nav-key.html"), "its page opens the guide"
+    assert '{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}' in read(partials / "nav-key.html"), "its page opens the guide"
     llms = read(SITE_TEMPLATES / "layouts" / "home.llms.txt")
     assert '{{- with partialCached "spec.html" "spec" }}{{ $s := . }}{{ with partialCached "markdown-file.html" $s $s.RelPermalink }}\n- [{{ $s.Title }}]({{ .Permalink }}){{ end }}{{ end }}' in llms, "llms.txt lists its Markdown as a docs page's"
     workflow = read(WEBSITE_TEMPLATES / "github" / "knowledge-website.yaml")

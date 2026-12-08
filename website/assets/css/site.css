@@ -33,7 +33,8 @@
   --serif: "Source Serif 4", Georgia, serif;
   --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
-  --top: 3.5rem;
+  /* The header's height. Its search box is 44.8px tall at any text size, so with the header's padding and coloured line it needs 3.8rem at Medium. */
+  --top: 3.8rem;
   scroll-padding-top: calc(var(--top) + 1rem);
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -300,15 +301,17 @@ a[data-preview]:is(:hover, :focus-visible)::after { content: attr(data-preview) 
 /*
   The graph page: a bar of tools, then the filters beside the graph. The
   filters are lists, one under another, each with its own All and None, so a
-  bundle of many types or relations scrolls and never wraps. The whole
-  explorer fills the screen when asked.
+  bundle of many types or relations scrolls and never wraps. The graph is as
+  tall as the window less what stands above it: the header, the line naming
+  the bundle, the heading, its words and the bar. The whole explorer fills
+  the screen when asked.
 */
 .graph { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6rem; }
 .graph__bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .graph__bar :is(input, button), .filter button { padding: .3rem .65rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--fg); font-size: .9rem; }
 .graph__bar input { width: 14rem; font: inherit; font-size: .9rem; }
 .graph__status { margin: 0 0 0 auto; }
-.graph__body { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: .6rem; height: max(26rem, calc(100vh - 19rem)); }
+.graph__body { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: .6rem; height: max(26rem, calc(100vh - 21.6rem)); }
 .graph__filters { overflow: auto; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: .88rem; }
 .filter + .filter { border-top: 1px solid var(--line); }
 .filter summary { padding: .4rem 0; font-weight: 600; cursor: pointer; }

@@ -275,6 +275,7 @@ assert "the bundle's door shows the ladder, and a page of each part says which i
   "grep -q '<p class=\"\\?ladder\"\\? role=\"\\?img\"\\?' \"$dist/index.html\" && grep -q '<body data-part=\"\\?bundle\"\\?>' \"$dist/knowledge/services/example-service-a/index.html\" && grep -qz '<p class=\"\\?wing\"\\?[^>]*><svg.*</svg>[[:space:]]*<a [^>]*>Knowledge bundle</a>' \"$dist/knowledge/services/example-service-a/index.html\" && grep -q '<body data-part=\"\\?guide\"\\?>' \"$dist/docs/guide/index.html\" && grep -qz '<p class=\"\\?wing\"\\?[^>]*><svg.*</svg>[[:space:]]*<a [^>]*>Guide</a>' \"$dist/docs/guide/index.html\" && ! grep -q 'class=\"\\?wing' \"$dist/index.html\""
 assert "the repository's own schema is a part of the navigation, and the bundle's part has no line for it" \
   "grep -q 'Schema</summary>' \"$dist/index.html\" && ! grep -q '>Bundle schema</a>' \"$dist/index.html\" && grep -q '<body data-part=\"\\?schema\"\\?>' \"$dist/schema/classes/Service/index.html\""
+assert "the page for a missing address is in no part and names none" "grep -q '<body>' \"$dist/404.html\" && ! grep -q 'class=\"\\?wing' \"$dist/404.html\""
 assert "the header shows the Knowledge Trust Ladder logo" "grep -q 'brand/knowledge-trust-ladder-logo.svg' \"$dist/index.html\""
 assert "a concept page carries its trust label" "grep -qi 'checked' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "a concept page links the graph opened on it" "grep -q 'graph/?concept=services%2fexample-service-a' \"$dist/knowledge/services/example-service-a/index.html\""
