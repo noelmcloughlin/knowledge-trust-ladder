@@ -22,15 +22,15 @@ Nothing sets what the site shows: the build looks for each of these and shows wh
 | `SPEC.md` | the Specification page |
 | `docs/**.md` | the Guide part, a page per file |
 | `docs/<page>.<language>-simple.md` | a retelling, which `docs/<page>.md` offers above its title |
-| `docs/architecture.md` | the Guide door's Architecture button |
+| a docs page or a heading named *Quick start* | the Guide part's Quick start line |
 | `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`, or the file `site.toml`'s `schema` names | the Schema part, written by LinkML's `gen-doc`, and the home page leads with the schema |
-| `.lokf/schema/domain.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, a *Bundle schema* line in the bundle's part for its domain vocabulary or LOKF core, with no Schema part or home button |
+| `.lokf/schema/domain.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, a *Bundle schema* line in the bundle's part for its domain vocabulary or LOKF core, with no Schema part |
 | `CHANGELOG.md` | a page per release |
 | `.assets/` | the figures |
 | `.lokf/ingest.lock.yaml` | a mirrored source's origin, on its concept's card |
 | `.github/workflows/knowledge-federation.yaml` | the workspace, on the graph page |
 
-The site has two parts, the guide and the knowledge bundle. The home page has a door for each, with that part's buttons, and a button whose page is not there is not drawn. [references/inputs.md](references/inputs.md) gives the rule for each input.
+The site has two parts, the guide and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. [references/inputs.md](references/inputs.md) gives the rule for each input.
 
 ## Scope
 
@@ -139,7 +139,7 @@ Tell the person:
 - which folder the site is in, and why when it is `ktl-website/`;
 - which Step 0 values were **guessed** rather than found (`<PROJ_DESC>` above all);
 - whether Step 4's build ran and passed, or was skipped, and its last line (`check-links: N pages, 0 broken link(s)`);
-- which parts the site found (README, docs, retellings, changelog, figures, schema, workspace, mirror records, data), and the files that would add missing buttons;
+- which parts the site found (README, docs, retellings, changelog, figures, schema, workspace, mirror records, data), and the files that would add the rest;
 - what was left alone: another site's `website/`, the lint configurations, Pages and the variable;
 - when the site replaces an mkdocs site or an Astro one, the values carried over and the steps that are still the maintainer's;
 - the preflight's last line, as printed;

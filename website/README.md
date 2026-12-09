@@ -26,22 +26,21 @@ No setting names any of these. The build looks for each and shows what it finds.
 | --- | --- |
 | `.lokf/knowledge/` | a page per concept under `knowledge/`, with its trust label from `knowledge-report.sh`, its sources and its relations both ways; the health page; the graph; the four files `lokf export` writes, each concept's Markdown and JSON-LD, and the bundle log as an Atom feed, `knowledge/log.xml` |
 | `README.md` | the home page, and its Markdown at `index.md`. With none, the home page opens with the bundle's own introduction |
-| `SPEC.md` | the specification's page, `spec/`, with a line under Home in the navigation and a Specification button in the home page's Guide door, and its Markdown at `spec.md` |
+| `SPEC.md` | the specification's page, `spec/`, with a line in the guide's part of the navigation, and its Markdown at `spec.md` |
 | `docs/**.md` | a page each under `docs/`, and its Markdown at `docs/<name>.md`, with every address made full |
 | `docs/<page>.<language>-simple.md` | a retelling of `docs/<page>.md`. Both pages offer each other above their titles, and the retelling has no line in the navigation. A concept tagged `audience-13-18` retells the one concept it is `derivedFrom` in the same way |
-| `docs/architecture.md` | the Architecture button in the home page's Guide door |
 | `CHANGELOG.md` | a page per release under `changelog/`, which search leaves out |
 | `.assets/` | the figures, under `assets/` |
 | `.lokf/ingest.lock.yaml` | where each source the ingest mirrored came from, on its concept's card |
 | `src/<name>/schema/<name>.yaml`, or the same under `.linkml/`, or the file `site.toml`'s `schema` names | the Schema part: a page per class, slot, enumeration and type, written by LinkML's `gen-doc`, each also at `elements/<Name>/`, where a schema's w3id rules point. The home page then leads with the schema |
-| `.lokf/schema/domain.yaml`, else `.lokf/schema/lokf.yaml` or the copy in the `lokf` package | with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, or else LOKF core. Neither has a Schema part, a button or `elements/` addresses, and the home page does not lead with either |
+| `.lokf/schema/domain.yaml`, else `.lokf/schema/lokf.yaml` or the copy in the `lokf` package | with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, or else LOKF core. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either |
 | `.github/workflows/knowledge-federation.yaml` | on the graph page, the workspace a domain host's federation serves |
 
 One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, which the site serves under `browse/` with a page that opens each in Datasette Lite.
 
-The home page has two doors: one for the guide, which is the repository's own pages, and one for the knowledge bundle, which shows how many concepts stand at each state of the ladder. The guide's door has the quick start, the architecture page, the specification and the repository itself, and the bundle's has the bundle, its glossary and its graph. A button whose page is not there is not drawn. The glossary is the bundle's `glossary` group or `docs/glossary.md`. The quick start is a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names.
+The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. The guide's part lists the quick start under Home: a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names. A repository with none has no such line.
 
-The bundle's part of the navigation, its door and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.
+The bundle's part of the navigation and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.
 
 A release page links the repository, the docs and the bundle at the release's tag. The commit that promotes a release's changelog skips CI, so its page appears with the next build: the workflow's weekly run at the latest, or a run by hand.
 

@@ -4,6 +4,19 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **The website's home page has no doors: it opens with the line that names its part, as every page of the guide does, then the README, and ends with a link to the first docs page.**
+- **In the website's navigation a closed part says under its name what it holds, and the guide's part lists the quick start under Home where the repository has one.**
+- **The website's header buttons, Display, the repository and Menu, are signs: a small drawing in a tile over its word.**
+- **The line above a page's title draws its part's icon on a narrow screen alone, where the navigation is a menu.**
+- **The home page's schema lead links each count of its elements to the page of that kind, shows no sample classes, and folds away.**
+
+### Fixed
+
+- **On the website's data page, a database's size sits level with its two buttons again.**
+- **A table too wide for the website's page, which scrolls sideways, takes the keyboard's focus, so the arrow keys scroll it.**
+
 ## [0.73.1] - 2026-12-08
 
 ### Changed

@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-08T10:35:38Z"
+  at: "2026-12-09T00:19:35Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -22,10 +22,10 @@ sources:
   - resource: tests/test_website_preflight.py
   - resource: tests/test_website_template.py
     id: test_website_template.py
-    excerpt: "def test_the_home_page_has_a_door_for_the_guide_and_one_for_the_bundle(): ... a button whose page is missing is not drawn."
+    excerpt: "def test_the_home_page_names_its_part_as_any_page_of_the_guide_does_and_has_no_buttons(): ... the page has no buttons of its own"
   - resource: scripts/smoke-test-website.sh
-    id: smoke-test-website-buttons
-    excerpt: assert "the home page has a door for the guide and one for the bundle, and the schema, which leads the page, has no button" ... assert "the home page has both doors, the guide's with the repository's button alone, filled, and neither leads with LOKF core nor has a button for it"
+    id: smoke-test-website-home
+    excerpt: assert "the home page has no buttons and no ladder, names its part above the README, and leads on to a docs page" ... assert "the home page has no buttons, no quick start, no page to lead on to, and does not lead with LOKF core"
   - resource: tests/test_federation.py
     id: test_federation.py
     excerpt: def test_through_a_proxy_a_member_name_is_checked_once_and_the_proxy_resolves_it
@@ -149,11 +149,11 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 - `test_website_preflight.py`: `website-preflight.sh` on this repository and on a bare directory, and its refusal to run under `sh`; check 12w keeps the rows its lines need. It checks that the preflight prints no credential a remote's address carries. It also checks which folder the site goes in: `website/` when it is this skill's, `ktl-website/` beside another site's `website/`, the earlier Astro site named as one to move, and two foreign folders as a stop. It checks that a schema is found at the root first and then under `.linkml/`, that a domain host is named by its federation workflow, and what the docs folder gives the home page.
 - `test_website_template.py`: the ktl-website templates installed on a temporary host, with no placeholder left, and the three files a host owns named alike in the skill's page, its preflight, the contract and the sidecar's `knowledge-sync.sh`. It checks that `site.toml` is valid TOML once filled and that the build refuses a placeholder left behind.
 
-  It checks that the site finds each input through a mount and takes no setting for it, and that a retelling is found by its file name. It checks that no file's frontmatter reaches Hugo, and that the home page has a door for the guide and one for the bundle, with no button whose page is missing.[^test_website_template.py] It also checks `site.toml`'s `source` setting. The setting moves the five root mounts, the README, `SPEC.md`, the docs, the changelog and the figures, and the build reads it last.
+  It checks that the site finds each input through a mount and takes no setting for it, and that a retelling is found by its file name. It checks that no file's frontmatter reaches Hugo, and that the home page names its part as any page of the guide does and has no buttons of its own.[^test_website_template.py] It also checks `site.toml`'s `source` setting. The setting moves the five root mounts, the README, `SPEC.md`, the docs, the changelog and the figures, and the build reads it last.
 
   It also checks that the workflows and the sync look in either folder, the link check, and the raw-HTML cleaner, which keeps what GitHub allows and shows the rest as text. It checks that Step 1 writes each value as a TOML string and refuses a line break. It checks that the build installs its tools from the index uv reads and leaves the lock alone, and that a site's own copy of a library is taken before the CDN and checked alike. It checks that each SVG is read as XML, and that the cleaner keeps a class or a `data-` attribute only where the site wrote it.
 
-  It checks that the specification's button follows Architecture in the guide's door. It checks that a root `SPEC.md` becomes a page of the guide, and that nothing names the page where the file is missing.
+  It checks that the quick start is a line of the guide's part of the navigation, drawn only where one is found, and that a closed part of the navigation says what it holds. It checks that a root `SPEC.md` becomes a page of the guide, and that nothing names the page where the file is missing.
 
 Every subprocess runs under an isolated git config, so a global `commit.gpgsign=true` signs no fixture commit, and under a temporary directory of pytest's own. A layout test that needs `just`, `jq`, `node`, `zip` or `unzip` skips and says so when the tool is missing. The conventions tests fail, rather than skip, when uv is missing.
 
@@ -162,7 +162,7 @@ Every subprocess runs under an isolated git config, so a global `commit.gpgsign=
 - `lint-scripts` runs ShellCheck on the whole tree.
 - `lint-workflows` runs `actionlint`, pointed by path at this repository's workflows and at the workflow templates that get copied into other repositories: the sidecar's `knowledge-librarian.yaml`, `knowledge-registrar.yaml`, `knowledge-release.yaml`, `knowledge-federation.yaml`, `knowledge-sync.yaml` and `knowledge-ingest.yaml`, and ktl-website's `knowledge-website.yaml`. It would otherwise look only under `.github/workflows/`. It ignores the `copilot-requests` permission, which actionlint 1.7.12 predates. The job also checks that every `uses:` in this repository's workflows and those templates names a commit SHA or image digest rather than a floating tag or branch.
 - `smoke-test` installs the skills from the checkout into a throwaway consumer repository through `scripts/smoke-test-install.sh`. It checks that ktl-docent's two scripts come with the install. It also checks that, run from where the installer put them, they label a concept and record a gap in a reader's repository.
-- `smoke-test-website` builds the ktl-website template on a host made from the sidecar's dummy skeleton through `scripts/smoke-test-website.sh`, three times. One build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. Another has none of them, since the site finds each with no setting, and the third has a domain vocabulary alone. The fuller build's home page has both doors and no button for the schema it leads with, and the empty build's guide door holds the repository's button alone.[^smoke-test-website-buttons] This repository's own site, which `knowledge-website.yaml` builds, proves a fuller `site.toml`.
+- `smoke-test-website` builds the ktl-website template on a host made from the sidecar's dummy skeleton through `scripts/smoke-test-website.sh`, three times. One build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. Another has none of them, since the site finds each with no setting, and the third has a domain vocabulary alone. The fuller build's home page has no buttons, names its part above the README and leads on to a docs page, and the empty build's has no quick start and no page to lead on to.[^smoke-test-website-home] This repository's own site, which `knowledge-website.yaml` builds, proves a fuller `site.toml`.
 - `validate-markdown` runs markdownlint, lychee, and codespell. A failed lychee pass waits a minute and checks every link again, and only the second pass fails the job. Lychee itself retries a timeout or a 429 but never a failed connection.[^lychee.toml] Codespell skips `knowledge_bundle`, the link to `.lokf/knowledge`, which it already checks at its real path.
 
 The schedule runs weekly because otherwise link rot, an upstream `gh skill` change or drift in the install path would show up only on the next pull request that happens to run.
@@ -172,5 +172,5 @@ The schedule runs weekly because otherwise link rot, an upstream `gh skill` chan
 [^lychee.toml]: lychee.toml, the comment above max_retries, and .github/workflows/validate.yml's Check links step
 [^test_federation.py]: tests/test_federation.py, the private-address and proxy tests
 [^test_ingest.py]: tests/test_ingest.py, the tests of a git entry and of a confidential entry
-[^test_website_template.py]: tests/test_website_template.py, the test of the home page's two doors
-[^smoke-test-website-buttons]: scripts/smoke-test-website.sh, the home page's assertions
+[^test_website_template.py]: tests/test_website_template.py, the test of the home page
+[^smoke-test-website-home]: scripts/smoke-test-website.sh, the home page's assertions
