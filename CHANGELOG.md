@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.75.0] - 2026-12-09
+
 ### Added
 
 - **A database the website serves has a page of its own, where SQLite's WebAssembly build opens it in the reader's browser: its tables and rows, a search, filters, a count of each value of a column, and a box for SQL.**
