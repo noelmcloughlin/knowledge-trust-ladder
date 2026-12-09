@@ -370,7 +370,16 @@ The skills repository never starts this workflow. Each host checks its own packa
 
 ### Upgrading an older sidecar
 
-A `.lokf/` that ktl-sidecar installed at an earlier release is brought to the current one by the sync script, not by running the skill's steps again. Run the skill's copy, `bash <skill>/templates/scripts/knowledge-sync.sh --host . vX.Y.Z`: an older host's own copy does not know these rules, and a host with a gitignored `.lokf/` has no copy, since Step 5 installs it with the workflows. It moves the `ktl` pin, or adds one to a `pyproject.toml` from before the pin, raises that file's `requires-python` floor and its `lokf` and `rust-just` lines to the release's, locks again, and copies every template the host carries. `--dry-run` first reports what it would do.
+A `.lokf/` that ktl-sidecar installed at an earlier release is brought to the newest one by the sync script, not by running the skill's steps again. A request to refresh or update the sidecar is this sync too. Run the skill's copy: an older host's own copy does not know these rules, and a host with a gitignored `.lokf/` has no copy, since Step 5 installs it with the workflows.
+
+```sh
+bash <skill>/templates/scripts/knowledge-sync.sh --host . --versions   # the release installed, the skill's own, and the newest
+bash <skill>/templates/scripts/knowledge-sync.sh --host . latest       # sync to the newest release the index has
+```
+
+Tell the person the three releases `--versions` names before the sync. The skill's own release is the one that was loaded with it, and a newer one may be out. Sync to the newest, and ask before a sync to an older release. Where the newest is unknown, the index did not answer: say that the sync is to the skill's own release, name it, and say that a newer one may exist.
+
+The sync moves the `ktl` pin, or adds one to a `pyproject.toml` from before the pin, raises that file's `requires-python` floor and its `lokf` and `rust-just` lines to the release's, locks again, and copies every template the host carries. `--dry-run` first reports what it would do.
 
 On a host with no git, or with a gitignored `.lokf/`, git shows no diff of the sync, so it works in place and writes the diff to `.lokf/.cache/knowledge-sync-vX.Y.Z.diff` for review. Beside a gitignored `.lokf/` it writes no changelog entry and adds no workflow, and it names any file outside `.lokf/` that it wrote, for you to commit.
 
@@ -385,7 +394,7 @@ The script the workflow runs is yours too. From the host, once the tag exists:
 .lokf/scripts/knowledge-sync.sh --branch v0.47.0   # the sync alone, on sync-v0.47.0, with the commit command printed
 ```
 
-It reads the release from the index your uv settings name; `--source <dir>` uses a folder of wheels instead, which must hold every package the lock names. It starts from a clean tree and a new branch name, and takes a release the index has. On a host whose `pyproject.toml` does not pin `ktl`, a sidecar from before the pin, it adds the pin at the release. It also writes the release's `requires-python` floor and its `lokf` and `rust-just` lines into that file, as the manifest's `pinned` rule says, keeping the host's own name, description and index, and locks again. A line only rises: a floor, a `lokf` version or extra, or a `rust-just` pin above the release's stays, and one written another way than the template writes it is left alone and reported.
+It reads the release from the index your uv settings name; `--source <dir>` uses a folder of wheels instead, which must hold every package the lock names. `latest` in place of the tag is the newest release the index has, and a sync to an older one names the newest. `--versions` syncs nothing and says the release the host is at, the one the script came with and the newest. It starts from a clean tree and a new branch name, and takes a release the index has. On a host whose `pyproject.toml` does not pin `ktl`, a sidecar from before the pin, it adds the pin at the release. It also writes the release's `requires-python` floor and its `lokf` and `rust-just` lines into that file, as the manifest's `pinned` rule says, keeping the host's own name, description and index, and locks again. A line only rises: a floor, a `lokf` version or extra, or a `rust-just` pin above the release's stays, and one written another way than the template writes it is left alone and reported.
 
 `--dry-run` reads the release and reports what a sync would copy, add and write; the pin is locked in a copy of its files. `--in-place` syncs the files where they are, beside other work in the tree; only the sync's own files must be as committed. A host with no git, or with a gitignored `.lokf/`, is synced that way without the flag. In place, the diff goes to `.lokf/.cache/knowledge-sync-<tag>.diff`, or where `--diff <file>` says, as a patch `patch -R -p1` undoes. A diff cannot carry `uv.lock` or a binary file, so each is kept as it was under `<file>.before/`, to copy back.
 

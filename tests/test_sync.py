@@ -993,6 +993,44 @@ def test_a_local_edit_the_sync_overwrites_is_not_blamed_on_the_release(tmp_path,
     checks.ok(".lokf/scripts/knowledge-feedback.sh" in read(changed).split("\n"), "the overwritten copy is staged with the rest", read(changed))
 
 
+def test_the_sync_says_the_release_installed_the_one_it_came_with_and_the_newest(tmp_path, skills, checks):
+    """--versions names the three releases a person weighs before a sync, `latest` syncs to the newest, and a sync to an older release says a newer one exists."""
+    host = make_host(tmp_path, skills)
+    came = re.search(r'"ktl==([0-9.]+)"', read(TEMPLATES / "pyproject.toml")).group(1)
+    before = tree(host)
+    said = run(["bash", SYNC, "--host", host, "--versions"], cwd=host, env=skills.env)
+    checks.ok(said.rc == 0, "exit 0", said.out)
+    checks.ok(has_line(said.out, "   installed v1.0.0: the ktl pin in .lokf/pyproject.toml"), "the host's pin", said.out)
+    checks.ok(has_line(said.out, f"   bundled   v{came}: the release this copy of the script came with, by the ktl pin of its templates"), "the release of the skill's own copy", said.out)
+    checks.ok(has_line(said.out, "   latest    v1.1.0: the newest release on the index uv reads; `knowledge-sync.sh latest` syncs to it"), "the newest the index has", said.out)
+    checks.ok(tree(host) == before, "and nothing is written")
+    copy = host / ".lokf" / "scripts" / "knowledge-sync.sh"
+    held = read(copy) if copy.is_file() else None
+    write(copy, read(SYNC))
+    said = run(["bash", copy, "--versions"], cwd=host, env=skills.env)
+    checks.ok(said.rc == 0 and has_line(said.out, "   bundled   v1.0.0: this copy of the script is the host's own, from the release it is at"), "the host's own copy came with the host's release", said.out)
+    if held is None:
+        copy.unlink()
+    else:
+        write(copy, held)
+    checks.ok(Git(host)("status", "--porcelain") == "", "the host is as it was", Git(host)("status", "--porcelain"))
+    empty = tmp_path / "no-wheels"
+    empty.mkdir()
+    said = run(["bash", SYNC, "--host", host, "--source", empty, "--versions"], cwd=host, env=skills.env)
+    checks.ok(said.rc == 0 and has_line(said.out, "   latest    unknown: the index uv reads did not answer, so a release newer than these may exist"), "an index that does not answer is said, not passed over", said.out)
+    for wrong in (["--versions", "v1.1.0"], ["--workflow", "sync", "latest"]):
+        refused = run(["bash", SYNC, "--host", host, *wrong], cwd=host, env=skills.env)
+        checks.ok(refused.rc == 2, f"{' '.join(wrong)} is refused", refused.out)
+    older = run(["bash", SYNC, "--host", host, "--no-checks", "--dry-run", "v1.0.0"], cwd=host, env=skills.env)
+    checks.ok(has_line(older.out, "   newer    v1.1.0 is the newest release on the index uv reads, and this sync is to v1.0.0; `knowledge-sync.sh latest` syncs to the newest"),
+              "a sync to an older release says a newer one exists", older.out)
+    newest = run(["bash", SYNC, "--host", host, "--no-checks", "latest"], cwd=host, env=skills.env)
+    checks.ok(newest.rc == 0 and has_line(newest.out, "   latest   v1.1.0 is the newest release on the index uv reads") and "   newer " not in newest.out, "`latest` is the newest release", newest.out)
+    checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT), "and the pin moved to it", read(host / PYPROJECT))
+    unread = run(["bash", SYNC, "--host", host, "--source", empty, "--no-checks", "--in-place", "latest"], cwd=host, env=skills.env)
+    checks.ok(unread.rc == 2 and "the newest release could not be read from the index uv reads; name the release" in unread.out, "`latest` needs an index that answers", unread.out)
+
+
 def test_a_runner_or_a_package_index_a_workflow_set_for_itself_is_named_with_the_variable_that_keeps_it(tmp_path, skills, checks):
     """The sync writes the template over a workflow's own runs-on and package index, and says which repository variable keeps each over a sync."""
     host = make_host(tmp_path, skills)

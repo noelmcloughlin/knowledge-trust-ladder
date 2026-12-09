@@ -165,9 +165,9 @@ The wrapper looks for `ktl-librarian/SKILL.md` under `.agents/skills/`, `.claude
 
 Commit what this step installed on its own, once `git status --short .lokf .github` shows nothing untracked. A gitignored `.lokf/` has nothing here to commit.
 
-An older sidecar is upgraded as [references/automation.md](references/automation.md#upgrading-an-older-sidecar) says.
+A request to refresh, update or upgrade a sidecar is a sync to the newest release: [references/automation.md](references/automation.md#upgrading-an-older-sidecar).
 
-Nothing in the host lints these files yet. Check whether the host already runs ShellCheck and `actionlint` over its tree. If it does not, say so and suggest, in one line, coverage for the nine `scripts/*.sh`, `m365/*.sh`, the `scripts/*.py` and the six `.github/workflows/*.yaml`, so a scheduled agent's wrapper is not left unchecked. A full lint and release CI is the host's choice; `validate.yml` in this skill's home repository is one shape, never copied wholesale.
+Check whether the host runs ShellCheck and `actionlint` over its tree. If it does not, say so and suggest, in one line, coverage for the nine `scripts/*.sh`, `m365/*.sh`, the `scripts/*.py` and the six `.github/workflows/*.yaml`, so a scheduled agent's wrapper is not left unchecked. A full lint and release CI is the host's choice; `validate.yml` in this skill's home repository is one shape, never copied wholesale.
 
 ## Step 6: hand off to ktl-librarian
 

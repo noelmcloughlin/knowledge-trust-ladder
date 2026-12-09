@@ -15,6 +15,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **`KNOWLEDGE_RUNNER` takes JSON as well as a label, so every workflow can run on a runner group, as `{"group": "<name>"}`.**
 - **The repository variable `KNOWLEDGE_UV_INDEX` names the package index uv reads in every workflow's jobs, for a runner that reaches no PyPI.**
 - **A sync's report names a runner or a package index that a workflow set for itself, and the repository variable that keeps each over a sync.**
+- **`knowledge-sync.sh --versions` says the release a host is at, the one the script came with and the newest the index has, and `latest` in place of a tag syncs to the newest.**
 
 ### Changed
 
@@ -25,6 +26,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **A request to refresh a sidecar syncs it to the newest release and not to the one the skill came with, and a sync to an older release names the newest.**
 - **On the website's data page, Browse the tables leads, and a smaller, shaded Download button sits beside the file's name and size, which no longer run out of a button.**
 
 ## [0.74.0] - 2026-12-09
