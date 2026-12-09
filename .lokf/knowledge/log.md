@@ -1,5 +1,11 @@
 # Change Log
 
+## 2026-12-09
+
+* **Changed**: the home page has no doors or buttons, a closed part of the navigation says under its name what it holds, and the guide's part lists the quick start under Home, as `skills/ktl-website/SKILL.md` and `references/inputs.md` now say.
+* **Changed**: the website tests and the smoke test check that the home page names its part and has no buttons, and that the quick start is a line of the navigation, where they checked the home page's two doors.
+* **Changed**: Build, preview and edit the website says the navigation lists the site's two parts and the quick start, and no longer describes doors on the home page, as `website/README.md` now says. `playbooks/website.md` was edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-08
 
 * **Changed**: Domain bundle drops what concepts written under earlier lokf releases did with a checksum, as ktl-curator's `references/domain-bundle.md` now says.
