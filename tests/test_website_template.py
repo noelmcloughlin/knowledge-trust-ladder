@@ -1188,7 +1188,8 @@ def test_a_database_s_page_loads_all_it_runs_from_the_site_under_the_policy_ever
             assert word not in text, f"{name} holds {word}"
     assert "SQLITE_DESERIALIZE_READONLY" in worker and 'new Worker(el.dataset.worker, { type: "module" })' in viewer
     listing = read(layouts / "browse" / "section.html")
-    assert '<a class="button" href="{{ .RelPermalink }}"' in listing and "://" not in listing, "the list of the databases links each one's page"
+    assert '<a class="button" href="{{ .RelPermalink }}"' in listing, "the list of the databases links each one's page"
+    assert re.findall(r"\w+://[^\s\"'<>]*", listing) == ["https://sqlite.org/wasm"], "it names no other site but SQLite Wasm's own pages"
     assert '{{- if and .IsPage (eq .Section "browse") }}{{ $retells = .Parent.RelPermalink }}{{ end }}' in read(layouts / "baseof.html"), "a database's page marks the data's line of the navigation"
 
 
@@ -1591,6 +1592,7 @@ def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_st
   await quiet();
   const tabs = () => top.children[0].children.map((tab) => [tab.textContent, tab.href, tab.attributes["aria-current"] ?? null]);
   const out = { worker: [workers[0].url, workers[0].type, workers[0].opened], tabs: [tabs()] };
+  out.engine = [top.children.at(-1).className, top.children.at(-1).textContent];
   seen();
   out.tables = { items: every("li").map(text), links: links(), kept: every("summary").map(text) };
   asked.length = 0;
@@ -1653,6 +1655,7 @@ def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_st
         "url": "https://acme.example/acme-platform/browse/acme.sqlite", "size": 8192,
         "engine": "https://acme.example/acme-platform/js/vendor/sqlite3.js?v=1", "wasm": "https://acme.example/acme-platform/js/vendor/sqlite3.wasm?v=2"}], "the worker is a module of the site's, told where the site keeps the database and the engine"
     assert drawn["tabs"] == [[["Tables", "#/", current], ["SQL", "#/?sql=", sql]] for current, sql in (("page", None), ("true", None), (None, "page"))], "the tab of the view, or of the views a table is among"
+    assert drawn["engine"] == ["browse__engine muted", "SQLite Wasm 3 runs this page in your browser."], "the toolbar names the release of SQLite that the engine reports"
     odd = 'x"; drop table log; --'
     assert drawn["tables"] == {
         "items": ["live 2 rows view", "log 1 row", "owner 2 rows", "service 3 rowsWhat <em>runs</em>.", f"{odd} 1 row", "kept 0 rows"],

@@ -608,9 +608,10 @@ addEventListener("DOMContentLoaded", async () => {
   start();
   status.textContent = `Loading the database, ${el.dataset.size}.`;
   progress.hidden = false;
+  let engine;
   try {
     const metadata = el.dataset.metadata ? fetch(el.dataset.metadata).then((answer) => (answer.ok ? answer.json() : {})).catch(() => ({})) : {};
-    await opened;
+    engine = await opened;
     await learn(plain(plain(plain(plain(await metadata).databases)[el.dataset.name]).tables));
   } catch (error) {
     stage.replaceChildren(make("p", { className: "alert" }, "The database did not load, so this page cannot show it. The link above still downloads it. ", muted(error.message)));
@@ -620,6 +621,8 @@ addEventListener("DOMContentLoaded", async () => {
     progress.hidden = true;
   }
   el.querySelector(".browse__top").prepend(tabs);
+  // The engine names its own release, so the page says what runs it.
+  if (typeof engine.version === "string") el.querySelector(".browse__top").append(make("p", { className: "browse__engine muted" }, `SQLite Wasm ${engine.version} runs this page in your browser.`));
   for (const [target, type] of [[window, "resize"], [document, "displaychange"]]) target.addEventListener(type, reach);
   addEventListener("hashchange", draw);
   draw();

@@ -366,6 +366,8 @@ a[data-preview]:is(:hover, :focus-visible)::after { content: attr(data-preview) 
 .browse__top { min-height: 2rem; margin-bottom: 1.2rem; }
 .browse__bar { margin: .6rem 0; }
 .browse__bar > p, .browse__status { margin: 0; }
+/* The release of SQLite that runs the page, at the toolbar's far end. */
+.browse__engine { margin: 0 0 0 auto; font-size: .9rem; }
 .browse :is(input, select, textarea, button) { padding: .3rem .65rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: .9rem; }
 .browse input[type="search"] { width: 18rem; max-width: 100%; }
 .browse textarea { display: block; width: 100%; font-family: var(--mono); }

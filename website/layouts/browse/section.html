@@ -2,7 +2,7 @@
 {{- /* The data: each database with a link to its own page, where the reader browses it, and one that downloads it. */ -}}
 <article class="prose">
   <h1>{{ .Title }}</h1>
-  <p class="lead">This site serves the repository's data as {{ .Params.which }}{{ with .Params.browse.build }}, built by <code>{{ . }}</code>{{ end }}. Each one opens in a page of this site, where you can search and filter its tables, follow their links and run SQL. Your browser downloads the whole database first, and nothing you do with it leaves your computer.</p>
+  <p class="lead">This site serves the repository's data as {{ .Params.which }}{{ with .Params.browse.build }}, built by <code>{{ . }}</code>{{ end }}. Each one opens in a page of this site, where you can search and filter its tables, follow their links and run SQL. The page runs <a href="https://sqlite.org/wasm">SQLite Wasm</a>, SQLite compiled to WebAssembly, in your browser. Your browser downloads the whole database first, and nothing you do with it leaves your computer.</p>
   {{- range .RegularPages.ByWeight }}
   {{- $d := .Params.database }}
   <h2 id="{{ $d.name | anchorize }}">{{ .Title }}</h2>
