@@ -37,7 +37,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T00:19:35Z"
+  at: "2026-12-09T08:43:26Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -66,7 +66,9 @@ No setting names what the site shows. `site.toml`'s `source` can move where the 
 - `.lokf/ingest.lock.yaml`: a mirrored source's origin, version and day of fetching, on its concept's card.
 - `.github/workflows/knowledge-federation.yaml`: the workspace, on the graph page.
 
-The site has two parts a reader must tell apart, the guide and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds.[^skill.md] The bundle's part has a colour of its own, and each page of either part names its part above its title. One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, because the databases go on the public site. The site serves them under `/browse/`, with a page that opens each in Datasette Lite.
+The site has two parts a reader must tell apart, the guide and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds.[^skill.md] The bundle's part has a colour of its own, and each page of either part names its part above its title.
+
+One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, because the databases go on the public site. The site serves them under `/browse/`, each with a page of its own. On that page SQLite's WebAssembly build opens a copy of the database in the reader's browser, for reading alone. The page shows its tables and rows, with a search, filters, a count of each value of a column and a box for SQL. The build fetches SQLite once and checks it by hash, so the page loads nothing from another site.
 
 The guide's part lists the quick start under *Home*, drawn with the emphasis the bundle's graph has, where the repository has a docs page or a heading of that name.[^inputs.md] The home page has no buttons, and ends with a link to the first docs page.
 
@@ -97,7 +99,7 @@ It has eight steps, 0 to 6 with a 5b:
 - **Step 5b.** When the preflight's `mkdocs` line found `mkdocs.yml`, give the maintainer the retirement list in `references/deploy.md`, and run none of its Pages or branch steps. In order, the list says to remove both publishers, remove what only mkdocs used, switch Pages to Actions, check the kept addresses, and delete the `gh-pages` branch last. With the maintainer's agreement, put the list's file changes on the site's branch, and say once that the pull request preview is lost.
 - **Step 6.** Hand off: the site's folder, the guessed values, the build's result, which parts the site found and the files that would add the rest, what was left alone, the preflight's last line, and the site's `/knowledge/` address as a candidate `base_iri`.
 
-`references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and a mirror's address for Cytoscape and Mermaid. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
+`references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and a mirror's address for each library a page runs. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
 
 # Deployment
 
@@ -111,7 +113,7 @@ The variable goes under Repository variables, never on an environment, because t
 
 On another forge, the same `bash website/scripts/build.sh` runs in that forge's CI, and the forge publishes `website/dist`. Behind a proxy, the build fetches from three places, and each has a setting. With a mirror of PyPI named in `UV_DEFAULT_INDEX`, `scripts/uv-env.sh` installs Hugo, Pagefind and the toolkit in `.lokf/` from it, at the versions and hashes the locks pin, so no lock is written again. Where the machine has no Python at 3.11 or later, uv downloads one from github.com. The workflow's `setup-uv` step fetches uv from there too, so a runner that cannot reach github.com needs uv on its image. Each job looks for uv first and keeps the runner's own.
 
-For Cytoscape and Mermaid, `site.toml` can name a mirror's address, or the site's folder can hold a copy of each, `assets/vendor/cytoscape.js` and `assets/vendor/mermaid.js`, which the build takes first and checks against the same hash in `hugo.toml`. `scripts/vendor.sh` writes both copies from an npm registry.
+The libraries a page runs are Cytoscape, Mermaid and, on a site that serves data, SQLite's WebAssembly build. For each, `site.toml` can name a mirror's address, or the site's folder can hold a copy under `assets/vendor/`, which the build takes first and checks against the same hash in `hugo.toml`. `scripts/vendor.sh` writes the copies from an npm registry.
 
 # In this repository
 

@@ -18,7 +18,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T00:19:35Z"
+  at: "2026-12-09T08:43:26Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -52,7 +52,7 @@ No setting names any of these, though `site.toml`'s `source` can move where the 
 - With no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/domain.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either.
 - `.github/workflows/knowledge-federation.yaml` adds, on the graph page, the workspace a domain host's federation serves.
 
-One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, which the site serves under `browse/` with a page that opens each in Datasette Lite.
+One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, which the site serves under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser.
 
 The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. The guide's part lists the quick start under Home: a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names. A repository with none has no such line.
 
@@ -72,7 +72,7 @@ scripts/build.sh preview  # the site as it will be published, at http://localhos
 
 `PORT=1400 scripts/build.sh serve` uses another port.
 
-Hugo and Pagefind come from PyPI, at the versions `pyproject.toml` names and the hashes `uv.lock` holds. The PyPI package `hugo` is a rebuild of Hugo by another maintainer, hugo-python-distributions. The first build fetches Cytoscape and Mermaid, once, and checks each against the hash in `hugo.toml`. Where PyPI is blocked, name a mirror of it in `UV_DEFAULT_INDEX`: the build installs the same files from it, each checked against its hash in `uv.lock`, and leaves `uv.lock` as it is. Where the CDN is blocked, give `params.vendor.cytoscape.url` and `params.vendor.mermaid.url` a mirror's address in `site.toml`, or keep a copy of each file as `assets/vendor/cytoscape.js` and `assets/vendor/mermaid.js`, which the build takes first and checks against the same hash. `scripts/vendor.sh` writes both copies from an npm registry.
+Hugo and Pagefind come from PyPI, at the versions `pyproject.toml` names and the hashes `uv.lock` holds. The PyPI package `hugo` is a rebuild of Hugo by another maintainer, hugo-python-distributions. The first build fetches Cytoscape and Mermaid, and SQLite's WebAssembly build where the site serves data, once, and checks each against the hash in `hugo.toml`. Where PyPI is blocked, name a mirror of it in `UV_DEFAULT_INDEX`: the build installs the same files from it, each checked against its hash in `uv.lock`, and leaves `uv.lock` as it is. Where the CDN is blocked, give each library's `params.vendor.<name>.url` a mirror's address in `site.toml`, or keep a copy of each file under `assets/vendor/`, which the build takes first and checks against the same hash. `scripts/vendor.sh` writes the copies from an npm registry.
 
 `serve` shows raw HTML as written and leaves the security policy off, since Hugo's reload script would break it. Its search index is the one built when it started.
 
@@ -87,6 +87,8 @@ Those two files and the folder's `README.md` are the repository's own. Every oth
 # Security
 
 `scripts/clean-html.py` cleans raw HTML in the repository's Markdown after the build, to the tags GitHub allows in a README. Any other markup, such as a `<meta>` refresh or a `<style>`, is shown as text, and an event handler, a style or a `javascript:` address is dropped. So is a class or a `data-` attribute that the site's own rendering did not write, so a file cannot draw a trust label or name itself in a search filter. A Content-Security-Policy in every page stays as a second guard: a script loads only from the site's own `js/` and `pagefind/` folders, where no repository file is served. From `docs/` and `.assets/` the site serves figures and PDF files alone, and from the bundle its Markdown, so it serves no HTML or XML document, and no file or folder whose name starts with a dot. `scripts/prepare.sh` reads each SVG as XML and stops the build on one that could run a script. An image from another site loads from that site's own address, with no referrer. Raw HTML that GitHub allows can still mislead, such as a link whose words name another address, so review still matters.
+
+A database's page runs SQLite's WebAssembly build from the site's `js/` folder on a copy of the database opened for reading alone, and writes what the database holds as text.
 
 The two typefaces, Source Serif 4 for headings and Atkinson Hyperlegible Next for text, are served from the site under the SIL Open Font License 1.1, whose text is beside them in `static/fonts/`.
 

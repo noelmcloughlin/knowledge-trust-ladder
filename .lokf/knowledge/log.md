@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+* **Changed**: Build, preview and edit the website says a database has a page that shows its tables and rows and runs SQL in the reader's browser, where it named Datasette Lite, and counts SQLite's WebAssembly build among the libraries the first build fetches, as `website/README.md` now says. `playbooks/website.md` was edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: ktl-website skill says each database has a page where SQLite's WebAssembly build opens it in the reader's browser, where it named Datasette Lite, and counts SQLite among the libraries a mirror or a copy under `assets/vendor/` supplies, as `references/inputs.md`, `references/customising.md` and `references/deploy.md` now say.
+* **Changed**: Threat model names SQLite's WebAssembly build among the libraries the website's build fetches and checks, and says what a database's page loads, runs and writes, as `docs/threat-model.md` now says. `policies/threat-model.md` was edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the website tests and the smoke test check a database's page: what it loads, the statements it builds, the text it writes, and SQLite's two files as the build serves them.
 * **Changed**: the home page has no doors or buttons, a closed part of the navigation says under its name what it holds, and the guide's part lists the quick start under Home, as `skills/ktl-website/SKILL.md` and `references/inputs.md` now say.
 * **Changed**: the website tests and the smoke test check that the home page names its part and has no buttons, and that the quick start is a line of the navigation, where they checked the home page's two doors.
 * **Changed**: Build, preview and edit the website says the navigation lists the site's two parts and the quick start, and no longer describes doors on the home page, as `website/README.md` now says. `playbooks/website.md` was edited since a person confirmed it; the label says so until the curator looks again.
