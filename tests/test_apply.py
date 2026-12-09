@@ -30,7 +30,15 @@ This was check 19 in scripts/validate-repository.sh:
 - no log line carries a label ktl-curator writes for a person;
 - a root index shaped by hand keeps its shape;
 - the hand-off reaches the file --handoff names as plain single lines, and
-  never the bundle.
+  never the bundle;
+- unset removes a key, and never one the script stamps or every concept
+  carries;
+- retype changes the class and keeps the id, the body and the index bullets;
+- repin writes another revision on the run's own records alone, held to what
+  the gate asks of a pin, and changes no day, no text and no person's event;
+- a key spelt like a reserved one passes only in the letters the domain
+  vocabulary declares, on the concept's class, with a value that names no
+  person.
 
 That `--format` prints the block ktl-librarian's references/patch.md shows
 stays in the contract script: it is a fact about this repository's own pages.
@@ -510,7 +518,7 @@ UNKNOWN_KEY_REFUSED = [
     (
         "edits on a rewrite",
         lines("ops:", "  - {op: rewrite, path: playbooks/new.md, body: b, edits: [{append: {content: x}}], log: x}"),
-        "playbooks/new.md: rewrite does not take edits; it takes op, path, body, set, revision, log, from_feedback, asked",
+        "playbooks/new.md: rewrite does not take edits; it takes op, path, body, set, unset, revision, log, from_feedback, asked",
     ),
     (
         "a revision on a recheck",
@@ -915,6 +923,7 @@ def test_deleting_a_folders_last_concept_removes_its_root_section_and_its_index(
     root = read(kk / "index.md")
     assert "# Services" not in root and "Intro.\n\n# Glossary\n\n* [T]" in root, f"the emptied section stayed, or the blank lines around it did not close up: {root}"
     assert not (kk / "services" / "index.md").exists(), "the folder index outlived its last concept"
+    assert not (kk / "services").exists() and (kk / "index.md").exists(), "the emptied folder stayed on disk, or more than it went"
 
 
 def test_a_folder_index_another_index_links_outlives_its_last_concept(tmp_path):
@@ -2300,3 +2309,173 @@ def test_a_concept_may_be_named_diataxis_in_a_folder(applied):
         ),
     )
     assert (kb_of(applied) / "playbooks" / "diataxis.md").is_file()
+
+
+def test_unset_removes_a_key_and_never_one_the_script_or_every_concept_keeps(ka):
+    """`set` could add a key and nothing could take one away, short of deleting the concept and creating it again."""
+    kb = kb_of(ka)
+    applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", "    set: {documentation: https://acme.example/docs, endpoint: https://acme.example/api}", "    log: two keys"))
+    result = applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", "    unset: [documentation]", "    log: the docs page is gone"))
+    draft = read(kb / "playbooks" / "draft.md")
+    assert "documentation:" not in draft and "endpoint: https://acme.example/api" in draft, f"unset did not remove the one key: {draft}"
+    assert "The old text." in draft and "* **Changed**: the docs page is gone" in read(kb / "log.md"), result.out
+    applies(ka, lines("ops:", "  - op: rewrite", "    path: playbooks/draft.md", '    body: "# Overview\n\nAnother text.\n"', "    unset: [endpoint]", "    log: rewritten"))
+    assert "endpoint:" not in read(kb / "playbooks" / "draft.md"), "a rewrite removes a key as a patch does"
+    for what, unset, expected in (
+        ("a title", "[title]", "playbooks/draft.md: unset may not remove title; every concept carries both, and set changes them"),
+        ("the script's stamp, in any letter case", "[Generated, status]", "playbooks/draft.md: unset may not touch Generated, status; those belong to the script, the curator or the schema"),
+        ("a key the concept does not hold", "[endpoint]", "playbooks/draft.md: unset names endpoint, which the concept does not hold"),
+        ("a mapping", "{resource: x}", "playbooks/draft.md: unset is a list of frontmatter keys"),
+    ):
+        refuses(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", f"    unset: {unset}", "    log: no"), f"an unset of {what}", expected)
+    applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", "    set: {resource: README.md}", "    log: a source"))
+    refuses(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", "    set: {resource: SPEC.md}", "    unset: [resource]", "    log: no"),
+            "a key under both set and unset", "playbooks/draft.md: resource is under both set and unset")
+
+
+def test_retype_changes_the_class_and_keeps_the_id_the_body_and_the_bullets(ka):
+    """`set` refuses `type`, so a type changed only through a delete and a create, which a concept a person confirmed never passes."""
+    kb = kb_of(ka)
+    bullets = md5(kb / "index.md"), md5(kb / "playbooks" / "index.md")
+    result = applies(ka, lines("ops:", "  - op: retype", "    path: playbooks/draft.md", "    type: Policy"))
+    draft = read(kb / "playbooks" / "draft.md")
+    assert has_line(draft, "type: Policy") and has_line(draft, "id: https://acme.example/knowledge/playbooks/draft") and "The old text." in draft, draft
+    assert '  at: "2026-01-01T00:00:00Z"' not in draft, "a retype is a change to what the concept claims, so it stamps the day"
+    assert (md5(kb / "index.md"), md5(kb / "playbooks" / "index.md")) == bullets, "the bullets are the title and the description, which stay"
+    assert "* **Changed**: Draft is a Policy, where it was a Playbook." in read(kb / "log.md"), read(kb / "log.md")
+    result = applies(ka, lines("ops:", "  - op: retype", "    path: playbooks/confirmed.md", "    type: Policy", "    set: {resource: README.md}", "    log: it is a rule, not a procedure"))
+    confirmed = read(kb / "playbooks" / "confirmed.md")
+    assert has_line(confirmed, "type: Policy") and has_line(confirmed, "resource: README.md") and "  - by: human:ada" in confirmed, confirmed
+    assert "confirmed by a person, and edited here: playbooks/confirmed.md" in result.out, result.out
+    assert "it is a rule, not a procedure Edited since a person confirmed it" in read(kb / "log.md")
+    for what, body, expected in (
+        ("the type it has", ["  - {op: retype, path: playbooks/draft.md, type: Policy}"], "playbooks/draft.md: the concept is a Policy already, so retype changes nothing"),
+        ("no type", ["  - {op: retype, path: playbooks/draft.md}"], "playbooks/draft.md: retype needs a type, the name of a class of the bundle's schema"),
+        ("a type of two words", ["  - {op: retype, path: playbooks/draft.md, type: Glossary Term}"], "playbooks/draft.md: retype needs a type"),
+        ("text a person wrote", ["  - {op: retype, path: playbooks/authored.md, type: Policy}"], "playbooks/authored.md: a person wrote this text, so retype is refused"),
+        ("a stamp under set", ["  - {op: retype, path: playbooks/draft.md, type: Service, set: {status: stable}}"], "playbooks/draft.md: set may not touch status"),
+        ("a type under set", ["  - {op: patch, path: playbooks/draft.md, set: {type: Service}, log: x}"], "those belong to the script, the curator or the schema; retype changes a type"),
+    ):
+        refuses(ka, lines("ops:", *body), f"a retype to {what}", expected)
+
+
+def pinned(root, name, *front, resource="README.md"):
+    """A concept of the librarian's, with the frontmatter lines given after its resource."""
+    write(
+        kb_of(root) / "playbooks" / f"{name}.md",
+        lines("---", "type: Playbook", f"id: https://acme.example/knowledge/playbooks/{name}", f"title: {name.capitalize()}", f"description: {name}.",
+              *([f"resource: {resource}"] if resource else []), *front, "---", "", "# Overview", "", "Body."),
+    )
+
+
+def test_repin_writes_another_revision_on_the_run_s_own_records_and_nothing_else(ka):
+    """A squash replaces the commit a concept pinned, and the gate refuses the pin. A patch would repair it, and would stamp a day and end a person's confirmation for a source that is the same."""
+    kb = kb_of(ka)
+    git = Git(ka)
+    git.init()
+    git("add", "-A")
+    git("commit", "-qm", "the bundle")
+    write(ka / "README.md", "# Acme\n")
+    write(ka / "docs" / "guide.md", "# Guide\n")
+    git("add", "-A")
+    git("commit", "-qm", "the source")
+    first = git("rev-parse", "HEAD").strip()
+    pinned(ka, "pinned", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', f'  revision: "{first}"',
+           "verified:", "  - by: process:ktl-librarian", '    at: "2026-01-02T00:00:00Z"', f'    revision: "{first[:12]}"',
+           "  - by: human:ada", '    at: "2026-02-02T00:00:00Z"', f'    revision: "{first}"')
+    git("add", "-A")
+    git("commit", "-qm", "a concept")
+    git("reset", "-q", "--soft", "HEAD~2")
+    git("commit", "-qm", "the two as one")
+    head = git("rev-parse", "HEAD").strip()
+    log = md5(kb / "log.md")
+
+    def repin(revision, path="playbooks/pinned.md"):
+        return lines("ops:", f'  - {{op: repin, path: {path}, revision: "{revision}"}}')
+
+    for what, revision, expected in (
+        ("a hash cut short", head[:12], "playbooks/pinned.md: repin needs a revision that is the full hash of a commit, 40 characters, or sha256: and the 64 characters of a file's digest"),
+        ("the commit the squash replaced", first, f"playbooks/pinned.md: the commit {first[:10]} is not in the history of HEAD, so the gate would refuse the pin"),
+        ("a commit no clone holds", "0123456789abcdef0123456789abcdef01234567", "playbooks/pinned.md: this clone holds no commit 0123456789abcdef0123456789abcdef01234567"),
+        ("a digest of another text", "sha256:" + "a" * 64, f"playbooks/pinned.md: README.md as HEAD holds it has the digest sha256:{hashlib.sha256(b'# Acme' + bytes([10])).hexdigest()}, not the one given"),
+    ):
+        refuses(ka, repin(revision), f"a repin to {what}", expected)
+    refuses(ka, lines("ops:", f'  - {{op: repin, path: playbooks/pinned.md, revision: "{head}", log: x}}'), "a log line on a repin", "playbooks/pinned.md: repin does not take log; it takes op, path, revision")
+
+    result = applies(ka, repin(head))
+    text = read(kb / "playbooks" / "pinned.md")
+    assert text.count(f'revision: "{head}"') == 2 and text.count(f'revision: "{first}"') == 1, f"the two records of the run are repinned, and the person's is not: {text}"
+    assert '  at: "2026-01-01T00:00:00Z"' in text and '    at: "2026-01-02T00:00:00Z"' in text and "Body." in text, "no day and no text changes"
+    assert md5(kb / "log.md") == log and "confirmed by a person, and edited" not in result.out and "did not compare" not in result.out, result.out
+    refuses(ka, repin(head), "a repin to the revision the records hold", f"playbooks/pinned.md: the revision is {head} already, so repin changes nothing")
+
+    digest = "sha256:" + hashlib.sha256((ka / "README.md").read_bytes()).hexdigest()
+    result = applies(ka, repin(digest))
+    assert read(kb / "playbooks" / "pinned.md").count(f'revision: "{digest}"') == 2 and "did not compare" not in result.out, result.out
+
+    write(ka / "README.md", "# Acme\n\nIt bills.\n")
+    git("add", "-A")
+    git("commit", "-qm", "the source, changed")
+    changed = git("rev-parse", "HEAD").strip()
+    refuses(ka, repin(changed), "a repin across a change to the source",
+            f"playbooks/pinned.md: README.md is not the same at {digest[:17]} and at {changed[:17]}: the source changed, so read it and use patch or rewrite, which stamp the day")
+
+    pinned(ka, "lost", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', '  revision: "0123456789abcdef0123456789abcdef01234567"')
+    result = applies(ka, repin(changed, "playbooks/lost.md"))
+    assert "playbooks/lost.md: this clone cannot show README.md as 0123456789abcdef0 held it, so the pen did not compare it with the new pin; the claim that the source is the same is yours" in result.out, result.out
+    assert f'revision: "{changed}"' in read(kb / "playbooks" / "lost.md")
+
+    pinned(ka, "persons", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', "verified:", "  - by: human:ada", '    at: "2026-02-02T00:00:00Z"', f'    revision: "{first}"')
+    refuses(ka, repin(changed, "playbooks/persons.md"), "a repin of a person's event",
+            "playbooks/persons.md: no record of process:ktl-librarian here carries a revision, so there is nothing to repin; a person's event is that person's to change, through ktl-curator")
+    pinned(ka, "remote", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', "  revision: 'W/\"86d3\"'", resource="https://acme.example/spec")
+    refuses(ka, repin(changed, "playbooks/remote.md"), "a repin of a source outside the repository", "playbooks/remote.md: repin is for a concept whose resource is a file or a folder of the repository")
+    pinned(ka, "folder", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', f'  revision: "{head}"', resource="docs/")
+    write(ka / "NEW.md", "# New\n")
+    pinned(ka, "uncommitted", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', f'  revision: "{head}"', resource="NEW.md")
+    refuses(ka, repin(digest, "playbooks/uncommitted.md"), "a digest for a file no commit holds", "playbooks/uncommitted.md: HEAD does not hold NEW.md, so there is no committed file for a digest to pin; commit it first")
+    refuses(ka, repin("sha256:" + "b" * 64, "playbooks/folder.md"), "a digest for a folder", "playbooks/folder.md: a digest pins one file, and docs/ is a folder; pin the full hash of a commit instead")
+    applies(ka, repin(git("rev-parse", "HEAD").strip(), "playbooks/folder.md"))
+
+
+def test_repin_needs_git_to_ask(ka):
+    pinned(ka, "pinned", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', '  revision: "0123456789abcdef0123456789abcdef01234567"')
+    write(ka / "README.md", "# Acme\n")
+    refuses(ka, lines("ops:", '  - {op: repin, path: playbooks/pinned.md, revision: "89abcdef0123456789abcdef0123456789abcdef"}'), "a repin outside git", "is in no git repository")
+
+
+def test_a_key_spelt_like_a_reserved_one_passes_only_as_the_domain_vocabulary_declares_it(ka):
+    """A published schema may spell a slot `Status`. The pen keeps `status` in any letter case, so no patch writes a `Verified:` a person reads as provenance, and a concept of such a class could not go through the pen at all."""
+    kb = kb_of(ka)
+    create = lambda name, kind, keys: lines("ops:", "  - op: create", f"    path: playbooks/{name}.md",  # noqa: E731
+                                            f"    frontmatter: {{type: {kind}, title: {name.upper()}, description: {name}., {keys}}}", "    body: '# Overview'")
+    refuses(ka, create("w", "Weakness", "Status: Draft"), "a key in other letters with no vocabulary", "playbooks/w.md: create may not set Status; the script stamps provenance and status")
+    write(ka / ".lokf" / "justfile", 'schema := "schema/acme.yaml"\n')
+    write(ka / ".lokf" / "schema" / "acme.yaml", lines(
+        "id: https://acme.example/schema", "name: acme", "imports: [linkml:types, lokf, parts/dated]",
+        "classes:", "  Weakness:", "    is_a: Concept", "    slots: [Status]", "    attributes:", "      ID: {range: string}",
+        "  Variant:", "    is_a: Weakness", "    mixins: [Dated]", "slots:", "  Status: {range: string}", "  Verified: {range: string}"))
+    write(ka / ".lokf" / "schema" / "parts" / "dated.yaml", lines("id: https://acme.example/dated", "name: dated", "classes:", "  Dated:", "    mixin: true", "    attributes:", "      Timestamp: {range: string}", "      loop: {range: string}", "    is_a: Variant"))
+    applies(ka, create("w", "Weakness", "Status: Draft"))
+    weakness = read(kb / "playbooks" / "w.md")
+    assert has_line(weakness, "Status: Draft") and has_line(weakness, "status: draft"), f"the vocabulary's key and the script's own stand side by side: {weakness}"
+    applies(ka, create("v", "Variant", "Status: Stable, Timestamp: '2020', ID: CWE-79"))
+    variant = read(kb / "playbooks" / "v.md")
+    assert has_line(variant, "Status: Stable") and has_line(variant, 'Timestamp: "2020"') and has_line(variant, "ID: CWE-79"), f"a class takes the slots of the class it is and of the one it mixes in, from an imported file: {variant}"
+    for what, kind, keys, expected in (
+        ("another class", "Playbook", "Status: Draft", "playbooks/x.md: create may not set Status"),
+        ("other letters than the vocabulary's", "Weakness", "STATUS: Draft", "playbooks/x.md: create may not set STATUS"),
+        ("the reserved spelling", "Weakness", "status: stable", "playbooks/x.md: create may not set status"),
+        ("a slot the class does not take", "Weakness", "Verified: yes", "playbooks/x.md: create may not set Verified"),
+        ("a mixin's slot on the class above it", "Weakness", "Timestamp: '2020'", "playbooks/x.md: create may not set Timestamp"),
+        ("a person's name", "Weakness", "Status: 'human:ada'", "playbooks/x.md: Status is a slot of the domain vocabulary, and its value names a human: actor, which only ktl-curator writes"),
+    ):
+        refuses(ka, create("x", kind, keys), f"a key of {what}", expected)
+    applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/w.md", "    set: {Status: Deprecated, ID: CWE-1}", "    log: its status moved"))
+    assert has_line(read(kb / "playbooks" / "w.md"), "Status: Deprecated") and has_line(read(kb / "playbooks" / "w.md"), "status: draft")
+    refuses(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", "    set: {Status: Draft}", "    log: no"), "a set on a class that takes no such slot", "playbooks/draft.md: set may not touch Status")
+    refuses(ka, lines("ops:", "  - op: patch", "    path: playbooks/w.md", "    set: {Status: {by: 'human:ada'}}", "    log: no"), "a person under the vocabulary's key", "playbooks/w.md: Status is a slot of the domain vocabulary, and its value names a human: actor")
+    applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/w.md", "    unset: [Status]", "    log: no status"))
+    assert "Status:" not in read(kb / "playbooks" / "w.md")
+    applies(ka, lines("ops:", "  - op: retype", "    path: playbooks/draft.md", "    type: Weakness", "    set: {Status: Draft}"))
+    assert has_line(read(kb / "playbooks" / "draft.md"), "Status: Draft"), "a retype reads set against the new class"

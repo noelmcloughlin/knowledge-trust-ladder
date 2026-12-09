@@ -4,6 +4,38 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **A database the website serves has a page of its own, where SQLite's WebAssembly build opens it in the reader's browser: its tables and rows, a search, filters, a count of each value of a column, and a box for SQL.**
+- **A library in the website's `hugo.toml` can name the `file` it is served as, so `scripts/vendor.sh` keeps SQLite's binary as `assets/vendor/sqlite3.wasm`.**
+- **The website finds the repository's data by itself: the SQLite databases in `data/`, a database it makes of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data`.**
+- **A database the website makes says how many of its files conform to the schema, as LinkML's validator found when the site was built, and its `files` table says what the validator found in each.**
+- **The website's data pages link a table named after a class of the repository's schema to the class's page.**
+- **The website's preflight has a `data` line, which says what the site will serve as data.**
+- **`KNOWLEDGE_RUNNER` takes JSON as well as a label, so every workflow can run on a runner group, as `{"group": "<name>"}`.**
+- **The repository variable `KNOWLEDGE_UV_INDEX` names the package index uv reads in every workflow's jobs, for a runner that reaches no PyPI.**
+- **A sync's report names a runner or a package index that a workflow set for itself, and the repository variable that keeps each over a sync.**
+- **`knowledge-sync.sh --versions` says the release a host is at, the one the script came with and the newest the index has, and `latest` in place of a tag syncs to the newest.**
+- **Both preflights have a `rules` line: the files that say how a commit is made in the repository, and to stop and ask the person to commit where a session's own trailer goes against them.**
+- **The sidecar's preflight warns of a `revision` that names a commit a rebase, an amend or a squash replaced, and the gate's guide says which of them the librarian repairs and which go to the curator.**
+- **The pen's `repin` writes another `revision` on the librarian's own records once history has lost the commit, held to what the gate asks of a pin, and changes no day, no text and no person's event.**
+- **The pen's `retype` changes a concept's class and keeps its id, its body and its index bullets, and `unset` removes frontmatter keys on a `patch`, a `rewrite` or a `retype`.**
+- **The pen writes a key spelt like one it keeps, such as `Status`, where the domain vocabulary declares a slot in exactly those letters on the concept's class and the value names no person.**
+
+### Changed
+
+- **The website's data page links each database's own page in place of Datasette Lite, which fetched Python packages from PyPI in the reader's browser.**
+- **A site that serves data and keeps its libraries under `assets/vendor/` needs SQLite's two files there, which `scripts/vendor.sh` writes.**
+- **`browse` in the website's `site.toml` names a folder to serve in place of `data/`, no longer the one switch that publishes data, and `browse = "none"` serves no data.**
+- **A site installed earlier keeps the words Datasette Lite in its own `README.md` and in a comment of `site.toml`, which a repair leaves for the repository to reword.**
+
+### Fixed
+
+- **The pen removes a folder that the delete of its last concept leaves empty, with the folder's `index.md`.**
+- **The website's preflight asks origin whether it has an older publisher's `gh-pages` branch before the guide has it deleted, and no longer takes the branch the Pages API names after a switch to Actions for one that exists.**
+- **A request to refresh a sidecar syncs it to the newest release and not to the one the skill came with, and a sync to an older release names the newest.**
+- **On the website's data page, Browse the tables leads, and a smaller, shaded Download button sits beside the file's name and size, which no longer run out of a button.**
+
 ## [0.74.0] - 2026-12-09
 
 ### Changed

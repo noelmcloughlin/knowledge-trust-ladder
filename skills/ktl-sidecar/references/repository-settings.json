@@ -278,7 +278,15 @@
       "workflows": ["knowledge-registrar.yaml", "knowledge-librarian.yaml", "knowledge-release.yaml", "knowledge-sync.yaml", "knowledge-federation.yaml", "knowledge-ingest.yaml"],
       "level": "optional",
       "job_level": true,
-      "why": "The label of the runner every job runs on, ubuntu-latest unless set.",
+      "why": "The runner every job runs on, ubuntu-latest unless set: a label, or JSON for a runner group or a list of labels.",
+      "docs": "automation.md#customising"
+    },
+    {
+      "kind": "variable",
+      "name": "KNOWLEDGE_UV_INDEX",
+      "workflows": ["knowledge-registrar.yaml", "knowledge-librarian.yaml", "knowledge-release.yaml", "knowledge-sync.yaml", "knowledge-federation.yaml", "knowledge-ingest.yaml"],
+      "level": "optional",
+      "why": "The address of the package index uv reads in every job, for a runner that reaches no PyPI. Unset, uv reads the index the runner's own environment names.",
       "docs": "automation.md#customising"
     },
     {

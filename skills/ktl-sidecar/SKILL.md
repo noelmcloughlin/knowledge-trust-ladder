@@ -157,17 +157,17 @@ With no `uv` or `lokf`, there is no substitute for the generated JSON Schema che
 
 The librarian and registrar workflows and the wrapper name the bundle under both of its names, `.lokf/knowledge` and `knowledge_bundle`. With the Step 2 doorway the second pathspec matches nothing. It still covers a shared folder rearranged by hand into a real `knowledge_bundle/` ([references/portability.md](references/portability.md)), because a git pathspec never traverses a symlink. The release workflow resolves `.lokf/knowledge` to the real folder before packing it. There is nothing to edit.
 
-The registrar's `provenance` job does not need setup, but check one thing and report it here: `git config --get commit.gpgsign`, and whether `HEAD` carries a signature (`git cat-file commit HEAD | grep -qE '^gpgsig'`). If signing is off, say so. GitHub blocks self-approval, so a curator who opens their own curation pull requests passes the gate only if they sign, and otherwise every confirmation ktl-curator records will be rejected at the gate.
+The registrar's `provenance` job needs no setup. Check one thing and report it: `git config --get commit.gpgsign`, and whether `HEAD` carries a signature (`git cat-file commit HEAD | grep -qE '^gpgsig'`). If signing is off, say so. GitHub blocks self-approval, so a curator who opens their own curation pull requests passes the gate only if they sign, and otherwise the gate rejects every confirmation ktl-curator records.
 
 Show the three `git config` lines from [references/gate.md](references/gate.md) and let them run those; do not run them yourself and never touch their `--global` config. The optional `KNOWLEDGE_CURATION_ENVIRONMENT` route, for a curator who cannot sign, is in the same file. It needs an Environment *with required reviewers* first, and does nothing without one.
 
 The wrapper looks for `ktl-librarian/SKILL.md` under `.agents/skills/`, `.claude/skills/`, `.github/skills/`, then bare `skills/` (a repo that publishes the KTL skills it also uses). Where `skills/` is the host's own collection, install them under `.agents/skills/`, or they read as the host's skills. If this repo uses another directory, add it to the script's `candidate` list now and run the script once; a mismatch otherwise fails at scheduled-run time. [references/automation.md](references/automation.md) says what each file does and needs, and [references/gate.md](references/gate.md) covers the registrar, signing and the forge-free gate. On GitHub, run `uvx ktl gh plan` and show the person what it lists; `ktl gh apply` sets it once they agree ([references/repository-settings.md](references/repository-settings.md)).
 
-Commit what this step installed on its own, once `git status --short .lokf .github` shows nothing untracked. A gitignored `.lokf/` has nothing here to commit.
+Commit what this step installed on its own, as the preflight's `rules` line says, once `git status --short .lokf .github` shows nothing untracked. A gitignored `.lokf/` has nothing here to commit.
 
-An older sidecar is upgraded as [references/automation.md](references/automation.md#upgrading-an-older-sidecar) says.
+A request to refresh, update or upgrade a sidecar is a sync to the newest release: [references/automation.md](references/automation.md#upgrading-an-older-sidecar).
 
-Nothing in the host lints these files yet. Check whether the host already runs ShellCheck and `actionlint` over its tree. If it does not, say so and suggest, in one line, coverage for the nine `scripts/*.sh`, `m365/*.sh`, the `scripts/*.py` and the six `.github/workflows/*.yaml`, so a scheduled agent's wrapper is not left unchecked. A full lint and release CI is the host's choice; `validate.yml` in this skill's home repository is one shape, never copied wholesale.
+Check whether the host runs ShellCheck and `actionlint` over its tree. If it does not, say so and suggest, in one line, coverage for the nine `scripts/*.sh`, `m365/*.sh`, the `scripts/*.py` and the six `.github/workflows/*.yaml`, so a scheduled agent's wrapper is not left unchecked. A full lint and release CI is the host's choice; `validate.yml` in this skill's home repository is one shape, never copied wholesale.
 
 ## Step 6: hand off to ktl-librarian
 

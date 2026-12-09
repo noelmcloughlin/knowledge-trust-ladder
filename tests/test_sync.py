@@ -993,6 +993,97 @@ def test_a_local_edit_the_sync_overwrites_is_not_blamed_on_the_release(tmp_path,
     checks.ok(".lokf/scripts/knowledge-feedback.sh" in read(changed).split("\n"), "the overwritten copy is staged with the rest", read(changed))
 
 
+def test_the_sync_says_the_release_installed_the_one_it_came_with_and_the_newest(tmp_path, skills, checks):
+    """--versions names the three releases a person weighs before a sync, `latest` syncs to the newest, and a sync to an older release says a newer one exists."""
+    host = make_host(tmp_path, skills)
+    came = re.search(r'"ktl==([0-9.]+)"', read(TEMPLATES / "pyproject.toml")).group(1)
+    before = tree(host)
+    said = run(["bash", SYNC, "--host", host, "--versions"], cwd=host, env=skills.env)
+    checks.ok(said.rc == 0, "exit 0", said.out)
+    checks.ok(has_line(said.out, "   installed v1.0.0: the ktl pin in .lokf/pyproject.toml"), "the host's pin", said.out)
+    checks.ok(has_line(said.out, f"   bundled   v{came}: the release this copy of the script came with, by the ktl pin of its templates"), "the release of the skill's own copy", said.out)
+    checks.ok(has_line(said.out, "   latest    v1.1.0: the newest release on the index uv reads; `knowledge-sync.sh latest` syncs to it"), "the newest the index has", said.out)
+    checks.ok(tree(host) == before, "and nothing is written")
+    copy = host / ".lokf" / "scripts" / "knowledge-sync.sh"
+    held = read(copy) if copy.is_file() else None
+    write(copy, read(SYNC))
+    said = run(["bash", copy, "--versions"], cwd=host, env=skills.env)
+    checks.ok(said.rc == 0 and has_line(said.out, "   bundled   v1.0.0: this copy of the script is the host's own, from the release it is at"), "the host's own copy came with the host's release", said.out)
+    if held is None:
+        copy.unlink()
+    else:
+        write(copy, held)
+    checks.ok(Git(host)("status", "--porcelain") == "", "the host is as it was", Git(host)("status", "--porcelain"))
+    empty = tmp_path / "no-wheels"
+    empty.mkdir()
+    said = run(["bash", SYNC, "--host", host, "--source", empty, "--versions"], cwd=host, env=skills.env)
+    checks.ok(said.rc == 0 and has_line(said.out, "   latest    unknown: the index uv reads did not answer, so a release newer than these may exist"), "an index that does not answer is said, not passed over", said.out)
+    for wrong in (["--versions", "v1.1.0"], ["--workflow", "sync", "latest"]):
+        refused = run(["bash", SYNC, "--host", host, *wrong], cwd=host, env=skills.env)
+        checks.ok(refused.rc == 2, f"{' '.join(wrong)} is refused", refused.out)
+    older = run(["bash", SYNC, "--host", host, "--no-checks", "--dry-run", "v1.0.0"], cwd=host, env=skills.env)
+    checks.ok(has_line(older.out, "   newer    v1.1.0 is the newest release on the index uv reads, and this sync is to v1.0.0; `knowledge-sync.sh latest` syncs to the newest"),
+              "a sync to an older release says a newer one exists", older.out)
+    newest = run(["bash", SYNC, "--host", host, "--no-checks", "latest"], cwd=host, env=skills.env)
+    checks.ok(newest.rc == 0 and has_line(newest.out, "   latest   v1.1.0 is the newest release on the index uv reads") and "   newer " not in newest.out, "`latest` is the newest release", newest.out)
+    checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT), "and the pin moved to it", read(host / PYPROJECT))
+    unread = run(["bash", SYNC, "--host", host, "--source", empty, "--no-checks", "--in-place", "latest"], cwd=host, env=skills.env)
+    checks.ok(unread.rc == 2 and "the newest release could not be read from the index uv reads; name the release" in unread.out, "`latest` needs an index that answers", unread.out)
+
+
+def test_a_runner_or_a_package_index_a_workflow_set_for_itself_is_named_with_the_variable_that_keeps_it(tmp_path, skills, checks):
+    """The sync writes the template over a workflow's own runs-on and package index, and says which repository variable keeps each over a sync."""
+    host = make_host(tmp_path, skills)
+    name = ".github/workflows/knowledge-release.yaml"
+    text = read(host / name)
+    line = next(line for line in text.split("\n") if line.lstrip().startswith("runs-on:"))
+    indent = line[: len(line) - len(line.lstrip())]
+    checks.ok("fromJSON(vars.KNOWLEDGE_RUNNER)" in line, "the template's runner is the variable, as a label or as JSON", line)
+    own = f"{indent}runs-on:\n{indent}  group: acme-aks-dev # the organisation's runners\n{indent}env:\n{indent}  UV_DEFAULT_INDEX: https://nexus.acme.example/simple"
+    write(host / name, text.replace(line, own))
+    Git(host)("commit", "-qam", "this repository's runner group and package index")
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, rf"^   local    {re.escape(name)} differed from its template at v1\.0\.0"), "the edit is named as local", result.out)
+    checks.ok(has_line(result.out, f"   local    {name} named a runner of its own (group: acme-aks-dev), which the copy from v1.1.0 does not; "
+                       'the repository variable KNOWLEDGE_RUNNER keeps one over a sync, as a label or as JSON such as {"group": "<name>"}'), "the runner group is named once, with its variable", result.out)
+    checks.ok(has_line(result.out, f"   local    {name} named a package index of its own, which the copy from v1.1.0 does not; the repository variable KNOWLEDGE_UV_INDEX keeps one over a sync"),
+              "and so is the package index", result.out)
+    checks.ok("acme-aks-dev" not in read(host / name) and "nexus.acme.example" not in read(host / name), "the template is written over both")
+    body = read(report)
+    checks.ok("A setting of this repository's own that the sync wrote over in a workflow." in body
+              and f"- `{name}` named a runner of its own, `group: acme-aks-dev`. Set the variable `KNOWLEDGE_RUNNER` to the runner's label, or to JSON such as `{{\"group\": \"<name>\"}}` for a runner group." in body
+              and f"- `{name}` named a package index of its own. Set the variable `KNOWLEDGE_UV_INDEX` to the index's address." in body, "the report says which variable keeps each", body)
+    checks.ok("nexus.acme.example" not in body and "nexus.acme.example" not in result.out, "the index's address is not copied into the report")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "synced")
+    write(host / name, read(host / name) + "# a line this repository added\n")
+    Git(host)("commit", "-qam", "an edit that names no runner")
+    again = sync(host, skills)
+    checks.ok(again.rc == 0 and matches(again.out, rf"^   local    {re.escape(name)} differed") and "of its own" not in again.out, "a workflow that is the template's sets nothing of its own", again.out)
+
+
+def test_every_job_takes_its_runner_and_its_package_index_from_a_repository_variable():
+    """Each workflow template's job runs where KNOWLEDGE_RUNNER says, a label or JSON, and a job that runs uv reads KNOWLEDGE_UV_INDEX first, so neither needs an edit a sync writes over."""
+    runner = "runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}"
+    templates = sorted((TEMPLATES / "github").glob("*.yaml")) + sorted((WEBSITE_TEMPLATES / "github").glob("*.yaml"))
+    assert len(templates) == 7, templates
+    for path in templates:
+        text = read(path)
+        lines = [line.strip() for line in text.split("\n") if line.lstrip().startswith("runs-on:")]
+        assert lines and set(lines) == {runner}, f"{path.name}: {set(lines) - {runner}}"
+        jobs = re.split(r"(?m)^  [a-z][a-z0-9-]*:\n(?=    )", text.split("\njobs:\n", 1)[1])
+        for job in jobs:
+            if "uv " not in job and "setup-uv" not in job:
+                continue
+            assert "- name: Find uv on the runner" in job, f"{path.name}: a job runs uv without looking for it"
+            assert job.index("- name: Read the package index the repository names") < job.index("- name: Find uv on the runner"), f"{path.name}: the index is read before uv is found"
+        step = text.split("- name: Read the package index the repository names\n", 1)[1].split("\n\n", 1)[0].split("      # A runner that holds uv", 1)[0]
+        assert "if: vars.KNOWLEDGE_UV_INDEX != ''" in step and "INDEX: ${{ vars.KNOWLEDGE_UV_INDEX }}" in step, f"{path.name}: unset, the runner's own index stands"
+        assert 'echo "UV_DEFAULT_INDEX=$INDEX" >> "$GITHUB_ENV"' in step and "*[[:space:]]*) echo" in step, f"{path.name}: a value with a line break writes no second variable"
+
+
 @pytest.mark.parametrize("constraints", ['["lokf>=0.10.0"]', '[\n    "lokf>=0.10.0",\n    "rust-just>=1.0",\n]'], ids=["one line", "several lines"])
 def test_the_hosts_constraint_dependencies_do_not_stop_the_hashed_install(tmp_path, skills, checks, constraints):
     """uv reads constraint-dependencies as constraints, and with hashes it wants each pinned with ==, so both releases are read from settings without them."""

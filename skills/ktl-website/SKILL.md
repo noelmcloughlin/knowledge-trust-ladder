@@ -53,7 +53,7 @@ The workflow and the sidecar's sync look in both folders, so neither needs to be
 
 ## Step 0: gather the facts
 
-**First, the preflight.** Run `bash scripts/website-preflight.sh <repo-root>` from this skill's directory and read its screen. It runs the sidecar's own preflight inside it, then says whether another publisher holds the repository's Pages, the address Pages serves the site at, which folder the site goes in, which of the inputs above the site will find, and whether an mkdocs site is there to replace. Its last line names what is missing and which steps that disables; repeat that line in the Step 6 hand-off. When the person cannot act on a `missing` or `warn` line, write them a request note from [references/prerequisites.md](references/prerequisites.md).
+**First, the preflight.** Run `bash scripts/website-preflight.sh <repo-root>` from this skill's directory and read its screen. It runs the sidecar's own preflight, then says whether another publisher holds the repository's Pages, the address Pages serves the site at, which folder the site goes in, which of the inputs above the site will find, and whether an mkdocs site is there to replace. Its last line names what is missing and which steps that disables; repeat that line in the Step 6 hand-off. When the person cannot act on a `missing` or `warn` line, write them a request note from [references/prerequisites.md](references/prerequisites.md).
 
 Resolve every placeholder from real sources before writing anything; never leave a `<...>` token behind.
 
@@ -96,7 +96,7 @@ for path in sys.argv[1:]:
 ' website/site.toml website/README.md
 ```
 
-Then edit `website/site.toml` only for what the preflight settled: `branch` when the default branch is not `main`, and a logo when the person names one of the repository's own. Set `browse` only when the person asks to publish the data, whose databases become public. When the site replaces an mkdocs site, write the redirects and `docsExclude` entries that Step 0 read. Everything else is found, not set. [references/customising.md](references/customising.md) describes each value.
+Then edit `website/site.toml` only for what the preflight settled: `branch` when the default branch is not `main`, and a logo when the person names one of the repository's own. Set `browse` only when the person names a folder of databases, or `none` to serve no data. When the site replaces an mkdocs site, write the redirects and `docsExclude` entries that Step 0 read. Everything else is found, not set. [references/customising.md](references/customising.md) describes each value.
 
 **Repair or update.** The preflight's `website` line names each file that differs from its template or is missing. Copy those templates over, one file at a time, and never the three files the repository owns.
 
@@ -104,7 +104,7 @@ Then edit `website/site.toml` only for what the preflight settled: `branch` when
 
 ## Step 2: keep the repository's checks off the generated folders (add only)
 
-The build writes `website/dist/`, `website/generated/`, `website/resources/`, `website/static/pagefind/` and `website/.venv/`, which `website/.gitignore` keeps out of git. A Markdown lint, link check or spell check that runs over `**/*.md` still reaches them locally. The preflight's `lint` line names the configurations. Add an exclusion for `website/(dist|generated|resources|\.venv)/` to each, as the skills repository's `lychee.toml` and `.markdownlint-cli2.jsonc` do, and nothing else at the root. If the repository runs Dependabot, suggest the `uv` entry for the site's folder from [references/deploy.md](references/deploy.md) in one line; do not add it unasked.
+The build writes `website/dist/`, `website/generated/`, `website/resources/`, `website/static/pagefind/` and `website/.venv/`, which `website/.gitignore` keeps out of git. A Markdown lint, link check or spell check that runs over `**/*.md` still reaches them. The preflight's `lint` line names the configurations. Add an exclusion for `website/(dist|generated|resources|\.venv)/` to each, as the skills repository's `lychee.toml` and `.markdownlint-cli2.jsonc` do, and nothing else at the root. If the repository runs Dependabot, suggest the `uv` entry for the site's folder from [references/deploy.md](references/deploy.md) in one line, never unasked.
 
 ## Step 3: verify
 
@@ -122,7 +122,7 @@ bash website/scripts/build.sh
 
 The script runs `scripts/prepare.sh` (`lokf export` and, for a schema, `gen-doc`, both from `.lokf/`'s own environment, and the report script), then Hugo and Pagefind, which uv installs from PyPI at the versions the site's `uv.lock` holds, then the raw-HTML cleaning and a check of every link between the pages. It needs the network once. Where PyPI or the CDN is blocked, [references/deploy.md](references/deploy.md#behind-a-proxy) says what to set.
 
-`bash website/scripts/build.sh serve` serves the site at `http://localhost:1313/`, under `baseURL`'s path, and rebuilds it on each edit. Commit `website/`. With no uv, report the build as skipped: the workflow builds in CI.
+`bash website/scripts/build.sh serve` serves the site at `http://localhost:1313/`, under `baseURL`'s path, and rebuilds on each edit. Commit `website/` as the preflight's `rules` line says. With no uv, report the build as skipped: the workflow builds in CI.
 
 ## Step 5: install the deploy workflow (optional)
 
@@ -130,7 +130,7 @@ Skip this step when `.lokf/` is gitignored (the workflow builds from the checkou
 
 ## Step 5b: retire mkdocs (the maintainer's)
 
-When the preflight's `mkdocs` line found `mkdocs.yml`, this site replaces it, and the build's link check has followed every redirect Step 1 wrote. Retiring mkdocs changes Pages and deletes a branch, so give the maintainer the list in [references/deploy.md](references/deploy.md#retiring-mkdocs) and run none of its Pages or branch steps. With the maintainer's agreement, put the list's file changes on the site's branch. Say once that the pull request preview is lost.
+When the preflight's `mkdocs` line found `mkdocs.yml`, this site replaces it, and the build's link check has followed every redirect Step 1 wrote. Retiring mkdocs changes Pages and may delete a branch, so give the maintainer the list in [references/deploy.md](references/deploy.md#retiring-mkdocs) and run none of its Pages or branch steps. With the maintainer's agreement, put the list's file changes on the site's branch. Say once that the pull request preview is lost.
 
 ## Step 6: hand off
 

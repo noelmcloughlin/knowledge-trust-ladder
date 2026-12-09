@@ -61,6 +61,13 @@ The script is two files. Rules 2, 3, 4, 7, 9, 10, 12, 13 and 18 are questions ab
 
 Rules 13, 14 and 17 read git too, from the Python half. Rules 1, 5, 6, 8 and 11 are git and filesystem facts and stay in the shell script, which runs with bash, grep and awk alone; without `uv` it still runs and says which rules it skipped, and exits 2 under `--strict`. Both read every file with carriage returns and a leading byte order mark stripped, so a Windows checkout gives the verdict CI gives.
 
+### After a rebase, an amend or a squash
+
+A history rewrite replaces commits, and a `revision` that named one of them names nothing: convention 6 refuses each. Run `bash .lokf/scripts/knowledge-conventions.sh` again after every rewrite and before the hand-off. The preflight's `revisions` line counts the values.
+
+- **An agent's own record.** ktl-librarian reads the `resource` again and, where it is the same, applies the pen's `repin` with the value its golden rules give: the full hash of a commit the base branch holds, or a `sha256:` digest for a file the branch changed. `repin` changes the `revision` alone, so the day stays and a concept a person confirmed still reads as confirmed. Where the source changed, the repair is a `patch` or a `rewrite`.
+- **A person's event.** It is that person's to change. Name the concept, the event and the lost commit in the hand-off, for ktl-curator.
+
 ## The `provenance` job
 
 It runs on pull requests only, and enforces the other half of the registrar's remit: that the paperwork is *provenanced*, not merely well-formed.

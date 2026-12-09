@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T00:19:35Z"
+  at: "2026-12-09T10:54:58Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -155,6 +155,8 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
   It checks that the quick start is a line of the guide's part of the navigation, drawn only where one is found, and that a closed part of the navigation says what it holds. It checks that a root `SPEC.md` becomes a page of the guide, and that nothing names the page where the file is missing.
 
+  It checks a database's page. All the page runs is served by the site, under the policy every page has. Only a name the database holds reaches a statement, and every value is bound. What the database holds is written as text, and a statement a link carries waits for the reader to run it. The worker opens the database for reading alone. It also checks that `scripts/vendor.sh` keeps a file under the name `hugo.toml` gives it.
+
 Every subprocess runs under an isolated git config, so a global `commit.gpgsign=true` signs no fixture commit, and under a temporary directory of pytest's own. A layout test that needs `just`, `jq`, `node`, `zip` or `unzip` skips and says so when the tool is missing. The conventions tests fail, rather than skip, when uv is missing.
 
 # The other jobs
@@ -162,7 +164,7 @@ Every subprocess runs under an isolated git config, so a global `commit.gpgsign=
 - `lint-scripts` runs ShellCheck on the whole tree.
 - `lint-workflows` runs `actionlint`, pointed by path at this repository's workflows and at the workflow templates that get copied into other repositories: the sidecar's `knowledge-librarian.yaml`, `knowledge-registrar.yaml`, `knowledge-release.yaml`, `knowledge-federation.yaml`, `knowledge-sync.yaml` and `knowledge-ingest.yaml`, and ktl-website's `knowledge-website.yaml`. It would otherwise look only under `.github/workflows/`. It ignores the `copilot-requests` permission, which actionlint 1.7.12 predates. The job also checks that every `uses:` in this repository's workflows and those templates names a commit SHA or image digest rather than a floating tag or branch.
 - `smoke-test` installs the skills from the checkout into a throwaway consumer repository through `scripts/smoke-test-install.sh`. It checks that ktl-docent's two scripts come with the install. It also checks that, run from where the installer put them, they label a concept and record a gap in a reader's repository.
-- `smoke-test-website` builds the ktl-website template on a host made from the sidecar's dummy skeleton through `scripts/smoke-test-website.sh`, three times. One build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. Another has none of them, since the site finds each with no setting, and the third has a domain vocabulary alone. The fuller build's home page has no buttons, names its part above the README and leads on to a docs page, and the empty build's has no quick start and no page to lead on to.[^smoke-test-website-home] This repository's own site, which `knowledge-website.yaml` builds, proves a fuller `site.toml`.
+- `smoke-test-website` builds the ktl-website template on a host made from the sidecar's dummy skeleton through `scripts/smoke-test-website.sh`, three times. One build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. Another has none of them, since the site finds each with no setting, and the third has a domain vocabulary alone. The fuller build gives each database a page and serves SQLite's two files under the names the page asks for, each matching the part of its hash in its address. The empty build does not serve SQLite. The fuller build also makes a database of the schema's example and one of its counter-example, says which conforms, and links a table named after a class to the class's page. The fuller build's home page has no buttons, names its part above the README and leads on to a docs page, and the empty build's has no quick start and no page to lead on to.[^smoke-test-website-home] This repository's own site, which `knowledge-website.yaml` builds, proves a fuller `site.toml`.
 - `validate-markdown` runs markdownlint, lychee, and codespell. A failed lychee pass waits a minute and checks every link again, and only the second pass fails the job. Lychee itself retries a timeout or a 429 but never a failed connection.[^lychee.toml] Codespell skips `knowledge_bundle`, the link to `.lokf/knowledge`, which it already checks at its real path.
 
 The schedule runs weekly because otherwise link rot, an upstream `gh skill` change or drift in the install path would show up only on the next pull request that happens to run.

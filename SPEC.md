@@ -123,9 +123,11 @@ Each operation takes `op`, `path` and the keys below, and the pen refuses any ot
 
 - `create`: `frontmatter`, `body`, `revision`, `log`, `from_feedback`, `asked`
 
-- `patch`: `edits`, `set`, `revision`, `log`, `from_feedback`, `asked`
+- `patch`: `edits`, `set`, `unset`, `revision`, `log`, `from_feedback`, `asked`
 
-- `rewrite`: `body`, `set`, `revision`, `log`, `from_feedback`, `asked`
+- `rewrite`: `body`, `set`, `unset`, `revision`, `log`, `from_feedback`, `asked`
+
+- `retype`: `type`, `set`, `unset`, `revision`, `log`, `from_feedback`, `asked`
 
 - `question`: `text`, `log`, `from_feedback`, `asked`
 
@@ -133,9 +135,13 @@ Each operation takes `op`, `path` and the keys below, and the pen refuses any ot
 
 - `delete`: `log`, `from_feedback`, `asked`
 
+- `repin`: `revision`
+
 - `recheck` and `reindex`: no other key
 
-The pen stamps `generated: { by, at }` from the clock on each concept that a `create`, a `patch` or a `rewrite` writes. `create` and `question` set `status: draft`, and the other operations do not change `status`. The pen writes only if every operation passes.
+The pen stamps `generated: { by, at }` from the clock on each concept that a `create`, a `patch`, a `rewrite` or a `retype` writes. `retype` changes a concept's `type` and keeps its `id`, and `unset` removes frontmatter keys, never `title`, `description` or a key that `set` must not carry.
+
+`repin` writes another `revision` on the events that carry the patch's own actor. It changes no other field of them, no text and no event of a person, so the concept keeps its label. The pen writes the pin only where convention 6 would pass it: a commit is in the history of `HEAD` and holds the concept's `resource`, and a `sha256:` digest is that of the file as `HEAD` holds it. Where the clone holds the earlier commit, the pen refuses a `repin` across a change to the `resource`. `create` and `question` set `status: draft`, and the other operations do not change `status`. The pen writes only if every operation passes.
 
 The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl-librarian/references/patch.md#what-it-refuses) lists. These keep a person's record as that person left it:
 
@@ -145,15 +151,15 @@ The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl
 
 - `by` that is not `process:<id>`, with an id of letters, digits, `.`, `_` and `-`, or that starts with `process:ktl-curator`, the actor that stands for a person in a curator's session;
 
-- `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`; an `id` that is not `base_iri` plus the path;
+- `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`, since `retype` changes a type; an `id` that is not `base_iri` plus the path. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person;
 
-- `patch`, `rewrite`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
+- `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
 
 - `delete` on a concept with a `human:` event under `verified`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
 
 - `question` or `delete` on a concept a person retired, one with `status: deprecated`: a question would set it back to a draft, and a retired concept stays for links and history;
 
-- `set` carrying `isReplacedBy` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
+- `set` or `unset` carrying `isReplacedBy` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
 
 - a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person;
 
