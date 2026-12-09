@@ -48,7 +48,7 @@ Each host keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in
 
 No workflow here tells a host about a release. Each host finds the new `ktl` package on its own index within a day, so a release never waits on a host or needs a token for one. The sidecar's [automation.md](../skills/ktl-sidecar/references/automation.md#knowledge-syncyaml-keeping-the-sidecar-current) says what each host sets up.
 
-A host checks each sync with the copy of `knowledge-sync.sh` it already has, not the copy in the new release. That older copy refuses any path missing from its `sync_paths` list. So add a new path to `sync_paths` in one release, and sync a file to it no earlier than the next. `tests/test_sync.py` fails when the manifest writes to a path that the last release's script refuses.
+A host checks each sync with the copy of `knowledge-sync.sh` it already has, not the copy in the new release. That older copy refuses any path missing from its `sync_paths` list. So add a new path to `sync_paths` in one release, and sync a file to it no earlier than the next. A line of a new manifest rule may name a new path in the release that adds the rule: a copy that does not know the rule writes nothing for it. `tests/test_sync.py` fails when the manifest writes to a path that the last release's script refuses with a rule it knows.
 
 A new template goes in the manifest and in ktl-sidecar's Step 5 table, and nowhere else: the preflight and contract check 11 read the manifest.
 

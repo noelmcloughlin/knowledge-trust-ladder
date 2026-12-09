@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **A sync refreshes a host's `.lokf/schema/lokf.yaml` from the `lokf` release the lock pins.** LOKF core moves with the lock, as the toolkit does.
+
 ## [0.75.1] - 2026-12-09
 
 ### Changed

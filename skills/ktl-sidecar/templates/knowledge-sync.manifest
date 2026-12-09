@@ -25,6 +25,12 @@
 #       The ktl line is written at the release being synced. The copy is
 #       pyproject.toml, which ktl-sidecar's Step 1 lays down, so a host
 #       never lacks it.
+#   core   <file> <copy>
+#       The host's copy of LOKF core, held byte-identical to <file> in the
+#       lokf package at the release .lokf/uv.lock pins once the pinned rule
+#       has run. The file is copied over the host's when the two differ. A
+#       host that lacks the copy has no domain vocabulary that imports it,
+#       and gets none.
 #   always <template> <step>
 #       ktl-sidecar's <step> installs the template on every host, whatever
 #       else the host chose, so a host that lacks the copy gets it.
@@ -40,7 +46,8 @@
 # Add a new path to knowledge-sync.sh's sync_paths one release before a
 # line here writes to it. A host checks each sync with the copy of
 # knowledge-sync.sh it already has, and that copy refuses any path missing
-# from its list.
+# from its list. A line of a new rule may name a new path in the release
+# that adds both: a copy that does not know the rule writes nothing for it.
 
 copy   github/knowledge-registrar.yaml         .github/workflows/knowledge-registrar.yaml
 copy   github/knowledge-librarian.yaml         .github/workflows/knowledge-librarian.yaml
@@ -72,6 +79,7 @@ copy   gitattributes                           .lokf/.gitattributes
 copy   gitignore                               .lokf/.gitignore
 titled justfile                                .lokf/justfile
 pinned pyproject.toml                          .lokf/pyproject.toml
+core   lokf/data/lokf.yaml                     .lokf/schema/lokf.yaml
 
 always gitattributes                   Step 1
 always gitignore                       Step 1

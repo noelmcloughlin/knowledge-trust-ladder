@@ -34,8 +34,11 @@ two ktl wheels on a local file:// index, and run the script on a host whose
 9. --apply takes the pin's line at the run's tag, the pinned rule's other
    lines where they rise, and a lock uv writes the same from the index,
    and holds every workflow change. Every path a sync writes passes the
-   path check in this script and in the last release's copy, which hosts
-   still run;
+   path check in this script, and every path a rule of the last release's
+   copy writes passes that copy's check, which hosts still run;
+9a. the manifest's core rule writes the lokf.yaml of the lokf release the
+   lock pins over a host's copy of LOKF core, adds none, and names a copy
+   at that release's version that differs as a local edit;
 10. --workflow runs the steps of knowledge-sync.yaml: read picks the
     release, sync writes the patch, apply holds the workflow changes, and
     publish pushes the branch and opens or refreshes the pull request.
@@ -82,6 +85,11 @@ COPIES = {
     "github/knowledge-librarian.yaml": LIBRARIAN,
     "github/knowledge-release.yaml": ".github/workflows/knowledge-release.yaml",
 }
+CORE = ".lokf/schema/lokf.yaml"
+# LOKF core as the lokf wheel the releases' index serves carries it, and an
+# older release's copy a host may hold.
+CORE_TEXT = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.11.0\n"
+CORE_OLD = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.9.0\n"
 CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- The thing.\n"
 ENTRY_START = "- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [v1.1.0]("
 # Git reads the committer from these when no config names one, so no run looks
@@ -167,9 +175,11 @@ class Releases:
         wheel(self.repo, version, self.wheels)
         # The packages the template's pyproject.toml names, which the lock
         # resolves once the pinned rule has written them into the host's.
+        # lokf carries LOKF core, which the core rule reads.
         for name, pinned in (("lokf", "0.11.0"), ("rust-just", "1.47.0")):
             if not (self.wheels / f"{name.replace('-', '_')}-{pinned}-py3-none-any.whl").exists():
-                stub_wheel(name, pinned, self.wheels)
+                files = [("lokf/data/lokf.yaml", CORE_TEXT.encode(), 0o644)] if name == "lokf" else []
+                build_wheel(name, pinned, files, self.wheels)
         self.serve()
 
     def serve(self):
@@ -1115,6 +1125,67 @@ def test_a_host_file_no_manifest_line_names_is_reported_and_left_alone(tmp_path,
     checks.ok(read(host / ".lokf" / "scripts" / "knowledge-old.sh") == "#!/usr/bin/env bash\n", "the unlisted file is left as it was")
 
 
+def with_core(host, text=CORE_OLD):
+    """The host carries a copy of LOKF core, as a domain host does."""
+    write(host / CORE, text)
+    git = Git(host)
+    git("add", "-A")
+    git("commit", "-qm", "a copy of LOKF core")
+
+
+def test_the_core_rule_writes_lokf_core_from_the_release_the_lock_pins(tmp_path, skills, checks):
+    """LOKF core is a file of the lokf package, not a template, and a domain vocabulary imports it, so it moves with the lokf release the pinned rule raises."""
+    host = make_host(tmp_path, skills)
+    with_core(host)
+    report, changed = tmp_path / "report.md", tmp_path / "changed.txt"
+    result = sync(host, skills, "--report", report, "--changed", changed)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / CORE) == CORE_TEXT, "the copy is the one lokf 0.11.0 carries", read(host / CORE))
+    checks.ok(has_line(result.out, f"   core     {CORE}: LOKF core from lokf 0.11.0, the release {LOCK} pins, in place of the older one from 0.9.0"), "the run says so", result.out)
+    checks.ok(has_line(read(changed), CORE), "the copy is staged with the rest", read(changed))
+    checks.ok(f"- `{CORE}`: the file of lokf 0.11.0, in place of the older one from 0.9.0" in read(report), "the report names it", read(report))
+    checks.ok(f"`{CORE}` is LOKF core from lokf 0.11.0, the release `{LOCK}` pins." in read(host / "CHANGELOG.md"), "and so does the entry", read(host / "CHANGELOG.md"))
+
+
+def test_the_core_rule_leaves_a_current_copy_and_adds_none(tmp_path, skills, checks):
+    """A host without the copy has no domain vocabulary that imports it."""
+    current = make_host(tmp_path, skills)
+    with_core(current, CORE_TEXT)
+    result = sync(current, skills)
+    checks.ok(result.rc == 0 and has_line(result.out, f"   same     {CORE}"), "a current copy is the same", result.out)
+    none = make_host(tmp_path, skills, name="none")
+    result = sync(none, skills)
+    checks.ok(result.rc == 0 and not (none / CORE).exists(), "a host without the copy gets none", result.out)
+    checks.ok(not matches(result.out, r"^   (core|same)     \.lokf/schema/lokf\.yaml"), "and the run says nothing of it", result.out)
+
+
+def test_a_local_edit_of_lokf_core_is_replaced_and_reported_as_one(tmp_path, skills, checks):
+    """A copy at the pinned release's version that still differs was edited here. The release's file replaces it, and the report says so, rather than naming the same release twice."""
+    host = make_host(tmp_path, skills)
+    with_core(host, CORE_TEXT + "slots:\n  nickname: {}\n")
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / CORE) == CORE_TEXT, "the release's file replaces the edit", read(host / CORE))
+    checks.ok(has_line(result.out, f"   local    {CORE} differed from lokf 0.11.0's lokf.yaml, a local edit; the release's file is written in its place"), "the run names a local edit", result.out)
+    checks.ok(not matches(result.out, r"^   core     "), "and no release change", result.out)
+    checks.ok(f"- `{CORE}`: the file of lokf 0.11.0, in place of a copy that differed from it, a local edit" in read(report), "the report says so", read(report))
+    checks.ok("The copy here differed from that release's file, a local edit." in read(host / "CHANGELOG.md"), "and so does the entry", read(host / "CHANGELOG.md"))
+
+
+def test_a_copy_of_the_script_that_does_not_know_the_core_rule_writes_nothing_there(tmp_path, skills, checks):
+    """A host whose path check predates LOKF core's path runs a copy that predates the rule too, so the path check never sees the file."""
+    host = make_host(tmp_path, skills)
+    with_core(host)
+    script = host / ".lokf" / "scripts" / "knowledge-sync.sh"
+    write(script, read(script).replace('rules="copy titled pinned always needs core"', 'rules="copy titled pinned always needs"'))
+    Git(host)("commit", "-qam", "a copy from before the core rule")
+    result = run(["bash", ".lokf/scripts/knowledge-sync.sh", "--no-checks", "v1.1.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   unknown  core lokf/data/lokf\.yaml: a manifest rule this copy"), "the rule is left for the next sync", result.out)
+    checks.ok(read(host / CORE) == CORE_OLD, "and the copy as it was")
+
+
 WORKFLOW = WORKFLOWS / "knowledge-sync.yaml"
 PREFLIGHT = SCRIPTS / "knowledge-preflight.sh"
 SKILL = REPO / "skills" / "ktl-sidecar" / "SKILL.md"
@@ -1139,9 +1210,15 @@ def synced_pairs():
     return [(t, c) for rule, t, c, _ in manifest() if rule in ("copy", "titled")]
 
 
-def synced_paths():
-    """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder."""
-    return [c for _, c in synced_pairs()] + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
+def synced_paths(known=None):
+    """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder. With known, a copy of the script's rules, only the copies a line of those rules writes."""
+    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "core") and (known is None or rule in known)]
+    return copies + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
+
+
+def rules_of(text):
+    """The manifest rules one copy of knowledge-sync.sh knows."""
+    return re.search(r'^rules="([^"]+)"$', text, re.M).group(1).split()
 
 
 def path_checks(text):
@@ -1162,14 +1239,14 @@ def test_every_synced_copy_passes_the_publish_jobs_path_check():
 
 
 def test_every_synced_copy_passes_the_last_releases_path_check():
-    """A host checks each sync with the copy of knowledge-sync.sh it already has, so a path must be allowed one release before a sync writes it."""
+    """A host checks each sync with the copy of knowledge-sync.sh it already has, so a path must be allowed one release before a sync writes it. A line of a rule that copy does not know writes nothing there."""
     tag = run(["git", "-C", REPO, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"], stdout_only=True)
     if not tag:
         pytest.skip("no release tag in this checkout; CI fetches the full history")
     released = run(["git", "-C", REPO, "show", f"{tag.out}:{SYNC.relative_to(REPO).as_posix()}"], stdout_only=True)
     assert released, f"{tag.out} has no {SYNC.name}"
     allow, odd, owned = path_checks(released.out)
-    for copy in synced_paths():
+    for copy in synced_paths(rules_of(released.out)):
         assert re.search(allow, copy), f"{tag.out}'s sync refuses {copy}: allow its path in one release, and sync a file there in a later one"
         assert re.search(odd, copy), f"{copy} has a character {tag.out}'s sync refuses"
         assert not re.search(owned, copy), f"{copy} is a site file {tag.out}'s sync leaves to the host"
@@ -1358,6 +1435,14 @@ def test_apply_takes_the_domain_vocabulary_in_either_place_and_no_other(tmp_path
         checks.ok(result.rc == 2 and "paths a sync may not" in result.out, "a host's own schema is refused", result.out)
 
 
+def test_apply_takes_lokf_core_from_a_sync(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills)
+    with_core(host)
+    patch, _ = sync_patch(tmp_path, host, skills, "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {CORE}"), f"{CORE} is staged", result.out)
+
+
 def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     patch = tmp_path / "git.patch"
@@ -1408,8 +1493,12 @@ def test_every_synced_template_is_in_step_5_and_the_manifest_is_the_one_list():
         assert f"`{copy}`" in skill, f"{copy} is not in SKILL.md's Step 5 table"
         assert (TEMPLATES / template).is_file(), f"the manifest lists {template}, which is not a template"
     listed = {t for t, _ in pairs}
+    rules = rules_of(read(SYNC))
     for rule, template, copy, _ in manifest():
-        assert rule in ("copy", "titled", "pinned", "always", "needs"), f"the manifest has a rule the script does not know: {rule}"
+        assert rule in rules, f"the manifest has a rule the script does not know: {rule}"
+        if rule == "core":
+            assert template.startswith("lokf/") and copy == CORE, "the core rule is for LOKF core, from the lokf package"
+            continue
         if rule == "pinned":
             assert copy == PYPROJECT and (TEMPLATES / template).is_file(), "the pinned rule is for the sidecar's pyproject.toml"
             assert f"`templates/{template}`" in skill and f"`{copy}`" in skill, f"{template} is not in SKILL.md's Step 1 table"
