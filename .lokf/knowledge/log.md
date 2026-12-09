@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+* **Changed**: ktl-librarian skill names the pen's `repin`, `retype` and `unset`, as `references/patch.md` and `references/golden-rules.md` now say. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: The pen lists `unset`, `retype` and `repin`, as ktl-librarian's `references/patch.md` now says.
 * **Changed**: ktl-website skill says the site finds its data by itself, in `data/` and the schema's examples, and that a made database says how many of its files conform; it names the preflight's `data`, `branch` and `rules` lines, as `SKILL.md`, `references/inputs.md` and `references/deploy.md` now say.
 * **Changed**: Build, preview and edit the website says the site finds its data in `data/` and the schema's examples, and that `browse` names another folder or none, as `website/README.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: Threat model says the data a site serves is what the repository holds in `data/` and the schema's examples, read as YAML or JSON and never run, as `docs/threat-model.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
