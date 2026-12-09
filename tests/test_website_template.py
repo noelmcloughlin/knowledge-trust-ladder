@@ -1589,11 +1589,14 @@ console.log(JSON.stringify({
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
-def test_the_worker_opens_the_database_for_reading_alone_and_stops_at_the_rows_it_is_asked_for():
-    """The worker is run with an engine that records what it is asked: the copy it opens is read-only, a statement's rows end at the limit, and a failure is answered in words."""
+def test_the_worker_opens_the_database_for_reading_alone_and_stops_at_the_rows_it_is_asked_for(tmp_path):
+    """The worker is run beside an engine that records what it is asked: SQLite comes from beside the worker, the copy it opens is read-only, a statement's rows end at the limit, and a failure is answered in words."""
+    js = tmp_path / "js"
+    write(js / "package.json", '{"type": "module"}')
+    write(js / "browse-worker.js", read(SITE_TEMPLATES / "assets" / "js" / "browse-worker.js"))
+    write(js / "vendor" / "sqlite3.js", "export default async (options) => { globalThis.engines.push(import.meta.url); globalThis.located = options.locateFile('sqlite3.wasm', '/elsewhere/'); return globalThis.sqlite3; };")
     script = r"""
-const fs = require("fs");
-const vm = require("vm");
+const { pathToFileURL } = require("url");
 const posted = [];
 const log = [];
 let heard;
@@ -1629,12 +1632,12 @@ globalThis.sqlite3 = {
     }
   } },
 };
-const engine = "data:text/javascript," + encodeURIComponent("export default async (options) => { globalThis.located = options.locateFile('sqlite3.wasm', '/elsewhere/'); return globalThis.sqlite3; };");
+globalThis.engines = [];
+const worker = pathToFileURL(process.env.SCRIPT).href;
 (async () => {
-  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"), { importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
+  await import(worker);
   const ask = async (message) => { await heard({ data: message }); return posted.pop(); };
-  const wasm = "https://acme.example/js/vendor/sqlite3.wasm?v=1";
-  const opened = await ask({ id: 1, open: { url: "https://acme.example/browse/acme.sqlite", size: 200, engine, wasm } });
+  const opened = await ask({ id: 1, open: { url: "https://acme.example/browse/acme.sqlite", size: 200, engine: "1a2b3c4d", wasm: "5e6f7a8b" } });
   const progress = posted.splice(0).map((message) => message.progress);
   globalThis.sqlite3.config.warn("a statement failed");
   const start = log.splice(0);
@@ -1642,14 +1645,19 @@ const engine = "data:text/javascript," + encodeURIComponent("export default asyn
   const steps = log.splice(0);
   const whole = await ask({ id: 3, sql: "select", bind: [], limit: Infinity });
   const wrong = await ask({ id: 4, sql: "selec", bind: [], limit: 10 });
-  const gone = await ask({ id: 5, open: { url: "https://acme.example/browse/gone.sqlite", size: 200, engine, wasm } });
-  console.log(JSON.stringify({ opened, progress, located: globalThis.located === wasm, start, cut, steps, whole: [whole.rows.length, whole.more], wrong, gone, left: posted.length }));
+  const named = await ask({ id: 5, open: { url: "https://acme.example/browse/acme.sqlite", size: 300, engine: "https://evil.example/x.js", wasm: "//evil.example/x.wasm" } });
+  posted.splice(0);
+  const gone = await ask({ id: 6, open: { url: "https://acme.example/browse/gone.sqlite", size: 200, engine: "1a2b3c4d", wasm: "5e6f7a8b" } });
+  const here = new URL(".", worker).href;
+  console.log(JSON.stringify({ opened, named, progress, engines: globalThis.engines.map((url) => url.replace(here, "")), located: globalThis.located.replace(here, ""), start, cut, steps, whole: [whole.rows.length, whole.more], wrong, gone, left: posted.length }));
 })();
 """
-    result = run(["node", "-e", script], env={"SCRIPT": SITE_TEMPLATES / "assets" / "js" / "browse-worker.js"}, stdout_only=True)
+    result = run(["node", "-e", script], env={"SCRIPT": js / "browse-worker.js"}, stdout_only=True)
     assert result, result.out
     answer = json.loads(result.out)
-    assert answer["opened"] == {"id": 1, "version": "3.99.0"} and answer["located"], "the binary is loaded from the address the page gives, wherever the module would look"
+    assert answer["opened"] == {"id": 1, "version": "3.99.0"} and answer["named"] == {"id": 5, "version": "3.99.0"}
+    assert answer["engines"] == ["vendor/sqlite3.js?v=1a2b3c4d", "vendor/sqlite3.js?v=https%3A%2F%2Fevil.example%2Fx.js"], "the module is the one beside the worker, of the release the page names, and a message gives no address to load"
+    assert answer["located"] == "vendor/sqlite3.wasm?v=%2F%2Fevil.example%2Fx.wasm", "the binary is the one beside the worker, wherever the module would look"
     assert answer["progress"] == [0.5, 1, 1], "a file larger than the page was told still loads, and its progress never passes the whole"
     assert answer["start"] == [
         # The whole file, with the two bytes of its header that say WAL set to the plain mode, in memory SQLite owns (1) and will not write to (4).
@@ -1661,7 +1669,7 @@ const engine = "data:text/javascript," + encodeURIComponent("export default asyn
     assert answer["steps"] == [{"stepped": n, "rowMode": "array", "bind": [1]} for n in (1, 2, 3)], "the statement ends at the row past the limit"
     assert answer["whole"] == [5, False]
     assert answer["wrong"] == {"id": 4, "error": 'near "selec": syntax error'}, "SQLite's own words, without its code"
-    assert answer["gone"] == {"id": 5, "error": "404 Not Found"} and answer["left"] == 0, "each message gets one answer"
+    assert answer["gone"] == {"id": 6, "error": "404 Not Found"} and answer["left"] == 0, "each message gets one answer"
 
 
 ENGINE = '''
@@ -1839,7 +1847,7 @@ def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_st
     drawn = json.loads(result.out)
     assert drawn["worker"] == ["/acme-platform/js/browse-worker.min.js?v=3", "module", {
         "url": "https://acme.example/acme-platform/browse/acme.sqlite", "size": 8192,
-        "engine": "https://acme.example/acme-platform/js/vendor/sqlite3.js?v=1", "wasm": "https://acme.example/acme-platform/js/vendor/sqlite3.wasm?v=2"}], "the worker is a module of the site's, told where the site keeps the database and the engine"
+        "engine": "1", "wasm": "2"}], "the worker is a module of the site's, told where the site keeps the database and which release of SQLite the page was built with"
     assert drawn["tabs"] == [[["Tables", "#/", current], ["SQL", "#/?sql=", sql]] for current, sql in (("page", None), ("true", None), (None, "page"))], "the tab of the view, or of the views a table is among"
     assert drawn["engine"] == ["browse__engine muted", "SQLite Wasm 3 runs this page in your browser."], "the toolbar names the release of SQLite that the engine reports"
     odd = 'x"; drop table log; --'

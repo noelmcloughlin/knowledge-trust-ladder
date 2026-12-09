@@ -204,6 +204,8 @@ addEventListener("DOMContentLoaded", async () => {
   };
   const start = () => {
     const here = (url) => new URL(url, location.href).href;
+    // The worker loads SQLite from beside itself, and is told only which release.
+    const release = (url) => new URL(url, location.href).searchParams.get("v");
     worker = new Worker(el.dataset.worker, { type: "module" });
     worker.addEventListener("message", ({ data: { id, progress: loaded, error, ...answer } }) => {
       if (loaded !== undefined) return void (progress.value = loaded);
@@ -214,7 +216,7 @@ addEventListener("DOMContentLoaded", async () => {
       else reject?.(new Error(error));
     });
     worker.addEventListener("error", (event) => drop(event.message || "The page's worker did not start."));
-    opened = ask({ open: { url: here(el.dataset.src), size: Number(el.dataset.bytes), engine: here(el.dataset.engine), wasm: here(el.dataset.wasm) } });
+    opened = ask({ open: { url: here(el.dataset.src), size: Number(el.dataset.bytes), engine: release(el.dataset.engine), wasm: release(el.dataset.wasm) } });
     // A view that asks for rows hears of a database that did not open.
     opened.catch(() => {});
   };

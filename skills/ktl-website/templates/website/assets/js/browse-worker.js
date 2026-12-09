@@ -9,6 +9,13 @@
 // downloads, { progress } says how far it has come, from 0 to 1.
 let db;
 
+// SQLite's module and its binary are the site's own, in vendor/ beside this
+// worker. The page names only their release, `engine` and `wasm`, each the
+// part of the file's hash that ends its address, so a browser never pairs one
+// release's module with another's binary. The worker loads no script from an
+// address a message gives.
+const vendor = (file, release) => new URL(`vendor/${file}?v=${encodeURIComponent(release)}`, import.meta.url).href;
+
 // The database's bytes. `size` is the file's size as the build measured it:
 // a server that compresses the file gives its length header another figure.
 // A file that has grown since the page was built gets the room it needs.
@@ -32,8 +39,8 @@ async function download(url, size) {
 }
 
 async function open({ url, size, engine, wasm }) {
-  const [{ default: start }, bytes] = await Promise.all([import(engine), download(url, size)]);
-  const sqlite3 = await start({ locateFile: () => wasm });
+  const [{ default: start }, bytes] = await Promise.all([import(vendor("sqlite3.js", engine)), download(url, size)]);
+  const sqlite3 = await start({ locateFile: () => vendor("sqlite3.wasm", wasm) });
   // A statement that fails is answered to the page, which says so. SQLite's own note of it in the console is left out.
   sqlite3.config.warn = () => {};
   // A database last written in WAL mode says so in bytes 18 and 19 of its
