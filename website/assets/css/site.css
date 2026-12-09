@@ -228,7 +228,7 @@ pre:hover .copy, .diagram:hover .enlarge, :is(.copy, .enlarge):focus-visible { o
 /* A count is its number, then its kind, which alone is underlined. */
 .hero__counts a { color: var(--muted); text-decoration: none; }
 .hero__counts b { margin-right: .15rem; color: var(--fg); font: 600 1.5rem var(--serif); }
-.hero__counts span { text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent); }
+.hero__counts span { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 .hero__counts a:is(:hover, :focus-visible) :is(b, span) { color: var(--brand); text-decoration-color: currentColor; }
 
 /* What a link to a concept shows on hover or focus: its trust label and definition. */
