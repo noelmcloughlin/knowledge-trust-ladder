@@ -694,6 +694,9 @@ fi
 # 11c. Conventions rule 14, which reads the commits after a pull request's
 #      base, is tested in tests/test_conventions.py.
 
+# 11d. Every workflow template pins each action as .github/workflows/ does,
+#      since Dependabot bumps only those: tests/test_repository.py holds it.
+
 # 12. Every line the preflight can print as missing or a warning has a row on
 #     the sidecar's prerequisites page: what it means in plain words, who
 #     fixes it and what to send them. tests/test_preflight.py tests the

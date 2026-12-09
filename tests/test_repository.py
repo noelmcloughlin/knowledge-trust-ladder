@@ -16,12 +16,15 @@
    pinned commit-analyzer does, a `perf:` commit and a revert among them,
    and the pages that list the releasing types list the same ones;
 7. each skill's frontmatter is YAML an installer can read, with a name and
-   a description inside the Agent Skills limits.
+   a description inside the Agent Skills limits;
+8. each workflow template pins every action it shares with
+   .github/workflows/ to the same commit and version.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 
 import pytest
@@ -354,3 +357,35 @@ def test_a_skills_frontmatter_parses_and_keeps_to_the_agent_skills_limits(skill)
     assert description.rstrip().endswith("."), "the description ends its Keywords list with a full stop"
     assert "Keywords: " in description, skill
     assert 1 <= len(front["compatibility"]) <= 500, skill
+
+
+# uses: owner/name[/path]@<sha> [# version]
+USES = re.compile(r"uses:\s*(?P<action>[\w.-]+/[\w.-]+)(?:/[^@\s]*)?@(?P<pin>[0-9a-f]{40}(?:[ \t]*#[ \t]*\S+)?)")
+
+
+def action_pins(paths):
+    """owner/name -> {"<sha> # <version>": [files that pin it so]}."""
+    pins = {}
+    for path in paths:
+        for m in USES.finditer(read(path)):
+            pins.setdefault(m["action"], {}).setdefault(" ".join(m["pin"].split()), []).append(path.relative_to(REPO))
+    return pins
+
+
+def test_each_workflow_template_pins_its_actions_as_this_repositorys_workflows_do():
+    """Dependabot bumps only .github/workflows/. Four templates follow it as copies (contract check 11), but the sync,
+    federation and ingest templates run nowhere here, so nothing else moves their pins."""
+    live = action_pins(sorted((REPO / ".github" / "workflows").glob("*.y*ml")))
+    twice = {action: sorted(pins) for action, pins in live.items() if len(pins) > 1}
+    assert not twice, f".github/workflows/ pins an action two ways: {twice}"
+    templates = sorted(REPO.glob("skills/*/templates/github/*.y*ml"))
+    assert len(templates) >= 7, templates
+    wrong = [
+        f"{path} pins {action} to {pin}; .github/workflows/ pins {next(iter(live[action]))}"
+        for action, pins in action_pins(templates).items()
+        if action in live
+        for pin, paths in pins.items()
+        if pin not in live[action]
+        for path in paths
+    ]
+    assert not wrong, "copy the workflows' pin and version comment into each template:\n" + "\n".join(sorted(set(wrong)))
