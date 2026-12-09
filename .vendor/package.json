@@ -3,8 +3,8 @@
   "private": true,
   "description": "The libraries the website's pages run, at the versions hugo.toml names. Nothing installs from this file: Dependabot reads it, and its pull request says a library has a newer version.",
   "dependencies": {
-    "@mermaid-js/tiny": "12.2.0",
+    "@mermaid-js/tiny": "12.4.1",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-    "cytoscape": "3.34.4"
+    "cytoscape": "3.35.0"
   }
 }
