@@ -65,8 +65,8 @@ Rules 13, 14 and 17 read git too, from the Python half. Rules 1, 5, 6, 8 and 11 
 
 A history rewrite replaces commits, and a `revision` that named one of them names nothing: convention 6 refuses each. Run `bash .lokf/scripts/knowledge-conventions.sh` again after every rewrite and before the hand-off. The preflight's `revisions` line counts the values.
 
-- **An agent's `generated` record, on a concept no person confirmed.** ktl-librarian reads the `resource` again and applies a `patch` whose `set` restates the `description` and whose `revision` is the value its golden rules give: the full hash of a commit the base branch holds, or a `sha256:` digest for a file the branch changed.
-- **A person's event, or a concept a person confirmed.** A patch ends the confirmation, and a person's event is that person's to change. Name the concept, the event and the lost commit in the hand-off, for ktl-curator.
+- **An agent's own record.** ktl-librarian reads the `resource` again and, where it is the same, applies the pen's `repin` with the value its golden rules give: the full hash of a commit the base branch holds, or a `sha256:` digest for a file the branch changed. `repin` changes the `revision` alone, so the day stays and a concept a person confirmed still reads as confirmed. Where the source changed, the repair is a `patch` or a `rewrite`.
+- **A person's event.** It is that person's to change. Name the concept, the event and the lost commit in the hand-off, for ktl-curator.
 
 ## The `provenance` job
 

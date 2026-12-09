@@ -18,6 +18,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **`knowledge-sync.sh --versions` says the release a host is at, the one the script came with and the newest the index has, and `latest` in place of a tag syncs to the newest.**
 - **Both preflights have a `rules` line: the files that say how a commit is made in the repository, and to stop and ask the person to commit where a session's own trailer goes against them.**
 - **The sidecar's preflight warns of a `revision` that names a commit a rebase, an amend or a squash replaced, and the gate's guide says which of them the librarian repairs and which go to the curator.**
+- **The pen's `repin` writes another `revision` on the librarian's own records once history has lost the commit, held to what the gate asks of a pin, and changes no day, no text and no person's event.**
+- **The pen's `retype` changes a concept's class and keeps its id, its body and its index bullets, and `unset` removes frontmatter keys on a `patch`, a `rewrite` or a `retype`.**
 
 ### Changed
 

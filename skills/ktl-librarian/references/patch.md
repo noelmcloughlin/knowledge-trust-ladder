@@ -46,6 +46,7 @@ ops:
       - append: { content: "## Retention\n\nRows older than 13 months are dropped." }   # before ## Open questions, if any
     set:
       description: The orders table, loaded nightly at 03:00 from the Orders API.
+    unset: [documentation]       # optional; frontmatter keys to remove, never title, description or a key the script stamps
     log: "**Changed**: the load moved to 03:00; `etl/orders.yaml` says so since 2026-08-01."
     from_feedback: "- **Disagreement** - `datasets/orders-db.md` says 02:00; `etl/orders.yaml` now says 03:00. - docent"
 
@@ -54,9 +55,15 @@ ops:
     body: |
       # Overview
       ...
-    set:                         # optional; frontmatter keys to set, as on patch
+    set:                         # optional; frontmatter keys to set, and `unset` to remove, as on patch
       description: How a release is cut and published by the release workflow.
     log: "the release page was rewritten around the new workflow"
+
+  - op: retype                   # another class of the schema for the same concept; the id, the body and the index bullets stay
+    path: services/orders-export.md
+    type: Dataset
+    unset: [endpoint]            # optional; the keys the new class does not take, and `set` for those it needs, as on patch
+    log: "**Changed**: Orders export is a Dataset; `etl/export.yaml` writes a file and serves nothing."
 
   - op: question                 # one open question in the curator's shape; sets status: draft
     path: policies/retention.md
@@ -69,6 +76,10 @@ ops:
 
   - op: recheck                  # this run's own verified event, replacing its previous one where it stood
     path: glossary/order.md
+
+  - op: repin                    # another revision on this run's own records, once a rebase, an amend or a squash has replaced the commit; the source is the same, so no day and no text changes
+    path: glossary/customer.md
+    revision: "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"   # the digest of the file as committed, or the full hash of a commit the history of HEAD holds
 
   - op: reindex                  # both index bullets re-derived from the frontmatter; the concept is not written
     path: policies/retention.md
@@ -87,21 +98,25 @@ The values are fictional, as in the skill page's example; build ids from the bun
 Each operation takes `op`, `path` and the keys below, and the script refuses any other key by name:
 
 - `create`: `frontmatter`, `body`, `revision`, `log`, `from_feedback`, `asked`
-- `patch`: `edits`, `set`, `revision`, `log`, `from_feedback`, `asked`
-- `rewrite`: `body`, `set`, `revision`, `log`, `from_feedback`, `asked`
+- `patch`: `edits`, `set`, `unset`, `revision`, `log`, `from_feedback`, `asked`
+- `rewrite`: `body`, `set`, `unset`, `revision`, `log`, `from_feedback`, `asked`
+- `retype`: `type`, `set`, `unset`, `revision`, `log`, `from_feedback`, `asked`
 - `question`: `text`, `log`, `from_feedback`, `asked`
 - `resolve`: `target`, `log`, `from_feedback`, `asked`
 - `delete`: `log`, `from_feedback`, `asked`
+- `repin`: `revision`
 - `recheck` and `reindex`: no other key
 
 ## What the script does for you
 
-- **Provenance.** `create`, `patch` and `rewrite` stamp `generated: { by, at }` with this run's actor and the clock. Pass `revision` on one of those three to record it where the toolkit accepts the key: `"<full commit hash>"`, or `"sha256:<digest>"` for a file this branch changed ([golden-rules.md](golden-rules.md)).
+- **Provenance.** `create`, `patch`, `rewrite` and `retype` stamp `generated: { by, at }` with this run's actor and the clock. Pass `revision` on one of those four to record it where the toolkit accepts the key: `"<full commit hash>"`, or `"sha256:<digest>"` for a file this branch changed ([golden-rules.md](golden-rules.md)).
+- **A pin that history lost.** A rebase, an amend or a squash replaces a commit, and a `revision` that named it names nothing, which the gate refuses. `repin` writes another `revision` on this run's own records, the `generated` record and its `verified` event, and changes nothing else. The day stays, and a concept a person confirmed still reads as confirmed. It never touches a person's event. The script holds the new pin to what the gate asks: a commit is in the history of `HEAD` and holds the `resource`, and a digest is that of the file as `HEAD` holds it. Where the clone still holds the old commit, the file there must equal the file at the new pin. Where it does not, the script says it compared nothing, and the claim that the source is the same is yours.
+- **Keys and the type.** `unset` removes frontmatter keys on a `patch`, a `rewrite` or a `retype`. `retype` gives the concept another class of the schema and keeps its `id`, its body and its index bullets, so no `delete` and `create` is needed. The toolkit's check says whether the new class takes the keys the concept holds: `unset` those it does not, and `set` those it needs.
 - **Status.** `create` sets `status: draft`; `question` sets it too. Nothing else touches `status`.
 - **The index.** `create` adds the concept's bullet, its title linked to its file and followed by its description, to the folder's `index.md` and to the root `index.md`. `set` of `title` or `description`, on a `patch` or a `rewrite`, rewrites both, and `delete` removes both. `reindex` re-derives both from the frontmatter as it stands, for a bullet that drifted or a concept the script may not patch, and touches neither the concept nor the log.
 
   In the root, a bullet goes under the heading named after its folder, at any level, or else in a section below the title that links the folder's `index.md`. A new folder gets a new section, at the level the root's other sections use. A concept's bullet is a line that holds its link alone, optionally followed by its description, and the script rewrites every such line. An index that lists the concept another way, among other links on one line or in a sentence, keeps that line: `create`, `set` and `reindex` leave it alone, and `delete` takes the link out of a comma-separated list of links. A link inside another concept's bullet does not count as a listing.
-- **The log.** Every operation but `recheck` and `reindex` gives one bullet under today's `## YYYY-MM-DD` heading, newest day first, reusing the heading a run earlier today made. A `log` line that does not start with `**` gets the label `**Changed**` (or `**Rewrite**`, or `**Resolved**`). A `from_feedback` operation's bullet is labelled `**From reader feedback**`. When many operations make the same change, give the patch one `log` line at the top and leave theirs out. Each operation that does not give a line of its own takes the patch's, and the script writes a line once however many operations give it. A bare web address in a log line or in a `question` becomes an autolink, `<https://...>`, as Markdown linters ask; one in a code span or a link stays as written. Say there what changed and why, in your own words, and never copy the reader's.
+- **The log.** Every operation but `recheck`, `repin` and `reindex` gives one bullet under today's `## YYYY-MM-DD` heading, newest day first, reusing the heading a run earlier today made. A `log` line that does not start with `**` gets the label `**Changed**` (or `**Rewrite**`, or `**Resolved**`). A `from_feedback` operation's bullet is labelled `**From reader feedback**`. When many operations make the same change, give the patch one `log` line at the top and leave theirs out. Each operation that does not give a line of its own takes the patch's, and the script writes a line once however many operations give it. A bare web address in a log line or in a `question` becomes an autolink, `<https://...>`, as Markdown linters ask; one in a code span or a link stays as written. Say there what changed and why, in your own words, and never copy the reader's.
 - **Feedback and the ledger.** `from_feedback` is the exact one-line entry as `.lokf/feedback.md` holds it. The script removes it there, and a day left with no entry loses its heading. It then adds one line to `.lokf/questions.md`: the day, the entry's kind and the concept the operation names, with the reader's question from `asked` where the entry held one. That file only grows, and programs read it: `knowledge-report.sh` counts the concepts readers keep asking about, and scores whether the index leads to them.
 - **Open questions.** `question` adds one in the curator's shape. `resolve` withdraws one this run's actor asked, once the source settles it, and the heading goes with its last question. Neither stamps `generated`, since an open question is not part of what the concept claims. `resolve` leaves `status` as it finds it, because confirming the concept is the curator's.
 - **Carry-overs.** `rewrite` keeps the `<!-- lokf:related -->` block and the `## Open questions` section from the old body when the new body lacks them. An edit may not target text inside either. So leave `## Open questions` out of a `rewrite` body: a body that brings its own replaces the section, and the script refuses that when a person's note would go with it.
@@ -121,17 +136,20 @@ Any one of these refuses the whole file, and nothing is written:
 - a key given twice in one mapping, in the patch file or in a concept's frontmatter, since YAML would keep the last and say nothing;
 - a key the operation does not take, such as `edits` on a `rewrite` or `log` on a `recheck`;
 - `create` on a path that exists, or any other operation on one that does not, a `delete` of a concept the same patch creates among them;
-- `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`; an `id` that is not `base_iri` plus the path;
-- `patch`, `rewrite`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
+- `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`, since `retype` changes a type; an `id` that is not `base_iri` plus the path;
+- `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
 - `delete` on a concept with a `human:` event under `verified`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
 - `question` or `delete` on a concept a person retired, one with `status: deprecated`: a question would set it back to a draft, and a retired concept stays for links and history;
-- `set` carrying `isReplacedBy` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
+- `set` or `unset` carrying `isReplacedBy` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
+- `unset` of `title` or `description`, of a key `set` may not carry, of a key the concept does not hold, or of a key that `set` names too;
+- `retype` to the type the concept has;
+- `repin` with a `revision` that is neither a full commit hash nor `sha256:` and a digest of 64 characters, or the one the records hold; on a concept whose `resource` is no file or folder of the repository; where no record of this run's actor carries a `revision`; outside git or in a shallow clone; with a commit that the history of `HEAD` does not hold or that does not hold the `resource`; with a digest that is not that of the file as `HEAD` holds it; or where the file differs between the old pin and the new, since a source that changed is a `patch` or a `rewrite`;
 - a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person;
 - `delete` on a concept that an `index.md` links in a sentence, or anywhere but in its own bullet or a comma-separated list of links (a person takes that link out, and the delete can then run);
 - a relation the patch adds that does not name a concept of the bundle, or a `delete` that leaves another concept's relation pointing at the deleted one (drop or repoint it in the same patch). An IRI outside the bundle, and a relation that was already broken, are left alone. So is a domain vocabulary's own slot, which only `--check-refs` can read;
 - a `replace` target that occurs zero or several times, or an `insert_after` target on zero or several lines, in the text outside the `lokf:related` block and `## Open questions`, which are never edited;
 - a `resolve` target found in none of the open questions or in several, or found in one another actor asked: a person's note is the curator's to clear, on that person's word;
-- a `patch`, `rewrite`, `delete` or `resolve` with no `log` line, its own or the patch's; a `title` with square brackets;
+- a `patch`, `rewrite`, `delete` or `resolve` with no `log` line, its own or the patch's (`retype` writes one of its own when given none); a `title` with square brackets;
 - a `sources` entry whose `excerpt` is empty, is longer than 500 characters, or is not in its local file;
 - a `sources` entry the patch adds or changes whose `id` another concept gives another resource or another excerpt, since the id is one source node across the bundle: name the entry's id after its passage. A clash the patch did not make is the gate's (conventions rule 16);
 - a `from_feedback` line the feedback file does not hold, one that two operations name, or more than ten of them in one file; `asked` on an operation with no `from_feedback`, or with no printable text;
