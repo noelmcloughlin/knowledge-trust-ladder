@@ -88,7 +88,7 @@ The build fetches from three places, and each has a setting. None of them needs 
 registry=https://npm.example.com/
 ```
 
-A registry that serves another file stops the build, and one npm cannot reach stops it with npm's own reason, such as a certificate it does not trust. A runner with no npm builds from copies committed with `git add -f website/assets/vendor`, each checked against the same hash.
+A registry that serves another file stops the build, and one npm cannot reach stops it with npm's own reason, such as a certificate it does not trust. A registry that asks for a login takes it from the runner's own npm settings, such as its user's `.npmrc`: the `build` job holds no secret. A runner with no npm builds from copies committed with `git add -f website/assets/vendor`, each checked against the same hash.
 
 **A domain host's workspace.** `knowledge-federation.yaml` builds the same site. Where `UV_DEFAULT_INDEX`, `UV_INDEX_URL` or `UV_INDEX` names the index in the runner's environment, it installs the toolkit in `.lokf/` through `scripts/uv-env.sh` too, and its later steps run uv with no sync. A `uv.toml` alone does not switch that workflow.
 

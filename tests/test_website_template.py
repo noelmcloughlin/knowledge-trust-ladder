@@ -232,7 +232,7 @@ def test_vendor_sh_keeps_a_file_from_the_npm_registry_only_at_the_hash_hugo_toml
                   '[params.vendor.cytoscape]\nurl = "https://cdn.jsdelivr.net/npm/cytoscape@3.34.4/dist/cytoscape.min.js"\nsha256 = "' + "0" * 64 + '"\n'):
         write(site / "hugo.toml", entry)
         result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
-        assert result.rc == 1 and "hugo.toml's cytoscape needs npm = " in result.out, (entry, result.out)
+        assert result.rc == 1 and "the library cytoscape needs npm = " in result.out, (entry, result.out)
     # The template's own list is read whole before a package is fetched, and the first file then fails its hash.
     write(site / "hugo.toml", read(SITE_TEMPLATES / "hugo.toml"))
     result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
@@ -536,6 +536,26 @@ def test_a_library_is_the_site_s_own_copy_from_npm_checked_by_its_hash_and_no_pa
     assert [m["source"] for m in mounts if m["target"] == "assets"] == ["assets"], "assets/vendor/ is the site's folder alone"
     assert not [m for m in mounts if m["target"].startswith("assets/vendor")], "no repository folder is mounted there"
     assert not (SITE_TEMPLATES / "assets" / "vendor").exists(), "the templates hold no copy: vendor.sh writes it"
+
+
+def test_dependabot_watches_the_libraries_at_the_versions_hugo_toml_names():
+    """Dependabot reads no hugo.toml, so .vendor/package.json names the same packages, and its bump fails here until hugo.toml moves with it."""
+    vendor = tomllib.loads(read(SITE_TEMPLATES / "hugo.toml"))["params"]["vendor"]
+    watched = json.loads(read(REPO / ".vendor" / "package.json"))
+    pinned = dict(v["npm"].rsplit("@", 1) for v in vendor.values())
+    assert watched["dependencies"] == pinned, (
+        "set `npm` in both hugo.toml files to the version .vendor/package.json names, remove the copy in website/assets/vendor/, "
+        "and run website/scripts/vendor.sh: it prints the SHA-256 the new file has, which is the library's `sha256`"
+    )
+    assert watched["private"] is True and set(watched) == {"name", "private", "description", "dependencies"}, "nothing installs from it, and it runs no script"
+    assert not (REPO / ".vendor" / "package-lock.json").exists() and 'directory: "/.vendor"' in read(REPO / ".github" / "dependabot.yml")
+
+
+def test_the_build_names_a_page_whose_diagram_mermaid_s_tiny_build_does_not_draw():
+    """A mindmap shows an error on the published page, so the build's log says which page, unless site.toml names the whole of Mermaid."""
+    hook = read(SITE_TEMPLATES / "layouts" / "_markup" / "render-codeblock-mermaid.html")
+    assert "findRE `\\A\\s*(mindmap|architecture)`" in hook and "warnf" in hook and "errorf" not in hook, "a warning, so a host's build goes on"
+    assert 'hasPrefix (site.Params.vendor.mermaid.npm | default "") "@mermaid-js/tiny@"' in hook, "the whole of Mermaid draws them, and gets no warning"
 
 
 def test_the_site_finds_each_input_through_a_mount_and_takes_no_setting_for_it():

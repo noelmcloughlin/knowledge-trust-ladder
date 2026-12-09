@@ -105,6 +105,8 @@ MD
   printf '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><script xmlns="http://www.w3.org/1999/xhtml">alert(1)</script></rdf:RDF>\n' > docs/feed.rdf
   # shellcheck disable=SC2016 # literal backticks: a Markdown code fence
   printf '# Architecture\n\nHow the platform is built.\n\n> ```mermaid title="The platform"\n> flowchart LR\n>   web --> api\n> ```\n' > docs/architecture.md
+  # shellcheck disable=SC2016 # literal backticks: a Markdown code fence
+  printf '\n```mermaid\n---\ntitle: Parts\n---\n%%%% the parts\nmindmap\n  root((platform))\n    web\n```\n' >> docs/architecture.md
   # A table with no words in its header row, and one with none in its corner.
   printf '\n| | |\n| --- | --- |\n| **Owner** | the platform team |\n\n| | Before | After |\n| --- | --- | --- |\n| Deploys | weekly | daily |\n' >> docs/architecture.md
   # A docs folder as an mkdocs site leaves it: an index.md, a folder with one
@@ -315,6 +317,8 @@ assert "a docs page's frontmatter gives its title and cannot move or hide it" \
 assert "a figure in the docs folder is served from the site, and a link between docs pages goes to the page" \
   "grep -q 'src=\"\\?/acme-platform/docs/img/map.png' \"$dist/docs/guide/index.html\" && grep -q 'href=\"\\?/acme-platform/docs/how-to/first/' \"$dist/docs/guide/index.html\""
 assert "gen-doc's own folders under docs/ are not pages" "[[ ! -e \"$dist/docs/templates-linkml/readme\" && ! -e \"$dist/docs/elements/old\" ]]"
+assert "the build says which page holds a diagram Mermaid's tiny build does not draw, and of no other" \
+  "grep -q \"/docs/architecture: Mermaid's tiny build draws no mindmap diagram\" \"$test_root/build.log\" && [[ \$(grep -c 'tiny build draws no' \"$test_root/build.log\") -eq 1 ]]"
 assert "a quoted diagram with words after its language is drawn, and a page with none loads no mermaid" \
   "grep -q 'class=\"\\?mermaid' \"$dist/docs/architecture/index.html\" && grep -q 'js/vendor/mermaid' \"$dist/docs/architecture/index.html\" && ! grep -q 'js/vendor/mermaid' \"$dist/docs/guide/index.html\""
 assert "a class page has gen-doc's diagram and its YAML as a code block, without the mkdocs wrapper" \

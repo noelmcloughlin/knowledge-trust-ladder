@@ -18,6 +18,8 @@ skills/
   marketplace.json      lets `/plugin marketplace add` find that plugin
 .release/
   package.json, package-lock.json  the release tools semantic-release.yml installs with npm ci, every package pinned
+.vendor/
+  package.json          the libraries the website's pages run, at the versions hugo.toml names, for Dependabot to watch
 .pypi/
   requirements.in, requirements.txt  the build backend of the PyPI packages; pypi.yml and the tests build with --require-hashes
 .github/repository-settings.json  what this repository's own workflows need from GitHub, and the hardening it keeps; `ktl gh` reads it beside the skills' catalogues

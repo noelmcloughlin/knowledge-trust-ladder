@@ -69,6 +69,24 @@ updates:
       website:
         patterns: ["*"]
 
+  # The libraries the website's pages run: Cytoscape, Mermaid and SQLite's
+  # WebAssembly build. The site pins each in hugo.toml by version and
+  # SHA-256, a file Dependabot does not read, so .vendor/package.json names
+  # the same versions, and nothing installs from it. A pull request here
+  # says a library has a newer version. tests/test_website_template.py fails
+  # on it until both hugo.toml files name that version and its hash: set
+  # `npm`, remove the copy in website/assets/vendor/, and run
+  # website/scripts/vendor.sh, which prints the hash the new file has.
+  - package-ecosystem: "npm"
+    directory: "/.vendor"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(website)"
+    groups:
+      website-libraries:
+        patterns: ["*"]
+
   # The packages the tests install, pinned by hash in tests/requirements.txt,
   # which is compiled from tests/requirements.in; its header says how.
   - package-ecosystem: "pip"

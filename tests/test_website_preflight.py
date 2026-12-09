@@ -10,7 +10,8 @@ no site, where every section has to cope with absence rather than fail. It:
 - reads the owner and the name from the origin remote;
 - reads the site's address from the Pages API, a private site's own domain
   included, and warns when site.toml's baseURL differs;
-- names the registry npm reads for the repository, without its login;
+- names the registry npm reads for the repository, without its login, and
+  with no npm warns where the site committed its copies;
 - names the report script the sidecar must still install;
 - finds a LinkML schema at the root or under .linkml/, and a domain host's
   federation workflow;
@@ -247,6 +248,21 @@ def test_names_the_registry_npm_reads_for_the_repository_without_its_login(tmp_p
     result = bash(WEBSITE_PREFLIGHT, tmp_path, env={"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "CALLS": str(tmp_path / "calls")})
     assert result and matches(result.out, r"^ok      npm +npm 11\.5\.1; the libraries the pages run come from https://npm\.example\.com/$"), result.out
     assert "secret" not in result.out and f"--prefix {tmp_path} config get registry" in read(tmp_path / "calls"), result.out
+
+
+def test_without_npm_the_build_is_missing_unless_the_site_committed_its_copies(tmp_path):
+    """A runner with no npm builds from copies in assets/vendor/, so the line is a warning there and stops nothing."""
+    skeleton(tmp_path)
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("bash", "env", "sh", "dirname", "basename", "pwd", "cat", "sed", "grep", "awk", "ls", "head", "tail", "tr", "cut", "sort", "uniq", "wc", "find", "git", "python3", "printf", "date", "mktemp", "rm", "readlink", "tee", "xargs", "comm", "paste"):
+        if shutil.which(name):
+            (tools / name).symlink_to(shutil.which(name))
+    result = bash(WEBSITE_PREFLIGHT, tmp_path, env={"PATH": str(tools)})
+    assert result and matches(result.out, r"^missing npm +npm not found \(nodejs\.org\) - the build fetches Cytoscape"), result.out
+    write(tmp_path / "website" / "assets" / "vendor" / "cytoscape.js", "/* cytoscape */")
+    result = bash(WEBSITE_PREFLIGHT, tmp_path, env={"PATH": str(tools)})
+    assert result and matches(result.out, r"^warn    npm +npm not found \(nodejs\.org\) - the build takes the copies in website/assets/vendor while each is at the hash hugo\.toml names"), result.out
 
 
 def test_finds_a_schema_at_the_root_first_then_in_the_linkml_sidecar(tmp_path):

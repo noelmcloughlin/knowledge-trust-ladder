@@ -36,7 +36,7 @@ for name in sys.argv[2:] or sorted(vendor):
     if (not re.fullmatch(r"(?:@[a-z0-9._-]+/)?[a-z0-9._-]+@[0-9][A-Za-z0-9.+-]*", package)
             or not re.fullmatch(r"[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*", path) or ".." in path.split("/")
             or not re.fullmatch(r"[0-9a-f]{64}", sha)):
-        sys.exit(f"vendor.sh: hugo.toml's {name} needs npm = \"<package>@<version>\", the path of a file in that package, and its sha256")
+        sys.exit(f"vendor.sh: the library {name} needs npm = \"<package>@<version>\", the path of a file in that package, and its sha256, in hugo.toml or site.toml")
     file = vendor[name].get("file", f"{name}.js")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", file):
         sys.exit(f"vendor.sh: hugo.toml's file for {name} is not a plain file name")
