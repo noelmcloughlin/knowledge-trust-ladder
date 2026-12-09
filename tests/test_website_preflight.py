@@ -26,11 +26,14 @@ script, check 12w: that is a fact about this repository's own pages.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 
-from conftest import REPO, SCRIPTS, TEMPLATES, WEBSITE, WEBSITE_PREFLIGHT, WEBSITE_TEMPLATES, Git, bash, matches, read, run, write
+import pytest
+
+from conftest import REPO, SCRIPTS, TEMPLATES, WEBSITE, WEBSITE_PREFLIGHT, WEBSITE_TEMPLATES, Git, bash, have, matches, read, run, write
 
 
 def preflight(*args, cwd=None):
@@ -121,10 +124,75 @@ FAKE_GH = """#!/usr/bin/env bash
 # gh as the preflight calls it: auth status, then one read of the Pages site.
 case "$1" in
   auth) exit 0 ;;
-  api) [ -n "${FAKE_PAGES_URL:-}" ] || exit 1; printf '%s\\n%s\\n' "$FAKE_PAGES_URL" "Pages is on: built from workflow, private" ;;
+  api) [ -n "${FAKE_PAGES_URL:-}" ] || exit 1; printf '%s\\n%s\\n%s\\n%s\\n' "$FAKE_PAGES_URL" "Pages is on: built from workflow, private" "${FAKE_PAGES_BRANCH:-}" "${FAKE_PAGES_BUILD:-}" ;;
   *) exit 1 ;;
 esac
 """
+
+
+FAKE_SSH = """#!/usr/bin/env bash
+# ssh as git calls it for origin: the repository is a folder of the test's.
+printf '%s\\n' "$*" >> "$FAKE_SSH_CALLS"
+exec git-upload-pack "$FAKE_ORIGIN"
+"""
+
+
+def test_asks_origin_whether_it_has_the_older_publisher_s_branch(tmp_path):
+    """The Pages API goes on naming a branch after Pages is switched to Actions, so origin's own refs say whether there is a branch to delete."""
+    skeleton(tmp_path)
+    git = Git(tmp_path)
+    git.init()
+    origin = tmp_path / "origin.git"
+    assert run(["git", "init", "-q", "--bare", origin])
+    git("remote", "add", "origin", "git@github.com:acme/acme-platform.git")
+    for name, text in (("gh", FAKE_GH), ("ssh-as-told", FAKE_SSH)):
+        write(tmp_path / "bin" / name, text)
+        (tmp_path / "bin" / name).chmod(0o755)
+    calls = tmp_path / "ssh-calls.txt"
+    env = {"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "GIT_SSH_COMMAND": str(tmp_path / "bin" / "ssh-as-told"), "FAKE_ORIGIN": str(origin), "FAKE_SSH_CALLS": str(calls),
+           "FAKE_PAGES_URL": "https://acme.github.io/acme-platform/"}
+
+    def line(**more):
+        result = bash(WEBSITE_PREFLIGHT, tmp_path, env={**env, **more})
+        assert result, result.out
+        return next((line for line in result.out.splitlines() if line.split()[1:2] == ["branch"]), "")
+
+    assert line() == "", "with no older publisher, no mkdocs.yml and no branch in the Pages API, origin is not asked"
+    assert not calls.exists(), "and git reaches for no remote"
+    named = {"FAKE_PAGES_BRANCH": "gh-pages", "FAKE_PAGES_BUILD": "workflow"}
+    assert re.match(r"info +branch +origin has no branch gh-pages, though the Pages API still names it, as it does after a switch to Actions - there is none to delete$", line(**named)), line(**named)
+    asked = read(calls).strip().split("\n")[-1]
+    assert asked.startswith("-o BatchMode=yes ") and asked.endswith("git@github.com git-upload-pack 'acme/acme-platform.git'"), f"git asks through the person's own ssh command, with no prompt: {asked}"
+    git("commit", "-q", "--allow-empty", "-m", "an old site")
+    assert run(["git", "-C", tmp_path, "push", "-q", str(origin), "HEAD:refs/heads/gh-pages", "HEAD:refs/heads/x/gh-pages-old"])
+    assert re.match(r"info +branch +origin has the branch gh-pages, an older publisher's - delete it once the Actions deployment answers and nothing publishes to it", line(**named)), line(**named)
+    legacy = {"FAKE_PAGES_BRANCH": "gh-pages", "FAKE_PAGES_BUILD": "legacy"}
+    assert re.match(r"info +branch +origin has the branch gh-pages, which Pages builds the site from now - delete it last, once Pages builds from Actions and the new site answers", line(**legacy)), line(**legacy)
+    other = line(FAKE_PAGES_BRANCH="gh-pages-old", FAKE_PAGES_BUILD="workflow")
+    assert "origin has no branch gh-pages-old, though the Pages API still names it" in other, f"a branch is asked for by its whole name, not as the end of another's: {other}"
+    assert line(FAKE_PAGES_BRANCH="x; rm -rf ~", FAKE_PAGES_BUILD="workflow") == "", "a name of another shape reaches neither git nor the screen"
+    write(tmp_path / "mkdocs.yml", "site_name: Acme\n")
+    assert "origin has the branch gh-pages, an older publisher's" in line(), "an mkdocs site to retire asks after gh-pages with no word from the API"
+    gone = line(FAKE_ORIGIN=str(tmp_path / "nowhere.git"))
+    assert re.match(r"info +branch +origin did not say whether it has the branch gh-pages - ask it with `git ls-remote --exit-code --heads origin gh-pages` before deleting one$", gone), gone
+
+
+@pytest.mark.skipif(not have("jq"), reason="jq not installed locally - the preflight's expression is gh's own jq")
+def test_the_pages_line_names_a_branch_only_where_pages_builds_from_one():
+    """source.branch is what Pages built from before a switch to Actions, so the line leaves it out of a workflow build."""
+    found = re.search(r"""gh api "repos/\$slug/pages" --jq '([^']+)'""", read(WEBSITE_PREFLIGHT))
+    assert found, "the preflight still reads the Pages site in one call"
+
+    def answer(site):
+        result = run(["jq", "-r", found.group(1)], stdin=json.dumps(site))
+        assert result, result.out
+        return result.out.split("\n")[:4]
+
+    assert answer({"html_url": "https://acme.github.io/x/", "build_type": "workflow", "source": {"branch": "gh-pages", "path": "/"}}) == \
+        ["https://acme.github.io/x/", "Pages is on: built from workflow", "gh-pages", "workflow"]
+    assert answer({"html_url": "https://acme.github.io/x/", "build_type": "legacy", "source": {"branch": "gh-pages", "path": "/"}, "cname": "acme.example", "public": False}) == \
+        ["https://acme.github.io/x/", "Pages is on: built from legacy, branch gh-pages, custom domain acme.example, private", "gh-pages", "legacy"]
+    assert answer({"build_type": "workflow"}) == ["", "Pages is on: built from workflow", "", "workflow"]
 
 
 def test_reads_the_site_s_address_from_the_pages_api(tmp_path):

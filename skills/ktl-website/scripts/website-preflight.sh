@@ -147,15 +147,21 @@ done
 if [ -f "$root/mkdocs.yml" ] && grep -q '^site_url:' "$root/mkdocs.yml"; then
   publishers="${publishers}${publishers:+, }mkdocs.yml with a site_url"
 fi
-pages_api=""; pages_url=""; pages_asked=""
+pages_api=""; pages_url=""; pages_asked=""; pages_branch=""; pages_build=""
 if have gh && [ -n "$slug" ] && gh auth status >/dev/null 2>&1; then
   pages_asked=1
   # A 404 means Pages is not on yet, and gh prints the error body. Only a
   # success counts. The first line is html_url, the address Pages serves the
   # site at, which names a custom domain or a private site's own domain.
-  pages_answer="$(gh api "repos/$slug/pages" --jq '(.html_url // ""), ("Pages is on: built from \(.build_type)" + (if .source.branch then ", branch " + .source.branch else "" end) + (if .cname then ", custom domain " + .cname else "" end) + (if .public == false then ", private" else "" end))' 2>/dev/null)" || pages_answer=""
+  # The API keeps a branch in source.branch after Pages is switched to
+  # Actions, so the line names the branch only where Pages builds from one.
+  pages_answer="$(gh api "repos/$slug/pages" --jq '(.html_url // ""), ("Pages is on: built from \(.build_type)" + (if .build_type != "workflow" and .source.branch then ", branch " + .source.branch else "" end) + (if .cname then ", custom domain " + .cname else "" end) + (if .public == false then ", private" else "" end)), (.source.branch // ""), (.build_type // "")' 2>/dev/null)" || pages_answer=""
   pages_url="$(printf '%s\n' "$pages_answer" | sed -n 1p)"
   pages_api="$(printf '%s\n' "$pages_answer" | sed -n 2p)"
+  pages_branch="$(printf '%s\n' "$pages_answer" | sed -n 3p)"
+  pages_build="$(printf '%s\n' "$pages_answer" | sed -n 4p)"
+  # Only a branch name of the expected shape reaches git and this screen.
+  printf '%s' "$pages_branch" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._/-]*$' || pages_branch=""
   # Only an address of the expected shape reaches this screen and site.toml.
   printf '%s' "$pages_url" | grep -qE '^https?://[^[:space:]"\\<>]+$' || pages_url=""
   case "$pages_url" in ""|*/) ;; *) pages_url="$pages_url/" ;; esac
@@ -171,6 +177,32 @@ fi
 # and Step 5b gives the maintainer the retirement list.
 if [ -f "$root/mkdocs.yml" ]; then
   info mkdocs "mkdocs.yml at the root - the site replaces it: Step 0 reads its nav and exclude_docs into site.toml's redirects and docsExclude, and Step 5b retires it (references/deploy.md)"
+fi
+
+# An older publisher's branch, which the maintainer deletes last when that
+# publisher is retired, where origin has it. Origin's own refs say whether it
+# does: the Pages API names a branch that Pages no longer builds from, and a
+# workflow that names gh-pages may never have pushed it.
+if [ -n "${remote:-}" ] && { [ -n "$publishers" ] || [ -f "$root/mkdocs.yml" ] || [ -n "$pages_branch" ]; }; then
+  old="${pages_branch:-gh-pages}"
+  # git asks nothing of the person: no prompt for a password or a host key.
+  ssh_command="${GIT_SSH_COMMAND:-$(git -C "$root" config core.sshCommand 2>/dev/null || echo ssh)} -o BatchMode=yes"
+  asked=0
+  if have timeout; then
+    GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" timeout 20 git -C "$root" ls-remote --exit-code --heads origin "refs/heads/$old" >/dev/null 2>&1 </dev/null || asked=$?
+  else
+    GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" git -C "$root" ls-remote --exit-code --heads origin "refs/heads/$old" >/dev/null 2>&1 </dev/null || asked=$?
+  fi
+  case "$asked" in
+    0)
+      if [ "$pages_build" != workflow ] && [ "$pages_branch" = "$old" ]; then
+        info branch "origin has the branch $old, which Pages builds the site from now - delete it last, once Pages builds from Actions and the new site answers (references/deploy.md)"
+      else
+        info branch "origin has the branch $old, an older publisher's - delete it once the Actions deployment answers and nothing publishes to it (references/deploy.md)"
+      fi ;;
+    2) info branch "origin has no branch $old${pages_branch:+, though the Pages API still names it, as it does after a switch to Actions} - there is none to delete" ;;
+    *) info branch "origin did not say whether it has the branch $old - ask it with \`git ls-remote --exit-code --heads origin $old\` before deleting one" ;;
+  esac
 fi
 
 # ---- the site's folder: not yet, this skill's, or someone else's ---------------

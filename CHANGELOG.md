@@ -26,6 +26,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **The website's preflight asks origin whether it has an older publisher's `gh-pages` branch before the guide has it deleted, and no longer takes the branch the Pages API names after a switch to Actions for one that exists.**
 - **A request to refresh a sidecar syncs it to the newest release and not to the one the skill came with, and a sync to an older release names the newest.**
 - **On the website's data page, Browse the tables leads, and a smaller, shaded Download button sits beside the file's name and size, which no longer run out of a button.**
 
