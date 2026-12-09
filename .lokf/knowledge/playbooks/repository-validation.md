@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T10:54:58Z"
+  at: "2026-12-09T19:32:37Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -151,11 +151,11 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
   It checks that the site finds each input through a mount and takes no setting for it, and that a retelling is found by its file name. It checks that no file's frontmatter reaches Hugo, and that the home page names its part as any page of the guide does and has no buttons of its own.[^test_website_template.py] It also checks `site.toml`'s `source` setting. The setting moves the five root mounts, the README, `SPEC.md`, the docs, the changelog and the figures, and the build reads it last.
 
-  It also checks that the workflows and the sync look in either folder, the link check, and the raw-HTML cleaner, which keeps what GitHub allows and shows the rest as text. It checks that Step 1 writes each value as a TOML string and refuses a line break. It checks that the build installs its tools from the index uv reads and leaves the lock alone, and that a site's own copy of a library is taken before the CDN and checked alike. It checks that each SVG is read as XML, and that the cleaner keeps a class or a `data-` attribute only where the site wrote it.
+  It also checks that the workflows and the sync look in either folder, the link check, and the raw-HTML cleaner, which keeps what GitHub allows and shows the rest as text. It checks that Step 1 writes each value as a TOML string and refuses a line break. It checks that the build installs its tools from the index uv reads and leaves the lock alone, and that each library is the site's own copy, which `scripts/vendor.sh` writes from the npm registry before Hugo runs, checked by its hash, and that no template names a CDN. It checks that each SVG is read as XML, and that the cleaner keeps a class or a `data-` attribute only where the site wrote it.
 
   It checks that the quick start is a line of the guide's part of the navigation, drawn only where one is found, and that a closed part of the navigation says what it holds. It checks that a root `SPEC.md` becomes a page of the guide, and that nothing names the page where the file is missing.
 
-  It checks a database's page. All the page runs is served by the site, under the policy every page has. Only a name the database holds reaches a statement, and every value is bound. What the database holds is written as text, and a statement a link carries waits for the reader to run it. The worker opens the database for reading alone. It also checks that `scripts/vendor.sh` keeps a file under the name `hugo.toml` gives it.
+  It checks a database's page. All the page runs is served by the site, under the policy every page has. Only a name the database holds reaches a statement, and every value is bound. What the database holds is written as text, and a statement a link carries waits for the reader to run it. The worker opens the database for reading alone. It also checks `scripts/vendor.sh`. The script keeps a file from the npm registry only at the hash `hugo.toml` names, and under the name `hugo.toml` gives it. It keeps a copy already at its hash and needs npm only for another. It fetches a package once for each of its files, and reads `site.toml` as Hugo does. When a fetch fails, it gives npm's own reason and the registry.
 
 Every subprocess runs under an isolated git config, so a global `commit.gpgsign=true` signs no fixture commit, and under a temporary directory of pytest's own. A layout test that needs `just`, `jq`, `node`, `zip` or `unzip` skips and says so when the tool is missing. The conventions tests fail, rather than skip, when uv is missing.
 

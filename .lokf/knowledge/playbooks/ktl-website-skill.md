@@ -37,7 +37,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T10:54:58Z"
+  at: "2026-12-09T19:32:37Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -48,7 +48,7 @@ verified:
 
 ktl-website installs a website for the knowledge bundle in the repository it is invoked from: a Hugo site under `website/`, built from the bundle and from whatever else the repository holds. The site shows a page per concept with the trust label `knowledge-report.sh` gives it, a health page, a knowledge graph, and search that filters by trust and type. It serves the four files `lokf export` writes under `/knowledge/`, and `/badge.json`, labelled `KTL scorecard`. The badge file says how many of the bundle's concepts a person confirmed, as `n of m`, where `m` counts every concept, a retired one included, as the health line does. It has the form a shields.io endpoint badge reads, for a README to show. The architecture page names it the sixth skill, optional like `ktl-prose`, and links this repository's own site, at `https://w3id.org/ktl/`, as the template's first copy.
 
-It runs once, to install the site, or again to repair or update it. It writes nothing into the bundle, the README, the docs or the changelog. ktl-sidecar runs first, since the site builds from the sidecar's scripts and toolkit. ktl-librarian and ktl-curator change what the pages say. Every file is copied from the skill's `templates/`, never retyped. The build needs uv, git and a POSIX shell, and no Node.js.
+It runs once, to install the site, or again to repair or update it. It writes nothing into the bundle, the README, the docs or the changelog. ktl-sidecar runs first, since the site builds from the sidecar's scripts and toolkit. ktl-librarian and ktl-curator change what the pages say. Every file is copied from the skill's `templates/`, never retyped. The build needs uv, npm, git and a POSIX shell.
 
 # What the site finds by itself
 
@@ -99,7 +99,7 @@ It has eight steps, 0 to 6 with a 5b:
 - **Step 5b.** When the preflight's `mkdocs` line found `mkdocs.yml`, give the maintainer the retirement list in `references/deploy.md`, and run none of its Pages or branch steps. In order, the list says to remove both publishers, remove what only mkdocs used, switch Pages to Actions, check the kept addresses, and delete the `gh-pages` branch last, where the preflight's `branch` line says origin has one. With the maintainer's agreement, put the list's file changes on the site's branch, and say once that the pull request preview is lost.
 - **Step 6.** Hand off: the site's folder, the guessed values, the build's result, which parts the site found and the files that would add the rest, what was left alone, the preflight's last line, and the site's `/knowledge/` address as a candidate `base_iri`.
 
-`references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and a mirror's address for each library a page runs. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
+`references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and another npm package for a library a page runs, such as the whole of Mermaid. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
 
 # Deployment
 
@@ -113,7 +113,7 @@ The variable goes under Repository variables, never on an environment, because t
 
 On another forge, the same `bash website/scripts/build.sh` runs in that forge's CI, and the forge publishes `website/dist`. Behind a proxy, the build fetches from three places, and each has a setting. With a mirror of PyPI named in `UV_DEFAULT_INDEX`, `scripts/uv-env.sh` installs Hugo, Pagefind and the toolkit in `.lokf/` from it, at the versions and hashes the locks pin, so no lock is written again. Where the machine has no Python at 3.11 or later, uv downloads one from github.com. The workflow's `setup-uv` step fetches uv from there too, so a runner that cannot reach github.com needs uv on its image. Each job looks for uv first and keeps the runner's own.
 
-The libraries a page runs are Cytoscape, Mermaid and, on a site that serves data, SQLite's WebAssembly build. For each, `site.toml` can name a mirror's address, or the site's folder can hold a copy under `assets/vendor/`, which the build takes first and checks against the same hash in `hugo.toml`. `scripts/vendor.sh` writes the copies from an npm registry.
+The libraries a page runs are Cytoscape, Mermaid and SQLite's WebAssembly build. Each is a file of an npm package, at the version and SHA-256 `hugo.toml` names. `scripts/vendor.sh`, which `build.sh` runs first, fetches each package with `npm pack`, from the registry npm reads with the repository's root as its project. It keeps the file in the site's `assets/vendor/`, which git ignores, and keeps a file already there at its hash. The repository's `.npmrc`, or `npm_config_registry`, names a company's registry. A registry that serves another file stops the build. A runner with no npm builds from copies committed with `git add -f website/assets/vendor`, each checked against the same hash.
 
 # In this repository
 
