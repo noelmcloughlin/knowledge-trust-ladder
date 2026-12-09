@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.75.1] - 2026-12-09
+
 ### Changed
 
 - **The website's build fetches Cytoscape, Mermaid and SQLite's WebAssembly build with npm, from the registry npm reads, in place of jsDelivr, and keeps them in a git-ignored `assets/vendor/`.** A copy a site committed there can leave git: `git rm -r --cached website/assets/vendor`. The build needs npm, and reads no `params.vendor.<name>.url`.
