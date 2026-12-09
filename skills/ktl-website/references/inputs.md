@@ -18,27 +18,17 @@ A file the repository lacks is passed over without a setting: its mount finds no
 ## The home page
 
 - `README.md`, as written, its `#` title included. Its frontmatter is read as data, so no key in it can move or hide the page. Its Markdown is served at `/index.md`, as a docs page's is. With no README, the page opens with the site's title, its description and the bundle's own introduction.
-- A repository with a LinkML schema of its own leads with it: the schema's title and description, how many classes, slots, enumerations and types it has, and its first six classes.
-- Two doors, one for each part of the site a reader chooses between. *Guide* is the repository's own pages. *Knowledge bundle* is the bundle's concepts, and its door shows the ladder: how many concepts stand at each state. Each door holds its part's buttons, the first of them filled. Each button is looked for among the site's pages, and one that is not found is not drawn:
-
-| Door | Button | Found when |
-| --- | --- | --- |
-| Guide | Quick start | a docs page is named `quick-start`, `quickstart` or `getting-started`; or the install page, another docs page or the README has a heading of one of those names, or *Get started* |
-| Guide | Architecture | `docs/architecture.md` exists |
-| Guide | Specification | the repository has a root `SPEC.md` |
-| Guide | GitHub | always: it goes to the repository `site.toml`'s `repo` names, and reads *Repository* for another forge |
-| Knowledge bundle | The bundle | always |
-| Knowledge bundle | Glossary | the bundle has a `glossary` group, or `docs/glossary.md` exists |
-| Knowledge bundle | Knowledge graph | always |
-
-The schema has no button. A schema of the repository's own leads the page, and the schema the bundle is written in is a line of the bundle's part of the navigation, as *The schema's pages* below says.
+- A repository with a LinkML schema of its own leads with it: the schema's title and description, and how many classes, slots, enumerations and types it has, each count a link to the page of that kind. A reader can fold the lead away, and the browser keeps it folded. The schema the bundle is written in never leads the page. It is a line of the bundle's part of the navigation, as *The schema's pages* below says.
+- The page has no buttons. The navigation lists both parts of the site, and the page ends with a link to the first docs page.
 
 ## The two parts
 
 - The guide is the home page, the specification and the docs pages. The knowledge bundle is the bundle's own page, its groups and concepts, the health page, the graph and the log. The changelog, the data and the page for a missing address are in neither.
-- The two keep apart by colour and by words. The bundle's part of the navigation, its door and its pages take the bundle's colour, `--bundle` in `site.css`, where the rest of the site has `--brand`. The line under the header is in the colour of the page's part.
-- A page of either part names its part above its title. The name links that part's first page, except on that page. On a page of the schema the bundle is written in, the line says so. The home page has the doors instead.
-- Every page links back to the repository: the header's button, or on a narrow screen, where the header has no room for it, the last line of the menu. Each says GitHub for a repository on GitHub, and Repository on another forge, as the guide's door does.
+- The two keep apart by colour and by words. The bundle's part of the navigation and its pages take the bundle's colour, `--bundle` in `site.css`, where the rest of the site has `--brand`. The line under the header is in the colour of the page's part.
+- A page of either part names its part above its title, the home page too. The name links that part's first page, except on that page. On a page of the schema the bundle is written in, the line says so. The line draws the part's icon on a narrow screen alone, since on a wide one the navigation's open heading beside it shows the same icon.
+- In the navigation, a closed part says under its name what it holds: *The repository in its own words* for the guide, and for the bundle how many concepts it has, *each labelled with who has checked it*.
+- The guide's part lists the quick start under Home, drawn with the emphasis the bundle's graph has. Nothing sets it. It is a docs page named `quick-start`, `quickstart` or `getting-started`, or else the first heading of one of those names, or *Get started*, looked for in the install page, then in each docs page, then in the README. A site with none has no such line.
+- Every page links back to the repository: the header's button, or on a narrow screen, where the header has no room for it, the last line of the menu. Each says GitHub for a repository on GitHub, and Repository on another forge.
 - A schema of the repository's own is a third part, in the guide's colour. Its pages name it in the line above their titles.
 
 ## The specification

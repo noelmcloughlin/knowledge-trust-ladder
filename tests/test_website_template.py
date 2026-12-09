@@ -476,45 +476,80 @@ def test_a_source_folder_moves_the_five_root_mounts_and_build_reads_it_last(tmp_
     assert build.index("scripts/prepare.sh") < build.index("config=$config,generated/source.toml") < build.index('hugo=("${tool[@]}" hugo --config "$config")')
 
 
-def test_the_home_page_has_a_door_for_the_guide_and_one_for_the_bundle():
-    """Each door holds its own part's buttons, the first of them filled, and a button whose page is missing is not drawn."""
-    heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert re.findall(r'\(dict "part" "([^"]+)" "title" "([^"]+)"', heroes) == [("guide", "Guide"), ("bundle", "Knowledge bundle")]
-    assert re.findall(r'\(dict "text" "([^"]+)" "link"', heroes) == ["Quick start", "Architecture", "Specification", "The bundle", "Glossary", "Knowledge graph"]
-    assert '"architecture" (slice "/docs/architecture")' in heroes and "/schema" not in heroes, "the schema has no button: its own leads the page, and the bundle's is a line of the navigation"
-    assert "{{- range $door.buttons }}{{ if .link }}{{ $found = $found | append . }}{{ end }}{{ end }}\n  {{- with $found }}\n  <section class=\"door\"" in heroes, "only a button with a page to go to is drawn"
-    assert '<a class="button{{ if $i }} button--secondary{{ end }}" href="{{ $b.link }}">' in heroes and "aria-disabled" not in heroes
-    assert '<section class="door" data-part="{{ $door.part }}" aria-labelledby="door-{{ $door.part }}">' in heroes, "a door carries its part, which gives the bundle its colour"
-    assert '{{- if and (eq $door.part "bundle") $total }}\n    <p class="ladder" role="img" aria-label=' in heroes, "the bundle's door shows the ladder, in words too"
+def test_the_home_page_names_its_part_as_any_page_of_the_guide_does_and_has_no_buttons():
+    """The navigation lists both parts, so the home page opens with the line every page of the guide has, then the README."""
+    layouts = SITE_TEMPLATES / "layouts"
+    home = read(layouts / "home.html")
+    assert '  </details>\n  {{- end }}\n  {{- with partial "content.html" . }}' in home, "the README follows the schema's lead"
+    assert "button" not in home and "actions" not in home, "the page has no buttons of its own"
+    assert '<li><a href="{{ .RelPermalink }}"><b>{{ $n }}</b> <span>{{ cond (eq $n 1) (.Title | singularize) .Title | lower }}</span></a></li>' in home, "each count of the schema's lead links the page of its kind"
+    assert '<details class="hero" open data-pagefind-ignore>\n    <summary class="eyebrow">On exhibit · LinkML schema</summary>' in home, "the lead is open until a reader folds it away"
+    script = read(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    assert 'exhibit.open = prefs.exhibit !== "closed";' in script and 'prefs.exhibit = exhibit.open ? "open" : "closed";\n      savePrefs();' in script, "and stays as the reader left it"
+    base = read(layouts / "baseof.html")
+    assert '{{- if in (slice "guide" "bundle") $part }}\n      <p class="wing" data-pagefind-ignore>' in base, "the home page has the line too"
+    assert '{{ if .IsHome }}<span class="wing__name">Guide</span>{{ else }}<a href="{{ "" | relURL }}">Guide</a>{{ end }} <span>The repository in its own words.</span>' in base, "the home page does not link itself"
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
-    assert ".doors { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem;" in css
-    assert "@container (width < 41rem) { .door__lead { display: none; } }" in css, "doors one under the other, 2 x 20rem and a 1rem gap apart from side by side, drop their leads"
-    home = read(SITE_TEMPLATES / "layouts" / "home.html")
-    assert home.count('{{ partial "heroes.html" . }}') == 1 and home.index("</section>") < home.index('{{ partial "heroes.html" . }}'), "the doors follow the schema's lead"
+    assert '.prose > picture > img[align="right"], .prose > img[align="right"] { margin-right: max(0px, 100% - 46rem); }' in css, "a README's logo ends where its words do"
 
 
-def test_the_guide_s_door_names_the_readme_and_the_docs_only_where_the_site_has_them():
-    heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert '{{- if .Content }}{{ $words = $words | append "the README below" }}{{ end -}}\n{{- if $docs }}{{ $words = $words | append "its docs" }}{{ end -}}' in heroes
-    assert '(dict "part" "guide" "title" "Guide" "lead" $lead' in heroes and "README below, and its docs" not in heroes, "a host with no README or no docs is not told it has them"
-
-
-def test_the_specification_s_button_follows_architecture_in_the_guide_s_door():
-    heroes = read(SITE_TEMPLATES / "layouts" / "_partials" / "heroes.html")
-    assert '(dict "text" "Architecture" "link" $link.architecture)\n        (dict "text" "Specification" "link" $link.spec)\n' in heroes
-    assert '{{- with partialCached "spec.html" "spec" }}{{ $link = merge $link (dict "spec" .RelPermalink) }}{{ end -}}' in heroes
-
-
-def test_the_site_links_back_to_the_repository_from_the_guide_s_door_and_the_narrow_menu():
-    """The header's button is hidden on a narrow screen, so the menu there has a line for the repository, and the guide's door always has its button."""
+def test_the_quick_start_is_a_line_of_the_guide_s_part_drawn_only_where_one_is_found():
+    """Nothing sets it: a docs page of that name, or the first heading that says so, in the install page, then any docs page, then the README."""
     partials = SITE_TEMPLATES / "layouts" / "_partials"
-    heroes = read(partials / "heroes.html")
-    assert '(dict "text" "Specification" "link" $link.spec)\n        (dict "text" $forge "link" site.Params.repo)))' in heroes, "the repository's button is the guide's last"
-    assert '{{- $forge := partialCached "forge.html" "forge" -}}' in heroes
-    assert '{{- return cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}' in read(partials / "forge.html"), "another forge is named by a plain word"
-    assert '<a class="top__button top__github" href="{{ site.Params.repo }}">{{ partialCached "forge.html" "forge" }}</a>' in read(SITE_TEMPLATES / "layouts" / "baseof.html"), "the header names the forge as the door does"
+    quick = read(partials / "quick-start.html")
+    assert '{{- range slice "/docs/quick-start" "/docs/quickstart" "/docs/getting-started" -}}' in quick
+    assert '{{- range $id := slice "quick-start" "quickstart" "getting-started" "get-started" -}}' in quick
+    assert quick.index('site.GetPage "/docs/install"') < quick.index('where site.RegularPages "Section" "docs"') < quick.index("| append site.Home"), "the install page first, the README last"
+    assert quick.rstrip().endswith("{{- return $quick -}}")
     sidebar = read(partials / "sidebar.html")
-    assert sidebar.rstrip().endswith('{{- with site.Params.repo }}\n<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ partialCached "forge.html" "forge" }}</a>\n{{- end }}')
+    line = '    <li><a href="{{ "" | relURL }}">Home</a></li>\n    {{- with partialCached "quick-start.html" "quick" }}\n    <li class="nav-start"><a href="{{ . }}">{{ partial "icon.html" "start" }}Quick start</a></li>\n    {{- end }}\n'
+    assert line in sidebar, "its line is right under Home, and is not drawn where none is found"
+    assert ".sidebar :is(.nav-start, .nav-graph) a {" in read(SITE_TEMPLATES / "assets" / "css" / "site.css"), "it has the emphasis the bundle's graph has"
+    assert '"start" "M13 3' in read(partials / "icon.html")
+    script = read(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    assert 'const links = [...document.querySelectorAll("#nav a")].filter((a) => !a.hash);' in script, "a quick start that is a heading of a page is never marked as the current page"
+
+
+def test_a_closed_part_of_the_navigation_says_what_it_holds():
+    """Each part's heading says under its name what the part holds, while the part is closed. Open, its lines show it, and the page says it above its title."""
+    sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
+    assert re.findall(r'<summary>\{\{ partial "icon.html" "(\w+)" \}\}([\w ]+)<span class="section__lead">([^<]+)</span></summary>', sidebar) == [
+        ("guide", "Guide", "The repository in its own words."),
+        ("schema", "Schema", "The LinkML schema, element by element."),
+        ("bundle", "Knowledge bundle", '{{ $total }} {{ cond (eq $total 1) "concept" "concepts" }} about the repository, each labelled with who has checked it.'),
+    ]
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert ".section[open] .section__lead { display: none; }" in css
+
+
+def test_each_button_of_the_header_is_a_sign_with_its_word():
+    """A small drawing over its word, so no button is a drawing alone, and the Display button stays hidden until the script shows it."""
+    base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    assert '<button class="top__button" type="button" popovertarget="prefs" id="prefs-open" hidden>{{ partial "icon.html" "display" }}Display</button>' in base
+    assert '<a class="top__button top__menu" href="#nav">{{ partial "icon.html" "menu" }}Menu</a>' in base
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert ".top__button[hidden] { display: none; }" in css, "the sign's own display would otherwise undo the hidden attribute"
+    assert css.index(".top__button {") < css.index(".top__menu, .sidebar__close { display: none; }") < css.index(".top__menu { display: inline-grid; }"), "the menu's sign is drawn on a narrow screen alone"
+    assert ".top__button:has(+ :popover-open) .icon {" in css, "the Display sign's tile is filled while its menu is open"
+    icons = read(SITE_TEMPLATES / "layouts" / "_partials" / "icon.html")
+    assert '"display" "M12 8a4' in icons and '"menu" "M4 7h16' in icons
+
+
+def test_the_home_page_leads_on_to_the_first_docs_page():
+    """The home page is the first page of the guide's reading order, and a page with none before or after it has no pager."""
+    pager = read(SITE_TEMPLATES / "layouts" / "_partials" / "pager.html")
+    assert "{{- else if or .IsHome .Params.docName -}}\n  {{- $list = slice site.Home -}}" in pager
+    assert '{{- if or $prev $next }}\n<nav class="pager"' in pager, "a home page with no docs page after it has no empty landmark"
+    assert '{{ if .IsHome }}Home{{ else }}{{ partial "title.html" . }}{{ end }}' in pager, "the first docs page names it as the navigation does"
+
+
+def test_the_site_links_back_to_the_repository_from_the_header_and_the_narrow_menu():
+    """The header's sign is hidden on a narrow screen, so the menu there has a line for the repository."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    assert '{{- return cond (strings.Contains (site.Params.repo | default "") "//github.com/") "GitHub" "Repository" -}}' in read(partials / "forge.html"), "another forge is named by a plain word"
+    assert '<a class="top__button top__github" href="{{ site.Params.repo }}">{{ partial "icon.html" "repo" }}{{ partialCached "forge.html" "forge" }}</a>' in read(SITE_TEMPLATES / "layouts" / "baseof.html")
+    sidebar = read(partials / "sidebar.html")
+    assert sidebar.rstrip().endswith('{{- with site.Params.repo }}\n<a class="section--link section--repo" href="{{ . }}">{{ partial "icon.html" "repo" }}{{ partialCached "forge.html" "forge" }}</a>\n{{- end }}'), "the menu names the forge as the header does"
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     hidden, narrow = css.index(".sidebar a.section--repo { display: none; }"), css.index("@media (max-width: 56rem)")
     assert hidden < narrow < css.index(".sidebar a.section--repo { display: flex; }") and css.index(".top__github { display: none; }") > narrow, "the menu shows it exactly where the header hides its own"
@@ -527,7 +562,7 @@ def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
     sidebar = read(partials / "sidebar.html")
     assert '{{- $core := resources.Get "gendoc/core.txt" -}}\n{{- with and (not $core) (site.GetPage "/schema") }}\n<details class="section" data-part="schema"' in sidebar, "the Schema part is for a schema of the repository's own"
     line = '    {{- if $core }}{{ with site.GetPage "/schema" }}\n    <li><a href="{{ .RelPermalink }}">Bundle schema</a></li>\n    {{- end }}{{ end }}\n'
-    assert sidebar.index('<details class="section" data-part="bundle"') < sidebar.index(line) < sidebar.index("{{- $all := partialCached"), "its line is among the bundle's own pages"
+    assert sidebar.index('<details class="section" data-part="bundle"') < sidebar.index(line) < sidebar.index("{{- range .Sections.ByTitle }}"), "its line is among the bundle's own pages"
     key = read(partials / "nav-key.html")
     core = '{{- else if and .Params.schemaKind (resources.Get "gendoc/core.txt") }}{{ $key = "bundle" -}}'
     assert key.index(core) < key.index('{{- else if .Params.schemaKind }}{{ $key = printf "schema:%s" .Params.schemaKind -}}'), "its pages open the bundle's part"
@@ -542,11 +577,13 @@ def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_
     assert '{{- partialCached "sidebar.html" (dict "key" $key "part" $part) $key }}' in base, "the navigation is still built once per key"
     assert '{{- $open := .key -}}\n{{- $part := .part -}}\n' in read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html"), "the part is worked out once, in baseof.html"
     assert '{{ if eq .RelPermalink $to }}<span class="wing__name">Knowledge bundle</span>{{ else }}<a href="{{ $to }}">Knowledge bundle</a>{{ end }}' in base, "the bundle's own page does not link itself"
-    assert '{{- if and (not .IsHome) (in (slice "guide" "bundle") $part) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
+    assert '{{- if in (slice "guide" "bundle") $part }}\n      <p class="wing" data-pagefind-ignore>\n        {{- partial "icon.html" $part }}' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
     sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
     assert re.findall(r'<details class="section" data-part="([a-z]+)" name="part"', sidebar) == ["guide", "schema", "bundle"]
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
-    assert '[data-part="bundle"]:is(.section, .door), body[data-part="bundle"] :is(.top, main, .aside) { --brand: var(--bundle); --tint: color-mix(in srgb, var(--bundle) 14%, transparent); }' in css
+    assert '.section[data-part="bundle"], body[data-part="bundle"] :is(.top, main, .aside) { --brand: var(--bundle); --tint: color-mix(in srgb, var(--bundle) 14%, transparent); }' in css
+    hidden, narrow = css.index(".wing .icon { display: none;"), css.index("@media (max-width: 56rem)")
+    assert hidden < narrow < css.index(".sidebar { display: none; }") < css.index(".wing .icon { display: block; }"), "the line draws its icon only where the navigation, which shows it too, is a menu"
     assert "data-part" not in read(SITE_TEMPLATES / "scripts" / "clean-html.py"), "a file's raw HTML cannot claim a part: the cleaner keeps no data-part"
     assert '(hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}' in read(SITE_TEMPLATES / "layouts" / "_partials" / "nav-key.html"), "the page for a missing address is in no part, so it names none"
 
@@ -564,8 +601,8 @@ def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_
     assert '{{ else if and (eq .Path "/spec") (eq $rel "SPEC.md") }}{{ $at = "spec.md" }}' in read(partials / "markdown-file.html"), "its Markdown is served at spec.md"
     assert '{{ if or (hasPrefix $rel "docs/") (eq $rel "SPEC.md") }}' in read(SITE_TEMPLATES / "layouts" / "page.html"), "it has a docs page's Edit link"
     sidebar = read(partials / "sidebar.html")
-    line = '    <li><a href="{{ "" | relURL }}">Home</a></li>\n    {{- with partialCached "spec.html" "spec" }}\n    <li><a href="{{ .RelPermalink }}">Specification</a></li>\n    {{- end }}\n'
-    assert line in sidebar and sidebar.index(line) < sidebar.index('{{- with site.GetPage "/docs" }}'), "its line is right under Home"
+    line = '    {{- with partialCached "spec.html" "spec" }}\n    <li><a href="{{ .RelPermalink }}">Specification</a></li>\n    {{- end }}\n'
+    assert sidebar.index('<li class="nav-start">') < sidebar.index(line) < sidebar.index('{{- with site.GetPage "/docs" }}'), "its line is under Home and the quick start, above the docs"
     assert '{{- else if not (or (hasPrefix .Path "/changelog") (hasPrefix .Path "/browse") (eq .Kind "404")) }}{{ $key = "guide" -}}' in read(partials / "nav-key.html"), "its page opens the guide"
     llms = read(SITE_TEMPLATES / "layouts" / "home.llms.txt")
     assert '{{- with partialCached "spec.html" "spec" }}{{ $s := . }}{{ with partialCached "markdown-file.html" $s $s.RelPermalink }}\n- [{{ $s.Title }}]({{ .Permalink }}){{ end }}{{ end }}' in llms, "llms.txt lists its Markdown as a docs page's"

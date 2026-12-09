@@ -10,6 +10,12 @@ try {
   Object.assign(prefs, JSON.parse(localStorage.getItem("ktl-display") || "{}"));
 } catch {}
 
+function savePrefs() {
+  try {
+    localStorage.setItem("ktl-display", JSON.stringify(prefs));
+  } catch {}
+}
+
 function applyPrefs() {
   root.dataset.theme = prefs.theme;
   root.dataset.size = prefs.size;
@@ -39,9 +45,7 @@ addEventListener("DOMContentLoaded", () => {
     input.checked = prefs[input.name] === input.value;
     input.addEventListener("change", () => {
       prefs[input.name] = input.value;
-      try {
-        localStorage.setItem("ktl-display", JSON.stringify(prefs));
-      } catch {}
+      savePrefs();
       applyPrefs();
     });
     // A choice made by pointer closes the menu. One made with the arrow keys leaves it open, since each key press chooses, and Escape closes it.
@@ -49,6 +53,16 @@ addEventListener("DOMContentLoaded", () => {
   }
   // Again now the page is read, for its figures and for a choice that fell back.
   applyPrefs();
+
+  // The schema's lead on the home page stays folded away, or open, as the reader left it.
+  const exhibit = document.querySelector("details.hero");
+  if (exhibit) {
+    exhibit.open = prefs.exhibit !== "closed";
+    exhibit.addEventListener("toggle", () => {
+      prefs.exhibit = exhibit.open ? "open" : "closed";
+      savePrefs();
+    });
+  }
 
   // The navigation is built once per group, so the current page's link is marked here.
   // A page with no link of its own, such as a retelling, marks the link its main names in data-retells,
