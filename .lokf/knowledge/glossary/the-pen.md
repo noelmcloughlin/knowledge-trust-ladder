@@ -27,7 +27,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T14:20:26Z"
+  at: "2026-12-09T14:36:01Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -51,6 +51,8 @@ The pen:
 It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
 
 The pen also refuses a `question` or a `delete` on a concept a person retired, one with `status: deprecated`, and a `set` that touches its `isReplacedBy` or `relations`, since its successor is that person's word. It refuses a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person. It refuses a path that is `index.md` or `log.md`.
+
+The pen keeps the keys it stamps, such as `status` and `verified`, in any letter case. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person. With a folder's last concept, the pen removes the folder's section in the root index, its `index.md` and the folder itself, unless another index links the folder.
 
 In the scheduled run, the wrapper applies the patch file after the agent has finished, and refuses a run in which the agent changed any other file. In the agent's step the pen only checks the patch: the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`, so a run without `--dry-run` exits 2, writes nothing and leaves the patch file for the wrapper. A patch may also carry `handoff`, up to ten lines for the person reviewing the change, in the librarian's own words. The pen holds each to one line of printable text and writes none of it to the bundle. The scheduled pull request shows them under *From the librarian*.
 
