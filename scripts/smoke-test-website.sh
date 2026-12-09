@@ -11,8 +11,8 @@
 # this repository's.
 #
 # Usage: scripts/smoke-test-website.sh [--keep]   (--keep leaves the host behind)
-# Needs: uv, git and python3, and the network for `uv lock`, for Hugo and
-# Pagefind from PyPI, and for the libraries the site fetches once.
+# Needs: uv, npm, git and python3, and the network for `uv lock`, for Hugo
+# and Pagefind from PyPI, and for the libraries npm fetches once.
 #
 # The host's toolkit is resolved as of the newest upload in this repository's
 # .lokf/uv.lock, never as of today, so a release uploaded since then cannot
@@ -24,8 +24,8 @@ skill="$repo_root/skills/ktl-website"
 sidecar="$repo_root/skills/ktl-sidecar/templates"
 newest_upload="$(grep -o 'upload-time = "[^"]*"' "$repo_root/.lokf/uv.lock" | cut -d'"' -f2 | sort | tail -1)"
 [[ -n "$newest_upload" ]] || { echo "no upload-time in .lokf/uv.lock - the host's toolkit cannot be resolved as of this repository's lock" >&2; exit 1; }
-for tool in uv git python3; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "$tool not found - the website smoke test needs uv, git and python3" >&2; exit 1; }
+for tool in uv npm git python3; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "$tool not found - the website smoke test needs uv, npm, git and python3" >&2; exit 1; }
 done
 
 test_root="$(mktemp -d)"
@@ -105,6 +105,8 @@ MD
   printf '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><script xmlns="http://www.w3.org/1999/xhtml">alert(1)</script></rdf:RDF>\n' > docs/feed.rdf
   # shellcheck disable=SC2016 # literal backticks: a Markdown code fence
   printf '# Architecture\n\nHow the platform is built.\n\n> ```mermaid title="The platform"\n> flowchart LR\n>   web --> api\n> ```\n' > docs/architecture.md
+  # shellcheck disable=SC2016 # literal backticks: a Markdown code fence
+  printf '\n```mermaid\n---\ntitle: Parts\n---\n%%%% the parts\nmindmap\n  root((platform))\n    web\n```\n' >> docs/architecture.md
   # A table with no words in its header row, and one with none in its corner.
   printf '\n| | |\n| --- | --- |\n| **Owner** | the platform team |\n\n| | Before | After |\n| --- | --- | --- |\n| Deploys | weekly | daily |\n' >> docs/architecture.md
   # A docs folder as an mkdocs site leaves it: an index.md, a folder with one
@@ -315,6 +317,8 @@ assert "a docs page's frontmatter gives its title and cannot move or hide it" \
 assert "a figure in the docs folder is served from the site, and a link between docs pages goes to the page" \
   "grep -q 'src=\"\\?/acme-platform/docs/img/map.png' \"$dist/docs/guide/index.html\" && grep -q 'href=\"\\?/acme-platform/docs/how-to/first/' \"$dist/docs/guide/index.html\""
 assert "gen-doc's own folders under docs/ are not pages" "[[ ! -e \"$dist/docs/templates-linkml/readme\" && ! -e \"$dist/docs/elements/old\" ]]"
+assert "the build says which page holds a diagram Mermaid's tiny build does not draw, and of no other" \
+  "grep -q \"/docs/architecture: Mermaid's tiny build draws no mindmap diagram\" \"$test_root/build.log\" && [[ \$(grep -c 'tiny build draws no' \"$test_root/build.log\") -eq 1 ]]"
 assert "a quoted diagram with words after its language is drawn, and a page with none loads no mermaid" \
   "grep -q 'class=\"\\?mermaid' \"$dist/docs/architecture/index.html\" && grep -q 'js/vendor/mermaid' \"$dist/docs/architecture/index.html\" && ! grep -q 'js/vendor/mermaid' \"$dist/docs/guide/index.html\""
 assert "a class page has gen-doc's diagram and its YAML as a code block, without the mkdocs wrapper" \

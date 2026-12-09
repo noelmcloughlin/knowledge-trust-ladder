@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+* **Changed**: ktl-website skill names the preflight's `npm` line, where a registry's login comes from, and Mermaid's tiny build with the setting that names the whole package, as `references/prerequisites.md`, `references/deploy.md` and `references/customising.md` now say.
+* **Changed**: Repository validation names the tests of `.vendor/package.json`, of the Mermaid warning and of the preflight's `npm` line.
+* **Changed**: the source map lists `.vendor/package.json` beside `.github/dependabot.yml`, left out as a concept. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the website's libraries come from the npm registry. `scripts/vendor.sh` fetches each with npm at the hash `hugo.toml` names, so the ktl-website skill, the website page, the threat model and the repository validation page name npm where they named a CDN or a mirror's address. `playbooks/website.md` and `policies/threat-model.md` were edited since a person confirmed them; each label says so until the curator looks again.
 * **Changed**: The pen says which key in other letters it lets through, and what goes with a folder's last concept, as ktl-librarian's `references/patch.md` now says.
 * **Changed**: ktl-librarian skill names the pen's `repin`, `retype` and `unset`, as `references/patch.md` and `references/golden-rules.md` now say. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: The pen lists `unset`, `retype` and `repin`, as ktl-librarian's `references/patch.md` now says.

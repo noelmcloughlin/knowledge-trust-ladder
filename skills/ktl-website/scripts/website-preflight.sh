@@ -99,6 +99,26 @@ else
   miss toolkit "uv not found (docs.astral.sh/uv) - the build runs Hugo, Pagefind and lokf export through it" "Step 4's build"
 fi
 
+# ---- npm ----------------------------------------------------------------------
+# The site's scripts/vendor.sh fetches the libraries the pages run with npm,
+# from the registry npm reads with the repository's root as its project,
+# which --prefix says: without it npm takes the nearest folder above that
+# holds a package.json or a node_modules, and that folder's .npmrc.
+if have npm; then
+  ok npm "npm $(npm --version 2>/dev/null); the libraries the pages run come from $(npm --prefix "$root" config get registry 2>/dev/null | sed -E 's#(://)[^/@]*@#\1#')"
+else
+  # A site may commit its copies, for a runner with no npm.
+  copies=""
+  for d in website ktl-website; do
+    if [ -n "$(ls "$root/$d/assets/vendor" 2>/dev/null)" ]; then copies="$d/assets/vendor"; fi
+  done
+  if [ -n "$copies" ]; then
+    warn npm "npm not found (nodejs.org) - the build takes the copies in $copies while each is at the hash hugo.toml names, and needs npm for any other"
+  else
+    miss npm "npm not found (nodejs.org) - the build fetches Cytoscape, Mermaid and SQLite's WebAssembly build with it" "Step 4's build"
+  fi
+fi
+
 # ---- git and the forge --------------------------------------------------------
 slug=""; branch=""
 if [ "$ingit" = 1 ]; then

@@ -18,7 +18,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T10:54:58Z"
+  at: "2026-12-09T19:32:37Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -72,7 +72,7 @@ scripts/build.sh preview  # the site as it will be published, at http://localhos
 
 `PORT=1400 scripts/build.sh serve` uses another port.
 
-Hugo and Pagefind come from PyPI, at the versions `pyproject.toml` names and the hashes `uv.lock` holds. The PyPI package `hugo` is a rebuild of Hugo by another maintainer, hugo-python-distributions. The first build fetches Cytoscape and Mermaid, and SQLite's WebAssembly build where the site serves data, once, and checks each against the hash in `hugo.toml`. Where PyPI is blocked, name a mirror of it in `UV_DEFAULT_INDEX`: the build installs the same files from it, each checked against its hash in `uv.lock`, and leaves `uv.lock` as it is. Where the CDN is blocked, give each library's `params.vendor.<name>.url` a mirror's address in `site.toml`, or keep a copy of each file under `assets/vendor/`, which the build takes first and checks against the same hash. `scripts/vendor.sh` writes the copies from an npm registry.
+Hugo and Pagefind come from PyPI, at the versions `pyproject.toml` names and the hashes `uv.lock` holds. The PyPI package `hugo` is a rebuild of Hugo by another maintainer, hugo-python-distributions. Cytoscape, Mermaid and SQLite's WebAssembly build come from the npm registry. `scripts/vendor.sh`, which the build runs first, fetches each with npm at the version and hash `hugo.toml` names, and keeps it in `assets/vendor/`, which git ignores. Where PyPI is blocked, name a mirror of it in `UV_DEFAULT_INDEX`: the build installs the same files from it, each checked against its hash in `uv.lock`, and leaves `uv.lock` as it is. Where the npm registry is blocked, name a mirror of it in the repository's `.npmrc`.
 
 `serve` shows raw HTML as written and leaves the security policy off, since Hugo's reload script would break it. Its search index is the one built when it started.
 

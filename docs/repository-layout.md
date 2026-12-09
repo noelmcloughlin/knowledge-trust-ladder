@@ -18,6 +18,8 @@ skills/
   marketplace.json      lets `/plugin marketplace add` find that plugin
 .release/
   package.json, package-lock.json  the release tools semantic-release.yml installs with npm ci, every package pinned
+.vendor/
+  package.json          the libraries the website's pages run, at the versions hugo.toml names, for Dependabot to watch
 .pypi/
   requirements.in, requirements.txt  the build backend of the PyPI packages; pypi.yml and the tests build with --require-hashes
 .github/repository-settings.json  what this repository's own workflows need from GitHub, and the hardening it keeps; `ktl gh` reads it beside the skills' catalogues
@@ -101,7 +103,7 @@ website/                   the website: Hugo, this repository's copy of ktl-webs
   scripts/clean-html.py    cleans each page's raw HTML to the tags GitHub allows
   scripts/check-svg.py     stops the build on an SVG that could run a script
   scripts/lokf-export.py   runs lokf export with the root's diataxis.md read as no concept
-  scripts/vendor.sh        writes assets/vendor/ from an npm registry, each file checked by its hash
+  scripts/vendor.sh        writes assets/vendor/ from the npm registry, each file checked by its hash
   scripts/site-values.py   reads site.toml through a TOML parser for prepare.sh
   scripts/check-links.py   fails the build on a link between two pages that does not resolve
 .lokf/                  this repository's own sidecar: the bundle and its tooling

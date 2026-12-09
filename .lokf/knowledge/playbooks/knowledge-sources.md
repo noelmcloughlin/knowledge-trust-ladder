@@ -7,7 +7,7 @@ genre: how-to
 resource: .
 generated:
   by: process:ktl-librarian
-  at: "2026-12-07T17:02:16Z"
+  at: "2026-12-09T19:50:07Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-09-10T00:00:00Z"
@@ -42,6 +42,7 @@ sources:
   - resource: .github/ISSUE_TEMPLATE
   - resource: .github/pull_request_template.md
   - resource: .github/dependabot.yml
+  - resource: .vendor/package.json
   - resource: .github/workflows/knowledge-registrar.yaml
   - resource: CHANGELOG.md
     id: changelog-docent-holdout
@@ -114,7 +115,7 @@ exclusions:
 | `.github/repository-settings.json`, `skills/*/references/repository-settings.json`, `.github/workflows/scorecard.yml`, `codeql.yml` | what the workflows need from GitHub, which `ktl gh` reads from each catalogue, and this repository's own hardening: the OpenSSF Scorecard, which publishes the score the README's badge shows, and CodeQL on the Python, the JavaScript and the workflows. `playbooks/ktl-command.md` carries the catalogues, and `policies/threat-model.md` the two workflows | diff each catalogue's kinds and levels against `playbooks/ktl-command.md`; re-check that `policies/threat-model.md` still names each workflow's triggers and permissions |
 | `.github/workflows/knowledge-registrar.yaml`, `knowledge-librarian.yaml`, `knowledge-release.yaml`, `.lokf/scripts/knowledge-librarian.sh`, `knowledge-conventions.sh`, `knowledge-conventions.py`, `knowledge-preflight.sh`, `knowledge-provenance.sh`, `knowledge-feedback.sh`, `knowledge-apply.sh`, `knowledge-apply.py`, `knowledge-report.sh`, `.lokf/scripts/knowledge-runs.py`, `.lokf/schema/run-record.yaml`, `.lokf/m365/knowledge-m365.sh`, `ktl-docent-m365.md`, `.lokf/.gitattributes`, `.lokf/.gitignore` | this repository's dogfooded copies of the workflow templates, scripts and attributes the sidecar skill ships | diff each against its counterpart under `skills/ktl-sidecar/templates/`; all eighteen are kept byte-identical (check 11 and the preflight report any drift). The librarian workflow's install step is skipped here by an `if` on the repository name, since this repository publishes the skills it uses and the wrapper finds them under bare `skills/`. Any difference is a template bump not yet copied across |
 | `.lokf/curators/*.asc`, `*.pub` | the curator public keys `knowledge-provenance.sh` verifies `human:` confirmations against (the first is `noelmcloughlin.asc`) | consciously excluded as concepts: key material, not knowledge; re-check that `playbooks/ktl-curator-skill.md` and `policies/threat-model.md` still describe the directory as the gate reads it |
-| `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md`, `.github/pull_request_template.md`, `.github/dependabot.yml` | contributor intake forms and pin maintenance | consciously excluded as concepts: they are intake forms and maintenance configuration, not knowledge about the repository; re-check only that each template still names all six skills and that its `AI_COVENANT.md` link is absolute |
+| `.github/ISSUE_TEMPLATE/bug_report.md` and `feature_request.md`, `.github/pull_request_template.md`, `.github/dependabot.yml`, `.vendor/package.json` | contributor intake forms and pin maintenance, with the website's libraries listed for Dependabot to watch | consciously excluded as concepts: they are intake forms and maintenance configuration, not knowledge about the repository; re-check only that each template still names all six skills and that its `AI_COVENANT.md` link is absolute |
 | `scripts/*.sh` | what the validation playbook claims CI enforces, and `smoke-test-website.sh`, which `validate.yml`'s `smoke-test-website` job runs | re-read the assertions; a new check is a gap in the playbook |
 | `tests/*.py`, `tests/requirements.in`, `tests/requirements.txt`, `pytest.ini` | the behavioural tests of the sidecar scripts and the prose checker; `validate.yml` runs them in its `test-scripts` job and `publish.yml` runs them in its read-only `verify` job before a release; both install the test packages by hash from `tests/requirements.txt`, compiled from `tests/requirements.in` | consciously excluded as concepts; re-check that `playbooks/repository-validation.md` still names the job that runs them and the contract checks that moved there |
 | `tests/conformance/reader/`, `tests/test_conformance.py` | a bundle with one concept per trust label, and `expected.json`, what a program must report of it; the test holds `knowledge-report.sh` to those values, as `docs/repository-layout.md` says | consciously excluded as concepts: the bundle is a fixture with fictional services, not knowledge about this repository; re-check that `references/ktl-specification.md` and `playbooks/repository-validation.md` still name the folder and the test |

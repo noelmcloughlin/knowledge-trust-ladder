@@ -85,7 +85,7 @@ A file the repository lacks is passed over without a setting: its mount finds no
 
 ## Diagrams and figures
 
-- A ```` ```mermaid ```` block on any page, quoted or not, is drawn in the reader's browser. The script that draws it loads only on a page that has one.
+- A ```` ```mermaid ```` block on any page, quoted or not, is drawn in the reader's browser, by Mermaid's tiny build, which draws no mindmap or architecture diagram and no KaTeX: [customising.md](customising.md) names the whole of Mermaid in its place. The script that draws it loads only on a page that has one.
 - The figures and PDF files of `.assets/` are served under `/assets/`. A click on a figure opens it over the page, as large as the window allows.
 - An SVG that holds a script, an event handler or a `javascript:` address stops the build, since a browser opens an SVG as a page of its own. `scripts/check-svg.py` reads each as XML, so a prefix, a character reference or a name in capitals hides nothing. The build stops too on a `foreignObject` or XHTML element, a `data:` address a browser opens as a page, a DOCTYPE, an `xml-stylesheet` instruction, a file that is not well-formed XML, and a compressed `.svgz`.
 - An image from another site loads from that site's own address. The page does not send a referrer with the request.
