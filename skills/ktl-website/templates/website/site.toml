@@ -44,10 +44,10 @@ repo = "https://github.com/<REPO_OWNER>/<REPO_NAME>"
 # schemaProject = "my-project"
 
 # The data: a folder of SQLite databases and their Datasette metadata, from
-# the repository's root, served under browse/ with a page that opens each in
-# Datasette Lite, and the command that writes the folder when it holds no
-# database. The databases go on the public site, so none is served until
-# this is set.
+# the repository's root, served under browse/ with a page for each that
+# shows its tables in the reader's browser, and the command that writes the
+# folder when it holds no database. The databases go on the public site, so
+# none is served until this is set.
 # browse = "my-project/browse"
 # browseBuild = "just build-browse"
 

@@ -175,30 +175,37 @@ def test_step_one_writes_a_value_as_a_toml_string_and_refuses_a_line_break(tmp_p
 
 NPM_STUB = """#!/usr/bin/env bash
 # `npm pack <package>@<version>` as a registry answers it: a .tgz in the
-# current folder that holds package/dist/<name>.min.js, with $BODY in it.
+# current folder, named as npm names it, that holds package/$FILE, or
+# package/dist/<name>.min.js where no file is named, with $BODY in it.
 printf '%s\\n' "$*" >> "$CALLS"
-spec=${!#}; name=${spec%@*}
-mkdir -p package/dist && printf '%s' "$BODY" > "package/dist/$name.min.js"
-tar -czf "$name-${spec##*@}.tgz" package && rm -rf package
+spec=${!#}; name=${spec%@*}; pack=${spec#@}; pack=${pack//\\//-}
+file=package/${FILE:-dist/$name.min.js}
+mkdir -p "$(dirname "$file")" && printf '%s' "$BODY" > "$file"
+tar -czf "${pack/@/-}.tgz" package && rm -rf package
 """
+
+
+def vendor_site(tmp_path):
+    """A site's scripts with a uv and an npm of the test's, and what vendor.sh needs of the environment."""
+    site = tmp_path / "website"
+    shutil.copytree(SITE_TEMPLATES / "scripts", site / "scripts")
+    write(site / "uv.lock", "version = 1\\n")
+    for name, stub in (("uv", UV_STUB), ("npm", NPM_STUB)):
+        write(tmp_path / "bin" / name, stub).chmod(0o755)
+    env = {"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "PYTHON": sys.executable, "CALLS": str(tmp_path / "calls"), "TMPDIR": str(tmp_path),
+           "UV_DEFAULT_INDEX": "", "UV_INDEX_URL": "", "UV_INDEX": ""}
+    return site, env
 
 
 def test_vendor_sh_keeps_a_file_from_the_npm_registry_only_at_the_hash_hugo_toml_names(tmp_path):
     """Where the CDN is blocked, a company registry gives the same file, and a file of another version must not reach assets/vendor."""
-    site = tmp_path / "website"
-    shutil.copytree(SITE_TEMPLATES / "scripts", site / "scripts")
-    write(site / "uv.lock", "version = 1\n")
+    site, env = vendor_site(tmp_path)
     body = "/* cytoscape */"
     write(site / "hugo.toml", '[params.vendor.cytoscape]\nurl = "https://cdn.jsdelivr.net/npm/cytoscape@3.34.4/dist/cytoscape.min.js"\n'
           f'sha256 = "{hashlib.sha256(body.encode()).hexdigest()}"\n')
-    for name, stub in (("uv", UV_STUB), ("npm", NPM_STUB)):
-        write(tmp_path / "bin" / name, stub).chmod(0o755)
-    calls = tmp_path / "calls"
-    env = {"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "PYTHON": sys.executable, "CALLS": str(calls), "TMPDIR": str(tmp_path),
-           "UV_DEFAULT_INDEX": "", "UV_INDEX_URL": "", "UV_INDEX": ""}
     result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
     assert result and read(site / "assets" / "vendor" / "cytoscape.js") == body, result.out
-    assert "pack --silent --ignore-scripts cytoscape@3.34.4" in read(calls), "npm fetches the package and version of the address, and runs no script of it"
+    assert "pack --silent --ignore-scripts cytoscape@3.34.4" in read(tmp_path / "calls"), "npm fetches the package and version of the address, and runs no script of it"
     (site / "assets" / "vendor" / "cytoscape.js").unlink()
     result = bash(site / "scripts" / "vendor.sh", "cytoscape", env={**env, "BODY": "/* another version */"})
     assert result.rc == 1 and "not the" in result.out and "no file is written" in result.out and not (site / "assets" / "vendor" / "cytoscape.js").exists(), result.out
@@ -208,8 +215,40 @@ def test_vendor_sh_keeps_a_file_from_the_npm_registry_only_at_the_hash_hugo_toml
     write(site / "hugo.toml", '[params.vendor.cytoscape]\nurl = "https://cdn.example/cytoscape@3.34.4/../../x.js"\nsha256 = "' + "0" * 64 + '"\n')
     result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
     assert result.rc == 1 and "is not a jsDelivr npm address" in result.out, result.out
-    for name in ("cytoscape", "mermaid"):
-        assert f"[params.vendor.{name}]\nurl = \"https://cdn.jsdelivr.net/npm/{name}@" in read(SITE_TEMPLATES / "hugo.toml"), "the template's addresses are ones vendor.sh reads"
+    # The template's own list is read whole before a package is fetched, and the first file then fails its hash.
+    write(site / "hugo.toml", read(SITE_TEMPLATES / "hugo.toml"))
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
+    assert result.rc == 1 and "cytoscape@" in result.out and "no file is written" in result.out, f"the template's addresses are ones vendor.sh reads: {result.out}"
+
+
+def test_vendor_sh_keeps_a_file_under_the_name_hugo_toml_gives_it(tmp_path):
+    """SQLite's module and its binary are two files of one scoped package, and the binary is no script: `file` names what it is kept as."""
+    site, env = vendor_site(tmp_path)
+    body = "the binary"
+    def named(file):
+        return ('[params.vendor.sqlite3-wasm]\nurl = "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-wasm@3.54.1-build1/dist/sqlite3.wasm"\n'
+                f'sha256 = "{hashlib.sha256(body.encode()).hexdigest()}"\n{file}')
+    env = {**env, "BODY": body, "FILE": "dist/sqlite3.wasm"}
+    write(site / "hugo.toml", named('file = "sqlite3.wasm"\n'))
+    result = bash(site / "scripts" / "vendor.sh", env=env)
+    assert result and "wrote assets/vendor/sqlite3.wasm from @sqlite.org/sqlite-wasm@3.54.1-build1" in result.out, result.out
+    assert sorted(p.name for p in (site / "assets" / "vendor").iterdir()) == ["sqlite3.wasm"] and read(site / "assets" / "vendor" / "sqlite3.wasm") == body
+    assert "pack --silent --ignore-scripts @sqlite.org/sqlite-wasm@3.54.1-build1" in read(tmp_path / "calls"), "a scoped package is fetched by its whole name"
+    shutil.rmtree(site / "assets")
+    write(site / "hugo.toml", named(""))
+    result = bash(site / "scripts" / "vendor.sh", env=env)
+    assert result and read(site / "assets" / "vendor" / "sqlite3-wasm.js") == body, f"with no file named, it is <name>.js: {result.out}"
+    shutil.rmtree(site / "assets")
+    for file in ("../sqlite3.wasm", "wasm/sqlite3.wasm", ".hidden", "", "sqlite3 wasm"):
+        write(site / "hugo.toml", named(f'file = "{file}"\n'))
+        result = bash(site / "scripts" / "vendor.sh", env=env)
+        assert result.rc == 1 and "hugo.toml's file for sqlite3-wasm is not a plain file name" in result.out, (file, result.out)
+        assert not (site / "assets").exists() and not (site / "sqlite3.wasm").exists(), f"{file!r} wrote a file"
+    vendor = tomllib.loads(read(SITE_TEMPLATES / "hugo.toml"))["params"]["vendor"]
+    release = vendor["sqlite3"]["url"].removesuffix("index.mjs")
+    assert re.fullmatch(r"https://cdn\.jsdelivr\.net/npm/@sqlite\.org/sqlite-wasm@[0-9][^/]*/dist/", release), "the module is the package's own"
+    assert vendor["sqlite3-wasm"]["url"] == f"{release}sqlite3.wasm", "the module and the binary are of one release, since one loads the other"
+    assert "file" not in vendor["sqlite3"] and vendor["sqlite3-wasm"]["file"] == "sqlite3.wasm", "the module is served as a script, and the binary under the name the module asks for"
 
 
 def site_values(tmp_path, text):
@@ -402,11 +441,13 @@ def test_every_tool_of_the_build_runs_as_uv_env_says_and_no_template_turns_a_cer
 
 
 def test_a_library_is_taken_from_the_site_s_own_copy_before_the_cdn_and_checked_alike():
-    """Where the CDN is blocked, assets/vendor/<name>.js serves, and the one hash check covers both sources."""
+    """Where the CDN is blocked, assets/vendor/<file> serves, and the one hash check covers both sources."""
     partial = read(SITE_TEMPLATES / "layouts" / "_partials" / "vendor.html")
-    local, remote, check = partial.index('resources.Get (printf "vendor/%s.js" .)'), partial.index("resources.GetRemote $v.url"), partial.index("crypto.SHA256 .Content")
+    local, remote, check = partial.index('resources.Get (printf "vendor/%s" $name)'), partial.index("resources.GetRemote $v.url"), partial.index("crypto.SHA256 .Content")
     assert local < remote < check and partial.count("crypto.SHA256") == 1 and partial.count("ne $got $v.sha256") == 1, "the copy is read first, and one check follows both"
     assert "{{- if not $file -}}" in partial and "resources.Copy" in partial[check:], "the address is fetched only with no copy, and nothing is published before the check"
+    assert '{{- $name := $v.file | default (printf "%s.js" .) -}}' in partial, "a library's file is <name>.js unless it names another"
+    assert 'printf "assets/vendor/%s" $name' in partial and 'resources.Copy (printf "js/vendor/%s" $name)' in partial, "the messages and the published file take the same name as the copy"
     mounts = tomllib.loads(read(SITE_TEMPLATES / "hugo.toml"))["module"]["mounts"]
     assert [m["source"] for m in mounts if m["target"] == "assets"] == ["assets"], "assets/vendor/ is the site's folder alone"
     assert not [m for m in mounts if m["target"].startswith("assets/vendor")], "no repository folder is mounted there"
@@ -1119,3 +1160,515 @@ globalThis.cytoscape = () => { throw new Error("it went on to draw a graph with 
     for query, words in (("", "The bundle holds no concept yet."), ("?graph=workspace", "The workspace holds no concept yet.")):
         result = run(["node", "-e", script], env={"SCRIPT": SITE_TEMPLATES / "assets" / "js" / "graph.js", "QUERY": query})
         assert result and json.loads(result.out) == {"hidden": False, "words": words}, (query, result.out)
+
+
+BROWSE = SITE_TEMPLATES / "assets" / "js" / "browse.js"
+VIEWER = r"""
+vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+// What a database's page declares before it draws anything, read by name as a later script reads it.
+const viewer = vm.runInThisContext("({ address, route, reading, where, order, binder, literal, quote, filterKey, indexed, labelled, csv, spelled })");
+"""
+
+
+def test_a_database_s_page_loads_all_it_runs_from_the_site_under_the_policy_every_page_has():
+    """The page sends a reader to no other site: SQLite's build is a library of hugo.toml, checked by its hash, and runs under the policy as it stood."""
+    layouts, scripts = SITE_TEMPLATES / "layouts", SITE_TEMPLATES / "assets" / "js"
+    page, worker, viewer = read(layouts / "browse" / "page.html"), read(scripts / "browse-worker.js"), read(BROWSE)
+    assert 'partial "vendor.html" "sqlite3" -}}' in page and 'partial "vendor.html" "sqlite3-wasm" -}}' in page, "the engine and its binary are libraries hugo.toml names by hash"
+    assert 'resources.Get "js/browse-worker.js"' in page and 'resources.Get "js/browse.js"' in page and "://" not in page, "the page's scripts are the site's own, and it names no address"
+    assert "{{- if and $engine $wasm }}" in page, "a library the build could not have draws no viewer"
+    for path in text_files():
+        assert "lite.datasette.io" not in read(path), f"{path.relative_to(SITE_TEMPLATES)} sends a reader to another site for the data"
+    policy = next(line for line in read(layouts / "baseof.html").splitlines() if "Content-Security-Policy" in line)
+    assert "default-src 'self'; script-src {{ \"js/\" | absURL }} {{ \"pagefind/\" | absURL }} 'wasm-unsafe-eval';" in policy, "scripts and the worker come from the site's js/ folder, and WebAssembly may compile"
+    for source in ("worker-src", "connect-src", "child-src", "blob:", "'unsafe-eval'"):
+        assert source not in policy, f"the policy was widened with {source}"
+    for name, text in (("browse.js", viewer), ("browse-worker.js", worker)):
+        for word in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "importScripts", "://"):
+            assert word not in text, f"{name} holds {word}"
+    assert "SQLITE_DESERIALIZE_READONLY" in worker and 'new Worker(el.dataset.worker, { type: "module" })' in viewer
+    listing = read(layouts / "browse" / "section.html")
+    assert '<a class="button" href="{{ .RelPermalink }}"' in listing and "://" not in listing, "the list of the databases links each one's page"
+    assert '{{- if and .IsPage (eq .Section "browse") }}{{ $retells = .Parent.RelPermalink }}{{ end }}' in read(layouts / "baseof.html"), "a database's page marks the data's line of the navigation"
+
+
+def listed(tmp_path, files, metadata=None):
+    """The part of prepare.sh that serves the databases and lists them, run on a folder of the test's."""
+    found = re.search(r"""python - "\$root/\$browse" "\$out" "\$build" <<'PY'\n(.*?)\nPY\n""", read(SITE_TEMPLATES / "scripts" / "prepare.sh"), re.S)
+    assert found, "prepare.sh still lists the databases in Python"
+    folder, out = tmp_path / "data", tmp_path / "generated"
+    for name, size in files.items():
+        write(folder / name, "x" * size)
+    if metadata is not None:
+        write(folder / "metadata.json", json.dumps(metadata))
+    (out / "browse").mkdir(parents=True, exist_ok=True)
+    result = run([sys.executable, "-", folder, out, "just data"], stdin=found.group(1))
+    return result, (json.loads(read(out / "browse.json"))["databases"] if result else [])
+
+
+def test_prepare_gives_each_database_a_page_named_after_its_file(tmp_path):
+    """A page's address takes the file's name in the letters an address takes, and two files that would share one get a number."""
+    pytest.importorskip("yaml")
+    result, databases = listed(tmp_path, {"Acme Services.db": 1200, "acme-services.sqlite": 2_500_000, "acme_services.sqlite3": 10, "été.db": 10, "notes.txt": 10},
+                               {"source": "Acme", "license_url": "https://acme.example/licence", "plugins": {"x": "SECRET"},
+                                "databases": {"Acme Services": {"title": "The services", "description": "What runs.", "source": "The platform team", "source_url": "https://acme.example/team"}, "été": "not a table"}})
+    assert result, result.out
+    assert [(d["file"], d["name"], d["page"]) for d in databases] == [
+        ("Acme Services.db", "Acme Services", "acme-services"), ("acme-services.sqlite", "acme-services", "acme-services-2"),
+        ("acme_services.sqlite3", "acme_services", "acme-services-3"), ("été.db", "été", "t")], databases
+    first, second = databases[0], databases[1]
+    assert (first["title"], first["description"], first["bytes"], first["size"]) == ("The services", "What runs.", 1200, "1 kB")
+    assert (first["source"], first["source_url"], first["license"], first["license_url"]) == ("The platform team", "https://acme.example/team", "https://acme.example/licence", "https://acme.example/licence")
+    assert (second["title"], second["size"], second["source"], second["source_url"]) == ("acme-services", "2.5 MB", "Acme", ""), "a database the metadata says nothing of takes its file's name, and what the metadata says of them all"
+    assert sorted(p.name for p in (tmp_path / "generated" / "browse").iterdir()) == ["Acme Services.db", "acme-services.sqlite", "acme_services.sqlite3", "metadata.json", "été.db"]
+    assert "SECRET" not in read(tmp_path / "generated" / "browse" / "metadata.json")
+    result, databases = listed(tmp_path / "nameless", {"---.db": 10, "___.db": 10})
+    assert result and [d["page"] for d in databases] == ["database", "database-2"], f"a name with no letter an address takes: {result.out} {databases}"
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_view_of_a_database_has_an_address_that_reads_back_as_it_was_written():
+    """A table or a key may hold any character, and an address of the page's own, such as #main, is no view."""
+    script = BROWSER + VIEWER + r"""
+const back = (hash) => { const at = viewer.route(hash); return at && [at.parts, [...at.options]]; };
+console.log(JSON.stringify({
+  written: viewer.address(["a b", "c/d"], [["_sort", "x y"]]),
+  odd: back(viewer.address(["a/b c", "x?y#z%", 'é "ü"'], [["q&x", "1=2 +3"], ["_search", "100%"], ["_facet", "a"], ["_facet", "b"]])),
+  statement: back(viewer.address([], [["sql", "select '?' as \"a?b\" -- #/x?y"]])),
+  tables: ["", "#", "#/"].map(back),
+  other: ["#main", "#heading-2"].map(back),
+  unreadable: back("#/%E0%A4%A/x?y=1"),
+  filters: [["owner"], ["owner", "contains"], ["_sort"], ["_facet", "exact"]].map((given) => viewer.filterKey(...given)),
+}));
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": BROWSE}, stdout_only=True)
+    assert result, result.out
+    assert json.loads(result.out) == {
+        "written": "#/a%20b/c%2Fd?_sort=x+y",
+        "odd": [["a/b c", "x?y#z%", 'é "ü"'], [["q&x", "1=2 +3"], ["_search", "100%"], ["_facet", "a"], ["_facet", "b"]]],
+        "statement": [[], [["sql", "select '?' as \"a?b\" -- #/x?y"]]],
+        "tables": [[[], []]] * 3,
+        "other": [None, None],
+        "unreadable": [[], []],
+        "filters": ["owner", "owner__contains", "_sort__exact", "_facet__exact"],
+    }, result.out
+
+
+SERVICES = '''
+create table service (id text primary key, owner, note text, cost, code);
+insert into service values
+  ('a', 'Acme', 'runs the 100% plan', 5, '5'),
+  ('b', 'Beta', 'under_score', 5.5, 5),
+  ('c', 'Acme', null, 12, '05'),
+  ('d', 'O''Brien', 'a "quoted" note', 7, 'x'),
+  ('e', null, 'last', null, null);
+create table "odd ""name""" ("a b" text, "q""x" text, "_sort" text);
+insert into "odd ""name""" values ('1', 'one', 'k'), ('2', 'two', 'k'), ('3', 'three', 'm');
+'''
+INDEX = "create virtual table service_fts using fts5(note, content='service'); insert into service_fts(rowid, note) select rowid, note from service;"
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_only_a_name_the_database_holds_reaches_a_statement_and_every_value_is_bound():
+    """Each address is made into the statement the page would run, and SQLite runs it: the rows are the ones asked for, and no word of the address is SQL."""
+    import sqlite3
+    from urllib.parse import quote, urlencode
+
+    everything = ["a", "b", "c", "d", "e"]
+    cases = [
+        ("service", [], everything),
+        ("service", [("owner", "Acme")], ["a", "c"]),
+        ("service", [("owner", "O'Brien")], ["d"]),
+        ("service", [("owner__not", "Acme")], ["b", "d"]),
+        # A column with no declared type holds 5 as a number and as text, and the address finds both.
+        ("service", [("code", "5")], ["a", "b"]),
+        ("service", [("code", "05")], ["c"]),
+        ("service", [("code__not", "5")], ["c", "d"]),
+        ("service", [("cost__gt", "6")], ["c", "d"]),
+        ("service", [("cost__gte", "7")], ["c", "d"]),
+        ("service", [("cost__lt", "5.5")], ["a"]),
+        ("service", [("cost__lte", "5.5")], ["a", "b"]),
+        ("service", [("cost__isnull", "1")], ["e"]),
+        ("service", [("cost__notnull", "1")], ["a", "b", "c", "d"]),
+        # The reader's own % and _ stand for themselves.
+        ("service", [("note__contains", "100%")], ["a"]),
+        ("service", [("note__contains", "%")], ["a"]),
+        ("service", [("note__contains", "_")], ["b"]),
+        ("service", [("note__startswith", "under")], ["b"]),
+        ("service", [("note__startswith", "score")], []),
+        ("service", [("owner", "Acme"), ("cost__gt", "6")], ["c"]),
+        ("service", [("_search", "quoted")], ["d"]),
+        ("service", [("_search", "%")], ["a"]),
+        ("service", [("_search", "  Acme ")], ["a", "c"]),
+        ("service", [("_sort_desc", "cost")], ["c", "d", "b", "a", "e"]),
+        ("service", [("_sort", "owner")], ["e", "a", "c", "b", "d"]),
+        ("service", [("_sort", "owner"), ("_sort_desc", "id")], ["e", "d", "c", "b", "a"]),
+        # What names nothing of the table is left out.
+        ("service", [("_sort", 'id"; drop table service; --')], everything),
+        ("service", [('id"; drop table service; --', "a")], everything),
+        ("service", [("owner__regexp", ".*"), ("owner__constructor", "x"), ("toString", "x"), ("__proto__", "x")], everything),
+        # A value is a value, whatever it holds.
+        ("service", [("owner", "x' or '1'='1")], []),
+        ("service", [("owner", 'x" or "1"="1')], []),
+        ("service", [("_search", "x%' or 1=1 --")], []),
+        ('odd "name"', [], [1, 2, 3]),
+        ('odd "name"', [("a b", "1")], [1]),
+        ('odd "name"', [('q"x__contains', "o"), ("_sort_desc", "a b")], [2, 1]),
+        ('odd "name"', [("_sort__exact", "k")], [1, 2]),
+        ('odd "name"', [("_sort", 'q"x')], [1, 3, 2]),
+        # A full-text index is asked for each word and its beginning, and its own syntax is quoted away.
+        ("indexed", [("_search", "quot")], ["d"]),
+        ("indexed", [("_search", "plan runs")], ["a"]),
+        ("indexed", [("_search", 'note: OR "x')], []),
+        ("indexed", [("_search", "runs"), ("owner", "Acme")], ["a"]),
+    ]
+    db = sqlite3.connect(":memory:")
+    db.executescript(SERVICES)
+    try:
+        db.executescript(INDEX)
+    except sqlite3.OperationalError:
+        cases = [case for case in cases if case[0] != "indexed"]
+    held = db.execute("select count(*) from sqlite_master").fetchone()
+    script = BROWSER + VIEWER + r"""
+// The tables as the page learns them from the database.
+const columns = (...names) => names.map((name) => ({ name }));
+const service = { name: "service", columns: columns("id", "owner", "note", "cost", "code"), key: [{ name: "id", sql: '"id"' }], about: {} };
+const tables = { service, indexed: { ...service, search: { index: "service_fts", on: "rowid" } }, 'odd "name"': { name: 'odd "name"', columns: columns("a b", 'q"x', "_sort"), key: [{ name: "rowid", sql: "rowid" }], rowid: "rowid", about: {} } };
+const made = JSON.parse(process.env.CASES).map((hash) => {
+  const at = viewer.route(hash);
+  const table = tables[at.parts[0]];
+  const state = viewer.reading(table, at.options);
+  const written = (put) => `select ${table.key[0].sql} from ${viewer.quote(table.name)}${viewer.where(table, state, put)}${viewer.order(table, state)}`;
+  const { bind, put } = viewer.binder();
+  return { sql: written(put), bind, literal: written(viewer.literal) };
+});
+const pages = ["3", "2.7", "0", "-1", "abc", "Infinity", "1e300", ""].map((n) => viewer.reading(service, new URLSearchParams([["_page", n]])).page);
+console.log(JSON.stringify({ made, pages }));
+"""
+    hashes = [f"#/{quote(name, safe='')}?{urlencode(options)}" for name, options, _ in cases]
+    result = run(["node", "-e", script], env={"SCRIPT": BROWSE, "CASES": json.dumps(hashes)}, stdout_only=True)
+    assert result, result.out
+    answer = json.loads(result.out)
+    names = {"service", "service_fts", "id", "owner", "note", "cost", "code", 'odd "name"', "a b", 'q"x', "_sort"}
+    for (_, _, rows), hash_, made in zip(cases, hashes, answer["made"], strict=True):
+        assert [row[0] for row in db.execute(made["sql"], made["bind"])] == rows, (hash_, made)
+        assert [row[0] for row in db.execute(made["literal"])] == rows, (hash_, made)
+        quoted = re.findall(r'"((?:[^"]|"")*)"', made["sql"])
+        assert {name.replace('""', '"') for name in quoted} <= names, f"{hash_} put a name of its own into {made['sql']}"
+        bare = re.sub(r'"(?:[^"]|"")*"', "name", made["sql"]).replace("escape '\\'", "escape")
+        assert re.fullmatch(r"[a-z0-9 ?(),=<>]+", bare), f"{hash_} put a value into {made['sql']}"
+    assert db.execute("select count(*) from sqlite_master").fetchone() == held
+    assert answer["pages"] == [3, 2, 1, 1, 1, 1, 1, 1], "a page that is no whole number from 1 is the first"
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_database_s_page_reads_an_index_a_label_and_a_number_as_the_database_means_them():
+    """A full-text index names the table it covers in the statement that made it, a row's label is found as Datasette finds it, and text is a number only when it is the one way to write it."""
+    script = BROWSER + VIEWER + r"""
+console.log(JSON.stringify({
+  indexed: [
+    "CREATE VIRTUAL TABLE docs_fts USING fts5(title, body, content='docs', content_rowid='id')",
+    'create virtual table "f" using FTS5 (a, content_rowid=[row id], content="my docs")',
+    "create virtual table f using fts5(a, content = `d`, tokenize = 'porter')",
+    "create virtual table f using fts5(a, b)",
+    "create virtual table f using fts5(my_content, content='')",
+    "create virtual table f using fts4(a, content='docs')",
+    "create virtual table r using rtree(id, x0, x1)",
+  ].map(viewer.indexed),
+  labelled: [[["id", "name", "x"]], [["id", "Title"]], [["id", "label"]], [["pk", "value", "more"]], [["id", "pk"]], [["id", "name"], "id"], [["a", "b"], "c"]].map((given) => viewer.labelled(...given) ?? null),
+  spelled: ["5", "-5", "5.5", "05", "5.0", "1e3", "+5", " 5", "", "9007199254740993", "-0"].map((text) => viewer.spelled(text) ?? null),
+  csv: viewer.csv([["a", "b,c"], [1, 'say "hi"'], [null, { bytes: 3 }], ["two\nlines", 2.5]]),
+}));
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": BROWSE}, stdout_only=True)
+    assert result, result.out
+    assert json.loads(result.out) == {
+        "indexed": [{"content": "docs", "rowid": "id"}, {"content": "my docs", "rowid": "row id"}, {"content": "d"}, {}, {"content": ""}, None, None],
+        "labelled": ["name", "Title", "label", None, None, "id", None],
+        "spelled": [5, -5, 5.5, None, None, None, None, None, None, None, None],
+        "csv": 'a,"b,c"\r\n1,"say ""hi"""\r\n,\r\n"two\nlines",2.5\r\n',
+    }, result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_the_worker_opens_the_database_for_reading_alone_and_stops_at_the_rows_it_is_asked_for():
+    """The worker is run with an engine that records what it is asked: the copy it opens is read-only, a statement's rows end at the limit, and a failure is answered in words."""
+    script = r"""
+const fs = require("fs");
+const vm = require("vm");
+const posted = [];
+const log = [];
+let heard;
+globalThis.addEventListener = (type, call) => { heard = call; };
+globalThis.postMessage = (message) => posted.push(message);
+// A database of 300 bytes, last written in WAL mode, that arrives in three parts and is larger than the page was told.
+const file = new Uint8Array(300).fill(9);
+file.set([2, 2], 18);
+globalThis.fetch = async (url) => {
+  if (url.endsWith("gone.sqlite")) return { ok: false, status: 404, statusText: "Not Found" };
+  const parts = [file.subarray(0, 100), file.subarray(100, 250), file.subarray(250)];
+  return { ok: true, body: { getReader: () => ({ read: async () => (parts.length ? { done: false, value: parts.shift() } : { done: true }) }) } };
+};
+globalThis.sqlite3 = {
+  config: { warn: () => log.push("warned") },
+  version: { libVersion: "3.99.0" },
+  capi: {
+    SQLITE_DESERIALIZE_FREEONCLOSE: 1, SQLITE_DESERIALIZE_RESIZEABLE: 2, SQLITE_DESERIALIZE_READONLY: 4,
+    sqlite3_deserialize(pointer, schema, memory, size, room, flags) { log.push({ pointer, schema, mode: [...memory.slice(18, 20)], held: memory.length, size, room, flags }); return 0; },
+  },
+  wasm: { allocFromTypedArray: (bytes) => Uint8Array.from(bytes) },
+  oo1: { DB: class {
+    pointer = 7;
+    checkRc(rc) { log.push({ checked: rc }); }
+    selectValue(sql) { log.push({ selected: sql }); }
+    exec({ sql, bind, rowMode, columnNames, callback }) {
+      if (sql === "selec") throw new Error('SQLITE_ERROR: sqlite3 result code 1: near "selec": syntax error');
+      columnNames.push("n", "data");
+      for (let n = 1; n <= 5; n++) {
+        log.push({ stepped: n, rowMode, bind });
+        if (callback([n, n === 2 ? new Uint8Array(3) : null]) === false) break;
+      }
+    }
+  } },
+};
+const engine = "data:text/javascript," + encodeURIComponent("export default async (options) => { globalThis.located = options.locateFile('sqlite3.wasm', '/elsewhere/'); return globalThis.sqlite3; };");
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"), { importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
+  const ask = async (message) => { await heard({ data: message }); return posted.pop(); };
+  const wasm = "https://acme.example/js/vendor/sqlite3.wasm?v=1";
+  const opened = await ask({ id: 1, open: { url: "https://acme.example/browse/acme.sqlite", size: 200, engine, wasm } });
+  const progress = posted.splice(0).map((message) => message.progress);
+  globalThis.sqlite3.config.warn("a statement failed");
+  const start = log.splice(0);
+  const cut = await ask({ id: 2, sql: "select", bind: [1], limit: 2 });
+  const steps = log.splice(0);
+  const whole = await ask({ id: 3, sql: "select", bind: [], limit: Infinity });
+  const wrong = await ask({ id: 4, sql: "selec", bind: [], limit: 10 });
+  const gone = await ask({ id: 5, open: { url: "https://acme.example/browse/gone.sqlite", size: 200, engine, wasm } });
+  console.log(JSON.stringify({ opened, progress, located: globalThis.located === wasm, start, cut, steps, whole: [whole.rows.length, whole.more], wrong, gone, left: posted.length }));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": SITE_TEMPLATES / "assets" / "js" / "browse-worker.js"}, stdout_only=True)
+    assert result, result.out
+    answer = json.loads(result.out)
+    assert answer["opened"] == {"id": 1, "version": "3.99.0"} and answer["located"], "the binary is loaded from the address the page gives, wherever the module would look"
+    assert answer["progress"] == [0.5, 1, 1], "a file larger than the page was told still loads, and its progress never passes the whole"
+    assert answer["start"] == [
+        # The whole file, with the two bytes of its header that say WAL set to the plain mode, in memory SQLite owns (1) and will not write to (4).
+        {"pointer": 7, "schema": "main", "mode": [1, 1], "held": 300, "size": 300, "room": 300, "flags": 5},
+        {"checked": 0},
+        {"selected": "select count(*) from sqlite_master"},
+    ], "the database is opened for reading alone, and read once so a file that is no database fails here"
+    assert answer["cut"] == {"id": 2, "columns": ["n", "data"], "rows": [[1, None], [2, {"bytes": 3}]], "more": True}, "a blob is answered as its size"
+    assert answer["steps"] == [{"stepped": n, "rowMode": "array", "bind": [1]} for n in (1, 2, 3)], "the statement ends at the row past the limit"
+    assert answer["whole"] == [5, False]
+    assert answer["wrong"] == {"id": 4, "error": 'near "selec": syntax error'}, "SQLite's own words, without its code"
+    assert answer["gone"] == {"id": 5, "error": "404 Not Found"} and answer["left"] == 0, "each message gets one answer"
+
+
+ENGINE = '''
+"""One statement of a database's page, answered as its worker answers it, by the SQLite this Python holds: the statement on stdin, the database as the argument."""
+import json, sqlite3, sys
+asked = json.load(sys.stdin)
+db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+try:
+    cursor = db.execute(asked["sql"], asked["bind"])
+    rows = cursor.fetchall() if asked["limit"] is None else cursor.fetchmany(asked["limit"] + 1)
+    shown = [[{"bytes": len(value)} if isinstance(value, bytes) else value for value in row] for row in rows[:asked["limit"]]]
+    print(json.dumps({"columns": [column[0] for column in cursor.description or []], "rows": shown, "more": len(rows) > len(shown)}))
+except sqlite3.Error as error:
+    print(json.dumps({"error": str(error)}))
+'''
+ACME = '''
+create table owner (id integer primary key, name text);
+insert into owner values (1, 'Acme <b>Ltd</b>'), (2, 'Beta');
+create table service (id text primary key, owner_id integer references owner(id), note text, home text);
+insert into service values
+  ('svc-a', 1, '<img src=x onerror=alert(1)>', 'https://acme.example/a'),
+  ('svc-b', 2, 'plain', 'javascript:alert(1)'),
+  ('svc-c', 1, null, null);
+create table log (at text, service text references service, line blob);
+insert into log values ('2026-01-01', 'svc-a', x'0102');
+create view live as select id from service where note is not null;
+create table "x""; drop table log; --" ("a""b" text, "<i>c</i>" text);
+insert into "x""; drop table log; --" values ('one', 'two');
+create table kept (id integer primary key);
+'''
+DRAWN = r"""
+// A page whose elements keep what a script gives them, so a test reads what was drawn, and a worker that answers from a real SQLite.
+const { spawnSync } = require("child_process");
+class Made {
+  constructor(tag) { Object.assign(this, { tag, kids: [], attributes: {}, dataset: {}, heard: {}, hidden: false }); }
+  append(...kids) { this.kids.push(...kids); }
+  prepend(...kids) { this.kids.unshift(...kids); }
+  replaceChildren(...kids) { this.kids = kids; }
+  hasChildNodes() { return this.kids.length > 0; }
+  get children() { return this.kids.filter((kid) => kid instanceof Made); }
+  get textContent() { return this.kids.map((kid) => (kid instanceof Made ? kid.textContent : kid)).join(""); }
+  set textContent(words) { this.kids = words === "" ? [] : [String(words)]; }
+  set innerHTML(words) { throw new Error("the page was written as HTML"); }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  removeAttribute(name) { delete this.attributes[name]; }
+  addEventListener(type, call) { this.heard[type] = call; }
+  all() { return [this, ...this.children.flatMap((kid) => kid.all())]; }
+  contains() { return false; }
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+  focus() {}
+}
+const workers = [];
+const asked = [];
+let owed = 0;
+globalThis.Worker = class {
+  constructor(url, options) { Object.assign(this, { url, type: options.type, heard: {} }); workers.push(this); }
+  addEventListener(type, call) { this.heard[type] = call; }
+  terminate() { this.ended = true; }
+  postMessage({ id, open, ...statement }) {
+    if (open) this.opened = open;
+    else asked.push(statement);
+    // A statement that never ends, for the page to stop.
+    if (statement.sql === "wait") return;
+    const answer = open ? { version: "3" } : JSON.parse(spawnSync(process.env.PYTHON, ["-I", process.env.ENGINE, process.env.DATABASE], { input: JSON.stringify(statement), encoding: "utf8" }).stdout);
+    owed++;
+    setImmediate(() => { owed--; if (!this.ended) this.heard.message({ data: { id, ...answer } }); });
+  }
+};
+const stage = new Made("div");
+const top = new Made("div");
+const parts = { ".browse__status": new Made("p"), progress: new Made("progress"), ".browse__stage": stage, ".browse__top": top };
+ids.browse = Object.assign(new Made("div"), {
+  dataset: { src: "/acme-platform/browse/acme.sqlite", name: "acme", bytes: "8192", size: "8 kB", metadata: "/acme-platform/browse/metadata.json",
+    engine: "/acme-platform/js/vendor/sqlite3.js?v=1", wasm: "/acme-platform/js/vendor/sqlite3.wasm?v=2", worker: "/acme-platform/js/browse-worker.min.js?v=3" },
+  querySelector: (selector) => parts[selector],
+});
+document.createElement = (tag) => new Made(tag);
+globalThis.location = new URL("https://acme.example/acme-platform/browse/acme/");
+globalThis.history = { replaceState: (state, title, hash) => { location.hash = hash; } };
+globalThis.fetch = async () => ({ ok: true, json: async () => JSON.parse(process.env.METADATA) });
+// The view an address names, once the page has drawn it.
+const go = async (hash) => { location.hash = hash; await tell("window", "hashchange"); };
+const quiet = async () => { do { await settle(); await settle(); } while (owed); };
+const text = (node) => node.textContent;
+const every = (tag) => stage.all().filter((node) => node.tag === tag);
+const lines = () => every("tr").map((line) => line.children.map(text));
+const links = () => every("a").map((node) => [node.textContent, node.href]);
+const press = (node, type) => node.heard[type]({ preventDefault() {} });
+const tags = new Set();
+const seen = () => { for (const node of stage.all()) tags.add(node.tag); };
+"""
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_statement_a_link_carries(tmp_path):
+    """The page's script is run on a page that keeps what it draws, with a worker that answers from a real SQLite: a name or a value of the database is text wherever it is shown."""
+    import sqlite3
+
+    if sqlite3.sqlite_version_info < (3, 37):
+        pytest.skip("this Python's SQLite has no pragma_table_list, which the page reads the tables from")
+    database = tmp_path / "acme.sqlite"
+    db = sqlite3.connect(database)
+    db.executescript(ACME)
+    db.close()
+    metadata = {"databases": {"acme": {"tables": {"kept": {"hidden": True}, "service": {"description": "What <em>runs</em>.", "facets": ["owner_id"]}}}}}
+    script = BROWSER + DRAWN + r"""
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  await quiet();
+  const tabs = () => top.children[0].children.map((tab) => [tab.textContent, tab.href, tab.attributes["aria-current"] ?? null]);
+  const out = { worker: [workers[0].url, workers[0].type, workers[0].opened], tabs: [tabs()] };
+  seen();
+  out.tables = { items: every("li").map(text), links: links(), kept: every("summary").map(text) };
+  asked.length = 0;
+  await go("#/service?owner_id=1");
+  seen();
+  out.rows = { asked: asked.splice(0), lines: lines(), links: links(), said: every("p").map(text), counted: every("li").map(text) };
+  out.tabs.push(tabs());
+  await go("#/service");
+  seen();
+  out.all = { lines: lines(), outside: links().map(([, href]) => href).filter((href) => !href.startsWith("#/")) };
+  await go("#/service/svc-a");
+  seen();
+  out.row = { heading: every("h2").map(text), values: every("dd").map(text), links: links() };
+  await go("#/log");
+  seen();
+  out.log = { lines: lines(), links: links().filter(([, href]) => href.startsWith("#/log/") || href.startsWith("#/service/")) };
+  asked.length = 0;
+  await go("#/x%22%3B%20drop%20table%20log%3B%20--");
+  seen();
+  out.odd = { asked: asked[0], lines: lines() };
+  await go("#/nothing");
+  out.nothing = stage.children.map(text);
+  await go("#main");
+  out.other = stage.children.map(text);
+  // A statement in an address is put in the box, and runs when the reader says.
+  asked.length = 0;
+  await go("#/?sql=select+home%2C+note+from+service+order+by+id");
+  const [form] = every("form");
+  const [box] = every("textarea");
+  out.sql = { before: asked.splice(0), box: box.value };
+  out.tabs.push(tabs());
+  await press(form, "submit");
+  seen();
+  out.sql.after = asked.splice(0);
+  out.sql.lines = lines();
+  out.sql.links = links();
+  out.sql.said = every("p").map(text);
+  out.sql.address = location.hash;
+  // A statement that does not end is stopped with its worker, and the next runs on another.
+  const [, halt] = every("button");
+  box.value = "wait";
+  const running = press(form, "submit");
+  await settle();
+  out.stop = { during: [halt.textContent, halt.hidden, every("p").map(text)[1]] };
+  halt.heard.click();
+  await running;
+  out.stop.after = [halt.hidden, every("p").filter((node) => node.className === "alert").map(text), workers.length, workers[0].ended === true];
+  box.value = "select 1 as one";
+  await press(form, "submit");
+  out.stop.next = lines();
+  out.tags = [...tags].sort();
+  console.log(JSON.stringify(out));
+})();
+"""
+    env = {"SCRIPT": BROWSE, "PYTHON": sys.executable, "ENGINE": write(tmp_path / "engine.py", ENGINE), "DATABASE": database, "METADATA": json.dumps(metadata)}
+    result = run(["node", "-e", script], env=env, stdout_only=True)
+    assert result, result.out
+    drawn = json.loads(result.out)
+    assert drawn["worker"] == ["/acme-platform/js/browse-worker.min.js?v=3", "module", {
+        "url": "https://acme.example/acme-platform/browse/acme.sqlite", "size": 8192,
+        "engine": "https://acme.example/acme-platform/js/vendor/sqlite3.js?v=1", "wasm": "https://acme.example/acme-platform/js/vendor/sqlite3.wasm?v=2"}], "the worker is a module of the site's, told where the site keeps the database and the engine"
+    assert drawn["tabs"] == [[["Tables", "#/", current], ["SQL", "#/?sql=", sql]] for current, sql in (("page", None), ("true", None), (None, "page"))], "the tab of the view, or of the views a table is among"
+    odd = 'x"; drop table log; --'
+    assert drawn["tables"] == {
+        "items": ["live 2 rows view", "log 1 row", "owner 2 rows", "service 3 rowsWhat <em>runs</em>.", f"{odd} 1 row", "kept 0 rows"],
+        "links": [["live", "#/live"], ["log", "#/log"], ["owner", "#/owner"], ["service", "#/service"], [odd, "#/x%22%3B%20drop%20table%20log%3B%20--"], ["kept", "#/kept"]],
+        "kept": ["1 table kept out of the list"],
+    }
+    where = '("owner_id" = ?1 or "owner_id" = ?2)'
+    assert drawn["rows"]["asked"] == [
+        {"sql": f'select "id", "owner_id", "note", "home" from "service" where {where} order by "id" limit 101 offset 0', "bind": ["1", 1], "limit": 100},
+        {"sql": f'select count(*) from "service" where {where}', "bind": ["1", 1], "limit": None},
+        {"sql": f'select "owner_id", count(*) from "service" where {where} group by 1 order by 2 desc, 1 limit 31', "bind": ["1", 1], "limit": 30},
+        # The label of the row each value names: once for the cells, once for the counted values.
+        *[{"sql": 'select "id", "name" from "owner" where "id" in (?1)', "bind": [1], "limit": None}] * 2,
+    ]
+    assert drawn["rows"]["lines"] == [["id", "owner_id", "note", "home"], ["svc-a", "Acme <b>Ltd</b> 1", "<img src=x onerror=alert(1)>", "https://acme.example/a"], ["svc-c", "Acme <b>Ltd</b> 1", "", ""]]
+    for link in (["svc-a", "#/service/svc-a"], ["Acme <b>Ltd</b>", "#/owner/1"], ["https://acme.example/a", "https://acme.example/a"], ["\u00d7", "#/service"],
+                 ["note", "#/service?owner_id=1&_sort=note"], ["Count its values", "#/service?owner_id=1&_facet=home"]):
+        assert link in drawn["rows"]["links"], link
+    assert drawn["rows"]["said"][:2] == ["What <em>runs</em>.", "2 rows."] and drawn["rows"]["counted"] == ["owner_id is 1 \u00d7", "Acme <b>Ltd</b> 2"]
+    assert drawn["all"]["lines"][2] == ["svc-b", "Beta 2", "plain", "javascript:alert(1)"] and drawn["all"]["outside"] == ["https://acme.example/a"], "a value is a link only as a web address, or as the key of another row"
+    assert drawn["row"] == {"heading": ["svc-a"], "values": ["svc-a", "Acme <b>Ltd</b> 1", "<img src=x onerror=alert(1)>", "https://acme.example/a"],
+                            "links": [["service", "#/service"], ["Acme <b>Ltd</b>", "#/owner/1"], ["https://acme.example/a", "https://acme.example/a"], ["1 row", "#/log?service=svc-a"]]}
+    assert drawn["log"] == {"lines": [["Row", "at", "service", "line"], ["1", "2026-01-01", "svc-a", "2 bytes of binary data"]], "links": [["1", "#/log/1"], ["svc-a", "#/service/svc-a"]]}
+    assert drawn["odd"] == {"asked": {"sql": 'select rowid, "a""b", "<i>c</i>" from "x""; drop table log; --" order by rowid limit 101 offset 0', "bind": [], "limit": 100},
+                            "lines": [["Row", 'a"b', "<i>c</i>"], ["1", "one", "two"]]}, "a name of the database is quoted in a statement, and text on the page"
+    assert drawn["nothing"] == ["No such table", "This database has no table named nothing."] == drawn["other"], "an address of the page's own, such as #main, leaves the view as it is"
+    statement = "select home, note from service order by id"
+    assert drawn["sql"]["before"] == [] and drawn["sql"]["box"] == statement, "a link's statement waits in the box"
+    assert drawn["sql"]["after"] == [{"sql": statement, "bind": [], "limit": 1000}] and drawn["sql"]["address"] == "#/?sql=select+home%2C+note+from+service+order+by+id"
+    assert drawn["sql"]["lines"] == [["home", "note"], ["https://acme.example/a", "<img src=x onerror=alert(1)>"], ["javascript:alert(1)", "plain"], ["", ""]] and drawn["sql"]["links"] == [], "its rows are text alone"
+    assert drawn["sql"]["said"][1] == "3 rows."
+    assert drawn["stop"] == {"during": ["Stop", False, "Running."], "after": [True, ["Stopped."], 2, True], "next": [["one"], ["1"]]}, "Stop ends the worker with its statement, and the next statement runs on another"
+    assert not {"img", "b", "i", "em", "script"} & set(drawn["tags"]) and {"table", "td", "a", "form"} <= set(drawn["tags"]), "no element is made of what the database holds"

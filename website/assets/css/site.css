@@ -354,6 +354,63 @@ a[data-preview]:is(:hover, :focus-visible)::after { content: attr(data-preview) 
 :is(.graph:fullscreen, .graph--fill) .graph__body { height: auto; }
 
 /*
+  A database's page. What browse.js draws may run as wide as the page, past
+  the line the words above it keep to: the tables, a table's rows, one row,
+  or the box for SQL. Rows are a table in a region that scrolls sideways.
+  Its words keep to a reader's line, as the page's own do.
+*/
+.prose:has(> .browse), .prose > .browse { max-width: none; }
+.browse { margin-top: 1.5rem; }
+.browse__top, .browse__bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.browse__top { min-height: 2rem; margin-bottom: 1.2rem; }
+.browse__bar { margin: .6rem 0; }
+.browse__bar > p, .browse__status { margin: 0; }
+.browse :is(input, select, textarea, button) { padding: .3rem .65rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: .9rem; }
+.browse input[type="search"] { width: 18rem; max-width: 100%; }
+.browse textarea { display: block; width: 100%; font-family: var(--mono); }
+.browse progress { appearance: none; width: 12rem; height: .5rem; border: 0; border-radius: 999px; background: var(--panel); overflow: hidden; }
+.browse progress::-webkit-progress-bar { background: var(--panel); }
+.browse progress::-webkit-progress-value { background: var(--brand); }
+.browse progress::-moz-progress-bar { background: var(--brand); }
+.browse__stage > * { max-width: 46rem; }
+.browse__stage > :is(.browse__scroll, .browse__facets, .browse__tables, details) { max-width: none; }
+/* A view's heading takes the focus when the view changes, and shows no ring for it. */
+.browse h2 { margin-top: 0; padding: 0; border: 0; }
+.browse h2:focus { outline: none; }
+.browse h3 { margin: 1.4rem 0 .3rem; font-size: 1rem; }
+.browse details { margin: .3rem 0; }
+.browse__tables { margin: .6rem 0 1.2rem; padding: 0; list-style: none; }
+.browse__tables li { padding: .35rem 0; border-top: 1px dotted var(--line); }
+.browse__tables p { max-width: 46rem; margin: 0; }
+.browse__chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; padding: 0; list-style: none; }
+.browse__chips .chip { max-width: 100%; border-radius: 1.2em; overflow-wrap: anywhere; color: var(--fg); }
+.browse__chips a, .browse__facets h3 a { padding: 0 .2rem; font-weight: 600; text-decoration: none; }
+/* The counts of a column's values: each value, then how many rows hold it, in as many columns as the page has room for. */
+.browse__facets { margin: .8rem 0; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: .9rem; }
+.browse__facets > div + div { margin-top: .8rem; }
+.browse__facets h3 { margin: 0 0 .2rem; }
+.browse__facets :is(ul, p) { margin: 0; padding: 0; list-style: none; }
+.browse__facets ul { columns: 16rem; column-gap: 2.5rem; }
+/* A value's line is tall enough for a finger. */
+.browse__facets li { display: flex; gap: .6rem; justify-content: space-between; padding: .1rem 0; break-inside: avoid; overflow-wrap: anywhere; }
+.browse__facets .count { flex: none; }
+.browse__scroll { overflow-x: auto; margin: .6rem 0 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.browse__scroll table { display: table; width: 100%; font-size: .88rem; }
+/* A cell keeps to one line, so a key or a number never breaks, but for a long value, which wraps in a column a reader can follow. */
+.browse__scroll :is(th, td) { border-width: 0 0 1px; white-space: nowrap; }
+.browse__scroll .wide { min-width: 18rem; max-width: 30rem; white-space: normal; }
+.browse__scroll tr:last-child td { border-bottom: 0; }
+.browse__scroll th a { display: block; color: inherit; text-decoration: none; }
+.browse__scroll th[aria-sort="ascending"] a::after { content: " \25B2" / ""; }
+.browse__scroll th[aria-sort="descending"] a::after { content: " \25BC" / ""; }
+.browse__scroll .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* One row, and a table's columns: a name, then what it holds. A value keeps its own line breaks. */
+.browse__row, .browse__columns { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: .35rem 1.2rem; margin: .6rem 0; }
+.browse__row dt, .browse__columns dt { font-weight: 600; overflow-wrap: anywhere; }
+.browse__row dd, .browse__columns dd { margin: 0; overflow-wrap: anywhere; }
+.browse__row dd { white-space: pre-wrap; }
+
+/*
   Narrower screens: first a concept's neighbours move under its words, then
   the navigation becomes a menu the header opens. A media query's rem is the
   browser's own 16px, whatever the Text size, so each width is one that still
@@ -386,6 +443,7 @@ a[data-preview]:is(:hover, :focus-visible)::after { content: attr(data-preview) 
   :is(.graph:fullscreen, .graph--fill) .graph__canvas { height: 100%; }
   .graph__bar input { flex: 1; min-width: 8rem; }
   .graph__detail { inset: auto .4rem .4rem; width: auto; max-height: 55%; }
+  .browse__row, .browse__columns { grid-template-columns: minmax(0, 1fr); gap: 0; } :is(.browse__row, .browse__columns) dd { margin-bottom: .5rem; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (forced-colors: active) { .dot, .label, .chip, .card, .seg > * { forced-color-adjust: auto; border: 1px solid CanvasText; } .seg > :is(:has(:checked), [aria-current]) { background: Highlight; color: HighlightText; } }

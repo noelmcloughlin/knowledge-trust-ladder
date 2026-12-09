@@ -116,6 +116,8 @@
     {{- with index (partialCached "levels.html" "levels") .RelPermalink }}{{ with (index . 0).page }}{{ if ne .Path $.Path }}{{ $retells = .RelPermalink }}{{ end }}{{ end }}{{ end }}
     {{- /* Nor has an element of the schema the bundle is written in, whose one line is the schema's overview. */ -}}
     {{- if and .Params.schemaKind (ne .Params.schemaKind "schema") (resources.Get "gendoc/core.txt") }}{{ with site.GetPage "/schema" }}{{ $retells = .RelPermalink }}{{ end }}{{ end }}
+    {{- /* Nor has a database's page, whose one line is the list of the databases. */ -}}
+    {{- if and .IsPage (eq .Section "browse") }}{{ $retells = .Parent.RelPermalink }}{{ end }}
     <main id="main" tabindex="-1"{{ if not (or (hasPrefix .Path "/changelog") (in (slice "slots" "types") .Params.schemaKind)) }} data-pagefind-body{{ end }}{{ with $retells }} data-retells="{{ . }}"{{ end }}>
       {{- if in (slice "guide" "bundle") $part }}
       <p class="wing" data-pagefind-ignore>

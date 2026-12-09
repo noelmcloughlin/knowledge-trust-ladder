@@ -12,7 +12,7 @@
 #
 # Usage: scripts/smoke-test-website.sh [--keep]   (--keep leaves the host behind)
 # Needs: uv, git and python3, and the network for `uv lock`, for Hugo and
-# Pagefind from PyPI, and for the two libraries the site fetches once.
+# Pagefind from PyPI, and for the libraries the site fetches once.
 #
 # The host's toolkit is resolved as of the newest upload in this repository's
 # .lokf/uv.lock, never as of today, so a release uploaded since then cannot
@@ -351,8 +351,14 @@ assert "a mirrored source names its origin, version and fetch day, and links its
   "grep -q 'A copy of <a href=\"\\?https://vendor.example/page' \"$dist/knowledge/services/example-service-a/index.html\" && grep -q 'version <code>2.1</code>, fetched 2026-03-04' \"$dist/knowledge/services/example-service-a/index.html\" && grep -q 'blob/[0-9a-f]\\{40\\}/.lokf/mirror/vendor/page.md' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "the data's command ran, and its database and metadata are served, without plugin settings or the folder's other files" \
   "[[ -f \"$dist/browse/acme.sqlite\" && -f \"$dist/browse/metadata.json\" && ! -e \"$dist/browse/schema.sql\" ]] && ! grep -q SECRET \"$dist/browse/metadata.json\" && grep -q 'building data/browse with' \"$test_root/build.log\""
-assert "the data page opens each database in Datasette Lite, and the navigation and llms.txt name it" \
-  "grep -q 'lite.datasette.io/?analytics=off&amp;metadata=https%3A%2F%2Facme.github.io%2Facme-platform%2Fbrowse%2Fmetadata.json&amp;url=https%3A%2F%2Facme.github.io%2Facme-platform%2Fbrowse%2Facme.sqlite#/acme' \"$dist/browse/index.html\" && grep -q '>The services<' \"$dist/browse/index.html\" && grep -q 'Browse the data</a>' \"$dist/index.html\" && grep -q '/browse/)' \"$dist/llms.txt\""
+assert "the data page lists each database with a link to its page, and the navigation and llms.txt name it" \
+  "grep -q '<a class=\"\\?button\"\\? href=\"\\?/acme-platform/browse/acme/\"\\?' \"$dist/browse/index.html\" && grep -q '>The services<' \"$dist/browse/index.html\" && grep -q 'Browse the data</a>' \"$dist/index.html\" && grep -q '/browse/)' \"$dist/llms.txt\""
+assert "a database's page names the database, its metadata, SQLite's two files and the page's worker, all of this site" \
+  "grep -q '<div id=\"\\?browse\"\\? [^>]*data-src=\"\\?/acme-platform/browse/acme.sqlite\"\\? [^>]*data-metadata=\"\\?/acme-platform/browse/metadata.json\"\\? data-engine=\"/acme-platform/js/vendor/sqlite3.js?v=[0-9a-f]\\{8\\}\" data-wasm=\"/acme-platform/js/vendor/sqlite3.wasm?v=[0-9a-f]\\{8\\}\" data-worker=\"/acme-platform/js/browse-worker.min.js?v=[0-9a-f]\\{8\\}\"' \"$dist/browse/acme/index.html\" && grep -q '<h1>The services</h1>' \"$dist/browse/acme/index.html\" && grep -q 'src=\"/acme-platform/js/browse.min.js?v=[0-9a-f]\\{8\\}\"' \"$dist/browse/acme/index.html\" && [[ -s \"$dist/js/browse.min.js\" && -s \"$dist/js/browse-worker.min.js\" ]]"
+assert "SQLite's module and its binary are served under the names the page asks for, each the file its address gives the hash of" \
+  "python3 -I -c 'import hashlib, re, sys; found = re.findall(r\"/js/vendor/(sqlite3\\.(?:js|wasm))\\?v=([0-9a-f]{8})\", open(sys.argv[1], encoding=\"utf-8\").read()); assert [name for name, _ in found] == [\"sqlite3.js\", \"sqlite3.wasm\"] and all(hashlib.sha256(open(sys.argv[2] + name, \"rb\").read()).hexdigest().startswith(part) for name, part in found)' \"$dist/browse/acme/index.html\" \"$dist/js/vendor/\""
+assert "no page sends a reader to another site for the data, and a page with no database loads no SQLite" \
+  "! grep -rq 'lite\\.datasette\\.io' \"$dist\" && ! grep -q 'sqlite3' \"$dist/index.html\" \"$dist/browse/index.html\""
 assert "a schema page's old address sends the browser on to its page, with no setting for /elements/, and so does the About page's" \
   "grep -q 'url=/acme-platform/schema/classes/Service/' \"$dist/elements/Service/index.html\" && grep -q 'url=/acme-platform/schema/' \"$dist/elements/index.html\" && grep -q 'url=/acme-platform/schema/classes/Service/' \"$dist/schema/Service/index.html\" && grep -q 'url=/acme-platform/docs/about/' \"$dist/about/index.html\""
 assert "the graph page offers the workspace on a domain host" "grep -q 'graph=workspace' \"$dist/graph/index.html\""
@@ -370,6 +376,7 @@ build
 assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_root/build.log\""
 assert "the home page is there, from the bundle's own introduction" "[[ -f \"$dist/index.html\" ]] && grep -q '<h1>Acme Platform</h1>' \"$dist/index.html\""
 assert "no docs pages, no release pages, no element addresses, and no data" "[[ ! -d \"$dist/docs\" && ! -d \"$dist/changelog\" && ! -d \"$dist/elements\" && ! -d \"$dist/browse\" && ! -e \"$dist/index.md\" ]]"
+assert "a site with no data serves no SQLite and no script of the data's pages" "[[ ! -e \"$dist/js/vendor/sqlite3.js\" && ! -e \"$dist/js/vendor/sqlite3.wasm\" && ! -e \"$dist/js/browse.min.js\" && ! -e \"$dist/js/browse-worker.min.js\" ]]"
 assert "with no SPEC.md there is no specification page and no line for it in the navigation" \
   "[[ ! -e \"$dist/spec\" && ! -e \"$dist/spec.md\" ]] && ! grep -q '>Specification<' \"$dist/index.html\" && ! grep -q 'spec\.md' \"$dist/llms.txt\""
 assert "the schema pages show LOKF core from the lokf package, served beside them" \

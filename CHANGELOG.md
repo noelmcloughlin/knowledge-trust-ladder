@@ -4,6 +4,17 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **A database the website serves has a page of its own, where SQLite's WebAssembly build opens it in the reader's browser: its tables and rows, a search, filters, a count of each value of a column, and a box for SQL.**
+- **A library in the website's `hugo.toml` can name the `file` it is served as, so `scripts/vendor.sh` keeps SQLite's binary as `assets/vendor/sqlite3.wasm`.**
+
+### Changed
+
+- **The website's data page links each database's own page in place of Datasette Lite, which fetched Python packages from PyPI in the reader's browser.**
+- **A site that serves data and keeps its libraries under `assets/vendor/` needs SQLite's two files there, which `scripts/vendor.sh` writes.**
+- **A site installed earlier keeps the words Datasette Lite in its own `README.md` and in a comment of `site.toml`, which a repair leaves for the repository to reword.**
+
 ## [0.74.0] - 2026-12-09
 
 ### Changed

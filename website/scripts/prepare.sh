@@ -153,7 +153,7 @@ fi
 
 # The data, when site.toml names its folder: each SQLite database in it,
 # served under browse/, and its Datasette metadata as metadata.json without
-# the plugins' settings, which Datasette Lite never runs and which can hold a
+# the plugins' settings, which no page reads and which can hold a
 # credential. site.toml's browseBuild command writes the data when the folder
 # holds no database. Nothing else in the folder is served.
 browse=$(value browse)
@@ -168,7 +168,7 @@ if [ -n "$browse" ]; then
   fi
   mkdir -p "$out/browse"
   "${lokf[@]}" python - "$root/$browse" "$out" "$build" <<'PY'
-import json, shutil, sys
+import json, re, shutil, sys
 from pathlib import Path
 import yaml
 
@@ -195,13 +195,22 @@ if found:
             if isinstance(db, dict) and isinstance(db.get("tables"), dict):
                 db["tables"] = {name: bare(table) for name, table in db["tables"].items()}
     (out / "browse" / "metadata.json").write_text(json.dumps(metadata) + "\n", encoding="utf-8")
-listed = []
+listed, pages = [], set()
 for name in files:
     stem = name.rsplit(".", 1)[0]
-    about = ((metadata or {}).get("databases") or {}).get(stem) or {}
+    about = ((metadata or {}).get("databases") or {}).get(stem)
+    about = about if isinstance(about, dict) else {}
     size = (folder / name).stat().st_size
-    listed.append({"file": name, "name": stem, "title": str(about.get("title") or stem), "description": str(about.get("description") or ""),
-                   "size": f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{max(1, round(size / 1e3))} kB"})
+    # The database's page is named after its file, in the letters an address
+    # takes, and by a number too where two files would share the name.
+    base = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or "database"
+    page = next(page for page in (base, *(f"{base}-{n}" for n in range(2, len(files) + 2))) if page not in pages)
+    pages.add(page)
+    # Where the data is from and its licence, as the metadata says of this database, else of them all.
+    said = {key: str(about.get(key) or (metadata or {}).get(key) or "") for key in ("source", "source_url", "license", "license_url")}
+    listed.append({"file": name, "name": stem, "page": page, "title": str(about.get("title") or stem), "description": str(about.get("description") or ""),
+                   "bytes": size, "size": f"{size / 1e6:.1f} MB" if size >= 1e6 else f"{max(1, round(size / 1e3))} kB",
+                   **said, "source": said["source"] or said["source_url"], "license": said["license"] or said["license_url"]})
 (out / "browse.json").write_text(json.dumps({"databases": listed, "metadata": bool(found), "build": build}) + "\n", encoding="utf-8")
 PY
 fi
