@@ -35,7 +35,10 @@ This was check 19 in scripts/validate-repository.sh:
   carries;
 - retype changes the class and keeps the id, the body and the index bullets;
 - repin writes another revision on the run's own records alone, held to what
-  the gate asks of a pin, and changes no day, no text and no person's event.
+  the gate asks of a pin, and changes no day, no text and no person's event;
+- a key spelt like a reserved one passes only in the letters the domain
+  vocabulary declares, on the concept's class, with a value that names no
+  person.
 
 That `--format` prints the block ktl-librarian's references/patch.md shows
 stays in the contract script: it is a fact about this repository's own pages.
@@ -920,6 +923,7 @@ def test_deleting_a_folders_last_concept_removes_its_root_section_and_its_index(
     root = read(kk / "index.md")
     assert "# Services" not in root and "Intro.\n\n# Glossary\n\n* [T]" in root, f"the emptied section stayed, or the blank lines around it did not close up: {root}"
     assert not (kk / "services" / "index.md").exists(), "the folder index outlived its last concept"
+    assert not (kk / "services").exists() and (kk / "index.md").exists(), "the emptied folder stayed on disk, or more than it went"
 
 
 def test_a_folder_index_another_index_links_outlives_its_last_concept(tmp_path):
@@ -2438,3 +2442,40 @@ def test_repin_needs_git_to_ask(ka):
     pinned(ka, "pinned", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', '  revision: "0123456789abcdef0123456789abcdef01234567"')
     write(ka / "README.md", "# Acme\n")
     refuses(ka, lines("ops:", '  - {op: repin, path: playbooks/pinned.md, revision: "89abcdef0123456789abcdef0123456789abcdef"}'), "a repin outside git", "is in no git repository")
+
+
+def test_a_key_spelt_like_a_reserved_one_passes_only_as_the_domain_vocabulary_declares_it(ka):
+    """A published schema may spell a slot `Status`. The pen keeps `status` in any letter case, so no patch writes a `Verified:` a person reads as provenance, and a concept of such a class could not go through the pen at all."""
+    kb = kb_of(ka)
+    create = lambda name, kind, keys: lines("ops:", "  - op: create", f"    path: playbooks/{name}.md",  # noqa: E731
+                                            f"    frontmatter: {{type: {kind}, title: {name.upper()}, description: {name}., {keys}}}", "    body: '# Overview'")
+    refuses(ka, create("w", "Weakness", "Status: Draft"), "a key in other letters with no vocabulary", "playbooks/w.md: create may not set Status; the script stamps provenance and status")
+    write(ka / ".lokf" / "justfile", 'schema := "schema/acme.yaml"\n')
+    write(ka / ".lokf" / "schema" / "acme.yaml", lines(
+        "id: https://acme.example/schema", "name: acme", "imports: [linkml:types, lokf, parts/dated]",
+        "classes:", "  Weakness:", "    is_a: Concept", "    slots: [Status]", "    attributes:", "      ID: {range: string}",
+        "  Variant:", "    is_a: Weakness", "    mixins: [Dated]", "slots:", "  Status: {range: string}", "  Verified: {range: string}"))
+    write(ka / ".lokf" / "schema" / "parts" / "dated.yaml", lines("id: https://acme.example/dated", "name: dated", "classes:", "  Dated:", "    mixin: true", "    attributes:", "      Timestamp: {range: string}", "      loop: {range: string}", "    is_a: Variant"))
+    applies(ka, create("w", "Weakness", "Status: Draft"))
+    weakness = read(kb / "playbooks" / "w.md")
+    assert has_line(weakness, "Status: Draft") and has_line(weakness, "status: draft"), f"the vocabulary's key and the script's own stand side by side: {weakness}"
+    applies(ka, create("v", "Variant", "Status: Stable, Timestamp: '2020', ID: CWE-79"))
+    variant = read(kb / "playbooks" / "v.md")
+    assert has_line(variant, "Status: Stable") and has_line(variant, 'Timestamp: "2020"') and has_line(variant, "ID: CWE-79"), f"a class takes the slots of the class it is and of the one it mixes in, from an imported file: {variant}"
+    for what, kind, keys, expected in (
+        ("another class", "Playbook", "Status: Draft", "playbooks/x.md: create may not set Status"),
+        ("other letters than the vocabulary's", "Weakness", "STATUS: Draft", "playbooks/x.md: create may not set STATUS"),
+        ("the reserved spelling", "Weakness", "status: stable", "playbooks/x.md: create may not set status"),
+        ("a slot the class does not take", "Weakness", "Verified: yes", "playbooks/x.md: create may not set Verified"),
+        ("a mixin's slot on the class above it", "Weakness", "Timestamp: '2020'", "playbooks/x.md: create may not set Timestamp"),
+        ("a person's name", "Weakness", "Status: 'human:ada'", "playbooks/x.md: Status is a slot of the domain vocabulary, and its value names a human: actor, which only ktl-curator writes"),
+    ):
+        refuses(ka, create("x", kind, keys), f"a key of {what}", expected)
+    applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/w.md", "    set: {Status: Deprecated, ID: CWE-1}", "    log: its status moved"))
+    assert has_line(read(kb / "playbooks" / "w.md"), "Status: Deprecated") and has_line(read(kb / "playbooks" / "w.md"), "status: draft")
+    refuses(ka, lines("ops:", "  - op: patch", "    path: playbooks/draft.md", "    set: {Status: Draft}", "    log: no"), "a set on a class that takes no such slot", "playbooks/draft.md: set may not touch Status")
+    refuses(ka, lines("ops:", "  - op: patch", "    path: playbooks/w.md", "    set: {Status: {by: 'human:ada'}}", "    log: no"), "a person under the vocabulary's key", "playbooks/w.md: Status is a slot of the domain vocabulary, and its value names a human: actor")
+    applies(ka, lines("ops:", "  - op: patch", "    path: playbooks/w.md", "    unset: [Status]", "    log: no status"))
+    assert "Status:" not in read(kb / "playbooks" / "w.md")
+    applies(ka, lines("ops:", "  - op: retype", "    path: playbooks/draft.md", "    type: Weakness", "    set: {Status: Draft}"))
+    assert has_line(read(kb / "playbooks" / "draft.md"), "Status: Draft"), "a retype reads set against the new class"

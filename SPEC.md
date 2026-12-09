@@ -151,7 +151,7 @@ The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl
 
 - `by` that is not `process:<id>`, with an id of letters, digits, `.`, `_` and `-`, or that starts with `process:ktl-curator`, the actor that stands for a person in a curator's session;
 
-- `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`, since `retype` changes a type; an `id` that is not `base_iri` plus the path;
+- `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`, since `retype` changes a type; an `id` that is not `base_iri` plus the path. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person;
 
 - `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
 

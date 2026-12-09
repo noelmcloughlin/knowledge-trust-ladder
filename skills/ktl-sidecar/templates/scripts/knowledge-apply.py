@@ -119,6 +119,10 @@ CURATOR_ACTOR = "process:ktl-curator"
 # reader would skip but a person, or another parser, could read as provenance.
 # `revised` and `refuted`, LOKF's event slots, each carry an actor,
 # so they belong to the script and the curator like the rest.
+# One spelling in other letters passes: a slot the bundle's domain vocabulary
+# declares in exactly those letters on the concept's class, as a `Status` of a
+# published schema is, with a value that names no person. Bundle.domain_key
+# holds the rule.
 DENIED_SET = {"id", "type", "generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
 DENIED_CREATE = {"generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
 # Where knowledge-report.sh reads a retired concept's successor, which ktl-curator writes on a person's word.
@@ -728,6 +732,7 @@ class Bundle:
         self.ledger_lines: list[str] = []
         self.demoted: list[str] = []  # concepts a person confirmed that this run edited
         self.uncompared: list[str] = []  # repins whose old revision this clone no longer holds
+        self.domain: dict | None = None  # the domain vocabulary's classes and their slots, read on first need
         self.shared_confirmed: list[str] = []  # those of them the patch's own log line speaks for
         self.base_iri = self.read_base_iri()
 
@@ -768,7 +773,7 @@ class Bundle:
         fm_in = op.get("frontmatter")
         if not isinstance(fm_in, dict):
             raise Refused(f"{path}: create needs a frontmatter mapping")
-        denied = sorted(k for k in fm_in if k.lower() in DENIED_CREATE)
+        denied = sorted(k for k in fm_in if k.lower() in DENIED_CREATE and not self.domain_key(path, fm_in.get("type"), k, fm_in[k]))
         if denied:
             raise Refused(f"{path}: create may not set {', '.join(denied)}; the script stamps provenance and status")
         if not isinstance(fm_in.get("type"), str) or not fm_in["type"]:
@@ -795,6 +800,27 @@ class Bundle:
         c.fm, c.body, c.deleted, c.touched = fm, "\n" + body.strip("\n") + "\n", False, True
         self.index_set(path, title, description)
         self.log(op, f"**Added**: {title}, from `{fm.get('resource', 'the repository')}`.")
+
+    def domain_key(self, path: str, kind, key: str, value=None) -> bool:
+        """Whether a key spelt like a reserved one, in other letters, is the domain vocabulary's own.
+
+        The script keeps `status`, `verified` and the rest in any letter case,
+        so no patch writes a `Verified:` that a line reader skips and a person
+        reads as provenance. A published schema may spell a slot of its own
+        that way, as CWE's `Status` is. Such a key passes only in exactly the
+        letters the vocabulary declares, on the class the concept has, and
+        with a value that names no person. The reserved spelling itself never
+        passes.
+        """
+        if key == key.lower() or not isinstance(kind, str):
+            return False
+        if self.domain is None:
+            self.domain = domain_classes(self.root / ".lokf")
+        if key not in self.domain.get(kind, ()):
+            return False
+        if names_person(value):
+            raise Refused(f"{path}: {key} is a slot of the domain vocabulary, and its value names a human: actor, which only ktl-curator writes")
+        return True
 
     def stamp(self, op: dict) -> dict:
         g = {"by": self.by, "at": self.now}
@@ -848,7 +874,7 @@ class Bundle:
         """Sets the frontmatter keys an operation's `set` names. `patch` and `rewrite` both call it, so the two refuse the same keys and check a title and a description the same way. Each calls it before it stamps `generated` and rewrites the index bullets, so the bullets carry a changed title or description."""
         if not isinstance(sets, dict):
             raise Refused(f"{c.path}: set is a mapping of frontmatter keys to their values")
-        denied = sorted(k for k in sets if k.lower() in DENIED_SET)
+        denied = sorted(k for k in sets if k.lower() in DENIED_SET and not self.domain_key(c.path, c.fm.get("type"), k, sets[k]))
         if denied:
             raise Refused(f"{c.path}: set may not touch {', '.join(denied)}; those belong to the script, the curator or the schema" + ("; retype changes a type" if "type" in (k.lower() for k in denied) else ""))
         successor = sorted(k for k in sets if k.lower() in SUCCESSOR_KEYS)
@@ -867,7 +893,7 @@ class Bundle:
         """Removes the frontmatter keys an operation's `unset` names. `patch`, `rewrite` and `retype` call it before `set_frontmatter`. It refuses the keys `set` refuses, the two every concept carries, and a key the concept does not hold, since a removal that removes nothing would pass a dry run and change nothing."""
         if not isinstance(keys, list) or not all(isinstance(k, str) and k for k in keys):
             raise Refused(f"{c.path}: unset is a list of frontmatter keys")
-        denied = sorted(k for k in keys if k.lower() in DENIED_SET)
+        denied = sorted(k for k in keys if k.lower() in DENIED_SET and not self.domain_key(c.path, c.fm.get("type"), k))
         if denied:
             raise Refused(f"{c.path}: unset may not touch {', '.join(denied)}; those belong to the script, the curator or the schema")
         kept = sorted(k for k in keys if k.lower() in KEPT_KEYS)
@@ -897,9 +923,9 @@ class Bundle:
         if new == was:
             raise Refused(f"{path}: the concept is a {new} already, so retype changes nothing")
         sets = op.get("set", {})
+        c.fm["type"] = new  # first, so a key of the new class's own passes set
         self.unset_frontmatter(c, op.get("unset", []), sets)
         self.set_frontmatter(c, sets)
-        c.fm["type"] = new
         c.fm["generated"] = self.stamp(op)
         c.touched = True
         if c.confirmed_by_person() and path not in self.demoted:
@@ -1630,6 +1656,69 @@ EXCERPT_LINE = re.compile(r"^[ \t]+(?:- )?excerpt:", re.M)
 EXCERPT_VERDICT = re.compile(r"(?:Every local excerpt|No local excerpt|\d+ local excerpts? checked)[^\n]*")
 
 
+def domain_classes(lokf_dir: Path) -> dict:
+    """The slots each class of the bundle's domain vocabulary takes, by the class's name, in the letters the vocabulary spells them.
+
+    The vocabulary is the file the justfile's `schema :=` line names, and each
+    file its `imports:` reach beside it, since every file of a vocabulary sits
+    in .lokf/schema/ and LinkML resolves an import from the importing file. A
+    class takes the slots it lists, its attributes, and those of each class it
+    is or mixes in. An import that names no file here, such as `linkml:types`,
+    adds nothing, and a bundle with no vocabulary has no such class.
+    """
+    justfile = lokf_dir / "justfile"
+    try:
+        named = SCHEMA_LINE.search(justfile.read_text(encoding="utf-8")) if justfile.is_file() else None
+    except (OSError, UnicodeDecodeError):
+        named = None
+    if named is None or not named.group(1):
+        return {}
+    classes: dict = {}
+    seen: set = set()
+    queue = [(lokf_dir / named.group(1)).resolve()]
+    while queue:
+        file = queue.pop()
+        if file in seen or not file.is_file():
+            continue
+        seen.add(file)
+        try:
+            doc = yaml.safe_load(file.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, yaml.YAMLError):
+            continue
+        if not isinstance(doc, dict):
+            continue
+        imports = doc.get("imports")
+        for name in imports if isinstance(imports, list) else []:
+            if isinstance(name, str) and name and ":" not in name:
+                queue.append((file.parent / f"{name}.yaml").resolve())
+        found = doc.get("classes")
+        for name, body in (found.items() if isinstance(found, dict) else []):
+            classes.setdefault(str(name), body if isinstance(body, dict) else {})
+
+    def taken(name: str, trail: tuple = ()) -> set:
+        body = classes.get(name)
+        if body is None or name in trail:
+            return set()
+        listed, attributes, mixins = body.get("slots"), body.get("attributes"), body.get("mixins")
+        own = {str(slot) for slot in (listed if isinstance(listed, list) else [])}
+        own |= {str(slot) for slot in (attributes if isinstance(attributes, (dict, list)) else [])}
+        for parent in [body.get("is_a"), *(mixins if isinstance(mixins, list) else [])]:
+            if isinstance(parent, str):
+                own |= taken(parent, (*trail, name))
+        return own
+
+    return {name: taken(name) for name in classes}
+
+
+def names_person(value) -> bool:
+    """Whether a value holds a `human:` actor anywhere, as a key or as text."""
+    if isinstance(value, dict):
+        return any(names_person(k) or names_person(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(names_person(v) for v in value)
+    return isinstance(value, str) and "human:" in value.lower()
+
+
 def resource_root(lokf_dir: Path) -> Path:
     """Where the toolkit looks for a local `resource` of the bundle in .lokf/knowledge: the nearest folder above the bundle that holds `.git`, else .lokf/ itself. The staged copy sits one folder deeper, so the check below names this root."""
     bundle = (lokf_dir / "knowledge").resolve()
@@ -1881,6 +1970,16 @@ def main(argv: list[str]) -> int:
                     if file.exists():
                         file.unlink()
                     print(f"deleted {rel}")
+                    # A folder left with no file goes too, and each folder
+                    # above it that this leaves empty. rmdir removes an empty
+                    # folder alone, and the bundle's own folder stays.
+                    folder = file.parent
+                    while folder != bundle.knowledge and bundle.knowledge in folder.parents:
+                        try:
+                            folder.rmdir()
+                        except OSError:
+                            break
+                        folder = folder.parent
                 else:
                     os.replace(staged.pop(file), file)
                     print(f"wrote {rel}")

@@ -20,6 +20,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sidecar's preflight warns of a `revision` that names a commit a rebase, an amend or a squash replaced, and the gate's guide says which of them the librarian repairs and which go to the curator.**
 - **The pen's `repin` writes another `revision` on the librarian's own records once history has lost the commit, held to what the gate asks of a pin, and changes no day, no text and no person's event.**
 - **The pen's `retype` changes a concept's class and keeps its id, its body and its index bullets, and `unset` removes frontmatter keys on a `patch`, a `rewrite` or a `retype`.**
+- **The pen writes a key spelt like one it keeps, such as `Status`, where the domain vocabulary declares a slot in exactly those letters on the concept's class and the value names no person.**
 
 ### Changed
 
@@ -30,6 +31,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **The pen removes a folder that the delete of its last concept leaves empty, with the folder's `index.md`.**
 - **The website's preflight asks origin whether it has an older publisher's `gh-pages` branch before the guide has it deleted, and no longer takes the branch the Pages API names after a switch to Actions for one that exists.**
 - **A request to refresh a sidecar syncs it to the newest release and not to the one the skill came with, and a sync to an older release names the newest.**
 - **On the website's data page, Browse the tables leads, and a smaller, shaded Download button sits beside the file's name and size, which no longer run out of a button.**
