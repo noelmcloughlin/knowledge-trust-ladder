@@ -99,6 +99,15 @@ else
   miss toolkit "uv not found (docs.astral.sh/uv) - the build runs Hugo, Pagefind and lokf export through it" "Step 4's build"
 fi
 
+# ---- npm ----------------------------------------------------------------------
+# The site's scripts/vendor.sh fetches the libraries the pages run with npm,
+# in the repository's root, from the registry npm reads there.
+if have npm; then
+  ok npm "npm $(npm --version 2>/dev/null); the libraries the pages run come from $( (cd "$root" && npm config get registry 2>/dev/null) | sed -E 's#(://)[^/@]*@#\1#')"
+else
+  miss npm "npm not found (nodejs.org) - the build fetches Cytoscape, Mermaid and SQLite's WebAssembly build with it" "Step 4's build"
+fi
+
 # ---- git and the forge --------------------------------------------------------
 slug=""; branch=""
 if [ "$ingit" = 1 ]; then

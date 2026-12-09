@@ -2,7 +2,7 @@
 name: ktl-website
 description: 'Build a browsable website for the `.lokf/` knowledge bundle that ktl-sidecar installed in this repository: a Hugo site in `website/`, with a page per concept and its trust label, a health page, a knowledge graph, search by trust and type, and the four `lokf export` files served beside the pages. It finds the README, the docs, the changelog, the figures, a LinkML schema, retellings and a federated workspace by itself, with no setting, and is deployed to GitHub Pages by a workflow. Use when: someone asks to publish, browse, present or deploy the knowledge bundle; wants a website, a docs site or GitHub Pages for it, or one to replace an mkdocs site; or asks to repair or update a site this skill installed. Not for writing or confirming concepts; that is ktl-librarian and ktl-curator. Not for installing the bundle itself; that is ktl-sidecar, which runs first. Keywords: website, GitHub Pages, Hugo, documentation site, knowledge graph, LinkML, gen-doc, Datasette, OKF, LOKF, trust ladder.'
 license: Apache-2.0
-compatibility: 'Requires a `.lokf/` sidecar from ktl-sidecar 0.30.0 or later (its `knowledge-report.sh`, and a committed `uv.lock`), uv, git, a POSIX shell (bash; Git for Windows on Windows) and python3 or uv for placeholder substitution. No Node.js. Step 5''s workflow is GitHub Actions and GitHub Pages; on another forge the host publishes the site folder''s `dist` itself.'
+compatibility: 'Requires a `.lokf/` sidecar from ktl-sidecar 0.30.0 or later (its `knowledge-report.sh`, and a committed `uv.lock`), uv, npm, git, a POSIX shell (bash; Git for Windows on Windows) and python3 or uv for placeholder substitution. Step 5''s workflow is GitHub Actions and GitHub Pages; on another forge the host publishes the site folder''s `dist` itself.'
 ---
 
 # ktl-website
@@ -120,7 +120,7 @@ No match means every placeholder is resolved. The build refuses a `site.toml` th
 bash website/scripts/build.sh
 ```
 
-The script runs `scripts/prepare.sh` (`lokf export` and, for a schema, `gen-doc`, both from `.lokf/`'s own environment, and the report script), then Hugo and Pagefind, which uv installs from PyPI at the versions the site's `uv.lock` holds, then the raw-HTML cleaning and a check of every link between the pages. It needs the network once. Where PyPI or the CDN is blocked, [references/deploy.md](references/deploy.md#behind-a-proxy) says what to set.
+The script runs `scripts/prepare.sh` (`lokf export` and, for a schema, `gen-doc`, both from `.lokf/`'s own environment, and the report script), then Hugo and Pagefind, which uv installs from PyPI at the versions the site's `uv.lock` holds, then the raw-HTML cleaning and a check of every link between the pages. It needs the network once. Where PyPI or npm's registry is blocked, [references/deploy.md](references/deploy.md#behind-a-proxy) says what to set.
 
 `bash website/scripts/build.sh serve` serves the site at `http://localhost:1313/`, under `baseURL`'s path, and rebuilds on each edit. Commit `website/` as the preflight's `rules` line says. With no uv, report the build as skipped: the workflow builds in CI.
 

@@ -149,12 +149,14 @@ jobs:
               echo "$HOME/.local/bin" >> "$GITHUB_PATH" ;;
           esac
 
-      # build.sh runs prepare.sh first, which runs `lokf export` and, for a
-      # LinkML schema, gen-doc, both from the toolkit .lokf/uv.lock pins. Then
-      # Hugo and Pagefind, from the site's own uv.lock, the cleaning of raw
-      # HTML, and the link check. Behind a package mirror, scripts/uv-env.sh
-      # installs what each lock pins from it, checked against the lock's
-      # hashes. The site's README.md says what a blocked CDN needs.
+      # build.sh runs vendor.sh first, which fetches the libraries the pages
+      # run with npm, at the hashes hugo.toml holds, then prepare.sh, which
+      # runs `lokf export` and, for a LinkML schema, gen-doc, both from the
+      # toolkit .lokf/uv.lock pins. Then Hugo and Pagefind, from the site's
+      # own uv.lock, the cleaning of raw HTML, and the link check. Behind a
+      # package mirror, scripts/uv-env.sh installs what each lock pins from
+      # it, checked against the lock's hashes, and npm reads the registry the
+      # repository's .npmrc names.
       - name: Build the site and check its links
         env:
           SITE_DIR: ${{ steps.site.outputs.dir }}

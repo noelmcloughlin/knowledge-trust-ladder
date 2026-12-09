@@ -175,10 +175,12 @@ def test_step_one_writes_a_value_as_a_toml_string_and_refuses_a_line_break(tmp_p
 
 NPM_STUB = """#!/usr/bin/env bash
 # `npm pack <package>@<version>` as a registry answers it: a .tgz in the
-# current folder, named as npm names it, that holds package/$FILE, or
-# package/dist/<name>.min.js where no file is named, with $BODY in it.
-printf '%s\\n' "$*" >> "$CALLS"
+# --pack-destination folder, named as npm names it, that holds package/$FILE,
+# or package/dist/<name>.min.js where no file is named, with $BODY in it.
+# Each call is a line of $CALLS: the folder npm ran in, then its arguments.
+printf '%s %s\\n' "$PWD" "$*" >> "$CALLS"
 spec=${!#}; name=${spec%@*}; pack=${spec#@}; pack=${pack//\\//-}
+args=("$@"); for i in "${!args[@]}"; do [ "${args[i]}" != --pack-destination ] || cd "${args[i+1]}"; done
 file=package/${FILE:-dist/$name.min.js}
 mkdir -p "$(dirname "$file")" && printf '%s' "$BODY" > "$file"
 tar -czf "${pack/@/-}.tgz" package && rm -rf package
@@ -197,28 +199,66 @@ def vendor_site(tmp_path):
     return site, env
 
 
+def packs(tmp_path):
+    """The npm stub's `pack` calls, each folder npm wrote the package to as <work>."""
+    return [re.sub(r"--pack-destination \S+", "--pack-destination <work>", line) for line in read(tmp_path / "calls").splitlines() if " pack " in line]
+
+
+def library(name, package, path, body, more=""):
+    """A [params.vendor] entry as hugo.toml writes one, for a file that holds body."""
+    return f'[params.vendor.{name}]\nnpm = "{package}"\npath = "{path}"\nsha256 = "{hashlib.sha256(body.encode()).hexdigest()}"\n{more}'
+
+
 def test_vendor_sh_keeps_a_file_from_the_npm_registry_only_at_the_hash_hugo_toml_names(tmp_path):
-    """Where the CDN is blocked, a company registry gives the same file, and a file of another version must not reach assets/vendor."""
+    """A company registry gives the same file as the public one, and a file of another version must not reach assets/vendor."""
     site, env = vendor_site(tmp_path)
     body = "/* cytoscape */"
-    write(site / "hugo.toml", '[params.vendor.cytoscape]\nurl = "https://cdn.jsdelivr.net/npm/cytoscape@3.34.4/dist/cytoscape.min.js"\n'
-          f'sha256 = "{hashlib.sha256(body.encode()).hexdigest()}"\n')
+    write(site / "hugo.toml", library("cytoscape", "cytoscape@3.34.4", "dist/cytoscape.min.js", body))
     result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
     assert result and read(site / "assets" / "vendor" / "cytoscape.js") == body, result.out
-    assert "pack --silent --ignore-scripts cytoscape@3.34.4" in read(tmp_path / "calls"), "npm fetches the package and version of the address, and runs no script of it"
+    assert packs(tmp_path) == [f"{tmp_path} pack --silent --ignore-scripts --pack-destination <work> cytoscape@3.34.4"], \
+        "npm fetches the package and version hugo.toml names, runs no script of it, and runs in the repository's root, where its .npmrc is"
     (site / "assets" / "vendor" / "cytoscape.js").unlink()
     result = bash(site / "scripts" / "vendor.sh", "cytoscape", env={**env, "BODY": "/* another version */"})
     assert result.rc == 1 and "not the" in result.out and "no file is written" in result.out and not (site / "assets" / "vendor" / "cytoscape.js").exists(), result.out
     assert not list(tmp_path.glob("vendor.*")), "the fetched packages are removed"
     result = bash(site / "scripts" / "vendor.sh", "mermaid", env={**env, "BODY": body})
     assert result.rc == 1 and "hugo.toml names no library mermaid" in result.out, result.out
-    write(site / "hugo.toml", '[params.vendor.cytoscape]\nurl = "https://cdn.example/cytoscape@3.34.4/../../x.js"\nsha256 = "' + "0" * 64 + '"\n')
-    result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
-    assert result.rc == 1 and "is not a jsDelivr npm address" in result.out, result.out
+    for entry in (library("cytoscape", "cytoscape@3.34.4", "../../x.js", body), library("cytoscape", "cytoscape", "dist/cytoscape.min.js", body),
+                  '[params.vendor.cytoscape]\nurl = "https://cdn.jsdelivr.net/npm/cytoscape@3.34.4/dist/cytoscape.min.js"\nsha256 = "' + "0" * 64 + '"\n'):
+        write(site / "hugo.toml", entry)
+        result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
+        assert result.rc == 1 and "hugo.toml's cytoscape needs npm = " in result.out, (entry, result.out)
     # The template's own list is read whole before a package is fetched, and the first file then fails its hash.
     write(site / "hugo.toml", read(SITE_TEMPLATES / "hugo.toml"))
     result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
-    assert result.rc == 1 and "cytoscape@" in result.out and "no file is written" in result.out, f"the template's addresses are ones vendor.sh reads: {result.out}"
+    assert result.rc == 1 and "cytoscape@" in result.out and "no file is written" in result.out, f"the template's libraries are ones vendor.sh reads: {result.out}"
+
+
+def test_vendor_sh_keeps_a_copy_at_its_hash_and_needs_npm_only_for_another(tmp_path):
+    """build.sh runs vendor.sh every time, so a copy already at its hash costs no fetch, and a repair that moves a version fetches that one alone."""
+    site, env = vendor_site(tmp_path)
+    old, new = "/* mermaid 12.1 */", "/* mermaid 12.2 */"
+    write(site / "hugo.toml", library("cytoscape", "cytoscape@3.34.4", "dist/cytoscape.min.js", "/* cytoscape */")
+          + library("mermaid", "@mermaid-js/tiny@12.2.0", "dist/mermaid.tiny.js", new))
+    write(site / "assets" / "vendor" / "cytoscape.js", "/* cytoscape */")
+    write(site / "assets" / "vendor" / "mermaid.js", old)
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("bash", "env", "dirname", "mktemp", "rm", "mkdir", "tar", "gzip", "cp", "cut", "sort", "paste", "sed"):
+        (tools / name).symlink_to(shutil.which(name))
+    no_npm = f"{tmp_path / 'bin'}{os.pathsep}{tools}"
+    (tmp_path / "bin" / "npm").rename(tmp_path / "npm")
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "PATH": no_npm})
+    assert result.rc == 1 and "npm not found; it fetches @mermaid-js/tiny@12.2.0 from the registry it reads" in result.out, result.out
+    assert read(site / "assets" / "vendor" / "mermaid.js") == old, "a copy of another version stays until npm gives the one hugo.toml names"
+    (tmp_path / "npm").rename(tmp_path / "bin" / "npm")
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": new, "FILE": "dist/mermaid.tiny.js"})
+    assert result and "wrote assets/vendor/mermaid.js from @mermaid-js/tiny@12.2.0" in result.out and read(site / "assets" / "vendor" / "mermaid.js") == new, result.out
+    assert [line.rsplit(" ", 1)[1] for line in packs(tmp_path)] == ["@mermaid-js/tiny@12.2.0"], "a copy at its hash is not fetched again"
+    (tmp_path / "bin" / "npm").unlink()
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "PATH": no_npm})
+    assert result and result.out == "", f"with every copy at its hash, the build needs no npm and no network: {result.out}"
 
 
 def test_vendor_sh_keeps_a_file_under_the_name_hugo_toml_gives_it(tmp_path):
@@ -226,14 +266,13 @@ def test_vendor_sh_keeps_a_file_under_the_name_hugo_toml_gives_it(tmp_path):
     site, env = vendor_site(tmp_path)
     body = "the binary"
     def named(file):
-        return ('[params.vendor.sqlite3-wasm]\nurl = "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-wasm@3.54.1-build1/dist/sqlite3.wasm"\n'
-                f'sha256 = "{hashlib.sha256(body.encode()).hexdigest()}"\n{file}')
+        return library("sqlite3-wasm", "@sqlite.org/sqlite-wasm@3.54.1-build1", "dist/sqlite3.wasm", body, file)
     env = {**env, "BODY": body, "FILE": "dist/sqlite3.wasm"}
     write(site / "hugo.toml", named('file = "sqlite3.wasm"\n'))
     result = bash(site / "scripts" / "vendor.sh", env=env)
     assert result and "wrote assets/vendor/sqlite3.wasm from @sqlite.org/sqlite-wasm@3.54.1-build1" in result.out, result.out
     assert sorted(p.name for p in (site / "assets" / "vendor").iterdir()) == ["sqlite3.wasm"] and read(site / "assets" / "vendor" / "sqlite3.wasm") == body
-    assert "pack --silent --ignore-scripts @sqlite.org/sqlite-wasm@3.54.1-build1" in read(tmp_path / "calls"), "a scoped package is fetched by its whole name"
+    assert packs(tmp_path)[0].endswith(" @sqlite.org/sqlite-wasm@3.54.1-build1"), "a scoped package is fetched by its whole name"
     shutil.rmtree(site / "assets")
     write(site / "hugo.toml", named(""))
     result = bash(site / "scripts" / "vendor.sh", env=env)
@@ -245,9 +284,8 @@ def test_vendor_sh_keeps_a_file_under_the_name_hugo_toml_gives_it(tmp_path):
         assert result.rc == 1 and "hugo.toml's file for sqlite3-wasm is not a plain file name" in result.out, (file, result.out)
         assert not (site / "assets").exists() and not (site / "sqlite3.wasm").exists(), f"{file!r} wrote a file"
     vendor = tomllib.loads(read(SITE_TEMPLATES / "hugo.toml"))["params"]["vendor"]
-    release = vendor["sqlite3"]["url"].removesuffix("index.mjs")
-    assert re.fullmatch(r"https://cdn\.jsdelivr\.net/npm/@sqlite\.org/sqlite-wasm@[0-9][^/]*/dist/", release), "the module is the package's own"
-    assert vendor["sqlite3-wasm"]["url"] == f"{release}sqlite3.wasm", "the module and the binary are of one release, since one loads the other"
+    assert re.fullmatch(r"@sqlite\.org/sqlite-wasm@[0-9]\S*", vendor["sqlite3"]["npm"]) and vendor["sqlite3"]["path"] == "dist/index.mjs", "the module is the package's own"
+    assert vendor["sqlite3-wasm"]["npm"] == vendor["sqlite3"]["npm"] and vendor["sqlite3-wasm"]["path"] == "dist/sqlite3.wasm", "the module and the binary are of one release, since one loads the other"
     assert "file" not in vendor["sqlite3"] and vendor["sqlite3-wasm"]["file"] == "sqlite3.wasm", "the module is served as a script, and the binary under the name the module asks for"
 
 
@@ -440,18 +478,27 @@ def test_every_tool_of_the_build_runs_as_uv_env_says_and_no_template_turns_a_cer
         assert "UV_INSECURE_HOST" not in text and "--allow-insecure-host" not in text, path.name
 
 
-def test_a_library_is_taken_from_the_site_s_own_copy_before_the_cdn_and_checked_alike():
-    """Where the CDN is blocked, assets/vendor/<file> serves, and the one hash check covers both sources."""
+def test_a_library_is_the_site_s_own_copy_from_npm_checked_by_its_hash_and_no_page_calls_a_cdn():
+    """The build takes each library from assets/vendor/<file>, which vendor.sh writes from the npm registry before Hugo runs, and nothing else."""
     partial = read(SITE_TEMPLATES / "layouts" / "_partials" / "vendor.html")
-    local, remote, check = partial.index('resources.Get (printf "vendor/%s" $name)'), partial.index("resources.GetRemote $v.url"), partial.index("crypto.SHA256 .Content")
-    assert local < remote < check and partial.count("crypto.SHA256") == 1 and partial.count("ne $got $v.sha256") == 1, "the copy is read first, and one check follows both"
-    assert "{{- if not $file -}}" in partial and "resources.Copy" in partial[check:], "the address is fetched only with no copy, and nothing is published before the check"
+    assert "GetRemote" not in partial, "no address is fetched at build time: the npm registry is the one source, through vendor.sh"
+    local, check, copy = partial.index('resources.Get (printf "vendor/%s" $name)'), partial.index("crypto.SHA256 .Content"), partial.index("resources.Copy")
+    assert local < check < copy and partial.count("crypto.SHA256") == 1 and partial.count("ne $got $v.sha256") == 1, "the copy is checked before it is published"
     assert '{{- $name := $v.file | default (printf "%s.js" .) -}}' in partial, "a library's file is <name>.js unless it names another"
-    assert 'printf "assets/vendor/%s" $name' in partial and 'resources.Copy (printf "js/vendor/%s" $name)' in partial, "the messages and the published file take the same name as the copy"
+    assert "no assets/vendor/%s; scripts/vendor.sh" in partial and 'resources.Copy (printf "js/vendor/%s" $name)' in partial, "the messages and the published file take the same name as the copy"
+    vendor = tomllib.loads(read(SITE_TEMPLATES / "hugo.toml"))["params"]["vendor"]
+    assert sorted(vendor) == ["cytoscape", "mermaid", "sqlite3", "sqlite3-wasm"] and all(sorted(set(v) - {"file"}) == ["npm", "path", "sha256"] for v in vendor.values()), vendor
+    assert vendor["mermaid"]["npm"].startswith("@mermaid-js/tiny@"), "Mermaid's tiny build, a package of 0.75 MB in place of 26 MB"
+    for path in sorted(WEBSITE_TEMPLATES.rglob("*")):
+        if path.is_file() and path.suffix not in BINARY | {".lock"}:
+            assert "jsdelivr" not in read(path).lower(), f"{path.relative_to(WEBSITE_TEMPLATES)} names the CDN"
+    build = read(SITE_TEMPLATES / "scripts" / "build.sh")
+    assert build.index("bash scripts/vendor.sh") < build.index("bash scripts/prepare.sh") < build.index('hugo=("${tool[@]}" hugo'), "the build fetches the libraries before it does anything else"
+    assert "assets/vendor/" in read(SITE_TEMPLATES / "gitignore").splitlines(), "the copies are fetched, never committed"
     mounts = tomllib.loads(read(SITE_TEMPLATES / "hugo.toml"))["module"]["mounts"]
     assert [m["source"] for m in mounts if m["target"] == "assets"] == ["assets"], "assets/vendor/ is the site's folder alone"
     assert not [m for m in mounts if m["target"].startswith("assets/vendor")], "no repository folder is mounted there"
-    assert not (SITE_TEMPLATES / "assets" / "vendor").exists(), "the templates hold no copy: a host adds one"
+    assert not (SITE_TEMPLATES / "assets" / "vendor").exists(), "the templates hold no copy: vendor.sh writes it"
 
 
 def test_the_site_finds_each_input_through_a_mount_and_takes_no_setting_for_it():
@@ -676,7 +723,7 @@ def test_the_workflows_and_the_sync_look_in_either_folder():
     assert "path: ${{ steps.site.outputs.dir }}/dist" in website
     assert website.count('      - "ktl-website/**"') == 2, "a push and a pull request both start it"
     assert website == read(REPO / ".github" / "workflows" / "knowledge-website.yaml")
-    assert "npm" not in website and "setup-node" not in website
+    assert "setup-node" not in website and not re.search(r"^\s*(- )?(run: )?(npm|npx) ", website, re.M), "the workflow installs no Node.js and runs no npm itself: build.sh's vendor.sh runs the runner's npm"
     federation = read(TEMPLATES / "github" / "knowledge-federation.yaml")
     assert "hashFiles('website/site.toml', 'ktl-website/site.toml') != ''" in federation
     assert "if [ -d ktl-website/dist ]; then dist=ktl-website/dist; elif [ -d website/dist ]; then dist=website/dist;" in federation

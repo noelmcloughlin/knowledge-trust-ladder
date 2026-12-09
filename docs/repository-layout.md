@@ -101,7 +101,7 @@ website/                   the website: Hugo, this repository's copy of ktl-webs
   scripts/clean-html.py    cleans each page's raw HTML to the tags GitHub allows
   scripts/check-svg.py     stops the build on an SVG that could run a script
   scripts/lokf-export.py   runs lokf export with the root's diataxis.md read as no concept
-  scripts/vendor.sh        writes assets/vendor/ from an npm registry, each file checked by its hash
+  scripts/vendor.sh        writes assets/vendor/ from the npm registry, each file checked by its hash
   scripts/site-values.py   reads site.toml through a TOML parser for prepare.sh
   scripts/check-links.py   fails the build on a link between two pages that does not resolve
 .lokf/                  this repository's own sidecar: the bundle and its tooling
