@@ -4,8 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-09
+
 ### Changed
 
+- **The gate, the pen, the preflight and the federation build no longer allow for lokf releases below the floor**: the pen always checks excerpts, and conventions rule 9 names no lokf release when a frontmatter value holds `---`.
 - **The website's home page has no doors: it opens with the line that names its part, as every page of the guide does, then the README, and ends with a link to the first docs page.**
 - **In the website's navigation a closed part says under its name what it holds, and the guide's part lists the quick start under Home where the repository has one.**
 - **The website's header buttons, Display, the repository and Menu, are signs: a small drawing in a tile over its word.**
@@ -14,18 +17,9 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **The sidecar names `lokf[build,shacl]>=0.11.0`, the release that writes the hosts' adapted copies, and the no-Python schema names its commit.**
 - **On the website's data page, a database's size sits level with its two buttons again.**
 - **A table too wide for the website's page, which scrolls sideways, takes the keyboard's focus, so the arrow keys scroll it.**
-
-## [0.73.1] - 2026-12-08
-
-### Changed
-
-- **The gate, the pen, the preflight and the federation build no longer allow for lokf releases below the floor**: the pen always checks excerpts, and conventions rule 9 names no lokf release when a frontmatter value holds `---`.
-
-### Fixed
-
-- **The sidecar names `lokf[build,shacl]>=0.11.0`, the release that writes the hosts' adapted copies, and the no-Python schema names its commit.**
 
 ## [0.73.0] - 2026-12-08
 
