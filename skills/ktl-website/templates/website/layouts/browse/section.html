@@ -2,16 +2,26 @@
 {{- /* The data: each database with a link to its own page, where the reader browses it, and one that downloads it. */ -}}
 <article class="prose">
   <h1>{{ .Title }}</h1>
-  <p class="lead">This site serves the repository's data as {{ .Params.which }}{{ with .Params.browse.build }}, built by <code>{{ . }}</code>{{ end }}. Each one opens in a page of this site, where you can search and filter its tables, follow their links and run SQL. The page runs <a href="https://sqlite.org/wasm">SQLite Wasm</a>, SQLite compiled to WebAssembly, in your browser. Your browser downloads the whole database first, and nothing you do with it leaves your computer.</p>
+  <p class="lead">This site serves the repository's data as {{ .Params.which }}. Each one opens in a page of this site, where you can search and filter its tables, follow their links and run SQL. The page runs <a href="https://sqlite.org/wasm">SQLite Wasm</a>, SQLite compiled to WebAssembly, in your browser. Your browser downloads the whole database first, and nothing you do with it leaves your computer.</p>
   {{- range .RegularPages.ByWeight }}
   {{- $d := .Params.database }}
-  <h2 id="{{ $d.name | anchorize }}">{{ .Title }}</h2>
+  <h2 id="{{ $d.page }}">{{ .Title }}</h2>
   {{- with $d.description }}<p>{{ . }}</p>{{ end }}
+  {{ partial "browse-named.html" $d }}
   <p class="actions" data-pagefind-ignore>
     <a class="button" href="{{ .RelPermalink }}" aria-label="Browse the tables of {{ .Title }}">{{ partial "icon.html" "data" }}Browse the tables</a>
     <a class="button button--secondary" href="{{ printf "browse/%s" $d.file | relURL }}" download aria-label="Download {{ $d.file }}, {{ $d.size }}">{{ partial "icon.html" "download" }}Download</a>
-    <span class="muted">{{ $d.file }}, {{ $d.size }}</span>
+    <span class="muted">{{ $d.file }}, {{ $d.size }}{{ if eq $d.kind "database" }}{{ with $.Params.browse.build }}, built by <code>{{ . }}</code>{{ end }}{{ end }}</span>
   </p>
+  {{- end }}
+  {{- with .Params.browse.left }}
+  <h2 id="more-data">More data in the repository</h2>
+  <p>The site makes a database of a folder's files when they are small enough together for a browser to hold. {{ if eq (len .) 1 }}This folder is{{ else }}These folders are{{ end }} larger, and the link goes to the files:</p>
+  <ul>
+    {{- range . }}
+    <li><a href="{{ .url }}">{{ .folder }}</a>, {{ .files }} files, {{ .size }}</li>
+    {{- end }}
+  </ul>
   {{- end }}
 </article>
 {{ end }}

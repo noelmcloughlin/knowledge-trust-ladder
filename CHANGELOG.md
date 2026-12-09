@@ -8,11 +8,16 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **A database the website serves has a page of its own, where SQLite's WebAssembly build opens it in the reader's browser: its tables and rows, a search, filters, a count of each value of a column, and a box for SQL.**
 - **A library in the website's `hugo.toml` can name the `file` it is served as, so `scripts/vendor.sh` keeps SQLite's binary as `assets/vendor/sqlite3.wasm`.**
+- **The website finds the repository's data by itself: the SQLite databases in `data/`, a database it makes of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data`.**
+- **A database the website makes says how many of its files conform to the schema, as LinkML's validator found when the site was built, and its `files` table says what the validator found in each.**
+- **The website's data pages link a table named after a class of the repository's schema to the class's page.**
+- **The website's preflight has a `data` line, which says what the site will serve as data.**
 
 ### Changed
 
 - **The website's data page links each database's own page in place of Datasette Lite, which fetched Python packages from PyPI in the reader's browser.**
 - **A site that serves data and keeps its libraries under `assets/vendor/` needs SQLite's two files there, which `scripts/vendor.sh` writes.**
+- **`browse` in the website's `site.toml` names a folder to serve in place of `data/`, no longer the one switch that publishes data, and `browse = "none"` serves no data.**
 - **A site installed earlier keeps the words Datasette Lite in its own `README.md` and in a comment of `site.toml`, which a repair leaves for the repository to reword.**
 
 ### Fixed

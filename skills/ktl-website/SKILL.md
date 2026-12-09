@@ -96,7 +96,7 @@ for path in sys.argv[1:]:
 ' website/site.toml website/README.md
 ```
 
-Then edit `website/site.toml` only for what the preflight settled: `branch` when the default branch is not `main`, and a logo when the person names one of the repository's own. Set `browse` only when the person asks to publish the data, whose databases become public. When the site replaces an mkdocs site, write the redirects and `docsExclude` entries that Step 0 read. Everything else is found, not set. [references/customising.md](references/customising.md) describes each value.
+Then edit `website/site.toml` only for what the preflight settled: `branch` when the default branch is not `main`, and a logo when the person names one of the repository's own. Set `browse` only when the person names a folder of databases, or `none` to serve no data. When the site replaces an mkdocs site, write the redirects and `docsExclude` entries that Step 0 read. Everything else is found, not set. [references/customising.md](references/customising.md) describes each value.
 
 **Repair or update.** The preflight's `website` line names each file that differs from its template or is missing. Copy those templates over, one file at a time, and never the three files the repository owns.
 

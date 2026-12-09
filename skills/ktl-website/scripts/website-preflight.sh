@@ -337,6 +337,48 @@ elif [ -f "$root/.lokf/schema/domain.yaml" ]; then
 else
   info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for LOKF core, the schema the bundle is written in, and the home page does not lead with it"
 fi
+# The data, as the site's scripts/prepare.sh finds it: the databases of the
+# folder site.toml's browse names, or else those in data/ and one made of
+# the files of each of its folders, and one made of the examples and one of
+# the counter-examples in the tests/data of the schema's LinkML project.
+browse="$(sed -n 's/^browse = "\(.*\)"$/\1/p' "$root/$site/site.toml" 2>/dev/null || true)"
+if [ "$browse" = none ]; then
+  info data "site.toml's browse is none - the site serves no data"
+else
+  # How many files a find from the root lists.
+  files() { (cd "$root" 2>/dev/null && find "$@" 2>/dev/null) | wc -l | tr -d ' '; }
+  found=""
+  add() { found="${found:+$found; }$1"; }
+  tests=""
+  case "$schema" in
+    pkg:*) ;;
+    src/*/schema/*.yaml) tests=tests/data ;;
+    */src/*/schema/*.yaml) tests="${schema%/src/*/schema/*.yaml}/tests/data" ;;
+  esac
+  if [ -n "$browse" ]; then
+    add "the SQLite databases of ${browse%/}, which site.toml's browse names"
+  else
+    n="$(files data -maxdepth 1 -type f \( -name '*.sqlite' -o -name '*.sqlite3' -o -name '*.db' \))"
+    [ "$n" = 0 ] || add "$n SQLite database(s) in data/"
+    n="$(files data -type f \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) -not -path '*/.*')"
+    case "$n:$schema" in
+      0:*) ;;
+      *:|*:pkg:*) info data-files "data/ holds $n YAML and JSON file(s), and the repository has no LinkML schema of its own to read them by - the site makes no database of them" ;;
+      *) add "a database of the files of each folder of data/, $n file(s) in all, each checked against the schema" ;;
+    esac
+  fi
+  if [ -n "$tests" ]; then
+    n="$(files "$tests/valid" -maxdepth 1 -type f \( -name '*.yaml' -o -name '*.json' \))"
+    [ "$n" = 0 ] || add "a database of the schema's $n example(s) in $tests/valid"
+    n="$(files "$tests/invalid" -maxdepth 1 -type f \( -name '*.yaml' -o -name '*.json' \))"
+    [ "$n" = 0 ] || add "a database of its $n counter-example(s) in $tests/invalid"
+  fi
+  if [ -n "$found" ]; then
+    ok data "$found: a Browse the data page, and a page for each database that shows its tables; browse = \"none\" in site.toml serves none"
+  else
+    info data "no database or data file in data/, no example of a schema in tests/data and no browse in site.toml - the site has no Browse the data page"
+  fi
+fi
 if [ -f "$root/.github/workflows/knowledge-federation.yaml" ]; then
   ok workspace ".github/workflows/knowledge-federation.yaml: a domain host, so the graph page offers the workspace"
 else

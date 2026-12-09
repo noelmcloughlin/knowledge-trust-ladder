@@ -96,7 +96,8 @@ website/                   the website: Hugo, this repository's copy of ktl-webs
   content/*/_content.gotmpl  the adapters that make the home page and a page per docs file, concept, release and schema element
   scripts/build.sh         prepare, Hugo, the raw-HTML cleaning, Pagefind and the link check; `serve` and `preview` for a local look
   scripts/uv-env.sh        installs the tools a uv.lock pins, from a package mirror where uv reads one, each checked by its hash
-  scripts/prepare.sh       `lokf export`, the trust labels, gen-doc for a LinkML schema and the data site.toml names, into generated/
+  scripts/prepare.sh       `lokf export`, the trust labels, gen-doc for a LinkML schema and the data, into generated/
+  scripts/data-db.py       makes SQLite databases of the files in data/ and of the schema's examples
   scripts/clean-html.py    cleans each page's raw HTML to the tags GitHub allows
   scripts/check-svg.py     stops the build on an SVG that could run a script
   scripts/lokf-export.py   runs lokf export with the root's diataxis.md read as no concept

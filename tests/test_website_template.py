@@ -1198,7 +1198,7 @@ def test_the_data_page_leads_with_browsing_and_each_button_holds_its_words():
     listing = read(SITE_TEMPLATES / "layouts" / "browse" / "section.html")
     assert '>{{ partial "icon.html" "data" }}Browse the tables</a>' in listing
     assert 'download aria-label="Download {{ $d.file }}, {{ $d.size }}">{{ partial "icon.html" "download" }}Download</a>' in listing, "a reader who hears the link hears which file it is"
-    assert listing.index("Browse the tables</a>") < listing.index("Download</a>") < listing.index('<span class="muted">{{ $d.file }}, {{ $d.size }}</span>'), "the page's own feature comes first, and the file's name and size follow its button"
+    assert listing.index("Browse the tables</a>") < listing.index("Download</a>") < listing.index('<span class="muted">{{ $d.file }}, {{ $d.size }}'), "the page's own feature comes first, and the file's name and size follow its button"
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     rule = re.search(r"^\.actions > \.button \{([^}]*)\}$", css, re.M)
     assert rule and "white-space: normal;" in rule[1] and "overflow-wrap: anywhere;" in rule[1], "a button too wide for the screen wraps its words inside"
@@ -1209,7 +1209,7 @@ def test_the_data_page_leads_with_browsing_and_each_button_holds_its_words():
 
 def listed(tmp_path, files, metadata=None):
     """The part of prepare.sh that serves the databases and lists them, run on a folder of the test's."""
-    found = re.search(r"""python - "\$root/\$browse" "\$out" "\$build" <<'PY'\n(.*?)\nPY\n""", read(SITE_TEMPLATES / "scripts" / "prepare.sh"), re.S)
+    found = re.search(r"""python - "\$root" "\$folder" "\$out" "\$build" "\$made" <<'PY'\n(.*?)\nPY\n""", read(SITE_TEMPLATES / "scripts" / "prepare.sh"), re.S)
     assert found, "prepare.sh still lists the databases in Python"
     folder, out = tmp_path / "data", tmp_path / "generated"
     for name, size in files.items():
@@ -1217,8 +1217,8 @@ def listed(tmp_path, files, metadata=None):
     if metadata is not None:
         write(folder / "metadata.json", json.dumps(metadata))
     (out / "browse").mkdir(parents=True, exist_ok=True)
-    result = run([sys.executable, "-", folder, out, "just data"], stdin=found.group(1))
-    return result, (json.loads(read(out / "browse.json"))["databases"] if result else [])
+    result = run([sys.executable, "-", tmp_path, "data" if files else "", out, "just data", tmp_path / "made"], stdin=found.group(1))
+    return result, (json.loads(read(out / "browse.json"))["databases"] if result and (out / "browse.json").is_file() else [])
 
 
 def test_prepare_gives_each_database_a_page_named_after_its_file(tmp_path):
@@ -1239,6 +1239,189 @@ def test_prepare_gives_each_database_a_page_named_after_its_file(tmp_path):
     assert "SECRET" not in read(tmp_path / "generated" / "browse" / "metadata.json")
     result, databases = listed(tmp_path / "nameless", {"---.db": 10, "___.db": 10})
     assert result and [d["page"] for d in databases] == ["database", "database-2"], f"a name with no letter an address takes: {result.out} {databases}"
+
+
+def test_prepare_lists_the_databases_the_site_made_after_the_repository_s_own(tmp_path):
+    """A database data-db.py made is served beside the repository's own, with the metadata written for it and the names of its tables, and takes no licence the repository gave its own."""
+    pytest.importorskip("yaml")
+    import sqlite3
+
+    made = tmp_path / "made"
+    made.mkdir()
+    for name in ("acme-examples", "acme"):
+        db = sqlite3.connect(made / f"{name}.sqlite")
+        db.executescript("create table files (file text primary key); create table Service (_file text, name text); create view Live as select * from Service;")
+        db.close()
+    entry = {"kind": "examples", "title": "Examples of the schema", "description": "One file.", "source": "tests/data/valid", "source_url": "https://acme.example/tree/main/tests/data/valid", "tables": ["files", "Service"]}
+    about = {"title": "Examples of the schema", "description": "One file.", "source": "tests/data/valid", "source_url": entry["source_url"], "tables": {"files": {"sort": "file"}}}
+    left = [{"folder": "data/big", "url": "https://acme.example/tree/main/data/big", "files": 2, "size": "30.0 MB"}]
+    write(made / "listing.json", json.dumps({"databases": [{**entry, "file": "acme-examples.sqlite", "name": "acme-examples"}, {**entry, "file": "acme.sqlite", "name": "acme"}],
+                                             "metadata": {"acme-examples": about, "acme": about}, "left": left}))
+    result, databases = listed(tmp_path, {"Acme.db": 10}, {"license": "CC0", "databases": {"Acme": {"title": "The services"}}})
+    assert result, result.out
+    assert "data holds a database named acme, so the site does not make its own of tests/data/valid" in result.out, "the repository's own database keeps its name"
+    assert [(d["file"], d["page"], d["kind"], d["title"], d["license"], d["tables"]) for d in databases] == [
+        ("Acme.db", "acme", "database", "The services", "CC0", []),
+        ("acme-examples.sqlite", "acme-examples", "examples", "Examples of the schema", "", ["Live", "Service", "files"])], databases
+    assert (databases[1]["source"], databases[1]["source_url"], databases[1]["description"]) == ("tests/data/valid", entry["source_url"], "One file.")
+    browse = json.loads(read(tmp_path / "generated" / "browse.json"))
+    assert (browse["left"], browse["build"], browse["metadata"]) == (left, "just data", True)
+    metadata = json.loads(read(tmp_path / "generated" / "browse" / "metadata.json"))
+    assert metadata["databases"]["acme-examples"]["tables"] == {"files": {"sort": "file"}} and metadata["databases"]["Acme"] == {"title": "The services"}, metadata
+    assert sorted(p.name for p in (tmp_path / "generated" / "browse").iterdir()) == ["Acme.db", "acme-examples.sqlite", "metadata.json"]
+    # With no folder of the repository's own, the site's databases stand alone, and no command is said to build them.
+    alone = tmp_path / "alone"
+    (alone / "made").mkdir(parents=True)
+    shutil.copyfile(tmp_path / "generated" / "browse" / "acme-examples.sqlite", alone / "made" / "acme-examples.sqlite")
+    write(alone / "made" / "listing.json", json.dumps({"databases": [{**entry, "file": "acme-examples.sqlite", "name": "acme-examples"}], "metadata": {"acme-examples": about}, "left": []}))
+    result, databases = listed(alone, {})
+    assert result and [d["file"] for d in databases] == ["acme-examples.sqlite"], result.out
+    assert json.loads(read(alone / "generated" / "browse.json"))["build"] == ""
+    # With nothing to serve, the site has no data pages.
+    result, databases = listed(tmp_path / "none", {})
+    assert result and databases == [] and not (tmp_path / "none" / "generated" / "browse").exists(), result.out
+
+
+ACME_SCHEMA = """
+id: https://acme.example/platform
+name: acme
+title: Acme platform
+prefixes:
+  linkml: https://w3id.org/linkml/
+  acme: https://acme.example/platform/
+default_prefix: acme
+default_range: string
+imports:
+  - linkml:types
+classes:
+  Service:
+    description: A service Acme runs.
+    attributes:
+      name:
+        identifier: true
+        description: The service's name.
+      owner:
+        range: Team
+        inlined: true
+      status:
+        range: ServiceStatus
+  Team:
+    attributes:
+      team:
+        required: true
+      size:
+        range: integer
+enums:
+  ServiceStatus:
+    permissible_values:
+      LIVE:
+      RETIRED:
+"""
+
+
+def linkml_python():
+    """A Python that has LinkML: this test's, or else the one of the repository's own sidecar."""
+    import importlib.util
+
+    if importlib.util.find_spec("linkml"):
+        return sys.executable
+    found = REPO / ".lokf" / ".venv" / "bin" / "python"
+    if found.is_file() and run([found, "-c", "import linkml"]):
+        return found
+    pytest.skip("no LinkML here - the smoke test builds a site with the databases of a schema's examples")
+
+
+def test_the_site_makes_a_database_of_a_schema_s_examples_and_of_the_data_files(tmp_path):
+    """data-db.py tables each file under the class it is an object of, and says what LinkML's validator found: a counter-example fails, and a file with no class in its name takes the class it fits."""
+    import sqlite3
+
+    python = linkml_python()
+    root, out = tmp_path / "host", tmp_path / "out"
+    schema = write(root / "src" / "acme" / "schema" / "acme.yaml", ACME_SCHEMA)
+    write(root / "tests" / "data" / "valid" / "Service-001.yaml", "name: billing\nowner:\n  team: Payments\n  size: 4\nstatus: LIVE\n")
+    write(root / "tests" / "data" / "valid" / "Team-001.json", '{"team": "Search"}')
+    write(root / "tests" / "data" / "valid" / "notes.txt", "not an example")
+    write(root / "tests" / "data" / "invalid" / "Service-colour.yaml", "name: billing\ncolour: red\n")
+    write(root / "tests" / "data" / "invalid" / "Ghost-001.yaml", "name: nobody\n")
+    write(root / "tests" / "data" / "invalid" / "Team-torn.yaml", "team: [unclosed\n")
+    write(root / "data" / "metadata.yaml", "title: The Datasette metadata of the databases beside it\n")
+    write(root / "data" / "Service-search.yaml", "name: search\nstatus: RETIRED\n")
+    write(root / "data" / "teams" / "deep" / "payments.yaml", "team: Payments\nsize: 4\n")
+    write(root / "data" / "teams" / "report.json", '{"made": "2026-12-09"}')
+    write(root / "data" / "teams" / ".cache" / "old.yaml", "team: Old\n")
+    write(root / "data" / "notes" / "todo.json", '{"todo": "nothing of the schema"}')
+    write(root / "data" / "big" / "Team-large.json", '{"team": "Large"}' + " " * 25_000_000)
+    result = run([python, "-I", SITE_TEMPLATES / "scripts" / "data-db.py", schema, root, out, "https://acme.example/tree/main/", "data=data", "examples=tests/data/valid", "counter-examples=tests/data/invalid"])
+    assert result, result.out
+    assert "data/big holds 1 files of 25.0 MB together, more than the 25 MB the site makes a database of" in result.out, result.out
+    assert "no file in data/notes is an object of a class of the Acme platform schema" in result.out, result.out
+    listing = json.loads(read(out / "listing.json"))
+    made = {d["name"]: d for d in listing["databases"]}
+    assert list(made) == ["data", "data-teams", "acme-examples", "acme-counter-examples"], "the data first, then the examples, and no database of a folder too large or with no object of a class"
+    assert listing["left"] == [{"folder": "data/big", "url": "https://acme.example/tree/main/data/big", "files": 1, "size": "25.0 MB"}]
+    assert [(d["kind"], d["title"], d["source"], d["source_url"]) for d in made.values()] == [
+        ("data", "The files of data", "data", "https://acme.example/tree/main/data"),
+        ("data", "The files of data/teams", "data/teams", "https://acme.example/tree/main/data/teams"),
+        ("examples", "Examples of the schema", "tests/data/valid", "https://acme.example/tree/main/tests/data/valid"),
+        ("counter-examples", "Counter-examples of the schema", "tests/data/invalid", "https://acme.example/tree/main/tests/data/invalid")]
+    assert made["acme-examples"]["description"] == ("2 files in tests/data/valid, each an example of the class its name begins with. They conform to the Acme platform schema: "
+                                                    "LinkML's validator checked each one when this site was built and found no problem.")
+    assert made["acme-counter-examples"]["description"] == ("3 files in tests/data/invalid, each made to break the Acme platform schema. None conforms to it: "
+                                                            "LinkML's validator checked each one when this site was built and found a problem in each, as the files table says.")
+    assert made["data"]["description"] == ("One file in data. It conforms to the Acme platform schema, as an object of the class the files table names: "
+                                           "LinkML's validator checked it when this site was built and found no problem.")
+    assert made["data-teams"]["description"] == ("2 files in data/teams. When this site was built, LinkML's validator checked each one against the Acme platform schema, "
+                                                 "as an object of the class the files table names: 1 conforms, and 1 does not.")
+    assert made["acme-examples"]["tables"] == ["files", "Service", "Team"]
+
+    def rows(name, sql):
+        db = sqlite3.connect(out / f"{name}.sqlite")
+        try:
+            return db.execute(sql).fetchall()
+        finally:
+            db.close()
+
+    assert rows("acme-examples", "select * from files") == [("Service-001.yaml", "Service", "yes", None), ("Team-001.json", "Team", "yes", None)]
+    assert rows("acme-examples", "select * from Service") == [("Service-001.yaml", "/", "billing", '{"team": "Payments", "size": 4}', "LIVE")], "an object's own values, and an inlined object as JSON text"
+    assert rows("acme-examples", 'select "_file", "_path", team, size from Team order by 1') == [("Service-001.yaml", "/owner", "Payments", 4), ("Team-001.json", "/", "Search", None)], "an inlined object has a row of its own"
+    assert rows("acme-examples", "select \"table\", \"from\", \"to\" from pragma_foreign_key_list('Team')") == [("files", "_file", "file")], "a row links the file it is in"
+    bad = dict((file, (name, conforms, problems)) for file, name, conforms, problems in rows("acme-counter-examples", "select * from files"))
+    assert bad["Ghost-001.yaml"] == (None, "no", "The schema has no class Ghost.")
+    assert bad["Service-colour.yaml"][:2] == ("Service", "no") and "colour" in bad["Service-colour.yaml"][2], "a slot the class does not have is a problem, as linkml-validate finds"
+    assert bad["Team-torn.yaml"][:2] == ("Team", "no") and bad["Team-torn.yaml"][2].startswith("It cannot be read: ")
+    assert rows("acme-counter-examples", "select colour from Service") == [("red",)], "a counter-example's rows show what its file holds, a key of no slot too"
+    assert rows("data", "select * from files") == [("Service-search.yaml", "Service", "yes", None)], "the Datasette metadata beside the databases is no data file"
+    assert rows("data-teams", "select * from files") == [("deep/payments.yaml", "Team", "yes", None), ("report.json", None, "no", "No class of the schema has all the keys of this file.")], "a file in a hidden folder is not read"
+    about = listing["metadata"]["acme-examples"]
+    assert about["tables"]["Service"]["description"] == "A service Acme runs." and about["tables"]["Service"]["columns"]["name"] == "The service's name."
+    assert about["tables"]["files"]["facets"] == ["class", "conforms"] and about["source_url"] == "https://acme.example/tree/main/tests/data/valid"
+
+
+def test_the_data_pages_link_a_table_named_after_a_class_to_the_class_s_page():
+    """Hugo finds the tables named after classes of the repository's own schema, whatever the case of their letters, and the pages name the schema."""
+    layouts = SITE_TEMPLATES / "layouts"
+    found, said = read(layouts / "_partials" / "browse-classes.html"), read(layouts / "_partials" / "browse-named.html")
+    assert '{{- if not (resources.Get "gendoc/core.txt") -}}' in found, "the schema the bundle is written in names no table"
+    assert 'where site.RegularPages "Params.schemaKind" "classes"' in found and "(dict (lower .Title) .RelPermalink)" in found and "index $classes (lower $table)" in found
+    assert 'named after {{ if or (eq $k 1) (eq $k $n) }}a class{{ else }}classes{{ end }} of the {{ if not (strings.HasSuffix (lower $named.schema.Title) "schema") }}schema {{ end }}<a href="{{ $named.schema.RelPermalink }}">{{ $named.schema.Title }}</a>' in said, "a title that ends in the word is not given it twice"
+    page, listing = read(layouts / "browse" / "page.html"), read(layouts / "browse" / "section.html")
+    assert '{{ partial "browse-named.html" $d }}' in page and '{{ partial "browse-named.html" $d }}' in listing
+    assert '{{ with $named.links }} data-classes="{{ jsonify . }}" data-schema="{{ $named.schema.Title }}" data-schema-href="{{ $named.schema.RelPermalink }}"{{ end }}' in page
+    assert '<h2 id="{{ $d.page }}">' in listing, "two databases whose names differ only in case have headings with their own anchors"
+    assert '{{ if eq $d.kind "database" }}{{ with $.Params.browse.build }}, built by <code>{{ . }}</code>{{ end }}{{ end }}' in listing, "the command is said of the databases it builds"
+    assert "{{- with .Params.browse.left }}" in listing and '<li><a href="{{ .url }}">{{ .folder }}</a>, {{ .files }} files, {{ .size }}</li>' in listing, "a folder too large for a database is linked on the forge"
+
+
+def test_prepare_finds_the_data_by_itself_and_browse_none_serves_none():
+    """prepare.sh reads data/ when browse is not set, and the tests/data of the project the schema shown is in, and a database it makes is an extra the build does without."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    assert 'if [ "$browse" != none ]; then' in script
+    assert 'elif [ -n "$(databases data)" ]; then\n    folder=data' in script, "with no browse, the databases are those in data/"
+    assert 'if [ -z "$browse" ] && [ -d "$root/data" ]; then sources+=("data=data"); fi' in script, "a folder browse names takes the place of data/"
+    assert 'tests="${shown%/src/*/schema/*.yaml}/tests/data"' in script and 'sources+=("examples=$tests/valid")' in script and 'sources+=("counter-examples=$tests/invalid")' in script
+    assert script.count("shown=$model") == 2 and "shown=\nnamed=$(value schema)" in script, "the schema of a package, of the bundle or of LOKF core has no examples in the repository"
+    assert '"${lokf[@]}" python -I "$here/scripts/data-db.py" "$shown" "$root" "$made" "$repo_url/tree/$ref" "${sources[@]}" ||' in script
+    assert 'rm -rf "$made"; }' in script, "when data-db.py stops, the site is built without its databases"
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
@@ -1553,6 +1736,7 @@ const top = new Made("div");
 const parts = { ".browse__status": new Made("p"), progress: new Made("progress"), ".browse__stage": stage, ".browse__top": top };
 ids.browse = Object.assign(new Made("div"), {
   dataset: { src: "/acme-platform/browse/acme.sqlite", name: "acme", bytes: "8192", size: "8 kB", metadata: "/acme-platform/browse/metadata.json",
+    classes: JSON.stringify([{ table: "owner", href: "/acme-platform/schema/classes/Owner/" }]), schema: "Acme <i>model</i>", schemaHref: "/acme-platform/schema/",
     engine: "/acme-platform/js/vendor/sqlite3.js?v=1", wasm: "/acme-platform/js/vendor/sqlite3.wasm?v=2", worker: "/acme-platform/js/browse-worker.min.js?v=3" },
   querySelector: (selector) => parts[selector],
 });
@@ -1603,6 +1787,8 @@ def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_st
   await go("#/service");
   seen();
   out.all = { lines: lines(), outside: links().map(([, href]) => href).filter((href) => !href.startsWith("#/")) };
+  await go("#/owner");
+  out.named = { said: every("p").map(text)[0], links: links().filter(([, href]) => href.startsWith("/acme-platform/schema/")) };
   await go("#/service/svc-a");
   seen();
   out.row = { heading: every("h2").map(text), values: every("dd").map(text), links: links() };
@@ -1658,8 +1844,8 @@ def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_st
     assert drawn["engine"] == ["browse__engine muted", "SQLite Wasm 3 runs this page in your browser."], "the toolbar names the release of SQLite that the engine reports"
     odd = 'x"; drop table log; --'
     assert drawn["tables"] == {
-        "items": ["live 2 rows view", "log 1 row", "owner 2 rows", "service 3 rowsWhat <em>runs</em>.", f"{odd} 1 row", "kept 0 rows"],
-        "links": [["live", "#/live"], ["log", "#/log"], ["owner", "#/owner"], ["service", "#/service"], [odd, "#/x%22%3B%20drop%20table%20log%3B%20--"], ["kept", "#/kept"]],
+        "items": ["live 2 rows view", "log 1 row", "owner 2 rows class", "service 3 rowsWhat <em>runs</em>.", f"{odd} 1 row", "kept 0 rows"],
+        "links": [["live", "#/live"], ["log", "#/log"], ["owner", "#/owner"], ["class", "/acme-platform/schema/classes/Owner/"], ["service", "#/service"], [odd, "#/x%22%3B%20drop%20table%20log%3B%20--"], ["kept", "#/kept"]],
         "kept": ["1 table kept out of the list"],
     }
     where = '("owner_id" = ?1 or "owner_id" = ?2)'
@@ -1675,6 +1861,8 @@ def test_a_database_s_page_writes_what_the_database_holds_as_text_and_runs_no_st
                  ["note", "#/service?owner_id=1&_sort=note"], ["Count its values", "#/service?owner_id=1&_facet=home"]):
         assert link in drawn["rows"]["links"], link
     assert drawn["rows"]["said"][:2] == ["What <em>runs</em>.", "2 rows."] and drawn["rows"]["counted"] == ["owner_id is 1 \u00d7", "Acme <b>Ltd</b> 2"]
+    assert drawn["named"] == {"said": "Named after the class owner of the schema Acme <i>model</i>.", "links": [["owner", "/acme-platform/schema/classes/Owner/"], ["Acme <i>model</i>", "/acme-platform/schema/"]]}, \
+        "a table named after a class links the class's page and the schema's, and the schema's title is text"
     assert drawn["all"]["lines"][2] == ["svc-b", "Beta 2", "plain", "javascript:alert(1)"] and drawn["all"]["outside"] == ["https://acme.example/a"], "a value is a link only as a web address, or as the key of another row"
     assert drawn["row"] == {"heading": ["svc-a"], "values": ["svc-a", "Acme <b>Ltd</b> 1", "<img src=x onerror=alert(1)>", "https://acme.example/a"],
                             "links": [["service", "#/service"], ["Acme <b>Ltd</b>", "#/owner/1"], ["https://acme.example/a", "https://acme.example/a"], ["1 row", "#/log?service=svc-a"]]}

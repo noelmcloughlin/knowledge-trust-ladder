@@ -168,6 +168,8 @@ addEventListener("DOMContentLoaded", async () => {
   const status = el.querySelector(".browse__status");
   const progress = el.querySelector("progress");
   const stage = el.querySelector(".browse__stage");
+  // The tables named after classes of the repository's schema, each with the address of its class's page.
+  const classes = new Map(JSON.parse(el.dataset.classes || "[]").map(({ table, href }) => [table, href]));
   // An element with its properties and children. A name with a hyphen is an
   // attribute, a list of children is taken apart, and an empty child is left out.
   const tidy = (children) => children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false && child !== "");
@@ -360,6 +362,7 @@ addEventListener("DOMContentLoaded", async () => {
         make("a", { href: address([table.name]) }, table.name),
         table.rows === undefined ? null : [" ", make("span", { className: "count" }, count(table.rows, "row"))],
         table.kind === "view" ? [" ", make("span", { className: "chip" }, "view")] : null,
+        classes.has(table.name) ? [" ", make("a", { className: "chip", href: classes.get(table.name), "aria-label": `The class ${table.name} in the schema` }, "class")] : null,
         typeof table.about.description === "string" ? make("p", { className: "muted" }, table.about.description) : null,
       );
     const open = [...tables.values()].filter((table) => !table.hidden);
@@ -491,6 +494,9 @@ addEventListener("DOMContentLoaded", async () => {
     return [
       heading(table.name),
       typeof table.about.description === "string" ? make("p", {}, table.about.description) : null,
+      classes.has(table.name)
+        ? make("p", { className: "muted" }, "Named after the class ", make("a", { href: classes.get(table.name) }, table.name), /schema$/i.test(el.dataset.schema) ? " of the " : " of the schema ", make("a", { href: el.dataset.schemaHref }, el.dataset.schema), ".")
+        : null,
       search,
       make("details", {}, make("summary", {}, "Add a filter"), filter),
       make("details", {}, make("summary", {}, "Columns"), make("dl", { className: "browse__columns" }, about)),

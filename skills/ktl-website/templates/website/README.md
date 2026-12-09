@@ -34,9 +34,9 @@ No setting names any of these. The build looks for each and shows what it finds.
 | `.lokf/ingest.lock.yaml` | where each source the ingest mirrored came from, on its concept's card |
 | `src/<name>/schema/<name>.yaml`, or the same under `.linkml/`, or the file `site.toml`'s `schema` names | the Schema part: a page per class, slot, enumeration and type, written by LinkML's `gen-doc`, each also at `elements/<Name>/`, where a schema's w3id rules point. The home page then leads with the schema |
 | `.lokf/schema/domain.yaml`, else `.lokf/schema/lokf.yaml` or the copy in the `lokf` package | with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, or else LOKF core. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either |
+| the SQLite databases in `data/`, or in the folder `site.toml`'s `browse` names | a page for each under `browse/`, which shows its tables and rows and runs SQL in the reader's browser |
+| the YAML and JSON files of each folder of `data/`, and `tests/data/valid` and `tests/data/invalid` beside the schema | a database of each, which the build makes and checks against the schema, with a page of its own under `browse/` |
 | `.github/workflows/knowledge-federation.yaml` | on the graph page, the workspace a domain host's federation serves |
-
-One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, which the site serves under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser.
 
 The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. The guide's part lists the quick start under Home: a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names. A repository with none has no such line.
 
