@@ -82,13 +82,13 @@ The build fetches from three places, and each has a setting. None of them needs 
 
 **A Python, from github.com.** uv downloads one where the machine has none at 3.11 or later. Install one, such as `dnf install python3.12` with `UV_PYTHON=3.12`, or name a mirror of the downloads in `UV_PYTHON_INSTALL_MIRROR`. The workflow's `setup-uv` step fetches uv itself from github.com. A runner that cannot reach it needs uv on its image: the workflow looks for uv first and keeps the runner's own.
 
-**The libraries a page runs, from the npm registry.** They are Cytoscape, Mermaid and SQLite's WebAssembly build, each a file of an npm package at the version and SHA-256 `hugo.toml` names. `scripts/vendor.sh`, which `build.sh` runs first, fetches each package with `npm pack` in the repository's root, from the registry npm reads there, and keeps the file in the site's `assets/vendor/`, which git ignores. A file already there at its hash is kept, so a later build fetches only what a repair moved to a newer version. Name the company's registry in the repository's `.npmrc`, or in `npm_config_registry`:
+**The libraries a page runs, from the npm registry.** They are Cytoscape, Mermaid and SQLite's WebAssembly build, each a file of an npm package at the version and SHA-256 `hugo.toml` names. `scripts/vendor.sh`, which `build.sh` runs first, fetches each package with `npm pack`, from the registry npm reads with the repository's root as its project, and keeps the file in the site's `assets/vendor/`, which git ignores. A file already there at its hash is kept, so a later build fetches only what a repair moved to a newer version. Name the company's registry in the repository's `.npmrc`, or in `npm_config_registry`:
 
 ```ini
 registry=https://npm.example.com/
 ```
 
-A registry that serves another file stops the build. A runner with no npm builds from copies committed with `git add -f website/assets/vendor`, each checked against the same hash.
+A registry that serves another file stops the build, and one npm cannot reach stops it with npm's own reason, such as a certificate it does not trust. A runner with no npm builds from copies committed with `git add -f website/assets/vendor`, each checked against the same hash.
 
 **A domain host's workspace.** `knowledge-federation.yaml` builds the same site. Where `UV_DEFAULT_INDEX`, `UV_INDEX_URL` or `UV_INDEX` names the index in the runner's environment, it installs the toolkit in `.lokf/` through `scripts/uv-env.sh` too, and its later steps run uv with no sync. A `uv.toml` alone does not switch that workflow.
 

@@ -175,14 +175,18 @@ def test_step_one_writes_a_value_as_a_toml_string_and_refuses_a_line_break(tmp_p
 
 NPM_STUB = """#!/usr/bin/env bash
 # `npm pack <package>@<version>` as a registry answers it: a .tgz in the
-# --pack-destination folder, named as npm names it, that holds package/$FILE,
-# or package/dist/<name>.min.js where no file is named, with $BODY in it.
-# Each call is a line of $CALLS: the folder npm ran in, then its arguments.
-printf '%s %s\\n' "$PWD" "$*" >> "$CALLS"
+# --pack-destination folder, named as npm names it, that holds each file of
+# $FILE as package/<file>, or package/dist/<name>.min.js where none is named,
+# with $BODY in it. With $REFUSED it fails as npm does, on those lines.
+# `npm config get registry` prints $REGISTRY. Each call is a line of $CALLS.
+printf '%s\\n' "$*" >> "$CALLS"
+case " $* " in *" config get registry "*) echo "$REGISTRY"; exit 0 ;; esac
+if [ -n "${REFUSED:-}" ]; then printf '%s\\n' "$REFUSED" >&2; exit 1; fi
 spec=${!#}; name=${spec%@*}; pack=${spec#@}; pack=${pack//\\//-}
 args=("$@"); for i in "${!args[@]}"; do [ "${args[i]}" != --pack-destination ] || cd "${args[i+1]}"; done
-file=package/${FILE:-dist/$name.min.js}
-mkdir -p "$(dirname "$file")" && printf '%s' "$BODY" > "$file"
+for file in ${FILE:-dist/$name.min.js}; do
+  mkdir -p "$(dirname "package/$file")" && printf '%s' "$BODY" > "package/$file"
+done
 tar -czf "${pack/@/-}.tgz" package && rm -rf package
 """
 
@@ -216,8 +220,8 @@ def test_vendor_sh_keeps_a_file_from_the_npm_registry_only_at_the_hash_hugo_toml
     write(site / "hugo.toml", library("cytoscape", "cytoscape@3.34.4", "dist/cytoscape.min.js", body))
     result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body})
     assert result and read(site / "assets" / "vendor" / "cytoscape.js") == body, result.out
-    assert packs(tmp_path) == [f"{tmp_path} pack --silent --ignore-scripts --pack-destination <work> cytoscape@3.34.4"], \
-        "npm fetches the package and version hugo.toml names, runs no script of it, and runs in the repository's root, where its .npmrc is"
+    assert packs(tmp_path) == [f"--prefix {tmp_path} pack --loglevel error --ignore-scripts --pack-destination <work> cytoscape@3.34.4"], \
+        "npm fetches the package and version hugo.toml names, runs no script of it, and takes the repository's root as its project, where its .npmrc is"
     (site / "assets" / "vendor" / "cytoscape.js").unlink()
     result = bash(site / "scripts" / "vendor.sh", "cytoscape", env={**env, "BODY": "/* another version */"})
     assert result.rc == 1 and "not the" in result.out and "no file is written" in result.out and not (site / "assets" / "vendor" / "cytoscape.js").exists(), result.out
@@ -259,6 +263,39 @@ def test_vendor_sh_keeps_a_copy_at_its_hash_and_needs_npm_only_for_another(tmp_p
     (tmp_path / "bin" / "npm").unlink()
     result = bash(site / "scripts" / "vendor.sh", env={**env, "PATH": no_npm})
     assert result and result.out == "", f"with every copy at its hash, the build needs no npm and no network: {result.out}"
+
+
+def test_vendor_sh_fetches_a_package_once_and_reads_site_toml_as_hugo_does(tmp_path):
+    """The module and the binary are two files of one package, and a library site.toml names again, such as the whole of Mermaid, is the one Hugo checks."""
+    site, env = vendor_site(tmp_path)
+    body, release = "sqlite", "@sqlite.org/sqlite-wasm@3.54.1-build1"
+    write(site / "hugo.toml", library("sqlite3", release, "dist/index.mjs", body) + library("sqlite3-wasm", release, "dist/sqlite3.wasm", body, 'file = "sqlite3.wasm"\n'))
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": body, "FILE": "dist/index.mjs dist/sqlite3.wasm"})
+    assert result and sorted(p.name for p in (site / "assets" / "vendor").iterdir()) == ["sqlite3.js", "sqlite3.wasm"], result.out
+    assert [line.rsplit(" ", 1)[1] for line in packs(tmp_path)] == [release], "one fetch of a package serves each of its files"
+    (tmp_path / "calls").unlink()
+    whole = "/* the whole of mermaid */"
+    write(site / "hugo.toml", library("mermaid", "@mermaid-js/tiny@12.2.0", "dist/mermaid.tiny.js", "/* tiny */"))
+    write(site / "site.toml", 'title = "Acme"\n' + library("mermaid", "mermaid@12.2.0", "dist/mermaid.min.js", whole))
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": whole, "FILE": "dist/mermaid.min.js"})
+    assert result and "wrote assets/vendor/mermaid.js from mermaid@12.2.0" in result.out and read(site / "assets" / "vendor" / "mermaid.js") == whole, result.out
+    # One value alone: the rest of the entry stays hugo.toml's, as Hugo merges the two files.
+    write(site / "site.toml", '[params.vendor.mermaid]\nfile = "diagrams.js"\n')
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "BODY": "/* tiny */", "FILE": "dist/mermaid.tiny.js"})
+    assert result and "wrote assets/vendor/diagrams.js from @mermaid-js/tiny@12.2.0" in result.out, result.out
+
+
+def test_vendor_sh_gives_npm_s_own_reason_and_the_registry_when_a_fetch_fails(tmp_path):
+    """Behind a company proxy the reason is a certificate or a login, which npm names and --silent hid, and the registry is the one the repository's .npmrc names."""
+    site, env = vendor_site(tmp_path)
+    write(site / "hugo.toml", library("cytoscape", "cytoscape@3.34.4", "dist/cytoscape.min.js", "/* cytoscape */"))
+    refused = "npm error code SELF_SIGNED_CERT_IN_CHAIN\nnpm error request to https://npm.example.com/cytoscape failed, reason: self-signed certificate in certificate chain\nnpm error     at ClientRequest.<anonymous> (index.js:130:14)\nnpm error A complete log of this run can be found in: /home/someone/.npm/_logs/debug-0.log"
+    result = bash(site / "scripts" / "vendor.sh", env={**env, "REFUSED": refused, "REGISTRY": "https://someone:secret@npm.example.com/"})
+    assert result.rc == 1 and not (site / "assets" / "vendor" / "cytoscape.js").exists(), result.out
+    assert "vendor.sh:   npm error code SELF_SIGNED_CERT_IN_CHAIN" in result.out and "reason: self-signed certificate in certificate chain" in result.out, f"npm's reason is shown: {result.out}"
+    assert "ClientRequest" not in result.out and "complete log" not in result.out, f"npm's stack and its log's path are left out: {result.out}"
+    assert "npm could not fetch cytoscape@3.34.4 from the registry it reads, https://npm.example.com/" in result.out and "secret" not in result.out, f"the registry is named without its login: {result.out}"
+    assert f"--prefix {tmp_path} config get registry" in read(tmp_path / "calls"), "the registry is the one npm reads with the repository's root as its project"
 
 
 def test_vendor_sh_keeps_a_file_under_the_name_hugo_toml_gives_it(tmp_path):

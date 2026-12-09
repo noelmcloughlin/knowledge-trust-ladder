@@ -11,8 +11,8 @@
 # this repository's.
 #
 # Usage: scripts/smoke-test-website.sh [--keep]   (--keep leaves the host behind)
-# Needs: uv, git and python3, and the network for `uv lock`, for Hugo and
-# Pagefind from PyPI, and for the libraries the site fetches once.
+# Needs: uv, npm, git and python3, and the network for `uv lock`, for Hugo
+# and Pagefind from PyPI, and for the libraries npm fetches once.
 #
 # The host's toolkit is resolved as of the newest upload in this repository's
 # .lokf/uv.lock, never as of today, so a release uploaded since then cannot
@@ -24,8 +24,8 @@ skill="$repo_root/skills/ktl-website"
 sidecar="$repo_root/skills/ktl-sidecar/templates"
 newest_upload="$(grep -o 'upload-time = "[^"]*"' "$repo_root/.lokf/uv.lock" | cut -d'"' -f2 | sort | tail -1)"
 [[ -n "$newest_upload" ]] || { echo "no upload-time in .lokf/uv.lock - the host's toolkit cannot be resolved as of this repository's lock" >&2; exit 1; }
-for tool in uv git python3; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "$tool not found - the website smoke test needs uv, git and python3" >&2; exit 1; }
+for tool in uv npm git python3; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "$tool not found - the website smoke test needs uv, npm, git and python3" >&2; exit 1; }
 done
 
 test_root="$(mktemp -d)"

@@ -35,12 +35,14 @@ served = ["avif", "gif", "ico", "jpeg", "jpg", "pdf", "png", "svg", "webp"]
 # reads, and keeps the file as assets/vendor/<file> only at the SHA-256
 # below. Hugo checks the hash again and serves the file from the site, so no
 # page calls a CDN. A library's file is <name>.js unless `file` names it.
+# A value site.toml gives a library wins, in vendor.sh as in Hugo.
 [params.vendor.cytoscape]
 npm = "cytoscape@3.34.4"
 path = "dist/cytoscape.min.js"
 sha256 = "081591ab735b2b6a3b31a3c60f8f3a3e2fee8c92939e0c7820ad1208571b6cd8"
 # Mermaid's own build without the mindmap and architecture diagrams and
-# KaTeX: a package of 0.75 MB, where the whole of Mermaid's is 26 MB.
+# KaTeX: a package of 0.75 MB, where the whole of Mermaid's is 26 MB, and
+# a script half the size for the reader.
 [params.vendor.mermaid]
 npm = "@mermaid-js/tiny@12.2.0"
 path = "dist/mermaid.tiny.js"

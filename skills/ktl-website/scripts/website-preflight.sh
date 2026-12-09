@@ -101,9 +101,11 @@ fi
 
 # ---- npm ----------------------------------------------------------------------
 # The site's scripts/vendor.sh fetches the libraries the pages run with npm,
-# in the repository's root, from the registry npm reads there.
+# from the registry npm reads with the repository's root as its project,
+# which --prefix says: without it npm takes the nearest folder above that
+# holds a package.json or a node_modules, and that folder's .npmrc.
 if have npm; then
-  ok npm "npm $(npm --version 2>/dev/null); the libraries the pages run come from $( (cd "$root" && npm config get registry 2>/dev/null) | sed -E 's#(://)[^/@]*@#\1#')"
+  ok npm "npm $(npm --version 2>/dev/null); the libraries the pages run come from $(npm --prefix "$root" config get registry 2>/dev/null | sed -E 's#(://)[^/@]*@#\1#')"
 else
   miss npm "npm not found (nodejs.org) - the build fetches Cytoscape, Mermaid and SQLite's WebAssembly build with it" "Step 4's build"
 fi

@@ -6,8 +6,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Changed
 
-- **The website's build fetches Cytoscape, Mermaid and SQLite's WebAssembly build with npm, from the registry npm reads, in place of jsDelivr, and keeps them in a git-ignored `assets/vendor/`.** A copy a site committed there can leave git: `git rm -r --cached website/assets/vendor`.
-- **The website serves Mermaid's tiny build, a package of 0.75 MB in place of 26 MB, which draws no mindmap or architecture diagram and no KaTeX.**
+- **The website's build fetches Cytoscape, Mermaid and SQLite's WebAssembly build with npm, from the registry npm reads, in place of jsDelivr, and keeps them in a git-ignored `assets/vendor/`.** A copy a site committed there can leave git: `git rm -r --cached website/assets/vendor`. The build needs npm, and reads no `params.vendor.<name>.url`.
+- **The website serves Mermaid's tiny build, a package of 0.75 MB in place of 26 MB, which draws no mindmap or architecture diagram and no KaTeX.** `site.toml`'s `params.vendor.mermaid` names the whole package for a site that needs one.
 - **The website's preflight has an `npm` line, which names the registry the build fetches the libraries from.**
 
 ## [0.75.0] - 2026-12-09

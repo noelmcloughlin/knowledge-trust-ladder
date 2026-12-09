@@ -10,6 +10,7 @@ no site, where every section has to cope with absence rather than fail. It:
 - reads the owner and the name from the origin remote;
 - reads the site's address from the Pages API, a private site's own domain
   included, and warns when site.toml's baseURL differs;
+- names the registry npm reads for the repository, without its login;
 - names the report script the sidecar must still install;
 - finds a LinkML schema at the root or under .linkml/, and a domain host's
   federation workflow;
@@ -237,6 +238,15 @@ def test_prints_no_credential_a_remote_address_carries(tmp_path):
     assert result and "gitlab.example.com/acme/platform.git" in result.out and "SECRETTOKEN" not in result.out and "oauth2" not in result.out, (
         f"preflight printed the credential in the remote's address: {result.out}"
     )
+
+
+def test_names_the_registry_npm_reads_for_the_repository_without_its_login(tmp_path):
+    """npm reads the .npmrc of the nearest folder above that holds a package.json or a node_modules, so the preflight names the repository's root as its project, as the build does."""
+    skeleton(tmp_path)
+    write(tmp_path / "bin" / "npm", '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >> "$CALLS"\ncase "$*" in --version) echo 11.5.1 ;; *"config get registry") echo "https://someone:secret@npm.example.com/" ;; esac\n').chmod(0o755)
+    result = bash(WEBSITE_PREFLIGHT, tmp_path, env={"PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}", "CALLS": str(tmp_path / "calls")})
+    assert result and matches(result.out, r"^ok      npm +npm 11\.5\.1; the libraries the pages run come from https://npm\.example\.com/$"), result.out
+    assert "secret" not in result.out and f"--prefix {tmp_path} config get registry" in read(tmp_path / "calls"), result.out
 
 
 def test_finds_a_schema_at_the_root_first_then_in_the_linkml_sidecar(tmp_path):
