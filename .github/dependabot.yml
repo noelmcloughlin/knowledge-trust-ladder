@@ -22,6 +22,11 @@ updates:
   #   diff skills/ktl-website/templates/github/knowledge-website.yaml \
   #        .github/workflows/knowledge-website.yaml
   #
+  # The other three, the sync, federation and ingest templates, run nowhere
+  # here, so no diff shows them stale. tests/test_repository.py fails until
+  # every template pins each action as .github/workflows/ does: copy the
+  # bump into them too.
+  #
   # A template may differ from this repository's copy on purpose. If one ever
   # needs to, say why here, so the diff above is not read as a defect.
   - package-ecosystem: "github-actions"
