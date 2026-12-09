@@ -18,7 +18,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T08:43:26Z"
+  at: "2026-12-09T10:54:58Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -52,7 +52,7 @@ No setting names any of these, though `site.toml`'s `source` can move where the 
 - With no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/domain.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either.
 - `.github/workflows/knowledge-federation.yaml` adds, on the graph page, the workspace a domain host's federation serves.
 
-One part is set, never found: the data. `browse` in `site.toml` names a folder of SQLite databases, which the site serves under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser.
+The data is found too: the SQLite databases in `data/`, a database the build makes of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data/`. The site serves them under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser, and a database the build made says how many of its files conform to the schema. `browse` in `site.toml` names a folder to serve in place of `data/`, and `browse = "none"` serves no data.
 
 The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. The guide's part lists the quick start under Home: a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names. A repository with none has no such line.
 
