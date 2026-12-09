@@ -1192,6 +1192,20 @@ def test_a_database_s_page_loads_all_it_runs_from_the_site_under_the_policy_ever
     assert '{{- if and .IsPage (eq .Section "browse") }}{{ $retells = .Parent.RelPermalink }}{{ end }}' in read(layouts / "baseof.html"), "a database's page marks the data's line of the navigation"
 
 
+def test_the_data_page_leads_with_browsing_and_each_button_holds_its_words():
+    """Browse the tables leads, and a smaller, shaded Download names the file in its label. A button is as wide as its words, and one too wide for a phone wraps its words inside."""
+    listing = read(SITE_TEMPLATES / "layouts" / "browse" / "section.html")
+    assert '>{{ partial "icon.html" "data" }}Browse the tables</a>' in listing
+    assert 'download aria-label="Download {{ $d.file }}, {{ $d.size }}">{{ partial "icon.html" "download" }}Download</a>' in listing, "a reader who hears the link hears which file it is"
+    assert listing.index("Browse the tables</a>") < listing.index("Download</a>") < listing.index('<span class="muted">{{ $d.file }}, {{ $d.size }}</span>'), "the page's own feature comes first, and the file's name and size follow its button"
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    rule = re.search(r"^\.actions > \.button \{([^}]*)\}$", css, re.M)
+    assert rule and "white-space: normal;" in rule[1] and "overflow-wrap: anywhere;" in rule[1], "a button too wide for the screen wraps its words inside"
+    assert "max-width" not in rule[1] and "flex:" not in rule[1], "no width is set narrower than its words"
+    assert ".button--secondary { padding: .3rem .95rem; border-color: transparent; background: var(--tint); color: var(--brand); font-size: .875rem; }" in css, "the download button is smaller, and shaded as the navigation's current page is"
+    assert '"download" "M12 4v11' in read(SITE_TEMPLATES / "layouts" / "_partials" / "icon.html")
+
+
 def listed(tmp_path, files, metadata=None):
     """The part of prepare.sh that serves the databases and lists them, run on a folder of the test's."""
     found = re.search(r"""python - "\$root/\$browse" "\$out" "\$build" <<'PY'\n(.*?)\nPY\n""", read(SITE_TEMPLATES / "scripts" / "prepare.sh"), re.S)

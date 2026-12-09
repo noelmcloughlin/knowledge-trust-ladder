@@ -185,12 +185,13 @@ pre:hover .copy, .diagram:hover .enlarge, :is(.copy, .enlarge):focus-visible { o
 .alert { margin: 1rem 0; padding: .4rem 1rem; border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; background: var(--panel); }
 .alert__title { margin: .3rem 0; font-weight: 600; }
 .alert--warning, .alert--caution { border-color: var(--chart-edited); }
-/* The data page's buttons for each database, as near equal in width as the longer label allows, with the file's size beside them. */
-.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1.5rem; }
-.actions > .button { flex: 1 1 0; max-width: 12rem; }
-.actions > .muted { align-self: center; }
-.button { padding: .45rem .6rem; border: 1px solid var(--brand); border-radius: 999px; background: var(--brand); color: var(--bg); text-align: center; text-decoration: none; font-weight: 600; white-space: nowrap; }
-.button--secondary { background: none; color: var(--brand); }
+/* The data page's buttons for each database. Browse the tables leads, and a smaller Download sits beside the file's name and size. Each is as wide as its words, and one too wide for the screen takes a line of its own and wraps its words inside. */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; margin: 0 0 1.5rem; }
+.actions > .button { display: inline-flex; gap: .45rem; align-items: center; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.button { padding: .55rem 1.35rem; border: 1px solid var(--brand); border-radius: 999px; background: var(--brand); color: var(--bg); text-align: center; text-decoration: none; font-weight: 600; white-space: nowrap; }
+/* The second button is smaller, and shaded with the tint the navigation's current page has. */
+.button--secondary { padding: .3rem .95rem; border-color: transparent; background: var(--tint); color: var(--brand); font-size: .875rem; }
+.button--secondary:is(:hover, :focus-visible) { border-color: var(--brand); }
 /* A figure or a diagram at full size, over the dimmed page. It takes the window, and Escape or Close puts it away. */
 .figure { cursor: zoom-in; }
 /* A diagram's Enlarge button sits in its corner, as a code block's Copy button does. */

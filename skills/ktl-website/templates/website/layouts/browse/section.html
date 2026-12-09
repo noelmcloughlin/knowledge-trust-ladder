@@ -8,9 +8,9 @@
   <h2 id="{{ $d.name | anchorize }}">{{ .Title }}</h2>
   {{- with $d.description }}<p>{{ . }}</p>{{ end }}
   <p class="actions" data-pagefind-ignore>
-    <a class="button" href="{{ .RelPermalink }}" aria-label="Browse the tables of {{ .Title }}">Browse the tables</a>
-    <a class="button button--secondary" href="{{ printf "browse/%s" $d.file | relURL }}" download>Download {{ $d.file }}</a>
-    <span class="muted">{{ $d.size }}</span>
+    <a class="button" href="{{ .RelPermalink }}" aria-label="Browse the tables of {{ .Title }}">{{ partial "icon.html" "data" }}Browse the tables</a>
+    <a class="button button--secondary" href="{{ printf "browse/%s" $d.file | relURL }}" download aria-label="Download {{ $d.file }}, {{ $d.size }}">{{ partial "icon.html" "download" }}Download</a>
+    <span class="muted">{{ $d.file }}, {{ $d.size }}</span>
   </p>
   {{- end }}
 </article>

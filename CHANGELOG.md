@@ -15,6 +15,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A site that serves data and keeps its libraries under `assets/vendor/` needs SQLite's two files there, which `scripts/vendor.sh` writes.**
 - **A site installed earlier keeps the words Datasette Lite in its own `README.md` and in a comment of `site.toml`, which a repair leaves for the repository to reword.**
 
+### Fixed
+
+- **On the website's data page, Browse the tables leads, and a smaller, shaded Download button sits beside the file's name and size, which no longer run out of a button.**
+
 ## [0.74.0] - 2026-12-09
 
 ### Changed
