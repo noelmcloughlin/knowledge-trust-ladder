@@ -1264,6 +1264,40 @@ main() {
   # <host copy> <that release's copy>.
   edited_here() { [[ -n "$old_dir" ]] && ! cmp -s "$2" "$1"; }
 
+  # What a workflow sets that the sync writes over and a repository variable
+  # keeps: <host copy> <template>..., noted in `carried` as <file>, <what> and its value, with a tab between.
+  # A runner is a runs-on value no template has, and a package index is a
+  # UV_DEFAULT_INDEX, UV_INDEX_URL or UV_INDEX the workflow sets itself.
+  local carried=()
+  carry() {
+    local dst="$1" copy="$2" line
+    shift 2
+    while IFS= read -r line; do
+      [[ -z "$line" ]] || carried+=("$dst"$'\t'"$line")
+    done < <(awk '
+      function bare(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+#.*$/, "", s); sub(/[ \t]+$/, "", s); return s }
+      FNR == 1 { mapping = 0 }
+      /^[ \t]*runs-on:/ {
+        line = bare($0); sub(/^runs-on:[ \t]*/, "", line)
+        mapping = (line == "")
+        if (mapping || line ~ /KNOWLEDGE_RUNNER/) next
+        if (FILENAME != ARGV[ARGC - 1]) known[line] = 1
+        else if (!(line in known) && !(line in said)) { said[line] = 1; runners = runners (runners == "" ? "" : ", ") line }
+        next
+      }
+      mapping && /^[ \t]*(group|labels):/ {
+        line = bare($0)
+        if (FILENAME == ARGV[ARGC - 1] && !(line in said)) { said[line] = 1; runners = runners (runners == "" ? "" : ", ") line }
+        next
+      }
+      { mapping = 0 }
+      FILENAME == ARGV[ARGC - 1] && /^[ \t]*UV_(DEFAULT_INDEX|INDEX_URL|INDEX):/ && !/KNOWLEDGE_UV_INDEX/ { named = 1 }
+      END {
+        if (runners != "") print "runner\t" runners
+        if (named) print "index\t"
+      }' "$@" "$copy")
+  }
+
   local copied=() same=() added=() absent=() withheld=() pins_only=() overwrote=() pair src dst why want was
   for pair in "${pairs[@]}"; do
     src="${pair%%:*}"; dst="${pair##*:}"
@@ -1307,6 +1341,10 @@ main() {
       else
         copied+=("$dst")
       fi
+      case "$dst" in
+        .github/workflows/*)
+          if [[ -n "$old_t" && -f "$old_t/$src" ]]; then carry "$dst" "$host/$dst" "$want" "$was"; else carry "$dst" "$host/$dst" "$want"; fi ;;
+      esac
       put "$want" "$dst"
       rm -f "$was"
     fi
@@ -1353,6 +1391,7 @@ main() {
         else
           copied+=("$wdst")
         fi
+        if [[ -n "$old_w" && -f "$old_w/$wsrc" ]]; then carry "$wdst" "$host/$wdst" "$new_w/$wsrc" "$old_w/$wsrc"; else carry "$wdst" "$host/$wdst" "$new_w/$wsrc"; fi
         put "$new_w/$wsrc" "$wdst"
       fi
     fi
@@ -1410,6 +1449,12 @@ main() {
 
   for f in ${copied[@]+"${copied[@]}"}; do echo "   copied   $f"; done
   for f in ${overwrote[@]+"${overwrote[@]}"}; do echo "   local    $f differed from its template at $old_pin, a local edit; the copy from $tag is written over it"; done
+  for f in ${carried[@]+"${carried[@]}"}; do
+    case "$f" in
+      *$'\t'runner$'\t'*) echo "   local    ${f%%$'\t'*} named a runner of its own (${f##*$'\t'}), which the copy from $tag does not; the repository variable KNOWLEDGE_RUNNER keeps one over a sync, as a label or as JSON such as {\"group\": \"<name>\"}" ;;
+      *) echo "   local    ${f%%$'\t'*} named a package index of its own, which the copy from $tag does not; the repository variable KNOWLEDGE_UV_INDEX keeps one over a sync" ;;
+    esac
+  done
   for f in ${same[@]+"${same[@]}"}; do echo "   same     $f"; done
   for f in ${added[@]+"${added[@]}"}; do echo "   added    $f"; done
   for f in ${absent[@]+"${absent[@]}"}; do echo "   absent   $f (never installed here: ktl-sidecar's Step 5 decides, not this script)"; done
@@ -1589,6 +1634,15 @@ main() {
       [[ "$has_git" -eq 1 && "$ignored" -eq 0 ]] || history="the sync's diff"
       echo; echo "A local edit this sync overwrote, since the copy differed from its template at $old_pin. Restore it from $history if it should stay, and propose it to the skills repository:"; echo
       for f in "${overwrote[@]}"; do echo "- \`$f\`"; done
+    fi
+    if [[ ${#carried[@]} -gt 0 ]]; then
+      echo; echo "A setting of this repository's own that the sync wrote over in a workflow. A repository variable keeps it over a sync, where an edit of the file does not:"; echo
+      for f in "${carried[@]}"; do
+        case "$f" in
+          *$'\t'runner$'\t'*) echo "- \`${f%%$'\t'*}\` named a runner of its own, \`${f##*$'\t'}\`. Set the variable \`KNOWLEDGE_RUNNER\` to the runner's label, or to JSON such as \`{\"group\": \"<name>\"}\` for a runner group." ;;
+          *) echo "- \`${f%%$'\t'*}\` named a package index of its own. Set the variable \`KNOWLEDGE_UV_INDEX\` to the index's address." ;;
+        esac
+      done
     fi
     if [[ ${#added[@]} -gt 0 ]]; then
       echo; echo "Added, because a file here needs it:"; echo

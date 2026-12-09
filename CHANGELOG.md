@@ -12,6 +12,9 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A database the website makes says how many of its files conform to the schema, as LinkML's validator found when the site was built, and its `files` table says what the validator found in each.**
 - **The website's data pages link a table named after a class of the repository's schema to the class's page.**
 - **The website's preflight has a `data` line, which says what the site will serve as data.**
+- **`KNOWLEDGE_RUNNER` takes JSON as well as a label, so every workflow can run on a runner group, as `{"group": "<name>"}`.**
+- **The repository variable `KNOWLEDGE_UV_INDEX` names the package index uv reads in every workflow's jobs, for a runner that reaches no PyPI.**
+- **A sync's report names a runner or a package index that a workflow set for itself, and the repository variable that keeps each over a sync.**
 
 ### Changed
 
