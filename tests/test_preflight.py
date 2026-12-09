@@ -55,6 +55,61 @@ def test_warns_about_crlf_files_in_the_bundle(tmp_path):
     )
 
 
+def test_names_the_repository_s_own_rules_for_a_commit(tmp_path):
+    """A session's own tool may add a trailer to each commit, so the preflight names the files that say how a commit is made here, and says to stop where the two disagree."""
+    write(tmp_path / ".lokf" / "knowledge" / "index.md", "# Acme\n")
+    result = preflight(tmp_path)
+    assert result and not matches(result.out, r"^\w+ +rules "), f"a repository with no such file has no line: {result.out}"
+    before = result.out.splitlines()[-1]
+    write(tmp_path / "AI_COVENANT.md", "# AI covenant\n\nNever add a `Co-Authored-By:` trailer that names an AI.\n")
+    write(tmp_path / "CONTRIBUTING.md", "# Contributing\n\nOne line a commit.\n")
+    write(tmp_path / ".github" / "copilot-instructions.md", "Run the tests.\n")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^info    rules        AI_COVENANT\.md, CONTRIBUTING\.md, \.github/copilot-instructions\.md: the rules of this repository for a commit - read them before the first commit; "
+                                          r"a co-author trailer or a line a tool adds is spoken of in AI_COVENANT\.md\. Where they and what your session adds to a commit disagree, make no commit: stop, and ask the person to commit$"), result.out
+    assert result.out.splitlines()[-1] == before, "the line is no warning: a repository with rules is not at fault"
+
+
+def test_warns_of_a_revision_that_history_no_longer_holds(tmp_path):
+    """A rebase, an amend or a squash replaces a commit, and a revision that named it names nothing, which the gate refuses: the preflight says so before the hand-off does."""
+    git = Git(tmp_path)
+    git.init()
+    write(tmp_path / "docs" / "service.md", "# The service\n")
+    git("add", "-A")
+    git("commit", "-qm", "the source")
+    first = git("rev-parse", "HEAD").strip()
+    concept = tmp_path / ".lokf" / "knowledge" / "services" / "billing.md"
+
+    def pinned(revision):
+        write(concept, f"---\nid: services/billing\ngenerated:\n  by: process:ktl-librarian\n  at: 2026-12-09T10:00:00Z\n  revision: {revision}\nverified:\n  - by: human:ana\n    revision: \"{first[:12]}\"\n---\n\n"
+              "# Billing\n\nrevision: 0123456789abcdef0123456789abcdef01234567\n")
+        git("add", "-A")
+        git("commit", "-qm", "a concept")
+
+    def line():
+        result = preflight(tmp_path)
+        assert result, result.out
+        return next((line for line in result.out.splitlines() if line.split()[1:2] == ["revisions"]), "")
+
+    pinned(first)
+    assert line() == "", f"a revision the history holds, whole or cut short, and a line of the body, are no warning: {line()}"
+    pinned("sha256:" + "a" * 64)
+    assert line() == "", "a digest is no commit"
+    write(tmp_path / "docs" / "service.md", "# The service\n\nIt bills.\n")
+    git("add", "-A")
+    git("commit", "-qm", "the source, changed")
+    second = git("rev-parse", "HEAD").strip()
+    pinned(second)
+    assert line() == ""
+    git("reset", "-q", "--soft", "HEAD~2")
+    git("commit", "-qm", "the two as one")
+    assert git("cat-file", "-t", second).strip() == "commit", "the clone still holds the commit the squash replaced"
+    assert re.match(rf"warn +revisions +1 revision value\(s\) name a commit that is not in the history of HEAD \({second[:10]}\), as after a rebase, an amend or a squash - the gate refuses each; "
+                    r"knowledge-conventions\.sh names the concepts, and ktl-librarian repins them", line()), line()
+    pinned("0123456789abcdef0123456789abcdef01234567")
+    assert "(0123456789)" in line(), f"a commit no clone holds is named too: {line()}"
+
+
 def test_counts_a_bundle_reached_through_a_link(tmp_path):
     write(tmp_path / "knowledge_bundle" / "x" / "a.md", "---\r\ntype: Service\r\n---\r\n")
     (tmp_path / ".lokf").mkdir()

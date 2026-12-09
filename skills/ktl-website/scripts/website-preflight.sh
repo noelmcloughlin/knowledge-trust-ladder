@@ -127,6 +127,19 @@ else
   info git "no git: the site builds from the files; the workflow does not apply, and a link to a file cannot name a commit"
 fi
 
+# ---- the rules of this repository for a commit ---------------------------------
+# The sidecar's preflight prints the same line, and a sidecar one release
+# behind does not, so this screen says it too.
+rules=""; trailers=""
+for f in AI_COVENANT.md CONTRIBUTING.md .github/CONTRIBUTING.md docs/CONTRIBUTING.md AGENTS.md CLAUDE.md GEMINI.md .github/copilot-instructions.md; do
+  [ -f "$root/$f" ] || continue
+  rules="${rules}${rules:+, }$f"
+  if grep -qiE 'co-authored-by|generated with' "$root/$f" 2>/dev/null; then trailers="${trailers}${trailers:+, }$f"; fi
+done
+if [ -n "$rules" ]; then
+  info rules "$rules: the rules of this repository for a commit - read them before the first commit${trailers:+; a co-author trailer or a line a tool adds is spoken of in $trailers}. Where they and what your session adds to a commit disagree, make no commit: stop, and ask the person to commit"
+fi
+
 # ---- pages: another publisher? ---------------------------------------------
 # Two publishers overwrite each other's site, so the deploy job stays off
 # where one exists; the site still builds.

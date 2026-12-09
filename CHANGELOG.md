@@ -16,6 +16,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The repository variable `KNOWLEDGE_UV_INDEX` names the package index uv reads in every workflow's jobs, for a runner that reaches no PyPI.**
 - **A sync's report names a runner or a package index that a workflow set for itself, and the repository variable that keeps each over a sync.**
 - **`knowledge-sync.sh --versions` says the release a host is at, the one the script came with and the newest the index has, and `latest` in place of a tag syncs to the newest.**
+- **Both preflights have a `rules` line: the files that say how a commit is made in the repository, and to stop and ask the person to commit where a session's own trailer goes against them.**
+- **The sidecar's preflight warns of a `revision` that names a commit a rebase, an amend or a squash replaced, and the gate's guide says which of them the librarian repairs and which go to the curator.**
 
 ### Changed
 

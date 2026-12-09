@@ -365,6 +365,23 @@ def test_the_skill_s_page_gives_the_preflight_s_rule_for_the_site_s_folder(tmp_p
     assert result and matches(result.out, r"^warn    website +website/ is this skill's earlier Astro site"), result.out
 
 
+def test_names_the_repository_s_own_rules_for_a_commit(tmp_path):
+    """The site is committed too, and a sidecar one release behind prints no such line, so this screen names the files itself, in the sidecar's words."""
+    skeleton(tmp_path)
+    result = preflight(tmp_path)
+    assert result and not matches(result.out, r"^\w+ +rules "), f"a repository with no such file has no line: {result.out}"
+    write(tmp_path / "AI_COVENANT.md", "Never add a Co-authored-by trailer that names an AI.\n")
+    write(tmp_path / "AGENTS.md", "Run the tests.\n")
+    result = preflight(tmp_path)
+    mine = next(line for line in result.out.splitlines() if re.match(r"info +rules ", line))
+    assert re.search(r"AI_COVENANT\.md, AGENTS\.md: the rules of this repository for a commit .*spoken of in AI_COVENANT\.md\. .*make no commit: stop, and ask the person to commit$", mine), mine
+    sidecar = re.search(r'info rules "(.*)"$', read(TEMPLATES / "scripts" / "knowledge-preflight.sh"), re.M)
+    website = re.search(r'info rules "(.*)"$', read(WEBSITE_PREFLIGHT), re.M)
+    assert sidecar and website and sidecar.group(1) == website.group(1), "the two preflights say it in the same words"
+    files = [re.search(r"^ *for f in (AI_COVENANT\.md .*); do$", read(script), re.M).group(1) for script in (TEMPLATES / "scripts" / "knowledge-preflight.sh", WEBSITE_PREFLIGHT)]
+    assert files[0] == files[1], "and look for the same files"
+
+
 def test_names_the_report_script_the_sidecar_must_lay_down(tmp_path):
     shutil.copytree(TEMPLATES / "knowledge", tmp_path / ".lokf" / "knowledge")
     result = preflight(tmp_path)
