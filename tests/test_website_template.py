@@ -1085,6 +1085,27 @@ ids.main = element({ dataset: process.env.RETELLS ? { retells: process.env.RETEL
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_table_that_scrolls_sideways_takes_the_keyboard_s_focus_while_it_does():
+    """A wide table with no link in it is otherwise out of a keyboard's reach, and one that fits takes no stop of its own."""
+    script = BROWSER + r"""
+const wide = element({ scrollWidth: 900, clientWidth: 358 });
+const fits = element({ scrollWidth: 358, clientWidth: 358, attributes: { tabindex: "0" } });
+document.querySelectorAll = (selector) => (selector === ".prose table" ? [wide, fits] : []);
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  await settle();
+  const first = [wide.attributes.tabindex ?? null, fits.attributes.tabindex ?? null];
+  wide.clientWidth = 900;
+  await tell("window", "resize");
+  console.log(JSON.stringify({ first, wider: wide.attributes.tabindex ?? null, heard: ["resize", "load"].every((type) => heard.window[type]?.length) && !!heard.document.displaychange?.length }));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": str(SITE_TEMPLATES / "assets" / "js" / "site.js")})
+    assert result and json.loads(result.out) == {"first": ["0", None], "wider": None, "heard": True}, result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
 def test_the_graph_page_says_so_when_there_is_no_concept_to_draw():
     script = BROWSER + r"""
 globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ nodes: [], edges: [], meta: { bundles: [] } }) });

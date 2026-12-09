@@ -15,6 +15,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Fixed
 
 - **On the website's data page, a database's size sits level with its two buttons again.**
+- **A table too wide for the website's page, which scrolls sideways, takes the keyboard's focus, so the arrow keys scroll it.**
 
 ## [0.73.1] - 2026-12-08
 

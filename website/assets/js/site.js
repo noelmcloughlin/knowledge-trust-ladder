@@ -75,6 +75,18 @@ addEventListener("DOMContentLoaded", () => {
     a.scrollIntoView({ block: "nearest" });
   }
 
+  // A table wider than its page scrolls sideways. While it does, it takes the keyboard's focus, so the arrow keys scroll it.
+  const tables = [...document.querySelectorAll(".prose table")];
+  const reach = () => {
+    for (const table of tables) {
+      if (table.scrollWidth > table.clientWidth) table.setAttribute("tabindex", "0");
+      else table.removeAttribute("tabindex");
+    }
+  };
+  reach();
+  // A table's width follows the window, the Text size and the page's fonts, which load last.
+  for (const [target, type] of [[window, "resize"], [window, "load"], [document, "displaychange"]]) target.addEventListener(type, reach);
+
   // A Copy button on each code block.
   for (const pre of document.querySelectorAll(".prose pre:not(.mermaid)")) {
     const button = Object.assign(document.createElement("button"), { type: "button", className: "copy", textContent: "Copy" });
