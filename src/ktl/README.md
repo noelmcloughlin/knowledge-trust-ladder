@@ -6,21 +6,18 @@ The package has no dependencies and needs Python 3.9 or later.
 
 ## Install the skills
 
-Install all six for your user:
+Install all six for your user, with the line for your agent:
 
 ```bash
-uvx ktl skills install --scope user
+uvx ktl skills install --scope user                      # GitHub Copilot, the default
+uvx ktl skills install --scope user --agent claude-code  # Claude Code
+uvx ktl skills install --scope user --agent codex        # Codex
+uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
-That installs for GitHub Copilot, as `gh skill install` does. For Claude Code or Codex, add `--agent claude-code` or `--agent codex`. `--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. For any other agent, give the folder it reads with `--dest`. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together, so one version pins them all. To update, run the command again as `uvx ktl@latest`, or `uv tool upgrade ktl` where `uv tool install` put the package.
+`--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together, so one version pins them all. To update, run your line again with `ktl@latest` in place of `ktl`, or `uv tool upgrade ktl` where `uv tool install` put the package.
 
-Without uv, pipx does the same:
-
-```bash
-pipx run ktl skills install --scope user
-```
-
-`python3 -m pip install --user ktl`, then `python3 -m ktl skills install --scope user`, works where the system lets pip install for a user. Debian, Ubuntu and Homebrew refuse it.
+Without uv, write `pipx run ktl` in place of `uvx ktl`. `python3 -m pip install --user ktl`, then `python3 -m ktl` in place of `uvx ktl`, works where the system lets pip install for a user. Debian, Ubuntu and Homebrew refuse it.
 
 ## Check what is installed
 

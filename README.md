@@ -20,16 +20,13 @@ Inspired by the poem, the Knowledge Trust Ladder (KTL) keeps any repository's sc
 
 ## Get started
 
-Install the skills:
+Install the skills from PyPI [`ktl`](https://pypi.org/project/ktl/), with the line for your agent:
 
 ```bash
-gh skill install noelmcloughlin/knowledge-trust-ladder --all --scope user
-```
-
-Or PyPI [`ktl`](https://pypi.org/project/ktl/) for `github-copilot`, `codex`, and `claude-code` agents:
-
-```bash
-uvx ktl skills install --scope user --agent github-copilot
+uvx ktl skills install --scope user                      # GitHub Copilot, the default
+uvx ktl skills install --scope user --agent claude-code  # Claude Code
+uvx ktl skills install --scope user --agent codex        # Codex
+uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
 Then open your agent in a repository and say, in turn:
@@ -39,7 +36,7 @@ Then open your agent in a repository and say, in turn:
 3. "What in the bundle needs my confirmation?"
 4. "I have questions about the project."
 
-[Your first bundle](https://w3id.org/ktl/docs/first-bundle/) guides you. On GitHub, `uvx ktl gh plan` lists the settings your bundle's workflows need, and `uvx ktl gh apply` sets them. [The install page](https://w3id.org/ktl/docs/install/#quick-start) shows other ways to install, and names the agents.
+[Your first bundle](https://w3id.org/ktl/docs/first-bundle/) guides you. On GitHub, `uvx ktl gh plan` lists the settings your bundle's workflows need, and `uvx ktl gh apply` sets them. [The install page](https://w3id.org/ktl/docs/install/#quick-start) gives the other ways to install: the GitHub CLI, the Open Skills CLI and a Claude Code plugin.
 
 > **Agents:** if `.lokf/knowledge/index.md` exists, read it first. `llms.txt` says how to weigh it.
 

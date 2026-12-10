@@ -12,6 +12,8 @@ have:
 - the folder each agent reads, at each scope, the project's being the
   repository's top folder, and a folder given by hand;
 - one skill or all six, and a refusal of a name the package does not carry;
+- the same install lines on every page that gives them, one for each agent
+  the command knows;
 - an earlier copy replaced whole, so a file the new release dropped is gone,
   and left whole when a copy fails;
 - a plain message, not a traceback, when a folder cannot be written;
@@ -33,6 +35,7 @@ import ast
 import filecmp
 import importlib
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -314,6 +317,33 @@ def test_status_checks_each_agents_folder_at_both_scopes_and_names_the_empty_one
     assert "~/.copilot/skills (read by github-copilot, user)" in run.stdout, run.stdout
     assert "  not here       ktl-curator, ktl-librarian, ktl-prose, ktl-sidecar, ktl-website" in run.stdout, run.stdout
     assert "No KTL skill in " in run.stdout and "~/.agents/skills" in run.stdout, run.stdout
+
+
+INSTALL_PAGES = ("README.md", "docs/install.md", "docs/first-bundle.md", "src/ktl/README.md")
+
+
+def install_lines(page: str) -> list[str]:
+    """The lines of the page's first code block that runs `ktl skills install`."""
+    blocks = re.findall(r"^```bash\n(.*?)^```$", (REPO / page).read_text(encoding="utf-8"), flags=re.M | re.S)
+    return next(block for block in blocks if "ktl skills install" in block).splitlines()
+
+
+def test_each_page_gives_one_install_line_for_each_agent_the_command_knows(monkeypatch):
+    """A page that gave one line would give the default agent's, and a reader who uses another agent would paste it."""
+    monkeypatch.syspath_prepend(str(SRC))
+    cli = importlib.import_module("ktl.cli")
+    lines = install_lines("README.md")
+    for page in INSTALL_PAGES:
+        assert install_lines(page) == lines, f"{page} gives the lines README.md gives"
+    commands = [line.split("#")[0].split() for line in lines]
+    for words in commands:
+        assert words[:2] == ["uvx", "ktl"], words
+        assert cli.build_parser().parse_args(words[2:]).action == "install", words
+    named = [words[words.index("--agent") + 1] for words in commands if "--agent" in words]
+    assert sorted([*named, cli.DEFAULT_AGENT]) == sorted(cli.AGENTS), "one line for each agent, and the default agent's names none"
+    default = [line for line, words in zip(lines, commands) if "--scope" in words and "--agent" not in words]
+    assert len(default) == 1 and default[0].endswith("the default"), "the line that names no agent says whose it is"
+    assert sum("--dest" in words for words in commands) == 1, "one line serves any other agent, by its folder"
 
 
 def test_the_command_imports_the_standard_library_alone():

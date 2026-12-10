@@ -6,11 +6,16 @@ You need a git repository, an agent that runs Agent Skills, such as Claude Code 
 
 ## 1. Install the skills
 
+Run the line for your agent:
+
 ```bash
-gh skill install noelmcloughlin/knowledge-trust-ladder --all --scope user
+uvx ktl skills install --scope user                      # GitHub Copilot, the default
+uvx ktl skills install --scope user --agent claude-code  # Claude Code
+uvx ktl skills install --scope user --agent codex        # Codex
+uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
-`gh skill` installs for GitHub Copilot unless you pass `--agent`. [install.md](install.md#quick-start) names the agents and gives two other ways to install.
+[install.md](install.md#quick-start) gives the other ways to install.
 
 ## 2. Lay the sidecar
 

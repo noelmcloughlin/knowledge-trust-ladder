@@ -10,7 +10,7 @@ assignees: ''
 ktl-sidecar / ktl-librarian / ktl-curator / ktl-docent / ktl-prose / ktl-website / `ktl`
 
 **Installed via**
-`gh skill install` / `uvx ktl skills install` / `npx skills add` / manual copy, and which version or tag
+`uvx ktl skills install` / `gh skill install` / `npx skills add` / manual copy, for which agent, and which version or tag
 
 **What happened**
 A clear description of the incorrect behavior, including the agent's actual

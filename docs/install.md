@@ -8,31 +8,36 @@ This page is for anyone installing the six skills. Already have a healthy `.lokf
 
 > **Only want to ask?** Install the docent skill into any agent you already use and ask it about this project. It answers from this repository's own bundle and says how far each answer has been checked. See [eight captured answers](examples/docent.md).
 
+### PyPI
+
+The [`ktl`](https://pypi.org/project/ktl/) package on PyPI carries releases of the six skills. Run the line for your agent:
+
+```bash
+uvx ktl skills install --scope user                      # GitHub Copilot, the default
+uvx ktl skills install --scope user --agent claude-code  # Claude Code
+uvx ktl skills install --scope user --agent codex        # Codex
+uvx ktl skills install --dest path/to/skills             # any other agent's folder
+```
+
+To install only one skill, add `--skill ktl-docent`. To update, run your line again with `ktl@latest` in place of `ktl`.
+
+Without uv, write `pipx run ktl` in place of `uvx ktl`. pip works inside a virtual environment. `python3 -m pip install --user ktl` works on some systems, but not on Debian, Ubuntu and Homebrew.
+
+`ktl skills status` says if the skills in each agent folder are the package's. `ktl skills path` prints the skills folder, which `gh skill install --from-local` and `npx skills add` take instead. The [package's page](https://pypi.org/project/ktl/) shows the Claude Code plugin route from the installed package.
+
 ### GitHub CLI
 
-Use [`gh skill`](https://cli.github.com/manual/gh_skill_install) version 2.90.0 or later. It defaults to GitHub Copilot, so pass `--agent` to name your agent (`claude-code`, `github-copilot`, `cursor`, `codex`, `gemini-cli`, or another from `gh skill install --help`):
+[`gh skill`](https://cli.github.com/manual/gh_skill_install) knows many more agents by name. At a terminal it asks which to install for. Run by a script or an agent, it installs for GitHub Copilot unless `--agent` names another (`claude-code`, `cursor`, `codex`, `gemini-cli`, or one more from `gh skill install --help`):
 
 ```bash
 gh skill install noelmcloughlin/knowledge-trust-ladder --all --scope user
 ```
 
-To install only one, name it:
+To install only one skill, name it in place of `--all`:
 
 ```bash
 gh skill install noelmcloughlin/knowledge-trust-ladder ktl-docent --scope user
 ```
-
-### PyPI
-
-The [`ktl`](https://pypi.org/project/ktl/) package on PyPI carries releases of the six skills. It defaults to GitHub Copilot unless you add `--agent claude-code` or `--agent codex`, or give the agent folder with `--dest`:
-
-```bash
-uvx ktl skills install --scope user
-```
-
-Without uv, `pipx run ktl skills install --scope user` does the same. pip works inside a virtual environment. `python3 -m pip install --user ktl` works on some systems, but not on Debian, Ubuntu and Homebrew. To update, add `@latest`: `uvx ktl@latest skills install --scope user`.
-
-`ktl skills status` says if the skills in each agent folder are the package's. `ktl skills path` prints the skills folder, which `gh skill install --from-local` and `npx skills add` take instead. The [package's page](https://pypi.org/project/ktl/) shows the Claude Code plugin route from the installed package.
 
 ### Open Skills CLI
 
@@ -59,13 +64,13 @@ A user install keeps the instructions that an agent follows under your control (
 
 ## Turn on the workflows
 
-The librarian, the ingest and the site's deploy wait for a repository variable to turn them on, and so do the release and the federation, except when run by hand; the registrar's checks, the weekly sync and the site's pull-request build need none. Set these under Repository variables (Settings, Secrets and variables, Actions, Variables), never on an Environment, which a job's `if:` cannot read. Put each secret in the Environment of the workflow that reads it, limited to the default branch, never as a repository secret that any branch's workflow can read. [The sidecar's automation page](../skills/ktl-sidecar/references/automation.md#switches-and-where-they-go) lists every switch and secret, and where each goes. On GitHub, `uvx ktl gh plan` lists what a repository still needs, and `ktl gh apply`, `secrets` and `enable` set it, as [the settings page](../skills/ktl-sidecar/references/repository-settings.md) says.
+The librarian, the ingest and the site's deploy wait for a repository variable to turn them on, and so do the release and the federation, except when run by hand. The registrar's checks, the daily sync and the site's pull-request build need none. Set these under Repository variables (Settings, Secrets and variables, Actions, Variables), never on an Environment, which a job's `if:` cannot read. Put each secret in the Environment of the workflow that reads it, limited to the default branch, never as a repository secret that any branch's workflow can read. [The sidecar's automation page](../skills/ktl-sidecar/references/automation.md#switches-and-where-they-go) lists every switch and secret, and where each goes. On GitHub, `uvx ktl gh plan` lists what a repository still needs, and `ktl gh apply`, `secrets` and `enable` set it, as [the settings page](../skills/ktl-sidecar/references/repository-settings.md) says.
 
 The workflows are GitHub Actions. On GitLab, Codeberg, Forgejo or Gitea, [the sidecar's portability page](../skills/ktl-sidecar/references/portability.md#not-github-gitlab-codeberg-forgejo-gitea-another-forge-or-none) says what their CI runs instead, and what the forge-free gate replaces.
 
 ## Pin to one tag
 
-All six skills are released together under one tag, so pin them to the same one. Append it to the skill name (`ktl-docent@v0.16.0`) or pass `--pin v0.16.0`. From PyPI, the package version is the tag without its `v`: `uvx ktl@X.Y.Z skills install ...` for `vX.Y.Z`. A repository with a sidecar pins it in `.lokf/pyproject.toml`: the sync, `.lokf/scripts/knowledge-sync.sh vX.Y.Z`, adds the pin to a sidecar from before it and moves it from then on, by hand or weekly. [releasing.md](releasing.md) says what each version level means.
+All six skills are released together under one tag, so pin them to the same one. From PyPI, the package version is the tag without its `v`: `uvx ktl@X.Y.Z skills install ...` for `vX.Y.Z`. With the GitHub CLI, append the tag to the skill name (`ktl-docent@v0.16.0`) or pass `--pin v0.16.0`. A repository with a sidecar pins it in `.lokf/pyproject.toml`: the sync, `.lokf/scripts/knowledge-sync.sh vX.Y.Z`, adds the pin to a sidecar from before it and moves it from then on, by hand or each day. [releasing.md](releasing.md) says what each version level means.
 
 ## Microsoft 365 Copilot
 
