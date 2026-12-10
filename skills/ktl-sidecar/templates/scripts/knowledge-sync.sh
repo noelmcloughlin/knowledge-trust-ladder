@@ -18,6 +18,8 @@
 #   - checks every file it will write, then copies each template the host
 #     carries, adds one an `always` or `needs` line asks for, and lists the
 #     rest for ktl-sidecar's Step 5;
+#   - copies LOKF core, the lokf.yaml of the lokf release the lock pins,
+#     over the host's copy in .lokf/schema/ (the manifest's `core` rule);
 #   - reports local edits it overwrote, and host files no manifest line names;
 #   - writes the changelog entry under "## [Unreleased]", "### Changed", in
 #     the changelog the host's site shows;
@@ -111,7 +113,7 @@ bot="knowledge-sync[bot]"
 # The manifest's header says what each rule means. The rules this copy of
 # the script knows:
 manifest="knowledge-sync.manifest"
-rules="copy titled pinned always needs"
+rules="copy titled pinned always needs core"
 # The site files a host owns. The sync keeps the rest of the site templates,
 # and the deploy workflow, current where site.toml is in website/ or
 # ktl-website/.
@@ -361,11 +363,12 @@ migrate_pyproject() {
   done
 }
 
-# The ktl entry of a project's lock, with its hashes, as a requirements file
-# uv reads: <project folder>. Nothing when the lock does not name ktl.
+# One package's entry of a project's lock, with its hashes, as a
+# requirements file uv reads: <project folder> [<package>, by default ktl].
+# Nothing when the lock does not name the package.
 locked() {
   (cd "$1" && uv export --frozen --quiet --no-header --no-annotate --no-emit-project 2>/dev/null) \
-    | awk '/^ktl==/ { p = 1 } p { print; if ($0 !~ /\\$/) exit }' || true
+    | awk -v pkg="${2:-ktl}==" 'index($0, pkg) == 1 { p = 1 } p { print; if ($0 !~ /\\$/) exit }' || true
 }
 
 # Add the entry to the "### Changed" section under "## [Unreleased]", and
@@ -456,10 +459,10 @@ changelog_of() {
   fi
 }
 
-# The paths a sync may touch: the sidecar's and the site's copies, the pin
-# and its lock, in the plain characters the templates use. The changelog is
-# the one changelog_of names.
-sync_paths='^(\.github/workflows/knowledge-[a-z]+\.yaml|\.github/PULL_REQUEST_TEMPLATE/knowledge-[a-z]+\.md|\.lokf/scripts/knowledge-[a-z]+\.(sh|py)|\.lokf/m365/[A-Za-z0-9._-]+|\.lokf/(schema/)?domain\.yaml|\.lokf/schema/run-record\.yaml|\.lokf/\.gitattributes|\.lokf/\.gitignore|\.lokf/justfile|\.lokf/pyproject\.toml|\.lokf/uv\.lock|(ktl-)?website/.+)$'
+# The paths a sync may touch: the sidecar's and the site's copies, LOKF
+# core, the pin and its lock, in the plain characters the templates use. The
+# changelog is the one changelog_of names.
+sync_paths='^(\.github/workflows/knowledge-[a-z]+\.yaml|\.github/PULL_REQUEST_TEMPLATE/knowledge-[a-z]+\.md|\.lokf/scripts/knowledge-[a-z]+\.(sh|py)|\.lokf/m365/[A-Za-z0-9._-]+|\.lokf/(schema/)?domain\.yaml|\.lokf/schema/(run-record|lokf)\.yaml|\.lokf/\.gitattributes|\.lokf/\.gitignore|\.lokf/justfile|\.lokf/pyproject\.toml|\.lokf/uv\.lock|(ktl-)?website/.+)$'
 site_paths='^(ktl-)?website/'
 owned_paths='^(ktl-)?website/(site\.toml|README\.md|assets/css/custom\.css)$'
 plain_path='^[]A-Za-z0-9._/@+[-]+$'
@@ -1213,7 +1216,7 @@ main() {
   # Read the manifest as data, in the release's order. A copy path must stay
   # in the host's tree and use the templates' plain characters. An unknown
   # rule is kept to report; a line with a field missing stops the sync.
-  local pairs=() titled=() pinned_pairs=() always=() needs=() unknown=() rule a b rest line
+  local pairs=() titled=() pinned_pairs=() core_pairs=() always=() needs=() unknown=() rule a b rest line
   while IFS= read -r line; do
     line="${line%%#*}"
     read -r rule a b rest <<< "$line" || true
@@ -1224,7 +1227,7 @@ main() {
     esac
     [[ -n "$a" && -n "$b" ]] || die "$tag's $manifest has a $rule line with a field missing: $line"
     case "$rule" in
-      copy|titled|pinned)
+      copy|titled|pinned|core)
         if [[ ! "$b" =~ ^[A-Za-z0-9._/@+-]+$ || "$b" == /* || "$b" == *..* || "$a" == /* || "$a" == *..* ]]; then
           die "$tag's $manifest names a path outside the host, or with a character no template uses: $line"
         fi
@@ -1235,6 +1238,11 @@ main() {
         if [[ "$rule" == pinned ]]; then
           [[ "$b" == "$pyproject" ]] || die "$tag's $manifest has a pinned line for $b, and the sync writes the pin's lines into $pyproject alone"
           pinned_pairs+=("$a")
+          continue
+        fi
+        if [[ "$rule" == core ]]; then
+          [[ "$b" =~ $sync_paths ]] || die "$tag's $manifest has a core line for $b, a path the sync may not write"
+          core_pairs+=("$a:$b")
           continue
         fi
         pairs+=("$a:$b")
@@ -1402,6 +1410,47 @@ main() {
     rm -f "$want"
   done
 
+  # The core rule. The lock pins a lokf release, and the host's copy of LOKF
+  # core is that release's file, installed as data as the ktl package is. A
+  # host that lacks the copy has no domain vocabulary that imports one, and
+  # gets none. The package is installed once, for the first copy the host
+  # carries. A copy at the pinned version that still differs was edited
+  # here, and is reported as a local edit.
+  local cored=() core_edited=() core_left=() lokf_version="" lokf_dir="" lokf_why="" have_version
+  for pair in ${core_pairs[@]+"${core_pairs[@]}"}; do
+    src="${pair%%:*}"; dst="${pair##*:}"
+    [[ -f "$host/$dst" ]] || continue
+    if [[ -z "$lokf_dir$lokf_why" ]]; then
+      req="$work/lokf.txt"
+      locked "$proj" lokf > "$req"
+      lokf_version="$(sed -nE 's/^lokf==([0-9A-Za-z.+!-]+).*/\1/p' "$req" | head -n 1)"
+      if [[ -z "$lokf_version" ]]; then
+        lokf_why="$lock names no lokf release"
+      elif [[ -z "$source" ]] && ! grep -q -- '--hash=sha256:' "$req"; then
+        lokf_why="$lock holds no hash for lokf==$lokf_version"
+      elif said="$(fetch "$req" "$work/lokf" 2>&1)"; then
+        lokf_dir="$work/lokf"
+      else
+        lokf_why="lokf==$lokf_version could not be installed as data ($(printf '%s' "$said" | tr '\n' ' ' | cut -c1-200))"
+      fi
+    fi
+    if [[ -n "$lokf_why" ]]; then
+      core_left+=("$dst: $lokf_why")
+    elif [[ ! -f "$lokf_dir/$src" ]]; then
+      core_left+=("$dst: lokf $lokf_version carries no $src")
+    elif cmp -s "$lokf_dir/$src" "$host/$dst"; then
+      same+=("$dst")
+    else
+      have_version="$(sed -nE 's/^version:[[:space:]]*["'"'"']?([^"'"'"'[:space:]]+).*/\1/p' "$host/$dst" | head -n 1)"
+      put "$lokf_dir/$src" "$dst"
+      if [[ "$have_version" == "$lokf_version" ]]; then
+        core_edited+=("$dst")
+      else
+        cored+=("$dst|${have_version:-another release}|$lokf_version")
+      fi
+    fi
+  done
+
   # The site: every template is synced, and a missing one added.
   local website=0 site rel skip o new_w="$new_dir/$website_in" old_w=""
   [[ -z "$old_dir" ]] || old_w="$old_dir/$website_in"
@@ -1508,6 +1557,12 @@ main() {
   done
   for f in ${same[@]+"${same[@]}"}; do echo "   same     $f"; done
   for f in ${added[@]+"${added[@]}"}; do echo "   added    $f"; done
+  for f in ${cored[@]+"${cored[@]}"}; do
+    IFS='|' read -r dst was want <<< "$f"
+    echo "   core     $dst: LOKF core from lokf $want, the release $lock pins, in place of the older one from $was"
+  done
+  for f in ${core_edited[@]+"${core_edited[@]}"}; do echo "   local    $f differed from lokf $lokf_version's lokf.yaml, a local edit; the release's file is written in its place"; done
+  for f in ${core_left[@]+"${core_left[@]}"}; do echo "   core     ${f%%: *} left as it is: ${f#*: }"; done
   for f in ${absent[@]+"${absent[@]}"}; do echo "   absent   $f (never installed here: ktl-sidecar's Step 5 decides, not this script)"; done
   for f in ${withheld[@]+"${withheld[@]}"}; do echo "   absent   $f (not added: .lokf/ is gitignored, and a workflow needs the bundle on a remote branch, as ktl-sidecar's Step 5 says)"; done
   for f in ${pins_only[@]+"${pins_only[@]}"}; do echo "   pins     $f differed only on its action pins, which Dependabot bumped here first; the template's pins are back until the skills repository bumps them"; done
@@ -1540,7 +1595,7 @@ main() {
     echo "   website  the site's copies are synced; build it there to check: bash $site/scripts/build.sh"
   fi
 
-  if [[ ${#copied[@]} -eq 0 && ${#added[@]} -eq 0 && ${#overwrote[@]} -eq 0 && ${#lock_files[@]} -eq 0 ]]; then
+  if [[ ${#copied[@]} -eq 0 && ${#added[@]} -eq 0 && ${#overwrote[@]} -eq 0 && ${#cored[@]} -eq 0 && ${#core_edited[@]} -eq 0 && ${#lock_files[@]} -eq 0 ]]; then
     if [[ "$branch_mode" -eq 1 ]]; then
       git -C "$host" switch --quiet "$previous" && git -C "$host" branch --quiet -D "$branch"
       echo "   nothing to sync; back on $previous, and $branch removed"
@@ -1577,6 +1632,13 @@ main() {
   if [[ ${#overwrote[@]} -gt 0 ]]; then
     local_tail=" The sync also wrote the template over a local edit of $(joined "${overwrote[@]}")."
   fi
+  local cores=()
+  for f in ${cored[@]+"${cored[@]}"}; do cores+=("${f%%|*}"); done
+  for f in ${core_edited[@]+"${core_edited[@]}"}; do cores+=("$f"); done
+  if [[ ${#cores[@]} -gt 0 ]]; then
+    local_tail+=" $(joined "${cores[@]}") is LOKF core from lokf $lokf_version, the release \`$lock\` pins."
+    [[ ${#core_edited[@]} -eq 0 ]] || local_tail+=" The copy here differed from that release's file, a local edit."
+  fi
   if [[ ${#copied[@]} -eq 0 && ${#added[@]} -eq 0 ]]; then
     entry="- **The skills pin is at Knowledge Trust Ladder [$tag]($link).** None of the sidecar copies this repository carries changed.$local_tail$tail"
     [[ ${#overwrote[@]} -eq 0 ]] || entry="- **The skills pin is at Knowledge Trust Ladder [$tag]($link).**$local_tail$tail"
@@ -1587,6 +1649,7 @@ main() {
   local changed=()
   for f in ${copied[@]+"${copied[@]}"} ${overwrote[@]+"${overwrote[@]}"}; do changed+=("$f"); done
   for f in ${added[@]+"${added[@]}"}; do changed+=("${f%% (*}"); done
+  for f in ${cores[@]+"${cores[@]}"}; do changed+=("$f"); done
   for f in ${lock_files[@]+"${lock_files[@]}"}; do changed+=("$f"); done
   changelog="$(changelog_of "$host")"
   if [[ "$ignored" -eq 1 ]]; then
@@ -1710,6 +1773,15 @@ main() {
     if [[ ${#withheld[@]} -gt 0 ]]; then
       echo; echo "Not added, since \`.lokf/\` is gitignored here and a workflow needs the bundle on a remote branch:"; echo
       for f in "${withheld[@]}"; do echo "- \`$f\`"; done
+    fi
+    if [[ ${#cored[@]} -gt 0 || ${#core_edited[@]} -gt 0 || ${#core_left[@]} -gt 0 ]]; then
+      echo; echo "LOKF core, which the domain vocabulary imports, from the lokf release \`$lock\` pins:"; echo
+      for f in ${cored[@]+"${cored[@]}"}; do
+        IFS='|' read -r dst was want <<< "$f"
+        echo "- \`$dst\`: the file of lokf $want, in place of the older one from $was"
+      done
+      for f in ${core_edited[@]+"${core_edited[@]}"}; do echo "- \`$f\`: the file of lokf $lokf_version, in place of a copy that differed from it, a local edit"; done
+      for f in ${core_left[@]+"${core_left[@]}"}; do echo "- \`${f%%: *}\`: left as it is, since ${f#*: }"; done
     fi
     if [[ ${#unknown[@]} -gt 0 ]]; then
       echo; echo "Left for the next sync, since this copy of knowledge-sync.sh does not know their rule:"; echo

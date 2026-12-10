@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-10
+
+* **Changed**: a sync writes LOKF core from the `lokf` release the lock pins, and the publish job takes that path; both concepts say so. `policies/threat-model.md` and `playbooks/ktl-sidecar-skill.md` were edited since a person confirmed them; each label says so until the curator looks again.
+
 ## 2026-12-09
 
 * **Changed**: ktl-website skill names the preflight's `npm` line, where a registry's login comes from, and Mermaid's tiny build with the setting that names the whole package, as `references/prerequisites.md`, `references/deploy.md` and `references/customising.md` now say.
