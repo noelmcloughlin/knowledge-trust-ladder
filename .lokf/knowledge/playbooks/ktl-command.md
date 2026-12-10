@@ -31,8 +31,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
 generated:
   by: process:ktl-librarian
-  at: "2026-12-10T09:35:18Z"
-  revision: "sha256:fad98a4deee496d063f2e0e67a65fa633e1800f7cee81e9af1d75e602a9b30b9"
+  at: "2026-12-10T11:39:14Z"
+  revision: "sha256:e3d9591e52eb8d839954f142218d8d7cdf16c49da674259370385968ecfe80ab"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -45,9 +45,9 @@ verified:
 
 # Install the skills: `ktl skills`
 
-- `ktl skills install` copies the six skills into the folder an agent reads. Without `--agent` it installs for GitHub Copilot. `--agent claude-code` or `--agent codex` installs for those agents, and `--dest` names any other agent's folder. `--scope` takes `user` or `project`, and `--skill` installs one skill. The command says which agent it served, and names any other agent's folder at that scope whose KTL skills differ from the package's.
-- `ktl skills update` replaces the KTL skills in each folder that an agent reads and that already holds them, at project and user scope, whichever agent reads the folder. It does not add a skill. `--scope` limits it to one scope, and `--dest` names one folder. It names each folder it updated and the agent that reads it. It leaves three kinds of copy, and names each: one that `gh skill install` made, which `gh skill update` updates, a link, and a skill the package does not carry.
-- `ktl skills status` checks each folder an agent reads, and says whether each KTL skill there is the same as the package's. It exits 1 when a copy differs. A copy that `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs.
+- `ktl skills install` copies the six skills into the folder an agent reads. Without `--agent` it installs for GitHub Copilot. `--agent claude-code` or `--agent codex` installs for those agents, and `--dest` names any other agent's folder. `--scope` takes `user` or `project`, and `--skill` installs one skill. The command says which agent it served, and names any other agent's folder at that scope whose KTL skills differ from the package's. With no `--agent`, it also says when the home folder holds another agent's settings and none of GitHub Copilot's.
+- `ktl skills update` replaces the KTL skills in each folder that an agent reads and that already holds them, at project and user scope, whichever agent reads the folder. It does not add a skill. `--scope` limits it to one scope, and `--dest` names one folder. It names each folder it updated and the agent that reads it. A script that lost its executable bit gets it back. It leaves three kinds of copy, and names each: one that `gh skill install` made, which `gh skill update` updates, a link, and a skill the package does not carry.
+- `ktl skills status` checks each folder an agent reads, and says whether each KTL skill there is the same as the package's. It exits 1 when a copy differs, and names `ktl skills update`. A copy that `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs.
 - `ktl skills path` prints the folder that holds the skills, for `gh skill install --from-local`, `npx skills add` or a Claude Code plugin marketplace.
 
 `ktl skills` opens no network connection and runs nothing it copies.
