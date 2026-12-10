@@ -17,21 +17,21 @@ uvx ktl skills install --dest path/to/skills             # any other agent's fol
 
 `--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together, so one version pins them all.
 
-To update the skills for every agent at once, run:
+To update the skills for all three agents at once, run:
 
 ```bash
 uvx ktl@latest skills update
 ```
 
-It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, at project and user scope, and adds none. `--scope` limits it to one scope, and `--dest` updates another agent's folder. It names each folder it updated and the agent that reads it. It also names each copy it left: one `gh skill install` made, which `gh skill update` updates, a link, and a skill this package does not carry. Where `uv tool install` put the package, run `uv tool upgrade ktl`, then `ktl skills update`.
+It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, at project and user scope, and adds none. `--scope` limits it to one scope, and `--dest` updates another agent's folder. It names each folder it updated and the agent that reads it. A script that lost its executable bit gets it back. It also names each copy it left: one `gh skill install` made, which `gh skill update` updates, a link, and a skill this package does not carry. Where `uv tool install` put the package, run `uv tool upgrade ktl`, then `ktl skills update`.
 
-Without uv, write `pipx run ktl` in place of `uvx ktl`. `python3 -m pip install --user ktl`, then `python3 -m ktl` in place of `uvx ktl`, works where the system lets pip install for a user. Debian, Ubuntu and Homebrew refuse it.
+Without uv, write `pipx run ktl` in place of `uvx ktl`, and `pipx run --no-cache ktl` in place of `uvx ktl@latest`. `python3 -m pip install --user --upgrade ktl`, then `python3 -m ktl` in place of either, works where the system lets pip install for a user. Debian, Ubuntu and Homebrew refuse it.
 
 ## Check what is installed
 
-`ktl skills status` says, for each folder an agent reads at project and user scope, whether each KTL skill there is the same as this package's, and names each file that differs. A copy `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs. It exits 1 when a copy differs, so a script can act on it. `--dest` checks one folder.
+`ktl skills status` says, for each folder an agent reads at project and user scope, whether each KTL skill there is the same as this package's, and names each file that differs. A copy `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs. It exits 1 when a copy differs, so a script can act on it, and names `ktl skills update`. `--dest` checks one folder.
 
-`ktl skills install` says which agent it served, and names any other agent's folder at that scope whose KTL skills differ from this package's.
+`ktl skills install` says which agent it served, and names any other agent's folder at that scope whose KTL skills differ from this package's. With no `--agent`, it also says when the home folder holds another agent's settings and none of GitHub Copilot's.
 
 ## Set the GitHub settings
 

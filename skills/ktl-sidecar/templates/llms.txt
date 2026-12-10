@@ -13,8 +13,10 @@ them accordingly.
 
 The `ktl-docent` skill is the entry point for questions about this project.
 Install it if it is not present, from PyPI (`uvx ktl skills install --skill
-ktl-docent --scope user --agent <yours>`), with the GitHub CLI (`gh skill
-install noelmcloughlin/knowledge-trust-ladder ktl-docent --scope user --agent
+ktl-docent --scope user --agent <yours>` for `claude-code`, `codex` or
+`github-copilot`, and `--dest <your skills folder>` in place of `--scope` and
+`--agent` for any other agent), with the GitHub CLI (`gh skill install
+noelmcloughlin/knowledge-trust-ladder ktl-docent --scope user --agent
 <yours>`) or the Open Skills CLI (`npx skills add
 noelmcloughlin/knowledge-trust-ladder --skill ktl-docent --yes`);
 <https://w3id.org/ktl/docs/install/> has every route. Then answer

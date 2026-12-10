@@ -12,19 +12,20 @@ have:
 - the folder each agent reads, at each scope, the project's being the
   repository's top folder, and a folder given by hand;
 - one skill or all six, and a refusal of a name the package does not carry;
-- a line that says which agent it served, and one for each other agent's
-  copy it left at another release;
+- a line that says which agent it served, one that names another agent
+  whose settings the home folder holds where the default agent's are not,
+  and one for the other agents' copies it left at another release;
 - the same install lines on every page that gives them, one for each agent
-  the command knows;
+  the command knows, and no line on those pages the command refuses;
 - an earlier copy replaced whole, so a file the new release dropped is gone,
   and left whole when a copy fails;
 - a plain message, not a traceback, when a folder cannot be written;
 - a status that tells this package's copy from a changed one, and reads a
   copy `gh skill install` rewrote as the same release;
 - an update that replaces the KTL skills in each folder that holds them,
-  whichever agent reads it, adds no skill, and leaves a copy `gh skill
-  install` wrote, a link, and a skill the package does not carry, each with
-  a line that says so;
+  whichever agent reads it, adds no skill, gives a script its executable
+  bit back, and leaves a copy `gh skill install` wrote, a link, and a skill
+  the package does not carry, each with a line that says so;
 - the standard library alone, on Python 3.9, the oldest Python the package
   claims;
 - a build from the hashes .pypi/requirements.txt holds that makes the
@@ -292,14 +293,15 @@ def test_install_names_another_agents_copy_it_left_at_another_release(tmp_path):
     said = install("--scope", "user")
     assert said.endswith(
         "~/.claude/skills also holds KTL skills, and they differ from this package's. "
-        "To replace them, run this again with --agent claude-code.\n"
+        "To replace them, run ktl skills update --scope user.\n"
     ), said
     assert "also holds" not in install("--scope", "project"), "the note is about the scope the install wrote"
     assert "also holds" not in install("--scope", "user", "--agent", "claude-code")
     assert "also holds" not in install("--scope", "user"), "the copy it named is now this release's"
 
 
-def test_install_names_a_project_folder_that_only_dest_reaches(tmp_path):
+def test_install_names_each_project_folder_whose_copy_differs_and_update_replaces_them(tmp_path):
+    """The command the line gives reaches `.github/skills` too, which `install` writes only by --dest."""
     home, project = tmp_path / "home", tmp_path / "project"
     home.mkdir()
     (project / ".git").mkdir(parents=True)
@@ -308,9 +310,32 @@ def test_install_names_a_project_folder_that_only_dest_reaches(tmp_path):
         (project / folder / "ktl-docent" / "SKILL.md").write_text("an earlier release\n")
     run = ktl("skills", "install", "--scope", "project", "--agent", "claude-code", "--skill", "ktl-docent", cwd=project, home=home)
     assert run.returncode == 0, run.stderr
-    differ = "also holds KTL skills, and they differ from this package's. To replace them,"
-    assert f"{project / '.agents' / 'skills'} {differ} run this again with --agent codex or --agent github-copilot.\n" in run.stdout, run.stdout
-    assert f"{project / '.github' / 'skills'} {differ} give --dest {project / '.github' / 'skills'} in place of --scope.\n" in run.stdout, run.stdout
+    assert run.stdout.endswith(
+        f"{project / '.agents' / 'skills'} and {project / '.github' / 'skills'} also hold KTL skills, "
+        "and they differ from this package's. To replace them, run ktl skills update --scope project.\n"
+    ), run.stdout
+    assert ktl("skills", "update", "--scope", "project", cwd=project, home=home).returncode == 0
+    assert ktl("skills", "status", cwd=project, home=home).returncode == 0
+
+
+def test_install_with_no_agent_named_says_whose_settings_the_home_folder_holds(tmp_path):
+    """A person who uses Claude Code alone pastes the line that names no agent, and is told so."""
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    (home / ".codex").mkdir()
+    hint = "The home folder held ~/.claude and ~/.codex and no ~/.copilot, so your agent may be claude-code or codex.\n"
+    run = ktl("skills", "install", "--scope", "user", "--skill", "ktl-docent", cwd=tmp_path, home=home)
+    assert run.returncode == 0 and run.stdout.endswith(hint), run.stdout
+    run = ktl("skills", "install", "--scope", "user", "--skill", "ktl-docent", cwd=tmp_path, home=home)
+    assert "may be" not in run.stdout, "the first install made ~/.copilot, so the folder says no more"
+
+
+def test_install_refuses_an_agent_it_does_not_know_and_names_dest(tmp_path):
+    run = ktl("skills", "install", "--scope", "user", "--agent", "cursor", cwd=tmp_path, home=tmp_path)
+    assert run.returncode == 2
+    assert "no agent named cursor; --agent takes claude-code, codex or github-copilot. For any other agent, give the folder it reads with --dest" in run.stderr, run.stderr
+    assert list(tmp_path.iterdir()) == []
+    assert "--agent {claude-code,codex,github-copilot}" in ktl("skills", "install", "--help").stdout
 
 
 @pytest.mark.parametrize(
@@ -347,6 +372,7 @@ def test_status_names_what_changed_and_exits_1(tmp_path):
     run = ktl("skills", "status", "--dest", str(dest))
     assert run.returncode == 1
     assert "ktl-docent     differs from this package in 1 file (references/added-by-hand.md)" in run.stdout, run.stdout
+    assert run.stdout.endswith(f"To replace the copies that differ, run ktl skills update --dest {dest}.\n"), run.stdout
 
 
 def test_status_reads_a_copy_gh_rewrote_as_the_same_release(tmp_path):
@@ -402,16 +428,16 @@ def test_update_replaces_each_agents_earlier_copy_and_adds_no_skill(tmp_path):
     run = ktl("skills", "update", cwd=project, home=home)
     assert run.returncode == 0, run.stderr
     assert run.stdout.splitlines() == [
-        f"Nothing to update for codex, github-copilot in {project / '.agents' / 'skills'}.",
+        f"Nothing to update from {version} for codex, github-copilot in {project / '.agents' / 'skills'}.",
         f"Updated 1 skill from {version} for claude-code in ~/.claude/skills: ktl-docent",
         f"Updated 1 skill from {version} for codex in ~/.agents/skills: ktl-docent",
-        "Nothing to update for github-copilot in ~/.copilot/skills.",
+        f"Nothing to update from {version} for github-copilot in ~/.copilot/skills.",
     ], run.stdout
     assert ktl("skills", "status", cwd=project, home=home).returncode == 0
     assert [p.name for p in (home / ".claude" / "skills").iterdir()] == ["ktl-docent"], "update adds no skill"
     stale(home / ".claude" / "skills" / "ktl-docent")
     run = ktl("skills", "update", "--scope", "project", cwd=project, home=home)
-    assert run.stdout == f"Nothing to update for codex, github-copilot in {project / '.agents' / 'skills'}.\n", run.stdout
+    assert run.stdout == f"Nothing to update from {version} for codex, github-copilot in {project / '.agents' / 'skills'}.\n", run.stdout
     assert ktl("skills", "status", "--dest", str(home / ".claude" / "skills")).returncode == 1, "--scope narrows"
 
 
@@ -439,6 +465,24 @@ def test_update_leaves_a_gh_copy_a_link_and_a_skill_the_package_does_not_carry(t
     assert (dest / "ktl-prose").is_symlink()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows keeps no executable bit")
+def test_update_gives_a_script_its_executable_bit_back_whoever_installed_the_copy(tmp_path):
+    dest = tmp_path / "skills"
+    assert ktl("skills", "install", "--dest", str(dest), "--skill", "ktl-docent", "--skill", "ktl-prose").returncode == 0
+    skill_md = dest / "ktl-docent" / "SKILL.md"
+    skill_md.write_text(as_gh_installs(skill_md.read_text(encoding="utf-8"), "refs/tags/v9.9.9"), encoding="utf-8")
+    scripts = [dest / "ktl-docent" / "scripts" / "knowledge-report.sh", dest / "ktl-prose" / "scripts" / "prose-check.py"]
+    for script in scripts:
+        script.chmod(0o640)
+    before = tree(dest)
+    run = ktl("skills", "update", "--dest", str(dest), home=tmp_path / "home")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout == f"Marked the scripts executable again in {dest}: ktl-docent, ktl-prose\n", run.stdout
+    assert [stat.S_IMODE(script.stat().st_mode) for script in scripts] == [0o750, 0o750], "for whoever may read it"
+    assert tree(dest) == before, "gh's own SKILL.md is kept"
+    assert "lost the executable bit" not in ktl("skills", "status", "--dest", str(dest)).stdout
+
+
 def test_update_keeps_a_link_and_says_the_copy_it_leads_to_was_replaced(tmp_path):
     """`npx skills add` links each agent's folder to one shared copy, which update replaces in its own folder."""
     home = tmp_path / "home"
@@ -462,7 +506,14 @@ def test_update_says_when_it_finds_no_skill_and_writes_nothing(tmp_path):
     run = ktl("skills", "update", cwd=tmp_path, home=tmp_path)
     assert run.returncode == 1
     assert run.stdout.startswith("No KTL skill in ~/.claude/skills, "), run.stdout
-    assert run.stdout.endswith(". To install them, run ktl skills install.\n"), run.stdout
+    said = (
+        ". To install them, run ktl skills install --scope user --agent NAME, where NAME is claude-code, codex or "
+        "github-copilot. For a folder another agent reads, give --dest to install and to update.\n"
+    )
+    assert run.stdout.endswith(said), run.stdout
+    given = ktl("skills", "update", "--dest", "skills", cwd=tmp_path, home=tmp_path)
+    assert given.returncode == 1
+    assert given.stdout == "No KTL skill in skills. To install them, run ktl skills install --dest skills.\n", given.stdout
     both = ktl("skills", "update", "--scope", "user", "--dest", "x", cwd=tmp_path, home=tmp_path)
     assert both.returncode == 2 and "not both" in both.stderr
     assert list(tmp_path.iterdir()) == []
@@ -490,12 +541,14 @@ def test_update_goes_past_a_folder_it_cannot_write_and_exits_1(tmp_path):
     assert ktl("skills", "status", "--dest", str(locked)).returncode == 1, "the copy it could not replace is left whole"
 
 
-INSTALL_PAGES = ("README.md", "docs/install.md", "docs/first-bundle.md", "src/ktl/README.md")
+INSTALL_PAGES = ("README.md", "docs/install.md", "docs/first-bundle.md", "src/ktl/README.md", "alias/README.md")
 
 
 def install_lines(page: str) -> list[str]:
-    """The lines of the page's first code block that runs `ktl skills install`."""
-    blocks = re.findall(r"^```bash\n(.*?)^```$", (REPO / page).read_text(encoding="utf-8"), flags=re.M | re.S)
+    """The lines of the page's first code block that runs `skills install`,
+    with the alias package's command read as `ktl`."""
+    text = (REPO / page).read_text(encoding="utf-8").replace("uvx knowledge-trust-ladder ", "uvx ktl ")
+    blocks = re.findall(r"^```bash\n(.*?)^```$", text, flags=re.M | re.S)
     return next(block for block in blocks if "ktl skills install" in block).splitlines()
 
 
@@ -515,6 +568,21 @@ def test_each_page_gives_one_install_line_for_each_agent_the_command_knows(monke
     default = [line for line, words in zip(lines, commands) if "--scope" in words and "--agent" not in words]
     assert len(default) == 1 and default[0].endswith("the default"), "the line that names no agent says whose it is"
     assert sum("--dest" in words for words in commands) == 1, "one line serves any other agent, by its folder"
+
+
+def test_each_ktl_skills_command_a_page_gives_is_one_the_command_takes(monkeypatch):
+    """A page that tells a pipx reader to swap `uvx ktl` for another command must still give lines that run."""
+    monkeypatch.syspath_prepend(str(SRC))
+    parser = importlib.import_module("ktl.cli").build_parser()
+    seen = set()
+    for page in INSTALL_PAGES:
+        text = (REPO / page).read_text(encoding="utf-8")
+        for words in re.findall(r"^uvx ktl(?:@latest)? (skills [^#\n]*)", text, flags=re.M):
+            seen.add(parser.parse_args(words.split()).action)
+        assert "ktl@latest skills install" not in text, f"{page}: an upgrade is `skills update`, which names no agent"
+        if "pipx" in text and "ktl@latest" in text:
+            assert "pipx run --no-cache ktl" in text, f"{page}: pipx takes no @latest, and keeps a release it ran before"
+    assert seen == {"install", "update"}
 
 
 def test_the_command_imports_the_standard_library_alone():

@@ -44,8 +44,14 @@ AGENTS = {
 }
 DEFAULT_AGENT = "github-copilot"
 
-# A project folder Copilot-style agents also read, which no installer here
-# writes. `status` checks it, as the sidecar's preflight does.
+# The folder in the home folder where each agent keeps its own settings.
+# When no agent is named and the default agent's folder is missing beside
+# another agent's, `install` says so: the person may use the other agent.
+AGENT_HOMES = {"claude-code": ".claude", "codex": ".codex", "github-copilot": ".copilot"}
+
+# A project folder Copilot-style agents also read, which `install` writes
+# only by --dest. `status` checks it, as the sidecar's preflight does, and
+# `update` replaces the KTL skills it holds.
 OTHER_PROJECT_FOLDERS = {".github/skills": "github-copilot"}
 
 # Files a copy never needs: bytecode a Python run may have left beside a
@@ -219,11 +225,22 @@ def compare(installed: Path, carried: Path) -> tuple[list[str], list[str]]:
     return sorted(changed), not_executable
 
 
+def restore_executable(skill: Path, files: list[str]) -> None:
+    """Mark each named file of an installed skill executable again, for whoever may read it."""
+    for rel in files:
+        mode = (skill / rel).stat().st_mode
+        (skill / rel).chmod(mode | ((mode & 0o444) >> 2))
+
+
 def where(folder: Path) -> str:
     try:
         return "~/" + folder.relative_to(Path.home()).as_posix()
     except ValueError:
         return str(folder)
+
+
+def one_of(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
 
 
 def report(error: OSError) -> None:
@@ -285,25 +302,16 @@ def state(folder: Path, name: str, carried: list[str]) -> tuple[str, bool]:
     return f"same as this package{lost}{source}", True
 
 
-def left_elsewhere(scope: str, dest: Path) -> list[str]:
-    """One line for each other folder at this scope whose KTL skills are not
-    this package's, with the option that replaces them.
+def left_elsewhere(scope: str, dest: Path) -> list[Path]:
+    """The other folders at this scope whose KTL skills are not this package's.
 
     A person who updates one agent's copy and uses another agent keeps the
     earlier release there, and nothing else tells them. A folder that cannot
     be read is passed over: the install itself is done by now.
     """
     carried = skill_names()
-    lines = []
-    folders = {
-        folder: "run this again with " + " or ".join(f"--agent {agent}" for agent in agents)
-        for folder, agents in agent_folders(scope).items()
-    }
-    if scope == "project":
-        for name in OTHER_PROJECT_FOLDERS:
-            folder = project_root(Path.cwd()) / name
-            folders.setdefault(folder, f"give --dest {folder} in place of --scope")
-    for folder, how in folders.items():
+    left = []
+    for folder in folders_to_check(None, scope):
         if folder == dest:
             continue
         try:
@@ -311,8 +319,13 @@ def left_elsewhere(scope: str, dest: Path) -> list[str]:
         except OSError:
             continue
         if differs:
-            lines.append(f"{where(folder)} also holds KTL skills, and they differ from this package's. To replace them, {how}.")
-    return lines
+            left.append(folder)
+    return left
+
+
+def agents_here() -> list[str]:
+    """The agents whose settings folder the home folder holds."""
+    return sorted(agent for agent, folder in AGENT_HOMES.items() if (Path.home() / folder).is_dir())
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -337,8 +350,14 @@ def cmd_install(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
     unknown = [n for n in names if n not in available]
     if unknown:
         parser.error(f"no skill named {', '.join(unknown)}; this package carries {', '.join(available)}")
+    if args.agent and args.agent not in AGENTS:
+        parser.error(
+            f"no agent named {args.agent}; --agent takes {one_of(sorted(AGENTS))}. "
+            "For any other agent, give the folder it reads with --dest in place of --scope and --agent"
+        )
     agent = args.agent or DEFAULT_AGENT
     dest = args.dest if args.dest is not None else target_folder(agent, args.scope)
+    here = agents_here()
     install(names, dest)
     served = "" if args.dest is not None else f" for {agent}"
     print(f"Installed {len(names)} skill{'s' if len(names) != 1 else ''} from ktl {version()}{served} into {dest}: {', '.join(names)}")
@@ -346,8 +365,16 @@ def cmd_install(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
         if not args.agent:
             others = " or ".join(f"--agent {name}" for name in sorted(AGENTS) if name != DEFAULT_AGENT)
             print(f"No --agent was named, so {DEFAULT_AGENT} is the agent. For another agent, add {others}.")
-        for line in left_elsewhere(args.scope, dest):
-            print(line)
+            if here and DEFAULT_AGENT not in here:
+                found = " and ".join(f"~/{AGENT_HOMES[name]}" for name in here)
+                print(f"The home folder held {found} and no ~/{AGENT_HOMES[DEFAULT_AGENT]}, so your agent may be {one_of(here)}.")
+        left = left_elsewhere(args.scope, dest)
+        if left:
+            hold = "also holds" if len(left) == 1 else "also hold"
+            print(
+                f"{' and '.join(where(folder) for folder in left)} {hold} KTL skills, and they differ from this "
+                f"package's. To replace them, run ktl skills update --scope {args.scope}."
+            )
     return 0
 
 
@@ -359,7 +386,9 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
     """Replace the KTL skills in each folder an agent reads that holds them.
 
     A folder that holds no KTL skill is passed over, and a skill a folder
-    lacks is not added: `install` does both. Three kinds of copy are left,
+    lacks is not added: `install` does both. A copy that differs only in a
+    script that lost its executable bit gets the bit back, whoever installed
+    it, since the skills run their scripts. Three kinds of copy are left,
     each with a line that says why. `gh skill update` keeps the source and
     any pin that `gh skill install` wrote into a copy, so it updates that
     copy. A link may lead into a checkout or another tool's store, so update
@@ -377,6 +406,7 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
         stale: list[str] = []
         by_gh: list[str] = []
         foreign: list[str] = []
+        mended: list[str] = []
         linked = len(links)
         try:
             present = installed(folder)
@@ -385,10 +415,15 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
                 skill = folder / name
                 if name not in carried:
                     foreign.append(name)
-                elif state(folder, name, carried)[1]:
                     continue
-                elif skill.is_symlink():
-                    links.append(skill)
+                changed, not_executable = compare(skill, skills_dir() / name)
+                if skill.is_symlink():
+                    if changed:
+                        links.append(skill)
+                elif not changed:
+                    if not_executable:
+                        restore_executable(skill, not_executable)
+                        mended.append(name)
                 elif installed_by_gh(skill):
                     by_gh.append(name)
                 else:
@@ -404,8 +439,10 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
         if stale:
             count = f"{len(stale)} skill{'s' if len(stale) != 1 else ''}"
             print(f"Updated {count} from ktl {version()}{served} in {where(folder)}: {', '.join(stale)}")
-        elif present and not by_gh and len(links) == linked:
-            print(f"Nothing to update{served} in {where(folder)}.")
+        if mended:
+            print(f"Marked the scripts executable again{served} in {where(folder)}: {', '.join(mended)}")
+        if present and not (stale or mended or by_gh) and len(links) == linked:
+            print(f"Nothing to update from ktl {version()}{served} in {where(folder)}.")
         if by_gh:
             scan = f"--dir {folder} " if args.dest is not None else ""
             print(
@@ -435,7 +472,14 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
             kind = "it is a link" if len(names) == 1 else "they are links"
             print(f"Left {', '.join(names)} in {where(folder)}: {kind} to {where(target)}, and update replaces no link.")
     if not found and not failed:
-        print(f"No KTL skill in {', '.join(where(folder) for folder in folders)}. To install them, run ktl skills install.")
+        if args.dest is not None:
+            how = f"ktl skills install --dest {args.dest}"
+        else:
+            how = (
+                f"ktl skills install --scope {args.scope or 'user'} --agent NAME, where NAME is "
+                f"{one_of(sorted(AGENTS))}. For a folder another agent reads, give --dest to install and to update"
+            )
+        print(f"No KTL skill in {', '.join(where(folder) for folder in folders)}. To install them, run {how}.")
         return 1
     return 1 if failed else 0
 
@@ -459,13 +503,16 @@ def cmd_status(args: argparse.Namespace) -> int:
             print(f"  {'not here':<14} {', '.join(absent)}")
     if empty:
         print(f"No KTL skill in {', '.join(empty)}.")
+    if not in_step:
+        only = f" --dest {args.dest}" if args.dest is not None else ""
+        print(f"To replace the copies that differ, run ktl skills update{only}.")
     return 0 if in_step else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ktl",
-        description="List, locate, install and check the Knowledge Trust Ladder (KTL) skills this package carries, "
+        description="List, locate, install, update and check the Knowledge Trust Ladder (KTL) skills this package carries, "
         "and set the GitHub settings the workflows they install need.",
     )
     parser.add_argument("--version", action="version", version=f"ktl {version()}")
@@ -495,7 +542,9 @@ def build_parser() -> argparse.ArgumentParser:
         "To update every agent's copy later, run ktl skills update.",
     )
     install_parser.add_argument(
-        "--agent", choices=sorted(AGENTS), help=f"the agent whose folder to use (default: {DEFAULT_AGENT})"
+        "--agent",
+        metavar="{" + ",".join(sorted(AGENTS)) + "}",
+        help=f"the agent whose folder to use (default: {DEFAULT_AGENT})",
     )
     install_parser.add_argument("--scope", choices=["user", "project"], help="the user's folder, or this project's")
     install_parser.add_argument("--dest", type=Path, help="install into this folder instead")
@@ -510,10 +559,10 @@ def build_parser() -> argparse.ArgumentParser:
         "update",
         help="replace the KTL skills in every folder an agent reads that holds them",
         description="Replace each KTL skill in the folders an agent reads, at project and user scope, with this "
-        "package's copy, whichever agent reads the folder. A skill a folder lacks is not added. A copy gh skill "
-        "installed, a link, and a skill this package does not carry are left as they are, each with a line that "
-        "says so. ktl skills status shows what update would replace. Exits 1 when it finds no KTL skill, or "
-        "cannot write a folder.",
+        "package's copy, whichever agent reads the folder. A skill a folder lacks is not added. A script that "
+        "lost its executable bit gets it back. A copy gh skill installed, a link, and a skill this package does "
+        "not carry are left as they are, each with a line that says so, and the exit is still 0. ktl skills "
+        "status shows what update would replace. Exits 1 when it finds no KTL skill, or cannot write a folder.",
     )
     update.add_argument("--scope", choices=["user", "project"], help="only the user's folders, or only this project's")
     update.add_argument("--dest", type=Path, help="update this folder only")

@@ -425,7 +425,7 @@ if [ -n "$found" ]; then
       [ -d "$root/$dir/$s" ] || continue
       if [ -z "$first" ]; then first="$root/$dir/$s"
       elif [ "$(cd "$first" && pwd -P)" != "$(cd "$root/$dir/$s" && pwd -P)" ] && ! same_skill "$first" "$root/$dir/$s"; then
-        warn skills "two copies of $s differ: ${first#"$root"/} and $dir/$s - one is stale; reinstall or remove it"
+        warn skills "two copies of $s differ: ${first#"$root"/} and $dir/$s - one is stale; ktl skills update replaces it, or remove it"
       fi
     done
   done

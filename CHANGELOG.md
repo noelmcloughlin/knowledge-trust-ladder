@@ -6,12 +6,15 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Added
 
-- **`ktl skills update` replaces the KTL skills in every folder an agent reads that already holds them, so an upgrade does not need `--agent`.**
+- **`ktl skills update` replaces the KTL skills in every folder an agent reads that already holds them, so an upgrade does not need `--agent`.** A script that lost its executable bit gets it back.
+- **`ktl skills install` with no `--agent` says when the home folder holds another agent's settings and none of GitHub Copilot's.**
 
 ### Changed
 
 - **`ktl skills install` says which agent it installed for, and names any other agent's folder at that scope whose KTL skills differ from the package's.**
-- **The README, the install page, `llms.txt` and the package's page on PyPI give the PyPI route first, with one install line for each agent.**
+- **`ktl skills status` and the preflight's `skills` line name `ktl skills update` when a copy differs.**
+- **`ktl skills install` answers an `--agent` it does not know with the three it takes, and with `--dest` for any other.**
+- **The README, the install page, `llms.txt` and both packages' pages on PyPI give the PyPI route first, with one install line for each agent.**
 
 ## [0.75.2] - 2026-12-10
 

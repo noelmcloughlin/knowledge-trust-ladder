@@ -19,15 +19,15 @@ uvx ktl skills install --scope user --agent codex        # Codex
 uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
-To install only one skill, add `--skill ktl-docent`. To update the skills for every agent at once, run:
+To install only one skill, add `--skill ktl-docent`. To update the skills for all three agents at once, run:
 
 ```bash
 uvx ktl@latest skills update
 ```
 
-It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, and adds none. `--dest` updates another agent's folder.
+It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, in your home folder and in the repository you are in, and adds none. `--scope user` leaves the repository's folders alone, and `--dest` updates another agent's folder.
 
-Without uv, write `pipx run ktl` in place of `uvx ktl`. pip works inside a virtual environment. `python3 -m pip install --user ktl` works on some systems, but not on Debian, Ubuntu and Homebrew.
+Without uv, write `pipx run ktl` in place of `uvx ktl`, and `pipx run --no-cache ktl` in place of `uvx ktl@latest`. pip works inside a virtual environment. `python3 -m pip install --user ktl` works on some systems, but not on Debian, Ubuntu and Homebrew.
 
 `ktl skills status` says if the skills in each agent folder are the package's. `ktl skills path` prints the skills folder, which `gh skill install --from-local` and `npx skills add` take instead. The [package's page](https://pypi.org/project/ktl/) shows the Claude Code plugin route from the installed package.
 

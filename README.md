@@ -36,7 +36,7 @@ Then open your agent in a repository and say, in turn:
 3. "What in the bundle needs my confirmation?"
 4. "I have questions about the project."
 
-[Your first bundle](https://w3id.org/ktl/docs/first-bundle/) guides you. On GitHub, `uvx ktl gh plan` lists the settings your bundle's workflows need, and `uvx ktl gh apply` sets them. `uvx ktl@latest skills update` later updates the skills for every agent at once. [The install page](https://w3id.org/ktl/docs/install/#quick-start) gives the other ways to install: the GitHub CLI, the Open Skills CLI and a Claude Code plugin.
+[Your first bundle](https://w3id.org/ktl/docs/first-bundle/) guides you. On GitHub, `uvx ktl gh plan` lists the settings your bundle's workflows need, and `uvx ktl gh apply` sets them. `uvx ktl@latest skills update` later updates the skills for all three agents at once. [The install page](https://w3id.org/ktl/docs/install/#quick-start) gives the other ways to install: the GitHub CLI, the Open Skills CLI and a Claude Code plugin.
 
 > **Agents:** if `.lokf/knowledge/index.md` exists, read it first. `llms.txt` says how to weigh it.
 

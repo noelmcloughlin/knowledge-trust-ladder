@@ -3,7 +3,7 @@
 # upload under it. It carries no code. Each release depends on ktl at
 # exactly its own version, and its command is ktl's under the long name:
 #
-#   uvx knowledge-trust-ladder skills install --scope user
+#   uvx knowledge-trust-ladder skills install --agent claude-code --scope user
 #
 # pypi.yml builds it beside ktl from each release tag, with the same build
 # backend at the same hashes.
