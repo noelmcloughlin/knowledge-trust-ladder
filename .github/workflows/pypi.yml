@@ -144,7 +144,7 @@ jobs:
           "$RUNNER_TEMP/try/bin/ktl" --version
           "$RUNNER_TEMP/try/bin/knowledge-trust-ladder" --version
           "$RUNNER_TEMP/try/bin/ktl" skills install --dest "$RUNNER_TEMP/skills"
-          diff -r skills "$RUNNER_TEMP/skills"
+          diff -r -x .ktl-release skills "$RUNNER_TEMP/skills"
           "$RUNNER_TEMP/try/bin/ktl" skills status --dest "$RUNNER_TEMP/skills"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

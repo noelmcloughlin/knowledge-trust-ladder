@@ -26,6 +26,9 @@ have:
   whichever agent reads it, adds no skill, gives a script its executable
   bit back, and leaves a copy `gh skill install` wrote, a link, and a skill
   the package does not carry, each with a line that says so;
+- a file in each copy an installed package writes that names its release,
+  which a comparison passes over, and by which an update leaves a copy a
+  later release installed;
 - the standard library alone, on Python 3.9, the oldest Python the package
   claims;
 - a build from the hashes .pypi/requirements.txt holds that makes the
@@ -483,6 +486,65 @@ def test_update_gives_a_script_its_executable_bit_back_whoever_installed_the_cop
     assert "lost the executable bit" not in ktl("skills", "status", "--dest", str(dest)).stdout
 
 
+@pytest.fixture
+def released(monkeypatch, tmp_path, capsys):
+    """Run the command as release 1.2.0 would: a checkout has no version, and writes no marker."""
+    monkeypatch.syspath_prepend(str(SRC))
+    cli = importlib.import_module("ktl.cli")
+    monkeypatch.setattr(cli, "release", lambda: "1.2.0")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+
+    def run(*args: str) -> tuple[int, str]:
+        code = cli.main(list(args))
+        return code, capsys.readouterr().out
+
+    return run
+
+
+def test_install_names_its_release_in_each_copy_and_a_comparison_passes_over_it(released, tmp_path):
+    dest = tmp_path / "skills"
+    assert released("skills", "install", "--dest", str(dest), "--skill", "ktl-docent")[0] == 0
+    assert (dest / "ktl-docent" / ".ktl-release").read_text(encoding="utf-8") == "1.2.0\n"
+    code, said = released("skills", "status", "--dest", str(dest))
+    assert code == 0 and "  ktl-docent     same as this package\n" in said, said
+    checkout = tmp_path / "checkout"
+    assert ktl("skills", "install", "--dest", str(checkout), "--skill", "ktl-docent").returncode == 0
+    assert not (checkout / "ktl-docent" / ".ktl-release").exists(), "a checkout has no release to name"
+
+
+@pytest.mark.parametrize(
+    ("marker", "left"),
+    [("1.3.0\n", True), ("1.10.0", True), ("2.0.0rc1\n", True), ("1.2.0\n", False), ("1.1.9\n", False), (None, False), ("later\n", False)],
+    ids=["a later patch", "ten after two", "a later release candidate", "this release", "an earlier one", "no marker", "no version"],
+)
+def test_update_leaves_a_copy_a_later_release_installed(released, tmp_path, marker, left):
+    """An earlier package, still installed somewhere, must not take a copy back to its own release unasked."""
+    dest = tmp_path / "skills"
+    assert released("skills", "install", "--dest", str(dest), "--skill", "ktl-docent")[0] == 0
+    stale(dest / "ktl-docent")
+    file = dest / "ktl-docent" / ".ktl-release"
+    file.unlink() if marker is None else file.write_text(marker, encoding="utf-8")
+    before = tree(dest)
+    code, said = released("skills", "update", "--dest", str(dest))
+    assert code == 0, said
+    if left:
+        named = marker.strip()
+        assert said == (
+            f"Left ktl-docent in {dest}: ktl {named} installed it, and this is the earlier ktl 1.2.0. "
+            "Only ktl skills install replaces a later release's copy.\n"
+        ), said
+        assert tree(dest) == before
+        code, said = released("skills", "status", "--dest", str(dest))
+        assert code == 1 and f"(SKILL.md); installed from ktl {named}\n" in said, said
+        code, said = released("skills", "install", "--dest", str(dest), "--skill", "ktl-docent")
+        assert code == 0 and said.endswith(f"ktl {named}, a later release, had installed ktl-docent there.\n"), said
+    else:
+        assert said == f"Updated 1 skill from ktl 1.2.0 in {dest}: ktl-docent\n", said
+    assert file.read_text(encoding="utf-8") == "1.2.0\n", "the copy this release wrote names it"
+    assert released("skills", "status", "--dest", str(dest))[0] == 0
+
+
 def test_update_keeps_a_link_and_says_the_copy_it_leads_to_was_replaced(tmp_path):
     """`npx skills add` links each agent's folder to one shared copy, which update replaces in its own folder."""
     home = tmp_path / "home"
@@ -704,8 +766,11 @@ def test_the_installed_wheels_install_the_skills(dist, tmp_path):
     run = subprocess.run([str(command), "skills", "install", "--dest", str(dest)], capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
     paths = [line.split(maxsplit=3)[3][len("skills/") :] for line in tracked("skills")]
-    assert sorted(tree(dest)) == sorted(paths)
+    markers = {f"{name}/.ktl-release" for name in SKILLS}
+    assert sorted(tree(dest)) == sorted([*paths, *markers])
     for rel in paths:
         assert (dest / rel).read_bytes() == (REPO / "skills" / rel).read_bytes(), rel
+    version = sorted(dist.glob("ktl/*.whl"))[0].name.split("-")[1]
+    assert {(dest / rel).read_text(encoding="utf-8") for rel in markers} == {version + "\n"}
     status = subprocess.run([str(bin_dir / "ktl"), "skills", "status", "--dest", str(dest)], capture_output=True, text=True)
     assert status.returncode == 0, status.stdout + status.stderr

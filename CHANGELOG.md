@@ -7,6 +7,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Added
 
 - **`ktl skills update` replaces the KTL skills in every folder an agent reads that already holds them, so an upgrade does not need `--agent`.** A script that lost its executable bit gets it back.
+- **`ktl skills install` leaves a `.ktl-release` file in each skill folder, and `ktl skills update` leaves a copy that a later release installed.** The preflight passes over the file.
 - **`ktl skills install` with no `--agent` says when the home folder holds another agent's settings and none of GitHub Copilot's.**
 
 ### Changed

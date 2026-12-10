@@ -5,9 +5,10 @@ GitHub settings the workflows those skills install need (src/ktl/gh.py).
 The package holds the six skills under `ktl/skills/` and the Claude Code
 plugin manifest under `ktl/.claude-plugin/`, each byte for byte as the
 release tag holds them. `ktl skills install` copies skill folders into the
-folder an agent reads. `ktl skills update` replaces the KTL skills in each
-folder an agent reads that already holds them, so an upgrade does not need
-`--agent`.
+folder an agent reads, and leaves a `.ktl-release` file in each that names
+the release. `ktl skills update` replaces the KTL skills in each folder an
+agent reads that already holds them, so an upgrade does not need `--agent`,
+and leaves a copy whose file names a later release.
 Neither calls another tool, so both work the same on every operating system
 and forge, and with no network once the package is installed. `gh skill
 install --from-local` and `npx skills add` take the folder `ktl skills path`
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import stat
 import sys
@@ -58,6 +60,12 @@ OTHER_PROJECT_FOLDERS = {".github/skills": "github-copilot"}
 # script.
 IGNORED = shutil.ignore_patterns("__pycache__", "*.pyc")
 
+# The file `install` leaves at the top of each skill folder it writes, with
+# the package's version on one line. `update` reads it to tell a later
+# release's copy from an earlier one's. The package carries none, and a
+# comparison of two copies passes over it.
+MARKER = ".ktl-release"
+
 
 def package_root() -> Path:
     """Return the folder that holds `skills/` and `.claude-plugin/`.
@@ -83,15 +91,42 @@ def skill_names() -> list[str]:
     return sorted(p.parent.name for p in skills_dir().glob("*/SKILL.md"))
 
 
-def version() -> str:
+def release() -> str:
+    """This package's version, or '' in a checkout, which has none."""
     try:
         from importlib.metadata import PackageNotFoundError, version as dist_version
     except ImportError:  # pragma: no cover - every supported Python has it
-        return "unknown"
+        return ""
     try:
         return dist_version("ktl")
     except PackageNotFoundError:
-        return "0.0.0 (a checkout, not an installed package)"
+        return ""
+
+
+def version() -> str:
+    return release() or "0.0.0 (a checkout, not an installed package)"
+
+
+def release_of(skill: Path) -> str:
+    """The release the marker in an installed skill names, or '' where no marker names one."""
+    try:
+        with (skill / MARKER).open(encoding="utf-8") as marker:
+            text = marker.read(64).strip()
+    except (OSError, ValueError):
+        return ""
+    return text if re.fullmatch(r"\d+(\.\d+)*[0-9A-Za-z.+-]*", text) else ""
+
+
+def numbers(text: str) -> tuple[int, ...]:
+    """The leading numbers of a version, which order two releases: 0.75.2 before 0.76.0."""
+    found = re.match(r"\d+(\.\d+)*", text)
+    return tuple(int(number) for number in found.group().split(".")) if found else ()
+
+
+def later(skill: Path) -> str:
+    """The release an installed skill's marker names, when it is later than this package's, or ''."""
+    theirs, mine = release_of(skill), release()
+    return theirs if theirs and mine and numbers(theirs) > numbers(mine) else ""
 
 
 def scalar(text: str) -> str:
@@ -165,7 +200,8 @@ def install(names: list[str], dest: Path) -> None:
     the old folders are swapped for the new ones only once all are copied.
     So a copy that fails, for want of space, say, leaves the earlier release
     whole rather than half replaced. The staging folder holds each skill a
-    level down, where no agent looks for one.
+    level down, where no agent looks for one. Each copy gets the marker that
+    names this release.
     """
     dest.mkdir(parents=True, exist_ok=True)
     source = skills_dir()
@@ -173,6 +209,8 @@ def install(names: list[str], dest: Path) -> None:
     try:
         for name in names:
             shutil.copytree(source / name, staging / name, ignore=IGNORED)
+            if release():
+                (staging / name / MARKER).write_text(release() + "\n", encoding="utf-8")
         for name in names:
             target = dest / name
             if target.is_symlink() or target.is_file():
@@ -185,11 +223,11 @@ def install(names: list[str], dest: Path) -> None:
 
 
 def files_of(folder: Path) -> dict[str, Path]:
-    """Every file in a skill folder by its path inside it, bytecode aside."""
+    """Every file in a skill folder by its path inside it, bytecode and the marker aside."""
     return {
         p.relative_to(folder).as_posix(): p
         for p in sorted(folder.rglob("*"))
-        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc" and p != folder / MARKER
     }
 
 
@@ -293,7 +331,10 @@ def state(folder: Path, name: str, carried: list[str]) -> tuple[str, bool]:
         return "not in this package: an older release's, or another's", False
     changed, not_executable = compare(skill, skills_dir() / name)
     ref = installed_by_gh(skill)
+    theirs = release_of(skill)
     source = f"; installed by gh skill from {ref}" if ref else ""
+    if not ref and theirs and theirs != release():
+        source = f"; installed from ktl {theirs}"
     if changed:
         shown = ", ".join(changed[:3]) + (", ..." if len(changed) > 3 else "")
         count = f"{len(changed)} file{'s' if len(changed) != 1 else ''}"
@@ -358,9 +399,15 @@ def cmd_install(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
     agent = args.agent or DEFAULT_AGENT
     dest = args.dest if args.dest is not None else target_folder(agent, args.scope)
     here = agents_here()
+    replaced: dict[str, list[str]] = {}
+    for name in names:
+        if later(dest / name):
+            replaced.setdefault(later(dest / name), []).append(name)
     install(names, dest)
     served = "" if args.dest is not None else f" for {agent}"
     print(f"Installed {len(names)} skill{'s' if len(names) != 1 else ''} from ktl {version()}{served} into {dest}: {', '.join(names)}")
+    for theirs, held in replaced.items():
+        print(f"ktl {theirs}, a later release, had installed {', '.join(held)} there.")
     if args.dest is None:
         if not args.agent:
             others = " or ".join(f"--agent {name}" for name in sorted(AGENTS) if name != DEFAULT_AGENT)
@@ -388,13 +435,15 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
     A folder that holds no KTL skill is passed over, and a skill a folder
     lacks is not added: `install` does both. A copy that differs only in a
     script that lost its executable bit gets the bit back, whoever installed
-    it, since the skills run their scripts. Three kinds of copy are left,
+    it, since the skills run their scripts. Four kinds of copy are left,
     each with a line that says why. `gh skill update` keeps the source and
     any pin that `gh skill install` wrote into a copy, so it updates that
     copy. A link may lead into a checkout or another tool's store, so update
-    writes neither through it nor over it. A skill this package does not
-    carry is an older release's or another's. A link is reported last,
-    since the copy it leads to may be one this run replaced.
+    writes neither through it nor over it. A copy whose marker names a later
+    release would go back to an earlier one, which a person asks for with
+    `install`. A skill this package does not carry is an older release's or
+    another's. A link is reported last, since the copy it leads to may be
+    one this run replaced.
     """
     if args.dest is not None and args.scope:
         parser.error("give --dest, or --scope, not both")
@@ -407,6 +456,7 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
         by_gh: list[str] = []
         foreign: list[str] = []
         mended: list[str] = []
+        newer: dict[str, list[str]] = {}
         linked = len(links)
         try:
             present = installed(folder)
@@ -426,6 +476,8 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
                         mended.append(name)
                 elif installed_by_gh(skill):
                     by_gh.append(name)
+                elif later(skill):
+                    newer.setdefault(later(skill), []).append(name)
                 else:
                     stale.append(name)
             if stale:
@@ -441,13 +493,18 @@ def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int
             print(f"Updated {count} from ktl {version()}{served} in {where(folder)}: {', '.join(stale)}")
         if mended:
             print(f"Marked the scripts executable again{served} in {where(folder)}: {', '.join(mended)}")
-        if present and not (stale or mended or by_gh) and len(links) == linked:
+        if present and not (stale or mended or by_gh or newer) and len(links) == linked:
             print(f"Nothing to update from ktl {version()}{served} in {where(folder)}.")
         if by_gh:
             scan = f"--dir {folder} " if args.dest is not None else ""
             print(
                 f"Left {', '.join(by_gh)} in {where(folder)}: gh skill installed {them(by_gh)}. "
                 f"To update {them(by_gh)}, run gh skill update {scan}{' '.join(by_gh)}."
+            )
+        for theirs, held in newer.items():
+            print(
+                f"Left {', '.join(held)} in {where(folder)}: ktl {theirs} installed {them(held)}, and this is the "
+                f"earlier ktl {release()}. Only ktl skills install replaces a later release's copy."
             )
         if foreign:
             print(f"Left {', '.join(foreign)} in {where(folder)}: this package does not carry {them(foreign)}.")
@@ -536,7 +593,8 @@ def build_parser() -> argparse.ArgumentParser:
         "install",
         help="copy the skills into the folder an agent reads",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="Copy the skills into the folder an agent reads, replacing any earlier copy of each.",
+        description="Copy the skills into the folder an agent reads, replacing any earlier copy of each, and "
+        f"leave a {MARKER} file in each that names this release.",
         epilog=f"Where each agent reads skills (project scope is relative to the repository's top folder):\n{table}\n\n"
         f"With no --agent, the agent is {DEFAULT_AGENT}. Give --dest for any other agent or folder. "
         "To update every agent's copy later, run ktl skills update.",
@@ -560,9 +618,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="replace the KTL skills in every folder an agent reads that holds them",
         description="Replace each KTL skill in the folders an agent reads, at project and user scope, with this "
         "package's copy, whichever agent reads the folder. A skill a folder lacks is not added. A script that "
-        "lost its executable bit gets it back. A copy gh skill installed, a link, and a skill this package does "
-        "not carry are left as they are, each with a line that says so, and the exit is still 0. ktl skills "
-        "status shows what update would replace. Exits 1 when it finds no KTL skill, or cannot write a folder.",
+        "lost its executable bit gets it back. A copy gh skill installed, a link, a copy a later release of ktl "
+        "installed, and a skill this package does not carry are left as they are, each with a line that says so, "
+        "and the exit is still 0. ktl skills status shows what update would replace. Exits 1 when it finds no KTL "
+        "skill, or cannot write a folder.",
     )
     update.add_argument("--scope", choices=["user", "project"], help="only the user's folders, or only this project's")
     update.add_argument("--dest", type=Path, help="update this folder only")
