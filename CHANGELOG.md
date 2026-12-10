@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The website's schema overview draws a diagram of a large schema: the entity-relationship diagram without attributes, or else the class hierarchy, where it once drew none.**
+
 ## [0.75.1] - 2026-12-09
 
 ### Changed
