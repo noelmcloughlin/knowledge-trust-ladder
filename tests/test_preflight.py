@@ -369,6 +369,17 @@ def test_reads_a_copy_gh_rewrote_as_the_release_it_came_from(tmp_path, installed
     assert result and bool(said) == warns, result.out
 
 
+@pytest.mark.parametrize("markers", [("0.76.0\n", None), ("0.76.0\n", "0.75.0\n")], ids=["in one copy", "of two releases"])
+def test_passes_over_the_release_file_ktl_leaves_in_a_copy(tmp_path, markers):
+    """`ktl skills install` names its release in each copy, and a skill two releases hold alike is one skill."""
+    for folder, marker in zip((".claude", ".agents"), markers):
+        write(tmp_path / folder / "skills" / "ktl-docent" / "SKILL.md", RELEASED_SKILL_MD)
+        if marker:
+            write(tmp_path / folder / "skills" / "ktl-docent" / ".ktl-release", marker)
+    result = preflight(tmp_path, env={"HOME": tmp_path / "home"})
+    assert result and "two copies of ktl-docent differ" not in result.out, result.out
+
+
 def test_warns_when_run_from_a_folder_inside_the_sidecar_skill(tmp_path):
     skill = tmp_path / "ktl-sidecar"
     write(skill / "SKILL.md", "---\nname: ktl-sidecar\n---\n")

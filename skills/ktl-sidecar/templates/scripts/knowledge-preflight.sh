@@ -394,10 +394,12 @@ skill_md_body() {
        { lead = 0; print }' "$1"
 }
 # Two copies of a skill hold one release when every file matches, the
-# SKILL.md compared through skill_md_head and skill_md_body.
+# SKILL.md compared through skill_md_head and skill_md_body. The .ktl-release
+# file that ktl skills install leaves in a copy is passed over.
 same_skill() {
   local differ
-  differ="$(diff -rq "$1" "$2" 2>&1)" && return 0
+  differ="$(diff -rq "$1" "$2" 2>&1 | grep -vF .ktl-release)"
+  [ -z "$differ" ] && return 0
   [ "$differ" = "Files $1/SKILL.md and $2/SKILL.md differ" ] || return 1
   cmp -s <(skill_md_head "$1/SKILL.md") <(skill_md_head "$2/SKILL.md") && cmp -s <(skill_md_body "$1/SKILL.md") <(skill_md_body "$2/SKILL.md")
 }
@@ -425,7 +427,7 @@ if [ -n "$found" ]; then
       [ -d "$root/$dir/$s" ] || continue
       if [ -z "$first" ]; then first="$root/$dir/$s"
       elif [ "$(cd "$first" && pwd -P)" != "$(cd "$root/$dir/$s" && pwd -P)" ] && ! same_skill "$first" "$root/$dir/$s"; then
-        warn skills "two copies of $s differ: ${first#"$root"/} and $dir/$s - one is stale; reinstall or remove it"
+        warn skills "two copies of $s differ: ${first#"$root"/} and $dir/$s - one is stale; ktl skills update replaces it, or remove it"
       fi
     done
   done

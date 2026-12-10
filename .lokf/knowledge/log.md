@@ -2,6 +2,15 @@
 
 ## 2026-12-10
 
+* **Changed**: The ktl command says that an install leaves a `.ktl-release` file in each skill folder, and that an update leaves a copy a later release installed, as `src/ktl/README.md` now says.
+* **Changed**: The ktl command says that an update gives a script its executable bit back, that status names `ktl skills update`, and that an install with no `--agent` says when the home folder holds another agent's settings, as `src/ktl/README.md` now says.
+* **Changed**: Why the skills live in their own repository gives `pipx run --no-cache ktl` for an update without uv, and says the update covers three agents, as `docs/install.md` now does.
+* **Changed**: The ktl command names `ktl skills update`, which replaces the KTL skills in each agent's folder that holds them, as `src/ktl/README.md` now says.
+* **Changed**: Why the skills live in their own repository gives `uvx ktl@latest skills update` as the way to update the skills for every agent, as `docs/install.md` now does.
+* **Changed**: Why the skills live in their own repository gives the PyPI route first, with the line `docs/install.md` has for each agent, and names no version of the GitHub CLI.
+* **Changed**: Your first bundle installs the skills from PyPI in step 1, with a line for each agent, as `docs/first-bundle.md` now does.
+* **Changed**: The ktl command says that an install names the agent it served, and any other agent's folder whose copy differs, as `src/ktl/README.md` now says.
+* **Changed**: gh skill (GitHub CLI) says the command asks for a missing argument when it runs interactively, as the install manual says.
 * **Changed**: a sync writes LOKF core from the `lokf` release the lock pins, and the publish job takes that path; both concepts say so. `policies/threat-model.md` and `playbooks/ktl-sidecar-skill.md` were edited since a person confirmed them; each label says so until the curator looks again.
 
 ## 2026-12-09

@@ -89,7 +89,7 @@ tests/                     the behavioural tests of the sidecar scripts and the 
 evals/                     the holdout as `claude plugin eval` cases, one directory per question with its prompt, graders and scaffold; README.md says how to run it
   scaffold-bundle.sh       copies .lokf/knowledge/ alone into a run's empty directory
 pyproject.toml             builds the ktl package for PyPI: the skills and .claude-plugin/ verbatim, and the command in src/ktl/
-src/ktl/                   the `ktl` command, standard library only: `ktl skills list|path|install|status`, `ktl gh` for a repository's GitHub settings, and the package's PyPI page
+src/ktl/                   the `ktl` command, standard library only: `ktl skills list|path|install|update|status`, `ktl gh` for a repository's GitHub settings, and the package's PyPI page
 alias/                     the knowledge-trust-ladder package: no code, it installs ktl at the same version under the repository's name
 justfile                   `just docent-eval` runs that suite under a cost cap, `just docent-holdout` its test; the sidecar's recipes stay in .lokf/justfile
 website/                   the website: Hugo, this repository's copy of ktl-website's templates
