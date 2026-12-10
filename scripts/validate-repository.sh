@@ -441,8 +441,9 @@ done
 #
 #     The sidecar's knowledge-sync.manifest is the one list of copies that the
 #     sync script, the preflight and this check read, so it is checked first.
-#     Each template it names must exist, each always and needs line must name
-#     a template it lists, and each file under the templates' github/,
+#     Each template it names must exist, a core line names a file of the
+#     lokf package instead, each always and needs line must name a template
+#     it lists, and each file under the templates' github/,
 #     scripts/ and m365/ folders must be in it. So no new workflow or script
 #     is released without a sync.
 #
@@ -458,6 +459,10 @@ while read -r rule template copy _; do
       [ -f "$templates/$template" ] || err "$manifest lists $template, which is not under $templates/"
       [ -n "$copy" ] || err "$manifest has a $rule line for $template with no copy path"
       listed="$listed $template" ;;
+    core)
+      # The file is in the lokf package, not under the templates.
+      case "$template" in lokf/*) ;; *) err "$manifest has a core line for $template, which is not a file of the lokf package" ;; esac
+      [ -n "$copy" ] || err "$manifest has a core line for $template with no copy path" ;;
     always|needs)
       case " $listed " in
         *" $template "*) ;;
@@ -473,7 +478,7 @@ while IFS= read -r f; do
     *) err "$f is not in $manifest, so no host would get a sync of it" ;;
   esac
 done < <(find "$templates/github" "$templates/scripts" "$templates/m365" -type f ! -path '*/__pycache__/*' | sort)
-for rule in copy titled pinned always needs; do
+for rule in copy titled pinned always needs core; do
   grep -qE "^rules=\".*\b$rule\b" "$templates/scripts/knowledge-sync.sh" || err "knowledge-sync.sh does not know the manifest rule $rule"
 done
 

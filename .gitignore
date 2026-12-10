@@ -2,8 +2,9 @@
 .DS_Store
 *.swp
 
-# Local tooling, if a contributor runs npm/npx here directly
-node_modules/
+# Local tooling, if a contributor runs npm/npx here directly, or links
+# another checkout's folder here; no slash, so a link is ignored too
+node_modules
 
 # Installed agent runtime state is local to the consuming repo, not source content.
 .agents/
