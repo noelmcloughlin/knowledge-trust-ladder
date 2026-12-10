@@ -1,16 +1,18 @@
-"""The `ktl` command: list, locate, install and check the Knowledge Trust
-Ladder skills that this package carries, and, with `ktl gh`, set the GitHub
-settings the workflows those skills install need (src/ktl/gh.py).
+"""The `ktl` command: list, locate, install, update and check the Knowledge
+Trust Ladder skills that this package carries, and, with `ktl gh`, set the
+GitHub settings the workflows those skills install need (src/ktl/gh.py).
 
 The package holds the six skills under `ktl/skills/` and the Claude Code
 plugin manifest under `ktl/.claude-plugin/`, each byte for byte as the
 release tag holds them. `ktl skills install` copies skill folders into the
-folder an agent reads, and calls no other tool, so it works the same on
-every operating system and forge, and with no network once the package is
-installed. `gh skill install --from-local` and `npx skills add` take the
-folder `ktl skills path` prints, where either is at hand. `ktl skills
-status` says, for each folder an agent reads, whether the KTL skills there
-are this package's.
+folder an agent reads. `ktl skills update` replaces the KTL skills in each
+folder an agent reads that already holds them, so an upgrade does not need
+`--agent`.
+Neither calls another tool, so both work the same on every operating system
+and forge, and with no network once the package is installed. `gh skill
+install --from-local` and `npx skills add` take the folder `ktl skills path`
+prints, where either is at hand. `ktl skills status` says, for each folder
+an agent reads, whether the KTL skills there are this package's.
 
 The command uses the standard library alone and runs on Python 3.9 or
 later, the python3 that RHEL 9 includes. The verbs are those of the lokf
@@ -34,7 +36,7 @@ from pathlib import Path
 # only its own, and Copilot and Codex differ at user scope. So GitHub Copilot
 # is the agent when none is named, as it is for `gh skill install` where gh
 # cannot ask. `install` says which agent it served, since a person who pastes
-# a command that names none may use another.
+# a command that names none may use another, and `update` serves them all.
 AGENTS = {
     "claude-code": (".claude/skills", ".claude/skills"),
     "codex": (".agents/skills", ".agents/skills"),
@@ -224,6 +226,12 @@ def where(folder: Path) -> str:
         return str(folder)
 
 
+def report(error: OSError) -> None:
+    """Say plainly, without a traceback, what could not be read or written."""
+    reason = error.strerror or str(error)
+    print(f"ktl: {reason}: {error.filename}" if error.filename else f"ktl: {reason}", file=sys.stderr)
+
+
 def agent_folders(scope: str) -> dict[Path, list[str]]:
     """Each folder `install` writes at one scope, with the agents it serves there."""
     root = Path.home() if scope == "user" else project_root(Path.cwd())
@@ -233,18 +241,20 @@ def agent_folders(scope: str) -> dict[Path, list[str]]:
     return agents
 
 
-def folders_to_check(dest: Path | None) -> dict[Path, list[str]]:
+def folders_to_check(dest: Path | None, scope: str | None = None) -> dict[Path, list[str]]:
     """Each folder an agent reads skills from, with who reads it: the
-    project's folders first, then the user's."""
+    project's folders first, then the user's, or those of one scope."""
     if dest is not None:
         return {dest: []}
     readers: dict[Path, list[str]] = {}
-    for folder, agents in agent_folders("project").items():
-        readers.setdefault(folder, []).extend(f"{agent}, project" for agent in agents)
-    for folder, agent in OTHER_PROJECT_FOLDERS.items():
-        readers.setdefault(project_root(Path.cwd()) / folder, []).append(f"{agent}, project")
-    for folder, agents in agent_folders("user").items():
-        readers.setdefault(folder, []).extend(f"{agent}, user" for agent in agents)
+    if scope != "user":
+        for folder, agents in agent_folders("project").items():
+            readers.setdefault(folder, []).extend(f"{agent}, project" for agent in agents)
+        for folder, agent in OTHER_PROJECT_FOLDERS.items():
+            readers.setdefault(project_root(Path.cwd()) / folder, []).append(f"{agent}, project")
+    if scope != "project":
+        for folder, agents in agent_folders("user").items():
+            readers.setdefault(folder, []).extend(f"{agent}, user" for agent in agents)
     return readers
 
 
@@ -253,14 +263,20 @@ def installed(folder: Path) -> list[str]:
     return sorted(p.parent.name for p in folder.glob("ktl-*/SKILL.md")) if folder.is_dir() else []
 
 
+def installed_by_gh(skill: Path) -> str:
+    """The ref `gh skill install` named in the metadata block it wrote, or ''."""
+    ref = read_skill_md(skill / "SKILL.md")[1].get("github-ref", "")
+    return ref.rsplit("/", 1)[-1]
+
+
 def state(folder: Path, name: str, carried: list[str]) -> tuple[str, bool]:
     """One installed skill's line in `status`, and whether it matches this package."""
     skill = folder / name
     if name not in carried:
         return "not in this package: an older release's, or another's", False
     changed, not_executable = compare(skill, skills_dir() / name)
-    ref = read_skill_md(skill / "SKILL.md")[1].get("github-ref", "")
-    source = f"; installed by gh skill from {ref.rsplit('/', 1)[-1]}" if ref else ""
+    ref = installed_by_gh(skill)
+    source = f"; installed by gh skill from {ref}" if ref else ""
     if changed:
         shown = ", ".join(changed[:3]) + (", ..." if len(changed) > 3 else "")
         count = f"{len(changed)} file{'s' if len(changed) != 1 else ''}"
@@ -335,6 +351,95 @@ def cmd_install(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
     return 0
 
 
+def them(names: list[str]) -> str:
+    return "it" if len(names) == 1 else "them"
+
+
+def cmd_update(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    """Replace the KTL skills in each folder an agent reads that holds them.
+
+    A folder that holds no KTL skill is passed over, and a skill a folder
+    lacks is not added: `install` does both. Three kinds of copy are left,
+    each with a line that says why. `gh skill update` keeps the source and
+    any pin that `gh skill install` wrote into a copy, so it updates that
+    copy. A link may lead into a checkout or another tool's store, so update
+    writes neither through it nor over it. A skill this package does not
+    carry is an older release's or another's. A link is reported last,
+    since the copy it leads to may be one this run replaced.
+    """
+    if args.dest is not None and args.scope:
+        parser.error("give --dest, or --scope, not both")
+    carried = skill_names()
+    folders = folders_to_check(args.dest, args.scope)
+    found = failed = False
+    links: list[Path] = []
+    for folder, readers in folders.items():
+        stale: list[str] = []
+        by_gh: list[str] = []
+        foreign: list[str] = []
+        linked = len(links)
+        try:
+            present = installed(folder)
+            found = found or bool(present)
+            for name in present:
+                skill = folder / name
+                if name not in carried:
+                    foreign.append(name)
+                elif state(folder, name, carried)[1]:
+                    continue
+                elif skill.is_symlink():
+                    links.append(skill)
+                elif installed_by_gh(skill):
+                    by_gh.append(name)
+                else:
+                    stale.append(name)
+            if stale:
+                install(stale, folder)
+        except OSError as error:
+            failed = True
+            report(error)
+            continue
+        agents = sorted({reader.split(",")[0] for reader in readers})
+        served = f" for {', '.join(agents)}" if agents else ""
+        if stale:
+            count = f"{len(stale)} skill{'s' if len(stale) != 1 else ''}"
+            print(f"Updated {count} from ktl {version()}{served} in {where(folder)}: {', '.join(stale)}")
+        elif present and not by_gh and len(links) == linked:
+            print(f"Nothing to update{served} in {where(folder)}.")
+        if by_gh:
+            scan = f"--dir {folder} " if args.dest is not None else ""
+            print(
+                f"Left {', '.join(by_gh)} in {where(folder)}: gh skill installed {them(by_gh)}. "
+                f"To update {them(by_gh)}, run gh skill update {scan}{' '.join(by_gh)}."
+            )
+        if foreign:
+            print(f"Left {', '.join(foreign)} in {where(folder)}: this package does not carry {them(foreign)}.")
+    groups: dict[tuple[Path, Path, bool], list[str]] = {}
+    for link in links:
+        try:
+            same = state(link.parent, link.name, carried)[1]
+        except OSError as error:
+            failed = True
+            report(error)
+            continue
+        target = Path(os.path.normpath(link.parent / os.readlink(link))).parent
+        groups.setdefault((link.parent, target, same), []).append(link.name)
+    for (folder, target, same), names in groups.items():
+        if same:
+            agents = sorted({reader.split(",")[0] for reader in folders[folder]})
+            reader = ", ".join(agents) if agents else "it"
+            reads = "reads" if len(agents) < 2 else "read"
+            copies = "the copy" if len(names) == 1 else "the copies"
+            print(f"{where(folder)} links {', '.join(names)} to {where(target)}, so {reader} {reads} {copies} updated there.")
+        else:
+            kind = "it is a link" if len(names) == 1 else "they are links"
+            print(f"Left {', '.join(names)} in {where(folder)}: {kind} to {where(target)}, and update replaces no link.")
+    if not found and not failed:
+        print(f"No KTL skill in {', '.join(where(folder) for folder in folders)}. To install them, run ktl skills install.")
+        return 1
+    return 1 if failed else 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     carried = skill_names()
     print(f"ktl {version()} carries {', '.join(carried)}.")
@@ -365,8 +470,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"ktl {version()}")
     groups = parser.add_subparsers(dest="group", metavar="{skills,gh}")
-    skills = groups.add_parser("skills", help="the six skills: list (the default), path, install, status")
-    actions = skills.add_subparsers(dest="action", metavar="{list,path,install,status}")
+    skills = groups.add_parser("skills", help="the six skills: list (the default), path, install, update, status")
+    actions = skills.add_subparsers(dest="action", metavar="{list,path,install,update,status}")
 
     actions.add_parser("list", help="name each skill, with the first sentence of its description")
 
@@ -386,7 +491,8 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description="Copy the skills into the folder an agent reads, replacing any earlier copy of each.",
         epilog=f"Where each agent reads skills (project scope is relative to the repository's top folder):\n{table}\n\n"
-        f"With no --agent, the agent is {DEFAULT_AGENT}. Give --dest for any other agent or folder.",
+        f"With no --agent, the agent is {DEFAULT_AGENT}. Give --dest for any other agent or folder. "
+        "To update every agent's copy later, run ktl skills update.",
     )
     install_parser.add_argument(
         "--agent", choices=sorted(AGENTS), help=f"the agent whose folder to use (default: {DEFAULT_AGENT})"
@@ -399,6 +505,18 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="install only this skill; repeat for more (default: all six)",
     )
+
+    update = actions.add_parser(
+        "update",
+        help="replace the KTL skills in every folder an agent reads that holds them",
+        description="Replace each KTL skill in the folders an agent reads, at project and user scope, with this "
+        "package's copy, whichever agent reads the folder. A skill a folder lacks is not added. A copy gh skill "
+        "installed, a link, and a skill this package does not carry are left as they are, each with a line that "
+        "says so. ktl skills status shows what update would replace. Exits 1 when it finds no KTL skill, or "
+        "cannot write a folder.",
+    )
+    update.add_argument("--scope", choices=["user", "project"], help="only the user's folders, or only this project's")
+    update.add_argument("--dest", type=Path, help="update this folder only")
 
     status = actions.add_parser(
         "status",
@@ -432,10 +550,11 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_path(args)
         if args.action == "status":
             return cmd_status(args)
+        if args.action == "update":
+            return cmd_update(args, parser)
         return cmd_install(args, parser)
     except OSError as error:
-        reason = error.strerror or str(error)
-        print(f"ktl: {reason}: {error.filename}" if error.filename else f"ktl: {reason}", file=sys.stderr)
+        report(error)
         return 1
 
 

@@ -21,6 +21,10 @@ have:
 - a plain message, not a traceback, when a folder cannot be written;
 - a status that tells this package's copy from a changed one, and reads a
   copy `gh skill install` rewrote as the same release;
+- an update that replaces the KTL skills in each folder that holds them,
+  whichever agent reads it, adds no skill, and leaves a copy `gh skill
+  install` wrote, a link, and a skill the package does not carry, each with
+  a line that says so;
 - the standard library alone, on Python 3.9, the oldest Python the package
   claims;
 - a build from the hashes .pypi/requirements.txt holds that makes the
@@ -376,6 +380,114 @@ def test_status_checks_each_agents_folder_at_both_scopes_and_names_the_empty_one
     assert "~/.copilot/skills (read by github-copilot, user)" in run.stdout, run.stdout
     assert "  not here       ktl-curator, ktl-librarian, ktl-prose, ktl-sidecar, ktl-website" in run.stdout, run.stdout
     assert "No KTL skill in " in run.stdout and "~/.agents/skills" in run.stdout, run.stdout
+
+
+def stale(skill: Path) -> None:
+    with (skill / "SKILL.md").open("a", encoding="utf-8") as earlier:
+        earlier.write("A line an earlier release held.\n")
+
+
+def test_update_replaces_each_agents_earlier_copy_and_adds_no_skill(tmp_path):
+    """A person who upgrades names no agent, and each folder that holds KTL skills is brought to this release."""
+    home, project = tmp_path / "home", tmp_path / "project"
+    home.mkdir()
+    (project / ".git").mkdir(parents=True)
+    for agent in (["--agent", "claude-code"], ["--agent", "codex"], []):
+        run = ktl("skills", "install", "--scope", "user", "--skill", "ktl-docent", *agent, cwd=project, home=home)
+        assert run.returncode == 0, run.stderr
+    assert ktl("skills", "install", "--scope", "project", "--skill", "ktl-prose", cwd=project, home=home).returncode == 0
+    stale(home / ".claude" / "skills" / "ktl-docent")
+    stale(home / ".agents" / "skills" / "ktl-docent")
+    version = ktl("--version").stdout.strip()
+    run = ktl("skills", "update", cwd=project, home=home)
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.splitlines() == [
+        f"Nothing to update for codex, github-copilot in {project / '.agents' / 'skills'}.",
+        f"Updated 1 skill from {version} for claude-code in ~/.claude/skills: ktl-docent",
+        f"Updated 1 skill from {version} for codex in ~/.agents/skills: ktl-docent",
+        "Nothing to update for github-copilot in ~/.copilot/skills.",
+    ], run.stdout
+    assert ktl("skills", "status", cwd=project, home=home).returncode == 0
+    assert [p.name for p in (home / ".claude" / "skills").iterdir()] == ["ktl-docent"], "update adds no skill"
+    stale(home / ".claude" / "skills" / "ktl-docent")
+    run = ktl("skills", "update", "--scope", "project", cwd=project, home=home)
+    assert run.stdout == f"Nothing to update for codex, github-copilot in {project / '.agents' / 'skills'}.\n", run.stdout
+    assert ktl("skills", "status", "--dest", str(home / ".claude" / "skills")).returncode == 1, "--scope narrows"
+
+
+def test_update_leaves_a_gh_copy_a_link_and_a_skill_the_package_does_not_carry(tmp_path):
+    dest, checkout = tmp_path / "skills", tmp_path / "checkout"
+    for folder in (dest, checkout):
+        assert ktl("skills", "install", "--dest", str(folder), "--skill", "ktl-docent", "--skill", "ktl-prose").returncode == 0
+    skill_md = dest / "ktl-docent" / "SKILL.md"
+    gh_copy = as_gh_installs(skill_md.read_text(encoding="utf-8"), "refs/tags/v0.1.0")
+    skill_md.write_text(gh_copy + "A line an earlier release held.\n", encoding="utf-8")
+    shutil.rmtree(dest / "ktl-prose")
+    (dest / "ktl-prose").symlink_to(checkout / "ktl-prose", target_is_directory=True)
+    stale(checkout / "ktl-prose")
+    (dest / "ktl-retired").mkdir()
+    (dest / "ktl-retired" / "SKILL.md").write_text("---\nname: ktl-retired\n---\n", encoding="utf-8")
+    before = tree(tmp_path)
+    run = ktl("skills", "update", "--dest", str(dest), home=tmp_path / "home")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.splitlines() == [
+        f"Left ktl-docent in {dest}: gh skill installed it. To update it, run gh skill update --dir {dest} ktl-docent.",
+        f"Left ktl-retired in {dest}: this package does not carry it.",
+        f"Left ktl-prose in {dest}: it is a link to {checkout}, and update replaces no link.",
+    ], run.stdout
+    assert tree(tmp_path) == before
+    assert (dest / "ktl-prose").is_symlink()
+
+
+def test_update_keeps_a_link_and_says_the_copy_it_leads_to_was_replaced(tmp_path):
+    """`npx skills add` links each agent's folder to one shared copy, which update replaces in its own folder."""
+    home = tmp_path / "home"
+    home.mkdir()
+    run = ktl("skills", "install", "--scope", "user", "--agent", "codex", "--skill", "ktl-docent", cwd=tmp_path, home=home)
+    assert run.returncode == 0, run.stderr
+    shared = home / ".agents" / "skills"
+    stale(shared / "ktl-docent")
+    (home / ".claude" / "skills").mkdir(parents=True)
+    (home / ".claude" / "skills" / "ktl-docent").symlink_to(Path("../../.agents/skills/ktl-docent"), target_is_directory=True)
+    run = ktl("skills", "update", "--scope", "user", cwd=tmp_path, home=home)
+    assert run.returncode == 0, run.stderr
+    assert " for codex in ~/.agents/skills: ktl-docent\n" in run.stdout, run.stdout
+    said = "~/.claude/skills links ktl-docent to ~/.agents/skills, so claude-code reads the copy updated there.\n"
+    assert run.stdout.endswith(said), run.stdout
+    assert (home / ".claude" / "skills" / "ktl-docent").is_symlink()
+    assert ktl("skills", "status", "--dest", str(shared)).returncode == 0
+
+
+def test_update_says_when_it_finds_no_skill_and_writes_nothing(tmp_path):
+    run = ktl("skills", "update", cwd=tmp_path, home=tmp_path)
+    assert run.returncode == 1
+    assert run.stdout.startswith("No KTL skill in ~/.claude/skills, "), run.stdout
+    assert run.stdout.endswith(". To install them, run ktl skills install.\n"), run.stdout
+    both = ktl("skills", "update", "--scope", "user", "--dest", "x", cwd=tmp_path, home=tmp_path)
+    assert both.returncode == 2 and "not both" in both.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs a folder the user cannot write")
+def test_update_goes_past_a_folder_it_cannot_write_and_exits_1(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    for agent in ("claude-code", "codex"):
+        run = ktl("skills", "install", "--scope", "user", "--agent", agent, "--skill", "ktl-docent", cwd=tmp_path, home=home)
+        assert run.returncode == 0, run.stderr
+    stale(home / ".claude" / "skills" / "ktl-docent")
+    stale(home / ".agents" / "skills" / "ktl-docent")
+    locked = home / ".claude" / "skills"
+    locked.chmod(0o500)
+    try:
+        run = ktl("skills", "update", "--scope", "user", cwd=tmp_path, home=home)
+    finally:
+        locked.chmod(0o700)
+    assert run.returncode == 1
+    assert run.stderr.startswith("ktl: Permission denied: "), run.stderr
+    assert "Traceback" not in run.stderr
+    assert run.stdout.endswith(" for codex in ~/.agents/skills: ktl-docent\n"), run.stdout
+    assert ktl("skills", "status", "--dest", str(locked)).returncode == 1, "the copy it could not replace is left whole"
 
 
 INSTALL_PAGES = ("README.md", "docs/install.md", "docs/first-bundle.md", "src/ktl/README.md")

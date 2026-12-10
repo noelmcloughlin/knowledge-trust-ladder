@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **`ktl skills update` replaces the KTL skills in every folder an agent reads that already holds them, so an upgrade does not need `--agent`.**
+
 ### Changed
 
 - **`ktl skills install` says which agent it installed for, and names any other agent's folder at that scope whose KTL skills differ from the package's.**

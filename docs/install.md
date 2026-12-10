@@ -19,7 +19,13 @@ uvx ktl skills install --scope user --agent codex        # Codex
 uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
-To install only one skill, add `--skill ktl-docent`. To update, run your line again with `ktl@latest` in place of `ktl`.
+To install only one skill, add `--skill ktl-docent`. To update the skills for every agent at once, run:
+
+```bash
+uvx ktl@latest skills update
+```
+
+It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, and adds none. `--dest` updates another agent's folder.
 
 Without uv, write `pipx run ktl` in place of `uvx ktl`. pip works inside a virtual environment. `python3 -m pip install --user ktl` works on some systems, but not on Debian, Ubuntu and Homebrew.
 

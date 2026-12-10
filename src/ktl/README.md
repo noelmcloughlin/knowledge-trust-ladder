@@ -15,7 +15,15 @@ uvx ktl skills install --scope user --agent codex        # Codex
 uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
-`--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together, so one version pins them all. To update, run your line again with `ktl@latest` in place of `ktl`, or `uv tool upgrade ktl` where `uv tool install` put the package.
+`--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together, so one version pins them all.
+
+To update the skills for every agent at once, run:
+
+```bash
+uvx ktl@latest skills update
+```
+
+It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, at project and user scope, and adds none. `--scope` limits it to one scope, and `--dest` updates another agent's folder. It names each folder it updated and the agent that reads it. It also names each copy it left: one `gh skill install` made, which `gh skill update` updates, a link, and a skill this package does not carry. Where `uv tool install` put the package, run `uv tool upgrade ktl`, then `ktl skills update`.
 
 Without uv, write `pipx run ktl` in place of `uvx ktl`. `python3 -m pip install --user ktl`, then `python3 -m ktl` in place of `uvx ktl`, works where the system lets pip install for a user. Debian, Ubuntu and Homebrew refuse it.
 
