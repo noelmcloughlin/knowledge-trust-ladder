@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 
+* **Changed**: The ktl command says that an install leaves a `.ktl-release` file in each skill folder, and that an update leaves a copy a later release installed, as `src/ktl/README.md` now says.
 * **Changed**: The ktl command says that an update gives a script its executable bit back, that status names `ktl skills update`, and that an install with no `--agent` says when the home folder holds another agent's settings, as `src/ktl/README.md` now says.
 * **Changed**: Why the skills live in their own repository gives `pipx run --no-cache ktl` for an update without uv, and says the update covers three agents, as `docs/install.md` now does.
 * **Changed**: The ktl command names `ktl skills update`, which replaces the KTL skills in each agent's folder that holds them, as `src/ktl/README.md` now says.
