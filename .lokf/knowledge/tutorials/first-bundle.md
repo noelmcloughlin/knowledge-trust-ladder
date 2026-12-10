@@ -21,7 +21,8 @@ references:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-website-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-11-14T10:17:06Z"
+  at: "2026-12-10T09:03:21Z"
+  revision: "sha256:d5de5c73204c61f76659808ac2f7b5e7c9a8559b0633fde45097c72ba9eb954c"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -36,7 +37,7 @@ You need three things: a git repository, an agent that runs Agent Skills (for ex
 
 ## 1. Install the skills
 
-Run `gh skill install noelmcloughlin/knowledge-trust-ladder --all --scope user`. `gh skill` installs for GitHub Copilot unless you pass `--agent`. `docs/install.md` names the agents and gives two other ways to install.
+Run the line for your agent. With no `--agent`, `uvx ktl skills install --scope user` installs for GitHub Copilot, the default. Add `--agent claude-code` for Claude Code or `--agent codex` for Codex. For any other agent, give `--dest` and that agent's folder in place of `--scope user`. The install page, `docs/install.md`, gives the other ways to install.
 
 ## 2. Lay the sidecar
 

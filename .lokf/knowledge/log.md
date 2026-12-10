@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+* **Changed**: Why the skills live in their own repository gives the PyPI route first, with the line `docs/install.md` has for each agent, and names no version of the GitHub CLI.
+* **Changed**: Your first bundle installs the skills from PyPI in step 1, with a line for each agent, as `docs/first-bundle.md` now does.
+* **Changed**: The ktl command says that an install names the agent it served, and any other agent's folder whose copy differs, as `src/ktl/README.md` now says.
+* **Changed**: gh skill (GitHub CLI) says the command asks for a missing argument when it runs interactively, as the install manual says.
 * **Changed**: a sync writes LOKF core from the `lokf` release the lock pins, and the publish job takes that path; both concepts say so. `policies/threat-model.md` and `playbooks/ktl-sidecar-skill.md` were edited since a person confirmed them; each label says so until the curator looks again.
 
 ## 2026-12-09
