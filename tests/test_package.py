@@ -12,6 +12,8 @@ have:
 - the folder each agent reads, at each scope, the project's being the
   repository's top folder, and a folder given by hand;
 - one skill or all six, and a refusal of a name the package does not carry;
+- a line that says which agent it served, and one for each other agent's
+  copy it left at another release;
 - the same install lines on every page that gives them, one for each agent
   the command knows;
 - an earlier copy replaced whole, so a file the new release dropped is gone,
@@ -248,6 +250,63 @@ def test_install_with_no_agent_named_serves_github_copilot(tmp_path, scope, fold
     run = ktl("skills", "install", "--scope", scope, "--skill", "ktl-docent", cwd=project, home=home)
     assert run.returncode == 0, run.stderr
     assert [p for p in tmp_path.rglob("SKILL.md")] == [tmp_path / folder / "ktl-docent" / "SKILL.md"]
+    assert f" for github-copilot into {tmp_path / folder}: ktl-docent\n" in run.stdout, run.stdout
+    said = "No --agent was named, so github-copilot is the agent. For another agent, add --agent claude-code or --agent codex.\n"
+    assert run.stdout.endswith(said), run.stdout
+
+
+def test_install_says_which_agent_it_served_and_no_more_when_one_was_named(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    named = ktl("skills", "install", "--scope", "user", "--agent", "claude-code", "--skill", "ktl-docent", cwd=tmp_path, home=home)
+    assert named.returncode == 0, named.stderr
+    assert named.stdout.startswith("Installed 1 skill from ktl "), named.stdout
+    assert named.stdout.endswith(f" for claude-code into {home / '.claude' / 'skills'}: ktl-docent\n"), named.stdout
+    assert named.stdout.count("\n") == 1, named.stdout
+    dest = tmp_path / "skills"
+    given = ktl("skills", "install", "--dest", str(dest), "--skill", "ktl-docent", cwd=tmp_path, home=home)
+    assert given.returncode == 0, given.stderr
+    assert given.stdout.endswith(f" into {dest}: ktl-docent\n") and "github-copilot" not in given.stdout, given.stdout
+    assert given.stdout.count("\n") == 1, "a folder given by hand is no agent's, and no other folder is looked at"
+
+
+def test_install_names_another_agents_copy_it_left_at_another_release(tmp_path):
+    """A person who updates one agent's copy and uses another agent is told of the copy left behind."""
+    home, project = tmp_path / "home", tmp_path / "project"
+    home.mkdir()
+    (project / ".git").mkdir(parents=True)
+
+    def install(*args: str) -> str:
+        run = ktl("skills", "install", "--skill", "ktl-docent", *args, cwd=project, home=home)
+        assert run.returncode == 0, run.stderr
+        return run.stdout
+
+    install("--scope", "user", "--agent", "claude-code")
+    assert "also holds" not in install("--scope", "user"), "a copy of this release is no news"
+    with (home / ".claude" / "skills" / "ktl-docent" / "SKILL.md").open("a", encoding="utf-8") as earlier:
+        earlier.write("A line an earlier release held.\n")
+    said = install("--scope", "user")
+    assert said.endswith(
+        "~/.claude/skills also holds KTL skills, and they differ from this package's. "
+        "To replace them, run this again with --agent claude-code.\n"
+    ), said
+    assert "also holds" not in install("--scope", "project"), "the note is about the scope the install wrote"
+    assert "also holds" not in install("--scope", "user", "--agent", "claude-code")
+    assert "also holds" not in install("--scope", "user"), "the copy it named is now this release's"
+
+
+def test_install_names_a_project_folder_that_only_dest_reaches(tmp_path):
+    home, project = tmp_path / "home", tmp_path / "project"
+    home.mkdir()
+    (project / ".git").mkdir(parents=True)
+    for folder in (".agents/skills", ".github/skills"):
+        (project / folder / "ktl-docent").mkdir(parents=True)
+        (project / folder / "ktl-docent" / "SKILL.md").write_text("an earlier release\n")
+    run = ktl("skills", "install", "--scope", "project", "--agent", "claude-code", "--skill", "ktl-docent", cwd=project, home=home)
+    assert run.returncode == 0, run.stderr
+    differ = "also holds KTL skills, and they differ from this package's. To replace them,"
+    assert f"{project / '.agents' / 'skills'} {differ} run this again with --agent codex or --agent github-copilot.\n" in run.stdout, run.stdout
+    assert f"{project / '.github' / 'skills'} {differ} give --dest {project / '.github' / 'skills'} in place of --scope.\n" in run.stdout, run.stdout
 
 
 @pytest.mark.parametrize(

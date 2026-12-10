@@ -31,8 +31,10 @@ from pathlib import Path
 # repository's top folder) and at user scope (relative to the home folder).
 # Each placement was checked against `gh skill install` 2.101. An agent not
 # listed here takes --dest. No one folder serves them all: Claude Code reads
-# only its own, and Copilot and Codex differ at user scope. So, as with `gh
-# skill install`, GitHub Copilot is the agent when none is named.
+# only its own, and Copilot and Codex differ at user scope. So GitHub Copilot
+# is the agent when none is named, as it is for `gh skill install` where gh
+# cannot ask. `install` says which agent it served, since a person who pastes
+# a command that names none may use another.
 AGENTS = {
     "claude-code": (".claude/skills", ".claude/skills"),
     "codex": (".agents/skills", ".agents/skills"),
@@ -222,20 +224,33 @@ def where(folder: Path) -> str:
         return str(folder)
 
 
+def agent_folders(scope: str) -> dict[Path, list[str]]:
+    """Each folder `install` writes at one scope, with the agents it serves there."""
+    root = Path.home() if scope == "user" else project_root(Path.cwd())
+    agents: dict[Path, list[str]] = {}
+    for agent, (project, user) in sorted(AGENTS.items()):
+        agents.setdefault(root / (user if scope == "user" else project), []).append(agent)
+    return agents
+
+
 def folders_to_check(dest: Path | None) -> dict[Path, list[str]]:
     """Each folder an agent reads skills from, with who reads it: the
     project's folders first, then the user's."""
     if dest is not None:
         return {dest: []}
-    root = project_root(Path.cwd())
     readers: dict[Path, list[str]] = {}
-    for agent, (project, _) in sorted(AGENTS.items()):
-        readers.setdefault(root / project, []).append(f"{agent}, project")
+    for folder, agents in agent_folders("project").items():
+        readers.setdefault(folder, []).extend(f"{agent}, project" for agent in agents)
     for folder, agent in OTHER_PROJECT_FOLDERS.items():
-        readers.setdefault(root / folder, []).append(f"{agent}, project")
-    for agent, (_, user) in sorted(AGENTS.items()):
-        readers.setdefault(Path.home() / user, []).append(f"{agent}, user")
+        readers.setdefault(project_root(Path.cwd()) / folder, []).append(f"{agent}, project")
+    for folder, agents in agent_folders("user").items():
+        readers.setdefault(folder, []).extend(f"{agent}, user" for agent in agents)
     return readers
+
+
+def installed(folder: Path) -> list[str]:
+    """The KTL skills a folder holds."""
+    return sorted(p.parent.name for p in folder.glob("ktl-*/SKILL.md")) if folder.is_dir() else []
 
 
 def state(folder: Path, name: str, carried: list[str]) -> tuple[str, bool]:
@@ -252,6 +267,36 @@ def state(folder: Path, name: str, carried: list[str]) -> tuple[str, bool]:
         return f"differs from this package in {count} ({shown}){source}", False
     lost = f", though {len(not_executable)} script{'s' if len(not_executable) != 1 else ''} lost the executable bit" if not_executable else ""
     return f"same as this package{lost}{source}", True
+
+
+def left_elsewhere(scope: str, dest: Path) -> list[str]:
+    """One line for each other folder at this scope whose KTL skills are not
+    this package's, with the option that replaces them.
+
+    A person who updates one agent's copy and uses another agent keeps the
+    earlier release there, and nothing else tells them. A folder that cannot
+    be read is passed over: the install itself is done by now.
+    """
+    carried = skill_names()
+    lines = []
+    folders = {
+        folder: "run this again with " + " or ".join(f"--agent {agent}" for agent in agents)
+        for folder, agents in agent_folders(scope).items()
+    }
+    if scope == "project":
+        for name in OTHER_PROJECT_FOLDERS:
+            folder = project_root(Path.cwd()) / name
+            folders.setdefault(folder, f"give --dest {folder} in place of --scope")
+    for folder, how in folders.items():
+        if folder == dest:
+            continue
+        try:
+            differs = any(not state(folder, name, carried)[1] for name in installed(folder))
+        except OSError:
+            continue
+        if differs:
+            lines.append(f"{where(folder)} also holds KTL skills, and they differ from this package's. To replace them, {how}.")
+    return lines
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -276,9 +321,17 @@ def cmd_install(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
     unknown = [n for n in names if n not in available]
     if unknown:
         parser.error(f"no skill named {', '.join(unknown)}; this package carries {', '.join(available)}")
-    dest = args.dest if args.dest is not None else target_folder(args.agent or DEFAULT_AGENT, args.scope)
+    agent = args.agent or DEFAULT_AGENT
+    dest = args.dest if args.dest is not None else target_folder(agent, args.scope)
     install(names, dest)
-    print(f"Installed {len(names)} skill{'s' if len(names) != 1 else ''} from ktl {version()} into {dest}: {', '.join(names)}")
+    served = "" if args.dest is not None else f" for {agent}"
+    print(f"Installed {len(names)} skill{'s' if len(names) != 1 else ''} from ktl {version()}{served} into {dest}: {', '.join(names)}")
+    if args.dest is None:
+        if not args.agent:
+            others = " or ".join(f"--agent {name}" for name in sorted(AGENTS) if name != DEFAULT_AGENT)
+            print(f"No --agent was named, so {DEFAULT_AGENT} is the agent. For another agent, add {others}.")
+        for line in left_elsewhere(args.scope, dest):
+            print(line)
     return 0
 
 
@@ -287,7 +340,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     print(f"ktl {version()} carries {', '.join(carried)}.")
     in_step, empty = True, []
     for folder, readers in folders_to_check(args.dest).items():
-        present = sorted(p.parent.name for p in folder.glob("ktl-*/SKILL.md")) if folder.is_dir() else []
+        present = installed(folder)
         if not present:
             empty.append(where(folder))
             continue

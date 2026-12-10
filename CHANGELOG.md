@@ -6,6 +6,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Changed
 
+- **`ktl skills install` says which agent it installed for, and names any other agent's folder at that scope whose KTL skills differ from the package's.**
 - **The README, the install page, `llms.txt` and the package's page on PyPI give the PyPI route first, with one install line for each agent.**
 
 ## [0.75.2] - 2026-12-10

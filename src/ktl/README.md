@@ -23,6 +23,8 @@ Without uv, write `pipx run ktl` in place of `uvx ktl`. `python3 -m pip install 
 
 `ktl skills status` says, for each folder an agent reads at project and user scope, whether each KTL skill there is the same as this package's, and names each file that differs. A copy `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs. It exits 1 when a copy differs, so a script can act on it. `--dest` checks one folder.
 
+`ktl skills install` says which agent it served, and names any other agent's folder at that scope whose KTL skills differ from this package's.
+
 ## Set the GitHub settings
 
 The workflows the skills install read repository variables, secrets kept in Environments, and a few repository settings. `ktl gh` compares what each skill's catalogue asks for with a repository's settings, through the GitHub CLI and your own login, and sets what is missing:
