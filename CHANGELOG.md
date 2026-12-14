@@ -4,6 +4,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **Each pull request the sync opens names the date its `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns when that is two weeks away or less.**
+
+### Fixed
+
+- **A sync whose `KNOWLEDGE_SYNC_TOKEN` GitHub refuses stops before the push and says the token has expired, was revoked or was set wrong.** It once reported a refused push, as if the branch had moved.
+
 ## [0.76.0] - 2026-12-10
 
 ### Added
