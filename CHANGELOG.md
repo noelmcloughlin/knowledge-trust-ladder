@@ -11,6 +11,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Fixed
 
 - **A sync whose `KNOWLEDGE_SYNC_TOKEN` GitHub refuses stops before the push and says the token has expired, was revoked or was set wrong.** It once reported a refused push, as if the branch had moved.
+- **The librarian's review and run-record jobs name the setting to turn on when the repository does not let GitHub Actions open pull requests.** They once failed with GitHub's own error.
 
 ## [0.76.0] - 2026-12-10
 

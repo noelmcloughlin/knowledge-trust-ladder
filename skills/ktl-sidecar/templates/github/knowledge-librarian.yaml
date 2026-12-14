@@ -852,14 +852,22 @@ jobs:
               '**ktl-curator** skill turns drafts into confirmed knowledge - run its report for the',
               'full picture and a guided review.',
             ].join('\n');
-            const { data: pr } = await github.rest.pulls.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              head: BRANCH,
-              base,
-              title: 'chore(lokf): scheduled librarian refresh of the knowledge bundle',
-              body,
-            });
+            let pr;
+            try {
+              ({ data: pr } = await github.rest.pulls.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head: BRANCH,
+                base,
+                title: 'chore(lokf): scheduled librarian refresh of the knowledge bundle',
+                body,
+              }));
+            } catch (error) {
+              // GitHub refuses the job's token while the repository setting is off.
+              if (error.status !== 403 || !/not permitted to create or approve pull requests/i.test(error.message)) throw error;
+              core.setFailed(`The pull request could not be opened. Turn on "Allow GitHub Actions to create and approve pull requests" under Settings, Actions, General; the branch ${BRANCH} is pushed.`);
+              return;
+            }
             console.log(`Opened PR #${pr.number}: ${pr.html_url}`);
             core.setOutput('number', String(pr.number));
 
@@ -1071,12 +1079,20 @@ jobs:
               'Merge this pull request when you choose; the next run then opens a new one.',
               'A record is never edited, and no trust label reads it.',
             ].join('\n');
-            const { data: pr } = await github.rest.pulls.create({
-              owner,
-              repo,
-              head: branch,
-              base,
-              title: 'chore(lokf): run records of the scheduled librarian',
-              body,
-            });
+            let pr;
+            try {
+              ({ data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                head: branch,
+                base,
+                title: 'chore(lokf): run records of the scheduled librarian',
+                body,
+              }));
+            } catch (error) {
+              // GitHub refuses the job's token while the repository setting is off.
+              if (error.status !== 403 || !/not permitted to create or approve pull requests/i.test(error.message)) throw error;
+              core.setFailed(`The pull request could not be opened. Turn on "Allow GitHub Actions to create and approve pull requests" under Settings, Actions, General; the record is on the branch ${branch}.`);
+              return;
+            }
             console.log(`Opened PR #${pr.number}: ${pr.html_url}`);
