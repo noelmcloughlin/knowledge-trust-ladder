@@ -769,17 +769,16 @@ held_section() {
   echo "Without gh, the artifact is on the run's page: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID:-}."
 }
 
-# Ask GitHub for this repository with the token, before the push that
-# would refuse a bad token without saying why: <token>. GitHub refuses an
-# expired, revoked or mistyped token with 401, and answers 403 or 404 to
-# one that cannot see the repository. Any other answer is left to the
-# push. For a personal access token with an expiry, GitHub's answer names
-# it in a header; this sets token_expiry to its date, or to nothing.
+# Read this repository with the token before the push, which refuses a bad
+# token without saying why: <token>. Stop when GitHub refuses the token,
+# with 401, or the token cannot see the repository, with 403 or 404; leave
+# any other answer to the push. For a personal access token, set
+# token_expiry and token_days from the expiry GitHub sends.
 token_check() {
-  local out status when
-  token_expiry=""
-  out="$(GH_TOKEN="$1" gh api "repos/${GITHUB_REPOSITORY}" --include --jq .full_name 2>/dev/null)" || true
-  status="$(printf '%s\n' "$out" | sed -n 's|^HTTP/[0-9.]* \([0-9][0-9]*\).*|\1|p' | head -n 1)"
+  local out status when secs
+  token_expiry="" token_days=""
+  out="$(GH_TOKEN="$1" gh api "repos/${GITHUB_REPOSITORY}" --include --jq .full_name 2>/dev/null | tr -d '\r')" || true
+  status="$(printf '%s\n' "$out" | sed -n '1s|^HTTP/[0-9.]* \([0-9]*\).*|\1|p')"
   case "$status" in
     401)
       echo "::error::GitHub refused KNOWLEDGE_SYNC_TOKEN (HTTP 401): the token has expired, was revoked or was set wrong. Make a new one as the sidecar's references/automation.md says, and set it in the knowledge-sync Environment."
@@ -788,9 +787,12 @@ token_check() {
       echo "::error::KNOWLEDGE_SYNC_TOKEN cannot read ${GITHUB_REPOSITORY} (HTTP $status). Give the token this repository, with Contents, Pull requests and Workflows set to read and write."
       return 1 ;;
   esac
-  when="$(printf '%s\n' "$out" | tr -d '\r' | sed -n 's/^[Gg]it[Hh]ub-[Aa]uthentication-[Tt]oken-[Ee]xpiration: *//p' | head -n 1)"
+  [[ "$1" == github_pat_* || "$1" == ghp_* ]] || return 0
+  when="$(printf '%s\n' "$out" | sed -n 's/^[Gg]it[Hh]ub-[Aa]uthentication-[Tt]oken-[Ee]xpiration: *//p')"
   [[ -n "$when" ]] || return 0
-  token_expiry="$(date -u -d "$when" +%Y-%m-%d 2>/dev/null)" || token_expiry="${when%% *}"
+  secs="$(date -u -d "$when" +%s 2>/dev/null)" || return 0
+  token_expiry="$(date -u -d "@$secs" +%Y-%m-%d)"
+  token_days=$(( (secs - $(date -u +%s)) / 86400 ))
 }
 
 # The `publish` job, with the token: commit the staged change, push the
@@ -799,7 +801,7 @@ token_check() {
 # `sync` job. Without the token the run succeeds with the patches attached.
 workflow_publish() {
   local tag="$1" token="${SYNC_TOKEN:-}" from="${SYNC_FROM:-}" open="${SYNC_OPEN_PR:-}" open_tag="${SYNC_OPEN_TAG:-}"
-  local declined="${SYNC_DECLINED_PR:-}" lease="${SYNC_LEASE:-}" token_expiry="" days expiry_line=""
+  local declined="${SYNC_DECLINED_PR:-}" lease="${SYNC_LEASE:-}" token_expiry="" token_days="" expiry_line=""
   local held="$RUNNER_TEMP/workflows.patch" heldmd="$RUNNER_TEMP/held.md" body="$RUNNER_TEMP/body.md"
   local subject="chore(sidecar): sync copies and skills pin from $tag"
   local bt='`' staged=1 link copies added url base changelog
@@ -825,11 +827,10 @@ workflow_publish() {
   fi
   token_check "$token" || return 1
   if [[ -n "$token_expiry" ]]; then
-    expiry_line="${bt}KNOWLEDGE_SYNC_TOKEN${bt}, which opened this pull request, expires on $token_expiry."
-    days="$(( ($(date -u -d "$token_expiry" +%s 2>/dev/null || echo 0) - $(date -u +%s)) / 86400 ))"
-    if [[ "$days" -le 14 ]]; then
-      expiry_line="**$expiry_line** Make a new one before then, as the sidecar's references/automation.md says, or the next sync opens nothing."
-      echo "::warning::KNOWLEDGE_SYNC_TOKEN expires on $token_expiry."
+    expiry_line="${bt}KNOWLEDGE_SYNC_TOKEN${bt} expires on $token_expiry."
+    if [[ "$token_days" -le 14 ]]; then
+      expiry_line="**$expiry_line** Make a new one before then, as the sidecar's references/automation.md says."
+      echo "::warning::KNOWLEDGE_SYNC_TOKEN expires on $token_expiry; make a new one before then."
     fi
     { echo; echo "$expiry_line"; } >> "$GITHUB_STEP_SUMMARY"
   fi

@@ -4,14 +4,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- **Each pull request the sync opens names the date its `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns when that is two weeks away or less.**
+- **Each sync pull request names the date a personal `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns two weeks ahead.**
 
 ### Fixed
 
-- **A sync whose `KNOWLEDGE_SYNC_TOKEN` GitHub refuses stops before the push and says the token has expired, was revoked or was set wrong.** It once reported a refused push, as if the branch had moved.
-- **The librarian's review and run-record jobs name the setting to turn on when the repository does not let GitHub Actions open pull requests.** They once failed with GitHub's own error.
+- **A sync whose `KNOWLEDGE_SYNC_TOKEN` GitHub refuses stops before the push and names the cause, not a moved branch.**
+- **The librarian names the setting to turn on when GitHub Actions may not open its pull requests.**
 
 ## [0.76.0] - 2026-12-10
 

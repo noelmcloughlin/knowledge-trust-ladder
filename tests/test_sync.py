@@ -1540,7 +1540,6 @@ if args[:1] == ["api"]:
     if status >= 400:
         sys.stderr.write(f"gh: HTTP {status}\n")
         sys.exit(1)
-    sys.stdout.flush()
     done = subprocess.run(["jq", "-r", args[args.index("--jq") + 1]], input=json.dumps(answer), text=True, capture_output=True)
     sys.stdout.write(done.stdout)
     sys.exit(done.returncode)
@@ -1775,20 +1774,22 @@ def test_the_publish_step_names_a_token_github_refuses_and_pushes_nothing(tmp_pa
 
 
 @needs_jq
-@pytest.mark.parametrize("days", [5, 90], ids=["two weeks away or less", "further"])
-def test_the_publish_step_names_the_date_the_token_expires(tmp_path, skills, checks, days):
+@pytest.mark.parametrize(("token", "days"), [("github_pat_x", 5), ("github_pat_x", 90), ("ghs_x", 5)], ids=["two weeks away or less", "further", "an app token"])
+def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skills, checks, token, days):
     when = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)
     host = make_host(tmp_path, skills)
     job = Runner(tmp_path, skills, host)
     synced(job)
     assert job.step("apply", "v1.1.0").rc == 0
-    job.answers = {"acme/host": {"default_branch": "main", "__headers__": {"github-authentication-token-expiration": when.strftime("%Y-%m-%d %H:%M:%S UTC")}}}
-    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    job.answers = {"acme/host": {"default_branch": "main", "__headers__": {"Github-Authentication-Token-Expiration": when.strftime("%Y-%m-%d %H:%M:%S UTC")}}}
+    push = f"https://x-access-token:{token}@github.test/acme/host.git"
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN=token, SYNC_FROM="v1.0.0", GIT_CONFIG_VALUE_0=push)
     checks.ok(result.rc == 0 and has_line(result.out, "Opened https://github.test/acme/host/pull/7"), "exit 0, with the pull request opened", result.out)
     body = read(job.temp / "body.md")
-    line = f"`KNOWLEDGE_SYNC_TOKEN`, which opened this pull request, expires on {when:%Y-%m-%d}."
-    checks.ok(line in body and line in job.summary, "the body and the summary name the date", body)
-    near = days <= 14
+    named = token.startswith("github_pat_")
+    near = named and days <= 14
+    line = f"`KNOWLEDGE_SYNC_TOKEN` expires on {when:%Y-%m-%d}."
+    checks.ok((line in body and line in job.summary) == named, "the body and the summary name a personal token's date alone", body)
     checks.ok(("::warning::KNOWLEDGE_SYNC_TOKEN expires on" in result.out) == near, "a date two weeks away or less is a warning", result.out)
     checks.ok(("Make a new one before then" in body) == near, "and the body asks for a new token", body)
 
