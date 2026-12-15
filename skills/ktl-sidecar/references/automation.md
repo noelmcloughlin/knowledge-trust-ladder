@@ -170,14 +170,14 @@ A personal access token can stand in for the job token. Use a fine-grained token
 
 | Setting | Value |
 | --- | --- |
-| `AGENT_CLI` | `npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools Read,Edit(.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)` |
+| `AGENT_CLI` | `npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools Read,Edit(/.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)` |
 | `AGENT_API_KEY_ENV` | `ANTHROPIC_API_KEY` with a Console key, or `CLAUDE_CODE_OAUTH_TOKEN` with a subscription token |
 | `AGENT_API_KEY` (secret) | an API key from the Claude Console, or the token `claude setup-token` prints |
 | `AGENT_USE_JOB_TOKEN` | unset. Claude Code cannot use the job's GitHub token |
 
 Pay for the runs in one of two ways. A Console API key is billed per use, apart from any subscription, and the Console can cap its spending. A Pro or Max subscription does not need API billing: run `claude setup-token` on your own machine, and it prints a long-lived token for your account. The runs then count against that subscription's usage limits, which your own sessions share.
 
-`dontAsk` denies any call that would otherwise prompt, so a run never waits for a person, and `--allowedTools` names what the skill needs. `Edit(.lokf/patch.yaml)` confines the agent's file tool to the patch file, which the wrapper applies with `knowledge-apply.sh` after the run; the bundle itself is on none of the lists. An `Edit` rule covers every file-writing tool, the Write tool included; Claude Code ignores a `Write(<path>)` rule and says so in the log. `dontAsk` denies a shell write through a command not on the list, such as `echo` or `cat`, so the wrapper's prompt tells the agent to write the patch file with its own file tool. `Bash(git:*)` is the prefix form, and it is why no pattern has a space: a rule such as `Bash(git log:*)` cannot be passed, since the wrapper splits on spaces.
+`dontAsk` denies any call that would otherwise prompt, so a run never waits for a person, and `--allowedTools` names what the skill needs. `Edit(/.lokf/patch.yaml)` confines the agent's file tool to the patch file, which the wrapper applies with `knowledge-apply.sh` after the run; the bundle itself is on none of the lists. Its leading slash anchors the rule at the directory the agent started in, the checkout's root. Claude Code reads a bare `Edit(.lokf/patch.yaml)` against the shell's current directory, which moves when the agent runs `cd .lokf` for the toolkit; the write of the patch file is then denied, and the run ends green with nothing changed. An `Edit` rule covers every file-writing tool, the Write tool included; Claude Code ignores a `Write(<path>)` rule and says so in the log. `dontAsk` denies a shell write through a command not on the list, such as `echo` or `cat`, so the wrapper's prompt tells the agent to write the patch file with its own file tool. `Bash(git:*)` is the prefix form, and it is why no pattern has a space: a rule such as `Bash(git log:*)` cannot be passed, since the wrapper splits on spaces.
 
 The list does not confine the shell: `Bash(bash:*)` and `Bash(uv:*)` run the sidecar's scripts, the pen among them. So the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY` for the agent, and the pen then only checks the patch file and leaves it for the wrapper to apply. The wrapper refuses a run that changed anything else.
 
@@ -229,7 +229,7 @@ gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workf
 
 The same setting lets a workflow approve a pull request. None of the workflows that the sidecar installs does, and the registrar's gate counts an approval only from the person a confirmation names, so a workflow's approval never stands in for one.
 
-Whichever agent, set the switch, then run the workflow once by hand from the Actions tab before its first Monday, and read the agent's log for denied tool calls. `ktl gh enable librarian --run` does both. A run that ends with *the agent wrote no `.lokf/patch.yaml`* on a bundle with work waiting usually means a denied write: look for the agent's file tool in the log, and widen the approval to the patch file.
+Whichever agent, set the switch, then run the workflow once by hand from the Actions tab before its first Monday, and read the agent's log for denied tool calls. `ktl gh enable librarian --run` does both. A run that ends with *the agent wrote no `.lokf/patch.yaml`* on a bundle with work waiting usually means a denied write, and a scheduled run then carries a warning annotation: look for the agent's file tool in the log, and anchor or widen the approval to the patch file.
 
 ## `knowledge-librarian.sh`: the agent wrapper
 

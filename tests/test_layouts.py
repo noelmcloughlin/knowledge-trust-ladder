@@ -656,6 +656,27 @@ def test_a_quiet_bundle_skips_the_agent_only_when_the_caller_allows_it(host, age
     case("the source moved again after that pull request", "true", "ran", declined)
 
 
+def wrapper_said(host, env):
+    """What the wrapper printed, stdout and stderr together, with its exit status."""
+    return run(
+        ["bash", "-c", 'cd "$1" && bash .lokf/scripts/knowledge-librarian.sh 2>&1', "_", host],
+        env=env,
+        unset=INHERITED,
+    )
+
+
+def test_a_run_in_which_work_waited_but_the_agent_wrote_nothing_carries_a_warning(host, agents, tmp_path):
+    """The agent ran because work waited, the host's one concept carrying no stamp, and wrote no patch file: the run exits 0 as before, with a warning annotation, since a denied file write ends a run this way. A run started with no quiet check gets none."""
+    out = tmp_path / "env.out"
+    said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, "KNOWLEDGE_SKIP_QUIET": "true"})
+    assert said.rc == 0 and out.exists(), f"the agent did not run (exit {said.rc}): {said.out}"
+    assert (
+        "::warning::knowledge-librarian: the agent wrote no .lokf/patch.yaml although work waited (Work waits: " in said.out
+    ), said.out
+    said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out})
+    assert said.rc == 0 and "wrote no .lokf/patch.yaml" in said.out and "::warning::" not in said.out, said.out
+
+
 def bundle_holds(host, text):
     return any(text in read(p) for p in (host / ".lokf" / "knowledge").rglob("*.md"))
 

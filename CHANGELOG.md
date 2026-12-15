@@ -4,6 +4,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **A scheduled run in which work waited but the agent wrote no patch file carries a warning annotation**, since a denied file write ends a run that way, green and unchanged.
+
+### Fixed
+
+- **The documented Claude Code command anchors its `Edit` rule at the checkout's root, `Edit(/.lokf/patch.yaml)`, which a bare rule lost once the agent ran `cd .lokf`, leaving the run green with no patch.** Set `AGENT_CLI` again in each host that holds the old command.
+
 ## [0.77.0] - 2026-12-15
 
 ### Added
