@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-15
+
+* **Changed**: the documented Claude Code command anchors its `Edit` rule at the checkout's root, `Edit(/.lokf/patch.yaml)`, since a bare rule stopped matching once the agent had run `cd .lokf` and the patch write was denied; `automation.md` says so. `playbooks/ktl-sidecar-skill.md` and `playbooks/ktl-librarian-skill.md` were edited since a person confirmed them; each label says so until the curator looks again.
+
 ## 2026-12-10
 
 * **Changed**: The ktl command says that an install leaves a `.ktl-release` file in each skill folder, and that an update leaves a copy a later release installed, as `src/ktl/README.md` now says.
