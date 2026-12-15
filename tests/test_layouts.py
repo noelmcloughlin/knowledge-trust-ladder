@@ -55,6 +55,7 @@ skips and says so.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -2147,6 +2148,65 @@ def test_keep_checks_out_nothing_and_adds_the_record_to_its_own_branch():
     assert not re.search(r"knowledge-librarian/", keep), "keep's branch could be taken for one of the librarian's"
     download = next(s for s in jobs["keep"]["steps"] if "download-artifact" in str(s.get("uses", "")))
     assert download["with"]["name"] == "librarian-run-record", download
+
+
+KEEP_HARNESS = r"""
+const s = JSON.parse(process.env.STATE), calls = [];
+const err = (status, message) => Object.assign(new Error(message), { status });
+const github = {
+  paginate: async (fn, a) => (await fn(a)).data,
+  rest: {
+    repos: {
+      get: async () => ({ data: { default_branch: 'main' } }),
+      getContent: async () => { throw err(404, 'Not Found'); },
+      createOrUpdateFileContents: async () => { calls.push('add'); },
+    },
+    pulls: {
+      list: async (a) => ({ data: a.state === 'closed' && s.closed ? [{ head: { sha: s.closed } }] : [] }),
+      create: async () => {
+        if (s.refuse) throw err(403, 'GitHub Actions is not permitted to create or approve pull requests.');
+        calls.push('open');
+        return { data: { number: 9, html_url: 'u' } };
+      },
+    },
+    git: {
+      getRef: async (a) => {
+        if (a.ref === 'heads/main') return { data: { object: { sha: 'base' } } };
+        if (!s.tip) throw err(404, 'Not Found');
+        return { data: { object: { sha: s.tip } } };
+      },
+      createRef: async () => { calls.push('create'); },
+      updateRef: async () => { calls.push('reset'); },
+    },
+  },
+};
+const core = { setFailed: (m) => calls.push(`failed: ${m}`), setOutput: () => {} };
+const run = new (async () => {}).constructor('github', 'context', 'core', 'require', process.env.SCRIPT);
+run(github, { repo: { owner: 'acme', repo: 'host' } }, core, require).then(() => console.log(JSON.stringify(calls)));
+"""
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the keep job's script")
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        ({}, ["create", "add", "open"]),
+        ({"tip": "t1", "closed": "t1"}, ["reset", "add", "open"]),
+        ({"tip": "t2", "closed": "t1"}, ["add", "open"]),
+        ({"tip": "t1", "refuse": True}, ["add", "failed"]),
+    ],
+    ids=["no branch", "the last pull request held the tip", "records no pull request held", "pull requests refused"],
+)
+def test_keep_starts_its_branch_again_only_once_a_pull_request_held_its_records(tmp_path, state, expected):
+    """A record whose pull request GitHub refused stays on the branch for the next run, and the job names the setting."""
+    steps = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]["keep"]["steps"]
+    script = next(s for s in steps if "github-script" in str(s.get("uses", "")))["with"]["script"]
+    write(tmp_path / "2026-12-15-1-1.yaml", "run: 1\n")
+    result = run(["node", "-e", KEEP_HARNESS], env={"SCRIPT": script, "STATE": json.dumps(state), "RECORD_DIR": str(tmp_path)}, stdout_only=True)
+    calls = json.loads(result.out.splitlines()[-1])
+    assert [c.split(":")[0] for c in calls] == expected, calls
+    if state.get("refuse"):
+        assert "Allow GitHub Actions to create and approve pull requests" in calls[-1] and "waits on the branch knowledge-run-records" in calls[-1], calls
 
 
 def test_the_gate_checks_the_run_records_again():
