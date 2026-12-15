@@ -859,7 +859,13 @@ jobs:
               base,
               title: 'chore(lokf): scheduled librarian refresh of the knowledge bundle',
               body,
+            }).catch((error) => {
+              // GitHub refuses the job's token while the repository setting is off.
+              if (error.status !== 403 || !/not permitted to create or approve pull requests/i.test(error.message)) throw error;
+              core.setFailed(`The pull request could not be opened. Turn on "Allow GitHub Actions to create and approve pull requests" under Settings, Actions, General; the branch ${BRANCH} is pushed.`);
+              return {};
             });
+            if (!pr) return;
             console.log(`Opened PR #${pr.number}: ${pr.html_url}`);
             core.setOutput('number', String(pr.number));
 
@@ -1026,19 +1032,23 @@ jobs:
             const pulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', head: `${owner}:${branch}`, per_page: 100 });
             const open = pulls.find((p) => p.head.repo && p.head.repo.full_name === `${owner}/${repo}`);
             const { data: baseRef } = await github.rest.git.getRef({ owner, repo, ref: `heads/${base}` });
-            let exists = true;
+            let tip = '';
             try {
-              await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+              tip = (await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` })).data.object.sha;
             } catch (e) {
               if (e.status !== 404) throw e;
-              exists = false;
             }
-            if (!exists) {
+            if (!tip) {
               await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: baseRef.object.sha });
             } else if (!open) {
-              // The last records pull request was merged or closed, so the
-              // branch starts again from the default branch.
-              await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: baseRef.object.sha, force: true });
+              // A branch whose tip the last records pull request held, before
+              // it was merged or closed, starts again from the default branch.
+              // Records no pull request held, because GitHub refused to open
+              // one, stay on it.
+              const { data: [last] } = await github.rest.pulls.list({ owner, repo, state: 'closed', head: `${owner}:${branch}`, sort: 'created', direction: 'desc', per_page: 1 });
+              if (last && last.head.sha === tip) {
+                await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: baseRef.object.sha, force: true });
+              }
             }
             // A record is never edited: one already on the branch stays.
             try {
@@ -1078,5 +1088,11 @@ jobs:
               base,
               title: 'chore(lokf): run records of the scheduled librarian',
               body,
+            }).catch((error) => {
+              // GitHub refuses the job's token while the repository setting is off.
+              if (error.status !== 403 || !/not permitted to create or approve pull requests/i.test(error.message)) throw error;
+              core.setFailed(`The pull request could not be opened. Turn on "Allow GitHub Actions to create and approve pull requests" under Settings, Actions, General; the record waits on the branch ${branch} for the next run's pull request.`);
+              return {};
             });
+            if (!pr) return;
             console.log(`Opened PR #${pr.number}: ${pr.html_url}`);

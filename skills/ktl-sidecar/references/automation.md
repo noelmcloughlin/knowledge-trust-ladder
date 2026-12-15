@@ -211,7 +211,7 @@ Every run that gets past `KNOWLEDGE_LIBRARIAN_ENABLED` leaves one file in `.lokf
 - which checks ran and how each ended: the write scope, the pen, `lokf validate`, the conventions script and the check `publish` makes on the patch; a check that did not run is left out;
 - how the run ended: `changed`, `no_change`, `quiet`, `held` while a pull request of its own was open, `agent_failed` when the agent's command exited with an error, or `failed`; the agent's exit status; and the pull request it opened.
 
-`record` writes it, in a job that runs no agent, once `.lokf/scripts/knowledge-runs.py` has checked it against `.lokf/schema/run-record.yaml`; a record the schema refuses is not written, and `record` fails. `keep` adds it to one standing pull request from the branch `knowledge-run-records`. Merge that pull request when you choose, and the next run opens a new one; closing it unmerged drops its records. The gate checks every record again, weekly and on a pull request a person pushes, and `just lokf-check-runs` does so by hand.
+`record` writes it, in a job that runs no agent, once `.lokf/scripts/knowledge-runs.py` has checked it against `.lokf/schema/run-record.yaml`; a record the schema refuses is not written, and `record` fails. `keep` adds it to one standing pull request from the branch `knowledge-run-records`. Merge that pull request when you choose, and the next run opens a new one; closing it unmerged drops its records. A record whose pull request GitHub refused waits on the branch for the next run's. The gate checks every record again, weekly and on a pull request a person pushes, and `just lokf-check-runs` does so by hand.
 
 A record is not a concept: it sits outside `.lokf/knowledge/`, no trust label reads it, and a run with no record blocks nothing. The record quotes `AGENT_CLI`, so keep a credential out of that variable, as the table above says; an `AGENT_CLI` kept as a secret is never read for the record, which then names no harness.
 
@@ -362,7 +362,9 @@ A pull request opened with the job's own `GITHUB_TOKEN` does not start checks. S
 
 | Secret, in the `knowledge-sync` Environment | Value |
 | --- | --- |
-| `KNOWLEDGE_SYNC_TOKEN` | a fine-grained personal access token (Settings, Developer settings, Personal access tokens, Fine-grained tokens) for this repository alone, with the repository permissions Contents, Pull requests and Workflows set to read and write, and an expiry you will renew. Workflows is needed although the branch has no workflow change of its own: refreshing an open pull request moves the branch across any workflow change merged since, and GitHub refuses that push without it. A GitHub App's installation token, made in a step of your own before `publish` pushes, serves the same |
+| `KNOWLEDGE_SYNC_TOKEN` | a fine-grained personal access token (Settings, Developer settings, Personal access tokens, Fine-grained tokens) for this repository alone, with the repository permissions Contents, Pull requests and Workflows set to read and write, and an expiry you will renew. A GitHub App's installation token, made in a step of your own before `publish` pushes, serves the same |
+
+Workflows is needed although the branch has no workflow change of its own: refreshing an open pull request moves the branch across any workflow change merged since, and GitHub refuses that push without it. Each pull request names the date a personal access token expires, in bold from two weeks before. A run whose token GitHub refuses stops before the push and names the cause.
 
 Without the secret the workflow still runs: `sync` attaches the change to the run as `sync.patch` and writes the summary, and `publish` says so and opens nothing. A pull request opened with the token is opened under the token's owner and starts this repository's checks, as one opened with `GITHUB_TOKEN` would not.
 

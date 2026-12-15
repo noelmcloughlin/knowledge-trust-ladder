@@ -4,6 +4,16 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **Each sync pull request names the date a personal `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns two weeks ahead.**
+
+### Fixed
+
+- **A sync whose `KNOWLEDGE_SYNC_TOKEN` GitHub refuses stops before the push and names the cause, not a moved branch.**
+- **The librarian names the setting to turn on when GitHub Actions may not open its pull requests.**
+- **A run record whose pull request GitHub refused waits on its branch for the next run's pull request.**
+
 ## [0.76.0] - 2026-12-10
 
 ### Added

@@ -50,6 +50,7 @@ toolkit and the conventions script have modules of their own.
 from __future__ import annotations
 
 import base64
+import datetime
 import hashlib
 import json
 import os
@@ -1529,6 +1530,16 @@ if args[:1] == ["api"]:
     answer = next((a for fragment, a in answers.items() if fragment in args[1]), None)
     if answer is None:
         sys.exit(1)
+    meta = answer if isinstance(answer, dict) else {}
+    status = meta.get("__status__", 200)
+    if "--include" in args:
+        print(f"HTTP/2.0 {status} {'OK' if status < 400 else 'Error'}")
+        for name, value in meta.get("__headers__", {}).items():
+            print(f"{name}: {value}")
+        print()
+    if status >= 400:
+        sys.stderr.write(f"gh: HTTP {status}\n")
+        sys.exit(1)
     done = subprocess.run(["jq", "-r", args[args.index("--jq") + 1]], input=json.dumps(answer), text=True, capture_output=True)
     sys.stdout.write(done.stdout)
     sys.exit(done.returncode)
@@ -1744,6 +1755,43 @@ def test_the_publish_step_refreshes_an_open_pull_request_over_its_lease_alone(tm
     checks.ok(result.rc == 0 and has_line(result.out, "Refreshed https://github.test/acme/host/pull/5"), "the leased branch is written over", result.out)
     checks.ok(f"pr edit 5 --title {SUBJECT}" in job.calls and "pr create" not in job.calls, "and the open pull request is edited, not opened again", job.calls)
     checks.ok("This pull request proposed v1.0.5 before." in read(job.temp / "body.md"), "the body says what it proposed before", read(job.temp / "body.md"))
+
+
+@needs_jq
+@pytest.mark.parametrize("status", [401, 404])
+def test_the_publish_step_names_a_token_github_refuses_and_pushes_nothing(tmp_path, skills, checks, status):
+    host = make_host(tmp_path, skills)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    job.answers = {"acme/host": {"__status__": status}}
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    said = "the token has expired, was revoked or was set wrong" if status == 401 else "cannot read acme/host (HTTP 404)"
+    checks.ok(result.rc == 1 and "::error::" in result.out and said in result.out, "the run stops and names the token as the cause", result.out)
+    checks.ok("The push was refused" not in result.out, "not a refused push", result.out)
+    origin = Git(Git(host)("remote", "get-url", "origin"))
+    checks.ok("knowledge-sync" not in origin("branch", "--list") and "pr create" not in job.calls, "nothing is pushed or opened", job.calls)
+
+
+@needs_jq
+@pytest.mark.parametrize(("token", "days"), [("github_pat_x", 5), ("github_pat_x", 90), ("ghs_x", 5)], ids=["two weeks away or less", "further", "an app token"])
+def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skills, checks, token, days):
+    when = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)
+    host = make_host(tmp_path, skills)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    job.answers = {"acme/host": {"default_branch": "main", "__headers__": {"Github-Authentication-Token-Expiration": when.strftime("%Y-%m-%d %H:%M:%S UTC")}}}
+    push = f"https://x-access-token:{token}@github.test/acme/host.git"
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN=token, SYNC_FROM="v1.0.0", GIT_CONFIG_VALUE_0=push)
+    checks.ok(result.rc == 0 and has_line(result.out, "Opened https://github.test/acme/host/pull/7"), "exit 0, with the pull request opened", result.out)
+    body = read(job.temp / "body.md")
+    named = token.startswith("github_pat_")
+    near = named and days <= 14
+    line = f"`KNOWLEDGE_SYNC_TOKEN` expires on {when:%Y-%m-%d}."
+    checks.ok((line in body and line in job.summary) == named, "the body and the summary name a personal token's date alone", body)
+    checks.ok(("::warning::KNOWLEDGE_SYNC_TOKEN expires on" in result.out) == near, "a date two weeks away or less is a warning", result.out)
+    checks.ok(("Make a new one before then" in body) == near, "and the body asks for a new token", body)
 
 
 @needs_jq
