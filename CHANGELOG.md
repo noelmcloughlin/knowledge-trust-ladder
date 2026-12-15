@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.76.1] - 2026-12-15
+
 ### Added
 
 - **Each sync pull request names the date a personal `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns two weeks ahead.**
