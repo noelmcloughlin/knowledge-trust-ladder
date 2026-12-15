@@ -273,7 +273,9 @@ if [ -z "$index" ]; then
 fi
 index="${index:-https://pypi.org/simple}"
 ihost="$(hostof "$index")"
-floor="$(sed -n 's/.*"lokf\(\[[a-z, ]*\]\)\{0,1\}>=\([0-9.]*\)".*/\2/p' "$root/.lokf/pyproject.toml" 2>/dev/null | head -n 1)"
+# The lokf floor a pyproject.toml names, with extras or without: <file>.
+lokf_floor_in() { sed -n 's/.*"lokf\(\[[a-z, ]*\]\)\{0,1\}>=\([0-9.]*\)".*/\2/p' "$1" 2>/dev/null | head -n 1; }
+floor="$(lokf_floor_in "$root/.lokf/pyproject.toml")"
 if have uv; then
   if [ -d "$root/.lokf/.venv" ]; then
     installed="$(cd "$root/.lokf" && uv run --no-sync lokf --version 2>/dev/null | sed -n 's/^lokf //p')"
@@ -346,17 +348,6 @@ fi
 if [ -n "$loose" ]; then
   info schema "schema files at the root of .lokf/: $loose - git mv them into .lokf/schema/ and point the schema line and [tool.lokf] schema into schema/"
 fi
-# The README links LOKF's schema, for a reader without Python, at the commit
-# tagged with the lokf floor. A sync writes the link when the floor is the
-# release's.
-rlink="$(grep -E 'nicholsn/lokf/(blob/)?[^/[:space:]<>()]+/lokf\.yaml' "$root/.lokf/README.md" 2>/dev/null | head -n 1)"
-if [ -n "$rlink" ] && [ -n "$floor" ]; then
-  rref="$(printf '%s\n' "$rlink" | sed -n 's#.*nicholsn/lokf/\(blob/\)\{0,1\}\([^/[:space:]<>()]*\)/lokf\.yaml.*#\2#p')"
-  if ! { printf '%s\n' "$rref" | grep -qxE '[0-9a-f]{40}' && printf '%s\n' "$rlink" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | grep -qxF "v$floor"; }; then
-    warn readme ".lokf/README.md links LOKF's schema at another commit than the one tagged v$floor, the lokf floor - the next sync writes the link when the floor is the release's, or move it as ktl-librarian's references/audit.md shows"
-  fi
-fi
-
 # The gate, the release and the scheduled librarian install the toolkit with
 # `uv sync --locked`, which fails when git holds no lock to install from.
 if [ "$ingit" = 1 ] && [ "$tracked" = tracked ] && [ -f "$root/.lokf/pyproject.toml" ] && [ -f "$root/.github/workflows/knowledge-registrar.yaml" ] \
@@ -497,6 +488,28 @@ elif [ -n "$templates" ] && [ -d "$root/.lokf" ]; then
   fi
 elif [ -n "$script_gaps" ]; then
   warn copies "$script_gaps - the ktl-sidecar repair lays it down"
+fi
+# The README links LOKF's schema, for a reader without Python, at the commit
+# tagged with the lokf floor. Where the installed sidecar sets the same
+# floor, its template's link gives that commit. Under another floor, only
+# the version the link names is read.
+schema_link='(raw\.githubusercontent\.com/nicholsn/lokf|github\.com/nicholsn/lokf/blob)/([^/[:space:]<>()]+)/lokf\.yaml'
+rlink="$(grep -E "$schema_link" "$root/.lokf/README.md" 2>/dev/null | head -n 1)"
+if [ -n "$rlink" ] && [[ "$floor" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  [[ "$rlink" =~ $schema_link ]]; rref="${BASH_REMATCH[2]}"; tref=""
+  if [ -n "$templates" ] && [ "$(lokf_floor_in "$templates/pyproject.toml")" = "$floor" ] \
+     && [[ "$(grep -E "$schema_link" "$templates/README.md" 2>/dev/null | head -n 1)" =~ $schema_link ]]; then
+    tref="${BASH_REMATCH[2]}"
+  fi
+  vre="v${floor//./[.]}([^0-9]|\$)"; why=""
+  if [ -n "$tref" ]; then
+    [ "$rref" = "$tref" ] || why="at ${rref:0:12}, where the installed sidecar's template links ${tref:0:12}"
+  elif ! [[ "$rref" =~ ^[0-9a-f]{40}$ ]]; then
+    why="at $rref, a tag or branch rather than a commit"
+  elif ! [[ "$rlink" =~ $vre ]]; then
+    why="on a line that does not name v$floor"
+  fi
+  [ -z "$why" ] || warn readme ".lokf/README.md links LOKF's schema $why - move the link to the commit tagged v$floor, the lokf floor, as ktl-librarian's references/audit.md shows; a sync to a release with that floor moves a list item of its own"
 fi
 
 # ---- scripts ---------------------------------------------------------------

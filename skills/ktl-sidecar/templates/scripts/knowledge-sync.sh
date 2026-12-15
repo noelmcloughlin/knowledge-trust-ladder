@@ -284,9 +284,22 @@ lokf_floor() {
   if [[ "$line" =~ $form ]]; then printf '%s\n' "${BASH_REMATCH[2]}"; fi
 }
 # Whether a line names release <version> as vX.Y.Z: <line> <version>.
-names_release() { printf '%s\n' "$1" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | grep -xF "v$2" >/dev/null; }
+names_release() { local re="v${2//./[.]}([^0-9]|\$)"; [[ -n "$2" && "$1" =~ $re ]]; }
 # The commit, tag or branch a line's link to LOKF's schema names: <line>.
 link_ref() { if [[ "$1" =~ $schema_link_re ]]; then printf '%s\n' "${BASH_REMATCH[2]}"; fi; }
+# Whether a line is a list item whose one link is LOKF's schema, in angle
+# brackets: <line>. GitHub also makes a link of a web address without them,
+# of a word that starts www., and of text in square brackets, so the rest of
+# the line holds none of these.
+link_item() {
+  local re="<https://$schema_link_re>" other='[][<>]|://|www\.'
+  [[ "$1" == "- "* && "$1" =~ $re ]] || return 1
+  [[ ! "${1/"${BASH_REMATCH[0]}"/}" =~ $other ]]
+}
+# Whether a line is the one the floored rule writes for lokf floor <floor>:
+# such an item, linking a commit, that names the floor's release: <line>
+# <floor>.
+floored_line() { link_item "$1" && [[ "$(link_ref "$1")" =~ ^[0-9a-f]{40}$ ]] && names_release "$1" "$2"; }
 # The line that carries both the host's and the template's for one package:
 # <package> <host's line> <template's line>, each bare. The extras are the
 # two sets together, the host's first, and the version is the higher, so a
@@ -563,15 +576,19 @@ apply_patch() {
       die "the patch lowers a line of $pyproject that the sync only raises: $(bare_dep "$gone") to $(bare_dep "$came")"
     done
   fi
-  # The README: the floored rule's one line, a link to LOKF's schema in
-  # place of another, naming a commit.
+  # The README: the floored rule's one line, in place of another. Both are
+  # list items whose one link is LOKF's schema, and the new one links a
+  # commit and names the lokf floor the patch leaves. Nothing here can tell
+  # whether the commit is the one that release's tag names, so the pull
+  # request does not say so.
   if ! git diff --cached --quiet -- "$readme"; then
     lines="$(staged_lines "$readme")"
-    if [[ "$(printf '%s\n' "$lines" | grep -c '^-')" != 1 || "$(printf '%s\n' "$lines" | grep -c '^+')" != 1 ]] \
-       || printf '%s\n' "$lines" | grep -vE "$schema_link_re" >/dev/null \
-       || [[ ! "$(link_ref "$(printf '%s\n' "$lines" | sed -n 's/^+//p')")" =~ ^[0-9a-f]{40}$ ]]; then
+    if [[ "$(git diff --cached -U0 -- "$readme" | grep -c '^@@')" != 1 ]] \
+       || [[ "$(printf '%s\n' "$lines" | grep -c '^-')" != 1 || "$(printf '%s\n' "$lines" | grep -c '^+')" != 1 ]] \
+       || ! link_item "$(printf '%s\n' "$lines" | sed -n 's/^-//p')" \
+       || ! floored_line "$(printf '%s\n' "$lines" | sed -n 's/^+//p')" "$(lokf_floor "$pyproject")"; then
       git reset --quiet --hard
-      die "the patch changes $readme on more than its one link to LOKF's schema, or links the schema by a tag or branch"
+      die "the patch changes $readme other than the floored rule does: one list item linking LOKF's schema alone, in place of another, at a commit, naming the lokf floor"
     fi
   fi
   if ! git diff --cached --quiet -- "$pyproject" "$lock"; then
@@ -893,7 +910,7 @@ workflow_publish() {
       printf '%s\n' "$added" | sed "s/.*/- ${bt}&${bt}/"
     fi
     if ! git diff --cached --quiet -- "$readme"; then
-      echo; echo "In ${bt}$readme${bt}, the link to LOKF's schema for a reader without Python names the commit tagged with the ${bt}lokf${bt} floor. The rest of the file is this repository's own."
+      echo; echo "In ${bt}$readme${bt}, the sync changes one line, the link to LOKF's schema for a reader without Python. The rest of the file is this repository's own."
     fi
     echo
     if [[ -n "$from" && "$from" != "$tag" ]]; then
@@ -1128,7 +1145,9 @@ main() {
 
   # The branch starts from origin's default branch and tracks nothing, so a
   # plain push goes to a branch of the same name. In place, only the sync's
-  # own files need to be as committed, so the diff is the sync's alone.
+  # own files need to be as committed, so the diff is the sync's alone. The
+  # README is the host's but for one line, and the diff is taken from the
+  # file as it stands, so it may hold changes of its own.
   local dirty
   if [[ "$dry" -eq 1 ]]; then
     :
@@ -1147,7 +1166,7 @@ main() {
     status_lines="$(git -C "$host" -c core.quotePath=false status --porcelain --untracked-files=no | sed 's/^.. //; s/.* -> //' \
       | awk -v p="$prefix" 'p == "" { print; next } index($0, p) == 1 { print substr($0, length(p) + 1) }' \
       | SITE="$site_now" ANY="$site_paths" OWNED="$owned_paths" awk '$0 ~ ENVIRON["ANY"] && (ENVIRON["SITE"] == "" || index($0, ENVIRON["SITE"] "/") != 1 || $0 ~ ENVIRON["OWNED"]) { next } { print }')"
-    dirty="$({ printf '%s\n' "$status_lines" | grep -E "$sync_paths"; printf '%s\n' "$status_lines" | grep -xF -- "$(changelog_of "$host")"; } 2>/dev/null | sort -u || true)"
+    dirty="$({ printf '%s\n' "$status_lines" | grep -E "$sync_paths" | grep -vxF -- "$readme"; printf '%s\n' "$status_lines" | grep -xF -- "$(changelog_of "$host")"; } 2>/dev/null | sort -u || true)"
     if [[ -n "$dirty" ]]; then
       echo "   uncommitted changes to the sync's own files in $host: commit or stash them first, so the diff is the sync's alone; skipped:" >&2
       printf '%s\n' "$dirty" | sed 's/^/      /' >&2
@@ -1537,16 +1556,19 @@ main() {
   # Python, at the commit tagged with the lokf floor. Where the host's floor
   # is the release's once the pinned rule has run, a link that is not the
   # template's gets the template's line, and the rest of the file stays the
-  # host's. Only a person can look up the commit for another floor, so a
-  # link that does not name that floor's commit is reported.
-  local linked=() link_left=() t_floor h_floor t_line hits at h_line h_ref
+  # host's, line endings too. The line goes only over a list item of its
+  # own, as the template's is. Only a person can look up the commit for
+  # another floor, so a link that does not name that floor's commit is
+  # reported.
+  local linked=() link_left=() t_floor h_floor t_line hits at h_line h_ref nl
   h_floor="$(lokf_floor "$proj/pyproject.toml")"
   for pair in ${floored_pairs[@]+"${floored_pairs[@]}"}; do
     src="${pair%%:*}"; dst="${pair##*:}"
     [[ -f "$host/$dst" && -f "$new_t/$src" && ${#pinned_pairs[@]} -gt 0 ]] || continue
     t_floor="$(lokf_floor "$new_t/${pinned_pairs[0]}")"
     t_line="$(grep -E "$schema_link_re" "$new_t/$src" || true)"
-    [[ -n "$t_floor" && -n "$t_line" && "$t_line" != *$'\n'* ]] || continue
+    # Check 11b of the skills' contract holds the template to this line.
+    if [[ "$t_line" == *$'\n'* ]] || ! floored_line "$t_line" "$t_floor"; then continue; fi
     if [[ -L "$host/$dst" ]]; then
       link_left+=("$dst: it is a link, and the sync writes plain files alone")
       continue
@@ -1568,7 +1590,16 @@ main() {
       continue
     fi
     if [[ "$h_ref" == "$(link_ref "$t_line")" ]] && names_release "$h_line" "$t_floor"; then continue; fi
-    LINE="$t_line" awk -v n="$at" 'FNR == n { cr = sub(/\r$/, ""); print ENVIRON["LINE"] (cr ? "\r" : ""); next } { print }' "$host/$dst" > "$work/floored.md"
+    if ! link_item "$h_line"; then
+      link_left+=("$dst: its link to LOKF's schema is not a list item of its own, the one line the sync writes over, so move the link to the commit tagged v$t_floor, as ktl-librarian's references/audit.md shows")
+      continue
+    fi
+    nl=1; [[ -z "$(tail -c 1 "$host/$dst")" ]] || nl=0
+    LINE="$t_line" awk -v n="$at" -v nl="$nl" '
+      NR > 1 { print prev }
+      { prev = $0 }
+      FNR == n { cr = sub(/\r$/, "", prev); prev = ENVIRON["LINE"] (cr ? "\r" : "") }
+      END { printf "%s", prev; if (nl) print "" }' "$host/$dst" > "$work/floored.md"
     put "$work/floored.md" "$dst"
     linked+=("$dst|$t_floor")
   done

@@ -40,8 +40,9 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    lock pins over a host's copy of LOKF core, adds none, and names a copy
    at that release's version that differs as a local edit;
 9b. the manifest's floored rule points the README's link to LOKF's schema
-   at the commit tagged with the lokf floor, keeps the host's own lines and
-   endings, and reports a link it leaves; --apply takes that line alone;
+   at the commit tagged with the lokf floor, over a list item of its own,
+   keeps the host's own lines and endings, and reports a link it leaves;
+   --apply takes that line alone, in that shape;
 10. --workflow runs the steps of knowledge-sync.yaml: read picks the
     release, sync writes the patch, apply holds the workflow changes, and
     publish pushes the branch and opens or refreshes the pull request.
@@ -1320,6 +1321,53 @@ def test_a_readme_with_two_links_or_a_link_in_its_place_is_left_and_reported(tmp
     checks.ok(read(linked / "docs" / "knowledge.md") == readme_with(OLD_LINK), "and the file it points at is as it was")
 
 
+@pytest.mark.parametrize(
+    "link",
+    [
+        "[schema]: https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml",
+        "| LOKF schema | <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml> |",
+        "- Schemas:\n  - LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>",
+        "- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ours: <https://acme.example/lokf.yaml>",
+    ],
+    ids=["a reference definition", "a table row", "a nested item", "an item with a link of the host's"],
+)
+def test_a_link_that_is_not_a_list_item_of_its_own_is_left_and_reported(tmp_path, skills, checks, link):
+    """The template's line is a list item. Written over any other line, it would change the file's shape or drop the host's own link."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(link))
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / README) == readme_with(link), "the README is as it was", read(host / README))
+    said = f"its link to LOKF's schema is not a list item of its own, the one line the sync writes over, so move the link to the commit tagged v{FLOOR}, as ktl-librarian's references/audit.md shows"
+    checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}"), "the run says so", result.out)
+
+
+def test_in_place_takes_the_readmes_link_beside_edits_of_the_hosts_own(tmp_path, skills, checks):
+    """The README is the host's but for one line, and the diff is taken from the file as it stands, so an edit not yet committed stays out of it."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    edited = readme_with(OLD_LINK).replace("Our own words", "Our own words, edited")
+    write(host / README, edited)
+    diff = tmp_path / "sync.diff"
+    result = sync(host, skills, "--in-place", "--diff", diff)
+    checks.ok(result.rc == 0 and has_line(result.out, LINKED), "the sync writes the link", result.out)
+    checks.ok(read(host / README) == edited.replace(OLD_LINK, LINK), "and keeps the edit", read(host / README))
+    checks.ok(f"-{OLD_LINK}\n+{LINK}\n" in read(diff) and not matches(read(diff), r"^[-+]Our own words"), "the diff holds the link alone", read(diff))
+
+
+def test_a_template_whose_link_is_not_the_rules_line_is_not_written(tmp_path, skills, checks):
+    """Check 11b of the contract holds the template to the line the privileged job takes. A release that slipped past it still writes nothing that job would refuse."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    template = skills / "skills" / "ktl-sidecar" / "templates" / "README.md"
+    write(template, read(template).replace(LINK, re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)))
+    skills.release("1.2.0")
+    result = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / README) == readme_with(OLD_LINK), "the README is as it was", read(host / README))
+    checks.ok(not matches(result.out, r"^   link     "), "and the run names no link", result.out)
+
+
 def test_a_copy_of_the_script_that_does_not_know_the_floored_rule_leaves_the_readme(tmp_path, skills, checks):
     """A host whose path check predates the README runs a copy that predates the rule too, so the path check never sees the file."""
     host = make_host(tmp_path, skills)
@@ -1614,8 +1662,29 @@ def test_apply_takes_the_readmes_link_from_a_sync(tmp_path, skills, checks):
     checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), f"{README} is staged", result.out)
 
 
+@pytest.mark.parametrize(
+    "before",
+    [readme_with(OLD_LINK).rstrip("\n"), f"# Acme\n\n- Our own page: <https://acme.example/>\n{OLD_LINK}"],
+    ids=["the link before the end", "the link at the end"],
+)
+def test_a_readme_with_no_final_newline_keeps_its_end_and_the_apply_step_takes_the_link(tmp_path, skills, checks, before):
+    """A newline the sync added at the end would be a second change, which the privileged job refuses with the whole sync. The sidecar's .gitattributes keeps .lokf/ on LF in git, so the job sees no CRLF."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, before)
+    patch, _ = sync_patch(tmp_path, host, skills, "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), "the apply step takes the link", result.out)
+    raw = (host / README).read_bytes()
+    checks.ok(raw == before.replace(OLD_LINK, LINK).encode(), "and the file ends as it did, with no newline", repr(raw[-60:]))
+
+
 # A README line that reads as a diff's header once the diff marks it.
 SIGNED = "-- the Acme team\n"
+
+
+def with_floor(host, skills):
+    """Give a host the release's lokf line, as a sync writes it, so the floor a patch's link names can be read."""
+    with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', f'    "ktl==1.0.0",\n    "lokf[build,shacl]>={FLOOR}",\n'))
 
 
 @pytest.mark.parametrize(
@@ -1626,12 +1695,20 @@ SIGNED = "-- the Acme team\n"
         (readme_with(OLD_LINK).replace("Our own words", "Other words") + SIGNED, False),
         (readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
         (readme_with(LINK), False),
+        (readme_with(f"{LINK} <https://acme.example/schema>") + SIGNED, False),
+        (readme_with(LINK.replace(f"v{FLOOR}", "v0.9.0")) + SIGNED, False),
+        (readme_with(LINK[2:]) + SIGNED, False),
+        (f"{LINK}\n" + readme_with(OLD_LINK).replace(f"{OLD_LINK}\n", "") + SIGNED, False),
     ],
-    ids=["the link alone", "the link and a line of the host's", "a line of the host's", "a link to a tag", "the link and a line that reads as a header"],
+    ids=[
+        "the link alone", "the link and a line of the host's", "a line of the host's", "a link to a tag", "the link and a line that reads as a header",
+        "a second web address", "another release named", "a line that is not a list item", "the link on another line",
+    ],
 )
 def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, after, taken):
-    """The privileged job takes one change to the host's README: its link to LOKF's schema, at a commit."""
+    """The privileged job takes one change to the host's README: a list item whose one link is LOKF's schema, at a commit, naming the lokf floor, in place of another."""
     host = make_host(tmp_path, skills)
+    with_floor(host, skills)
     with_readme(host, readme_with(OLD_LINK) + SIGNED)
     patch = tmp_path / "readme.patch"
     patch.write_text(hand_patch(host, lambda h, g: write(h / README, after)))
@@ -1639,8 +1716,26 @@ def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, after, tak
     if taken:
         checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), "the link is staged", result.out)
     else:
-        checks.ok(result.rc == 2 and f"the patch changes {README} on more than its one link to LOKF's schema" in result.out, "the patch is refused", result.out)
+        checks.ok(result.rc == 2 and f"the patch changes {README} other than the floored rule does" in result.out, "the patch is refused", result.out)
         checks.ok(not Git(host)("status", "--porcelain"), "and the checkout is untouched")
+
+
+def test_apply_refuses_a_readme_the_patch_adds_or_makes_executable_or_links_with_no_floor(tmp_path, skills, checks):
+    """A sync never adds the README or changes its mode, and writes the link only where it reads the lokf floor. Each patch fails one test alone."""
+    without = make_host(tmp_path, skills, name="without")
+    with_floor(without, skills)
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    for name, at, change in (
+        ("a README the patch adds", without, lambda h, g: write(h / README, readme_with(LINK))),
+        ("a mode change", host, lambda h, g: (h / README).chmod(0o755)),
+        ("a link with no lokf floor to name", host, lambda h, g: write(h / README, readme_with(LINK))),
+    ):
+        patch = tmp_path / "readme.patch"
+        patch.write_text(hand_patch(at, change))
+        result = apply(at, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+        checks.ok(result.rc == 2 and f"the patch changes {README} other than the floored rule does" in result.out, f"{name} is refused", result.out)
+        checks.ok(not Git(at)("status", "--porcelain"), f"and the checkout is untouched ({name})")
 
 
 def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
@@ -1935,7 +2030,7 @@ def test_the_publish_step_names_the_readmes_link_apart_from_the_copies(tmp_path,
     checks.ok(result.rc == 0, "exit 0", result.out)
     body = read(job.temp / "body.md")
     checks.ok(f"- `{README}`" not in body, "the README is not listed among the copies", body)
-    checks.ok(f"In `{README}`, the link to LOKF's schema for a reader without Python names the commit tagged with the `lokf` floor. The rest of the file is this repository's own." in body, "the body names its link", body)
+    checks.ok(f"In `{README}`, the sync changes one line, the link to LOKF's schema for a reader without Python. The rest of the file is this repository's own." in body, "the body names its link", body)
 
 
 @needs_jq

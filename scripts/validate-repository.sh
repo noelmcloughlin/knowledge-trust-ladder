@@ -672,7 +672,9 @@ rm -rf "$ds" "$dr"
 #      templates/pyproject.toml sets, so the floor cannot move without the
 #      pages. `git ls-remote https://github.com/nicholsn/lokf
 #      'refs/tags/v<floor>^{}'` prints the commit a tag names. The README
-#      template gives the URL on one line, which the sync writes into hosts.
+#      template gives the URL on one line, which the sync writes into hosts:
+#      a list item whose one link is the URL, in angle brackets, naming the
+#      floor's tag. A host's apply step takes the line only in that shape.
 say ""
 say "Checking the no-Python schema URL names a commit, not a tag..."
 lokf_floor="$(sed -n 's/.*"lokf\[[a-z, ]*\]>=\([0-9.]*\)".*/\1/p' "$templates/pyproject.toml" | head -n 1)"
@@ -692,11 +694,16 @@ else
   else
     ok "every page that gives the no-Python schema URL pins commit ${schema_refs[0]} (${#schema_pages[@]} pages)"
   fi
-  readme_links="$(grep -cE "$schema_url_re" "$templates/README.md" || true)"
-  if [[ "$readme_links" == 1 ]]; then
-    ok "$templates/README.md gives the schema URL on one line, which the sync's floored rule writes into each host"
+  readme_line="$(grep -E "$schema_url_re" "$templates/README.md" || true)"
+  readme_link="<https://$schema_url_re>" readme_url="" readme_other='[][<>]|://|www\.'
+  if [[ "$readme_line" =~ $readme_link ]]; then readme_url="${BASH_REMATCH[0]}"; fi
+  readme_rest="${readme_line/"$readme_url"/}" readme_tag="v${lokf_floor//./[.]}([^0-9]|\$)"
+  if [[ -z "$readme_line" || "$readme_line" == *$'\n'* ]]; then
+    err "$templates/README.md gives the schema URL on $(grep -c . <<<"$readme_line") lines - the sync's floored rule writes one line, and writes nothing from a template with another count"
+  elif [[ "$readme_line" != "- "* || -z "$readme_url" || "$readme_rest" =~ $readme_other || ! "$readme_line" =~ $readme_tag ]]; then
+    err "$templates/README.md's line with the schema URL is not a list item whose one link is the URL, in angle brackets, naming v$lokf_floor - the sync writes it into no host, and a host's apply step would refuse it"
   else
-    err "$templates/README.md gives the schema URL on $readme_links lines - the sync's floored rule writes one line, and writes nothing from a template with another count"
+    ok "$templates/README.md gives the schema URL on one line, a list item the sync's floored rule writes into each host"
   fi
   for page in "${schema_pages[@]}"; do
     if grep -qF "v$lokf_floor" "$page"; then

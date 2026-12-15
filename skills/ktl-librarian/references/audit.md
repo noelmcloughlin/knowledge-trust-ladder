@@ -34,7 +34,7 @@ Without `uv` or the `lokf` package there is no substitute for the generated vali
 
 Take the newest `lokf` from the index `uv sync` reads, never from GitHub: a floor above what that index serves breaks `uv sync` on the host, so wait until a mirror carries a release before raising the floor to it.
 
-When SKILL.md's step 7 raises the floor, two things change with it. A host with a domain vocabulary refreshes its pinned `lokf.yaml` ([domain-vocabulary.md](domain-vocabulary.md)). The no-Python fallback link in `.lokf/README.md` moves to the commit tagged `v<version>`, never to the tag itself; a sync moves it only to a release's own floor. Either command prints that commit; use the second where a proxy blocks git over HTTPS but lets the API through:
+When SKILL.md's step 7 raises the floor, two things change with it. A host with a domain vocabulary refreshes its pinned `lokf.yaml` ([domain-vocabulary.md](domain-vocabulary.md)). The no-Python fallback link in `.lokf/README.md` moves to the commit tagged `v<version>`, never to the tag itself; a sync moves it only to a release's own floor, and only where it is a list item of its own. Either command prints that commit; use the second where a proxy blocks git over HTTPS but lets the API through:
 
 ```bash
 git ls-remote https://github.com/nicholsn/lokf 'refs/tags/v<version>^{}'
