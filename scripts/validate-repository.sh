@@ -442,8 +442,9 @@ done
 #     The sidecar's knowledge-sync.manifest is the one list of copies that the
 #     sync script, the preflight and this check read, so it is checked first.
 #     Each template it names must exist, a core line names a file of the
-#     lokf package instead, each always and needs line must name a template
-#     it lists, and each file under the templates' github/,
+#     lokf package instead, a floored line names the README, each always and
+#     needs line must name a template it lists, and each file under the
+#     templates' github/,
 #     scripts/ and m365/ folders must be in it. So no new workflow or script
 #     is released without a sync.
 #
@@ -459,6 +460,9 @@ while read -r rule template copy _; do
       [ -f "$templates/$template" ] || err "$manifest lists $template, which is not under $templates/"
       [ -n "$copy" ] || err "$manifest has a $rule line for $template with no copy path"
       listed="$listed $template" ;;
+    floored)
+      [ -f "$templates/$template" ] || err "$manifest lists $template, which is not under $templates/"
+      [ "$copy" = .lokf/README.md ] || err "$manifest has a floored line for $copy, and the sync writes the schema link into .lokf/README.md alone" ;;
     core)
       # The file is in the lokf package, not under the templates.
       case "$template" in lokf/*) ;; *) err "$manifest has a core line for $template, which is not a file of the lokf package" ;; esac
@@ -478,7 +482,7 @@ while IFS= read -r f; do
     *) err "$f is not in $manifest, so no host would get a sync of it" ;;
   esac
 done < <(find "$templates/github" "$templates/scripts" "$templates/m365" -type f ! -path '*/__pycache__/*' | sort)
-for rule in copy titled pinned always needs core; do
+for rule in copy titled pinned always needs core floored; do
   grep -qE "^rules=\".*\b$rule\b" "$templates/scripts/knowledge-sync.sh" || err "knowledge-sync.sh does not know the manifest rule $rule"
 done
 
@@ -667,7 +671,10 @@ rm -rf "$ds" "$dr"
 #      same commit. Each page also names the tag of the lokf floor that
 #      templates/pyproject.toml sets, so the floor cannot move without the
 #      pages. `git ls-remote https://github.com/nicholsn/lokf
-#      'refs/tags/v<floor>^{}'` prints the commit a tag names.
+#      'refs/tags/v<floor>^{}'` prints the commit a tag names. The README
+#      template gives the URL on one line, which the sync writes into hosts:
+#      a list item whose one link is the URL, in angle brackets, naming the
+#      floor's tag. A host's apply step takes the line only in that shape.
 say ""
 say "Checking the no-Python schema URL names a commit, not a tag..."
 lokf_floor="$(sed -n 's/.*"lokf\[[a-z, ]*\]>=\([0-9.]*\)".*/\1/p' "$templates/pyproject.toml" | head -n 1)"
@@ -686,6 +693,17 @@ else
     err "the pages that give the no-Python schema URL pin ${#schema_refs[@]} different commits (${schema_refs[*]}) - pin one, the commit tagged v$lokf_floor"
   else
     ok "every page that gives the no-Python schema URL pins commit ${schema_refs[0]} (${#schema_pages[@]} pages)"
+  fi
+  readme_line="$(grep -E "$schema_url_re" "$templates/README.md" || true)"
+  readme_link="<https://$schema_url_re>" readme_url="" readme_other='[][<>]|://|www\.'
+  if [[ "$readme_line" =~ $readme_link ]]; then readme_url="${BASH_REMATCH[0]}"; fi
+  readme_rest="${readme_line/"$readme_url"/}" readme_tag="v${lokf_floor//./[.]}([^0-9]|\$)"
+  if [[ -z "$readme_line" || "$readme_line" == *$'\n'* ]]; then
+    err "$templates/README.md gives the schema URL on $(grep -c . <<<"$readme_line") lines - the sync's floored rule writes one line, and writes nothing from a template with another count"
+  elif [[ "$readme_line" != "- "* || -z "$readme_url" || "$readme_rest" =~ $readme_other || ! "$readme_line" =~ $readme_tag ]]; then
+    err "$templates/README.md's line with the schema URL is not a list item whose one link is the URL, in angle brackets, naming v$lokf_floor - the sync writes it into no host, and a host's apply step would refuse it"
+  else
+    ok "$templates/README.md gives the schema URL on one line, a list item the sync's floored rule writes into each host"
   fi
   for page in "${schema_pages[@]}"; do
     if grep -qF "v$lokf_floor" "$page"; then

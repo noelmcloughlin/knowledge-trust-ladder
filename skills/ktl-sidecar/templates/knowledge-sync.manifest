@@ -31,6 +31,14 @@
 #       has run. The file is copied over the host's when the two differ. A
 #       host that lacks the copy has no domain vocabulary that imports it,
 #       and gets none.
+#   floored <template> <copy>
+#       The host keeps the file and its own text. Its one link to LOKF's
+#       schema becomes the template's line, which names the commit tagged
+#       with the lokf floor, where the host's floor is the release's once
+#       the pinned rule has run and the link is a list item of its own.
+#       Otherwise a link that does not name the floor's commit is
+#       reported. The copy is .lokf/README.md, and a host that lacks it
+#       gets none.
 #   always <template> <step>
 #       ktl-sidecar's <step> installs the template on every host, whatever
 #       else the host chose, so a host that lacks the copy gets it.
@@ -80,6 +88,7 @@ copy   gitignore                               .lokf/.gitignore
 titled justfile                                .lokf/justfile
 pinned pyproject.toml                          .lokf/pyproject.toml
 core   lokf/data/lokf.yaml                     .lokf/schema/lokf.yaml
+floored README.md                              .lokf/README.md
 
 always gitattributes                   Step 1
 always gitignore                       Step 1
