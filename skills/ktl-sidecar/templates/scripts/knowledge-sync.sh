@@ -528,7 +528,7 @@ apply_patch() {
   # at <tag>'s version, and the other three only rise. The packages are
   # fixed by name; the versions are resolved again from the index below.
   if ! git diff --cached --quiet -- "$pyproject"; then
-    lines="$(git diff --cached -U0 -- "$pyproject" | grep -E '^[-+]' | grep -vE '^(---|\+\+\+) ' || true)"
+    lines="$(staged_lines "$pyproject")"
     if printf '%s\n' "$lines" | sed 's/^[-+]//' | grep -vqE "$pin_re|$floor_re|$lokf_re|$just_re"; then
       git reset --quiet --hard
       die "the patch changes $pyproject on a line other than the ktl pin, requires-python, or the lokf and rust-just dependencies"

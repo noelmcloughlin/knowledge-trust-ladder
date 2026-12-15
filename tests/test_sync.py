@@ -1589,6 +1589,23 @@ def test_apply_takes_lokf_core_from_a_sync(tmp_path, skills, checks):
     checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {CORE}"), f"{CORE} is staged", result.out)
 
 
+def test_apply_reads_a_pyproject_line_that_starts_like_a_diff_header(tmp_path, skills, checks):
+    """A line in a multi-line string may start with -- or ++, which a diff marks as it marks the file's names, with --- or +++. Beside the pin's move, such a change is still read."""
+    host = make_host(tmp_path, skills)
+    with_pyproject(host, skills, lambda text: text.replace('requires-python = ">=3.9"\n', 'requires-python = ">=3.9"\ndescription = """\n-- Acme\'s knowledge\n"""\n'))
+
+    def change(h, g):
+        write(h / PYPROJECT, read(h / PYPROJECT).replace('"ktl==1.0.0"', '"ktl==1.1.0"').replace("-- Acme's knowledge", "++ Other words"))
+        locked = run(["uv", "lock", "--quiet"], cwd=h / ".lokf", env=skills.env)
+        assert locked.rc == 0, locked.out
+
+    patch = tmp_path / "pyproject.patch"
+    patch.write_text(hand_patch(host, change))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and f"the patch changes {PYPROJECT} on a line other than the ktl pin" in result.out, "the change is refused", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "and the checkout is untouched")
+
+
 def test_apply_takes_the_readmes_link_from_a_sync(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     with_readme(host, readme_with(OLD_LINK))

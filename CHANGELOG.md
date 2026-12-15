@@ -12,6 +12,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Fixed
 
 - **The preflight reads a `lokf` floor written without extras.**
+- **The sync's `apply` step reads every changed line of `.lokf/pyproject.toml`, also one that starts like a diff's header.**
 
 ## [0.76.1] - 2026-12-15
 
