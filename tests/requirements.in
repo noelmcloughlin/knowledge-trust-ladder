@@ -2,6 +2,6 @@
 # is compiled from this file with every package it pulls in and every hash,
 # by the command in its header; the workflows install it with --require-hashes.
 pytest==9.2.0
-pytest-xdist==3.8.0
+pytest-xdist==3.9.0
 pyyaml==6.0.4
-pypdf==7.3.0
+pypdf==7.3.1
