@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.77.1] - 2026-12-15
+
 ### Changed
 
 - **A scheduled run in which work waited but the agent wrote no patch file carries a warning annotation**, since a denied file write ends a run that way, green and unchanged.
