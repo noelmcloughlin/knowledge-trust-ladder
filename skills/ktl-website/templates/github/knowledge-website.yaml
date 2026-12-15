@@ -12,10 +12,11 @@ name: Knowledge website
 #
 # Two jobs, for least privilege. `build` runs the third-party tools, Hugo,
 # Pagefind and the lokf toolkit, and the repository's own site code, under a
-# read-only token. `deploy` runs harden-runner and GitHub's own deploy-pages
-# action and nothing else, holds the Pages scopes, and runs for the
-# default branch only, once the repository variable KNOWLEDGE_WEBSITE_ENABLED
-# is `true`. Until then this workflow builds but deploys nothing.
+# read-only token. `deploy` runs only harden-runner, a `gh api` call that
+# warns when a private repository's site is public, and GitHub's own
+# deploy-pages action. It holds the Pages scopes and runs for the default
+# branch only, once the repository variable KNOWLEDGE_WEBSITE_ENABLED is
+# `true`. Until then this workflow builds but deploys nothing.
 #
 # Set the variable under Repository variables, not on an environment: a
 # job's `if:` sees only repository and organization variables. Before setting
