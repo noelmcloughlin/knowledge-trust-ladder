@@ -4,8 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-15
+
 ### Added
 
+- **Each sync pull request names the date a personal `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns two weeks ahead.**
 - **A sync points the link to LOKF's schema in `.lokf/README.md` at the commit tagged with the `lokf` floor, by the manifest's new `floored` rule.** The link moves in the sync after the one that brings this release's script.
 - **The preflight warns when that link names another commit than the floor's, or a tag or branch.**
 
@@ -15,20 +18,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
-- **The preflight reads a `lokf` floor written without extras.**
-- **The sync's `apply` step reads every changed line of `.lokf/pyproject.toml`, also one that starts like a diff's header.**
-
-## [0.76.1] - 2026-12-15
-
-### Added
-
-- **Each sync pull request names the date a personal `KNOWLEDGE_SYNC_TOKEN` expires, and the run warns two weeks ahead.**
-
-### Fixed
-
 - **A sync whose `KNOWLEDGE_SYNC_TOKEN` GitHub refuses stops before the push and names the cause, not a moved branch.**
 - **The librarian names the setting to turn on when GitHub Actions may not open its pull requests.**
 - **A run record whose pull request GitHub refused waits on its branch for the next run's pull request.**
+- **The preflight reads a `lokf` floor written without extras.**
+- **The sync's `apply` step reads every changed line of `.lokf/pyproject.toml`, also one that starts like a diff's header.**
 
 ## [0.76.0] - 2026-12-10
 
