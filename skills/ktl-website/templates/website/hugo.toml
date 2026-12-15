@@ -37,9 +37,9 @@ served = ["avif", "gif", "ico", "jpeg", "jpg", "pdf", "png", "svg", "webp"]
 # page calls a CDN. A library's file is <name>.js unless `file` names it.
 # A value site.toml gives a library wins, in vendor.sh as in Hugo.
 [params.vendor.cytoscape]
-npm = "cytoscape@3.35.0"
+npm = "cytoscape@3.35.1"
 path = "dist/cytoscape.min.js"
-sha256 = "71fa9ebec21a7ca2c40cff6aacc30d1f6464e363662ad4b2c197e1adc770cd94"
+sha256 = "01f8eb13651e2ab576d59b3757006707a916e460828707de37a34b40b7a0ff06"
 # Mermaid's own build without the mindmap and architecture diagrams and
 # KaTeX: a package of 0.75 MB, where the whole of Mermaid's is 26 MB, and
 # a script half the size for the reader.
