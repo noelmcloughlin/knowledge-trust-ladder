@@ -24,7 +24,8 @@
 #     commit tagged with the lokf floor (the manifest's `floored` rule);
 #   - reports local edits it overwrote, and host files no manifest line names;
 #   - writes the changelog entry under "## [Unreleased]", "### Changed", in
-#     the changelog the host's site shows;
+#     the changelog the host's site shows: one sentence naming the release,
+#     which replaces what earlier syncs wrote there;
 #   - runs the sidecar's checks on the result.
 # It starts from a clean tree, on the current branch or a new one from
 # origin's default branch, and leaves the diff for git to show. Where git
@@ -402,21 +403,49 @@ locked() {
     | awk -v pkg="${2:-ktl}==" 'index($0, pkg) == 1 { p = 1 } p { print; if ($0 !~ /\\$/) exit }' || true
 }
 
-# Add the entry to the "### Changed" section under "## [Unreleased]", and
-# add that section at the end of Unreleased when it is missing. A file with
-# CRLF line endings keeps them, and the added lines get them too. Return 3
-# when the file has no "## [Unreleased]" heading.
+# The sync's own changelog entry, as this copy and earlier ones wrote it:
+# one line, whose bold sentence ends at the link to the release, followed
+# only by sentences a sync wrote. A line a person reworded or added to is
+# theirs.
+# shellcheck disable=SC2016 # the backticks are Markdown's code spans
+list_re='`[^`]+`((, | and )`[^`]+`)*'
+said_re="The release changed $list_re here|The sync also wrote the template over a local edit of $list_re|None of the sidecar copies this repository carries changed|$list_re is LOKF core from lokf [0-9]+[.][0-9]+[.][0-9]+, the release \`[^\`]+\` pins|The copy here differed from that release's file, a local edit|No plugin change"
+own_entry_re="^- [*][*]The (sidecar copies and the skills pin are|skills pin is) at Knowledge Trust Ladder [[]v[0-9]+[.][0-9]+[.][0-9]+][(]https://[^ ()]+[)][.][*][*]( ($said_re)[.])*\$"
+
+# The first of the sync's own entries under "## [Unreleased]", or nothing:
+# <changelog>. An entry that goes on to an indented line is a person's.
+own_entry() {
+  OWN="$own_entry_re" awk '
+    { key = $0; sub(/\r$/, "", key) }
+    held != "" { if (key !~ /^[ \t]+[^ \t]/) { print held; found = 1; exit } held = "" }
+    key == "## [Unreleased]" { u = 1; next }
+    u && key ~ /^## / { exit }
+    u && key ~ ENVIRON["OWN"] { held = key }
+    END { if (!found && held != "") print held }' "$1"
+}
+
+# Add the entry under "## [Unreleased]": in place of the sync's own entries
+# there, at the first one's line, or else at the end of the "### Changed"
+# section, which is added at the end of Unreleased when it is missing. A
+# file with CRLF line endings keeps them, and the added lines get them too.
+# Return 3 when the file has no "## [Unreleased]" heading.
 add_entry() {
   local file="$1" entry="$2" tmp
   tmp="$(mktemp)"
-  if awk -v entry="$entry" '
+  if OWN="$own_entry_re" awk -v entry="$entry" '
     { line[NR] = $0; key[NR] = $0; sub(/\r$/, "", key[NR]) }
     END {
-      u = 0; e = NR + 1; s = 0; nl = ""
+      u = 0; e = NR + 1; s = 0; o = 0; nl = ""
       for (i = 1; i <= NR; i++) if (key[i] == "## [Unreleased]") { u = i; break }
       if (u == 0) exit 3
       if (line[u] ~ /\r$/) nl = "\r"
       for (i = u + 1; i <= NR; i++) if (key[i] ~ /^## /) { e = i; break }
+      for (i = u + 1; i < e; i++)
+        if (key[i] ~ ENVIRON["OWN"] && !(i + 1 < e && key[i + 1] ~ /^[ \t]+[^ \t]/)) { own[i] = 1; if (!o) o = i }
+      if (o) {
+        for (i = 1; i <= NR; i++) if (i == o) { print entry nl } else if (!own[i]) { print line[i] }
+        exit 0
+      }
       for (i = u + 1; i < e; i++) if (key[i] ~ /^### Changed[ \t]*$/) { s = i; break }
       if (s) {
         t = e
@@ -931,6 +960,8 @@ workflow_publish() {
       echo "There is no $changelog here, so no entry was written."
     elif git diff --cached --quiet -- "$changelog"; then
       echo "$changelog is unchanged: it has the entry already, or it has no Unreleased heading, in which case add the entry by hand."
+    elif [[ "$(staged_lines "$changelog" | grep -c '^-' || true)" != 0 ]]; then
+      echo "$changelog has the entry under its Unreleased heading, where it replaces what earlier syncs wrote."
     else
       echo "$changelog has the entry under its Unreleased heading and Changed."
     fi
@@ -1762,60 +1793,45 @@ main() {
     return 0
   fi
 
-  # The changelog entry, from what the sync did. The link compares the two
-  # pins. "No plugin change" is added for an Obsidian plugin, whose root
-  # manifest.json names minAppVersion.
-  local link tail="" entry list=() i changelog_line changelog
+  # The link compares the two pins, for the report.
+  local link entry_link earlier="" from_re='/compare/(v[0-9]+\.[0-9]+\.[0-9]+)\.\.\.v' tail="" entry changelog_line changelog
   if [[ -n "$old_pin" && "$old_pin" != "$tag" ]]; then
     link="$repo_url/compare/$old_pin...$tag"
   else
     link="$repo_url/blob/$tag/CHANGELOG.md"
   fi
+  # The changelog entry is one sentence that names the release; the report
+  # and the pull request list the files. It replaces what earlier syncs
+  # wrote under Unreleased, and its link starts where the first of those
+  # did, so the host's next release carries one entry for every release
+  # since its last. "No plugin change" is added for an Obsidian plugin,
+  # whose root manifest.json names minAppVersion.
+  changelog="$(changelog_of "$host")"
+  [[ ! -f "$host/$changelog" ]] || earlier="$(own_entry "$host/$changelog")"
+  entry_link="$link"
+  if [[ "$earlier" =~ $from_re && "${BASH_REMATCH[1]}" != "$tag" ]]; then
+    entry_link="$repo_url/compare/${BASH_REMATCH[1]}...$tag"
+  elif [[ -n "$earlier" ]]; then
+    entry_link="$repo_url/blob/$tag/CHANGELOG.md"
+  fi
   if [[ -f "$host/manifest.json" ]] && grep -q '"minAppVersion"' "$host/manifest.json"; then
     tail=" No plugin change."
   fi
-  # A list of paths in code spans, joined with commas and a last "and".
-  joined() {
-    local out="" k=1 n=$#
-    for f in "$@"; do
-      if [[ "$k" -eq 1 ]]; then out="\`$f\`"; elif [[ "$k" -eq "$n" ]]; then out+=" and \`$f\`"; else out+=", \`$f\`"; fi
-      k=$((k + 1))
-    done
-    printf '%s' "$out"
-  }
-  local local_tail=""
-  if [[ ${#overwrote[@]} -gt 0 ]]; then
-    local_tail=" The sync also wrote the template over a local edit of $(joined "${overwrote[@]}")."
-  fi
+  entry="- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [$tag]($entry_link).**$tail"
   local cores=()
   for f in ${cored[@]+"${cored[@]}"}; do cores+=("${f%%|*}"); done
   for f in ${core_edited[@]+"${core_edited[@]}"}; do cores+=("$f"); done
-  if [[ ${#cores[@]} -gt 0 ]]; then
-    local_tail+=" $(joined "${cores[@]}") is LOKF core from lokf $lokf_version, the release \`$lock\` pins."
-    [[ ${#core_edited[@]} -eq 0 ]] || local_tail+=" The copy here differed from that release's file, a local edit."
-  fi
-  for f in ${linked[@]+"${linked[@]}"}; do
-    local_tail+=" \`${f%%|*}\` links LOKF's schema at the commit tagged v${f##*|}, the \`lokf\` floor."
-  done
-  if [[ ${#copied[@]} -eq 0 && ${#added[@]} -eq 0 ]]; then
-    entry="- **The skills pin is at Knowledge Trust Ladder [$tag]($link).** None of the sidecar copies this repository carries changed.$local_tail$tail"
-    [[ ${#overwrote[@]} -eq 0 ]] || entry="- **The skills pin is at Knowledge Trust Ladder [$tag]($link).**$local_tail$tail"
-  else
-    for f in ${copied[@]+"${copied[@]}"} ${added[@]+"${added[@]}"}; do list+=("${f%% (*}"); done
-    entry="- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [$tag]($link).** The release changed $(joined "${list[@]}") here.$local_tail$tail"
-  fi
   local changed=()
   for f in ${copied[@]+"${copied[@]}"} ${overwrote[@]+"${overwrote[@]}"}; do changed+=("$f"); done
   for f in ${added[@]+"${added[@]}"}; do changed+=("${f%% (*}"); done
   for f in ${cores[@]+"${cores[@]}"}; do changed+=("$f"); done
   for f in ${linked[@]+"${linked[@]}"}; do changed+=("${f%%|*}"); done
   for f in ${lock_files[@]+"${lock_files[@]}"}; do changed+=("$f"); done
-  changelog="$(changelog_of "$host")"
   if [[ "$ignored" -eq 1 ]]; then
     changelog_line="$changelog gets no entry: .lokf/ is gitignored, so the repository does not hold the sidecar the entry is about."
   elif [[ ! -f "$host/$changelog" ]]; then
     changelog_line="There is no $changelog here, so no entry was written."
-  elif grep -qF "[$tag]($link)" "$host/$changelog"; then
+  elif grep -qF "Knowledge Trust Ladder [$tag](" "$host/$changelog"; then
     changelog_line="$changelog already has the entry for $tag."
   else
     # Written in a copy first, so a dry run leaves the file and the diff
@@ -1826,6 +1842,7 @@ main() {
     if add_entry "$work/after/$changelog" "$entry"; then
       [[ "$dry" -eq 1 ]] || cat "$work/after/$changelog" > "$host/$changelog"
       changelog_line="$changelog has the entry, under its Unreleased heading and Changed."
+      [[ -z "$earlier" ]] || changelog_line="$changelog has the entry under its Unreleased heading, where it replaces what earlier syncs wrote."
       changed+=("$changelog")
     else
       rm -f "$work/before/$changelog" "$work/after/$changelog"

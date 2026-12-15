@@ -9,6 +9,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A sync points the link to LOKF's schema in `.lokf/README.md` at the commit tagged with the `lokf` floor, by the manifest's new `floored` rule.** The link moves in the sync after the one that brings this release's script.
 - **The preflight warns when that link names another commit than the floor's, or a tag or branch.**
 
+### Changed
+
+- **A sync's changelog entry is one sentence naming the release, and replaces what earlier syncs wrote under Unreleased.**
+
 ### Fixed
 
 - **The preflight reads a `lokf` floor written without extras.**

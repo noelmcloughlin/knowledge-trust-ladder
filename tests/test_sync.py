@@ -10,8 +10,11 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    Step 5 decides, and writes the changelog entry under "## [Unreleased]"
    and "### Changed";
 2. a host at the release has nothing to sync, and the entry is written once;
-3. the entry joins a Security section the changelog already has, at its end,
-   and a section is added last when there is none;
+3. the entry joins a Changed section the changelog already has, at its end,
+   and a section is added last when there is none. It is one sentence that
+   names the release, and replaces what earlier syncs wrote under
+   Unreleased, linking from the first one's start; a line a person reworded
+   or added to stays;
 4. the host's justfile keeps its own first line and `schema :=` line;
 5. --commit works on sync-<tag> from origin's default branch. A dirty tree, a
    branch that exists, a tag that is not a release and a release the index
@@ -97,6 +100,7 @@ CORE_TEXT = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.11.0\n"
 CORE_OLD = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.9.0\n"
 CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- The thing.\n"
 ENTRY_START = "- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [v1.1.0]("
+KTL_URL = "https://github.com/noelmcloughlin/knowledge-trust-ladder"
 # Git reads the committer from these when no config names one, so no run looks
 # the machine's name up to build one, which can wait on DNS for seconds.
 IDENT = {
@@ -301,8 +305,7 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok("a line the next release adds" in read(host / ".lokf" / "scripts" / "knowledge-report.sh"), "the copy carries the release's bytes")
     changelog = read(host / "CHANGELOG.md")
     checks.ok("## [Unreleased]\n\n### Changed\n\n" + ENTRY_START in changelog, "the entry sits under Unreleased and Changed", changelog)
-    checks.ok("compare/v1.0.0...v1.1.0" in changelog, "the entry links the comparison between the two pins", changelog)
-    checks.ok("`.lokf/scripts/knowledge-report.sh`" in changelog and "No plugin change" not in changelog, "the entry names the files and says nothing of a plugin", changelog)
+    checks.ok(has_line(changelog, f"{ENTRY_START}{KTL_URL}/compare/v1.0.0...v1.1.0).**"), "the entry is one sentence, which links the comparison between the two pins and says nothing of the files or a plugin", changelog)
     listed = read(changed).split("\n")
     checks.ok(len(listed) == len(set(listed)), "each changed path is listed once", str(listed))
     for path in (".lokf/scripts/knowledge-report.sh", ".github/workflows/knowledge-sync.yaml", PYPROJECT, LOCK, "CHANGELOG.md"):
@@ -380,6 +383,48 @@ def test_a_changed_section_is_added_last_in_unreleased(tmp_path, skills, checks)
     text = read(host / "CHANGELOG.md")
     checks.ok("- Something.\n\n### Changed\n\n" + ENTRY_START in text, "the section follows the last line of Unreleased", text)
     checks.ok(text.endswith("\n\n## [1.0.0] - 2026-01-01\n"), "one blank line before the next release heading", text)
+
+
+def sync_entry(release, start=None, then=""):
+    """An entry as a sync writes it for <release>, linking the comparison from <start>, or the release's changelog without one, and <then> after it."""
+    link = f"{KTL_URL}/compare/{start}...{release}" if start else f"{KTL_URL}/blob/{release}/CHANGELOG.md"
+    return f"- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [{release}]({link}).**{then}"
+
+
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, skills, checks, eol):
+    """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to the next line is theirs, and an entry under a release stays."""
+    first = sync_entry("v0.9.0", "v0.8.0", " The release changed `.lokf/justfile`, `.lokf/.gitignore` and `.lokf/uv.lock` here. No plugin change.")
+    second = (f"- **The skills pin is at Knowledge Trust Ladder [v1.0.0]({KTL_URL}/compare/v0.9.0...v1.0.0).** None of the sidecar copies this repository carries changed."
+              " The sync also wrote the template over a local edit of `.lokf/justfile`. `.lokf/schema/lokf.yaml` is LOKF core from lokf 0.11.0, the release `.lokf/uv.lock` pins."
+              " The copy here differed from that release's file, a local edit.")
+    theirs = [
+        sync_entry("v0.8.0", "v0.7.0")[:-3] + ", which brings the new site.**",
+        sync_entry("v0.8.0", "v0.7.0", " Run `just setup` after it."),
+        sync_entry("v0.8.0", "v0.7.0"),
+        "  The release changed `.lokf/justfile` here.",
+    ]
+    released = sync_entry("v0.7.0", "v0.6.0", " The release changed `.lokf/justfile` here.")
+
+    def changelog(*unreleased):
+        return eol.join(["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change.", *unreleased, "", "## [1.0.0] - 2026-01-01", "", "### Changed", "", released, ""])
+
+    host = make_host(tmp_path, skills, changelog=changelog(*theirs, first, second))
+    result = sync(host, skills)
+    checks.ok(result.rc == 0 and has_line(result.out, "   entry    CHANGELOG.md has the entry under its Unreleased heading, where it replaces what earlier syncs wrote."), "the run says so", result.out)
+    checks.ok((host / "CHANGELOG.md").read_bytes() == changelog(*theirs, sync_entry("v1.1.0", "v0.8.0")).encode(),
+              "one entry, at the first one's line and from its start; the person's lines and the released section stay", read(host / "CHANGELOG.md"))
+
+
+def test_an_earlier_entry_that_links_the_changelog_alone_passes_that_on(tmp_path, skills, checks):
+    """A sync that added the pin had no earlier pin to compare, so its entry linked the release's changelog, and the entry that replaces it does too."""
+    def changelog(entry):
+        return CHANGELOG.replace("## [Unreleased]\n", f"## [Unreleased]\n\n### Changed\n\n{entry}\n")
+
+    host = make_host(tmp_path, skills, changelog=changelog(sync_entry("v1.0.0")))
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / "CHANGELOG.md") == changelog(sync_entry("v1.1.0")), "the entry links the release's changelog", read(host / "CHANGELOG.md"))
 
 
 def test_a_changelog_without_unreleased_gets_the_entry_printed(tmp_path, skills, checks):
@@ -1004,7 +1049,7 @@ def test_a_local_edit_the_sync_overwrites_is_not_blamed_on_the_release(tmp_path,
     release_part = body.split("The release changed these copies:")[1].split("\n\n", 2)[1] if "The release changed these copies:" in body else ""
     checks.ok("knowledge-feedback.sh" not in release_part and "A local edit this sync overwrote" in body and "- `.lokf/scripts/knowledge-feedback.sh`" in body,
               "the report lists it under the local edit, not under the release", body)
-    checks.ok("local edit of `.lokf/scripts/knowledge-feedback.sh`" in read(host / "CHANGELOG.md"), "the entry says so too", read(host / "CHANGELOG.md"))
+    checks.ok("knowledge-feedback.sh" not in read(host / "CHANGELOG.md"), "the entry names the release alone", read(host / "CHANGELOG.md"))
     checks.ok(".lokf/scripts/knowledge-feedback.sh" in read(changed).split("\n"), "the overwritten copy is staged with the rest", read(changed))
 
 
@@ -1149,7 +1194,7 @@ def test_the_core_rule_writes_lokf_core_from_the_release_the_lock_pins(tmp_path,
     checks.ok(has_line(result.out, f"   core     {CORE}: LOKF core from lokf 0.11.0, the release {LOCK} pins, in place of the older one from 0.9.0"), "the run says so", result.out)
     checks.ok(has_line(read(changed), CORE), "the copy is staged with the rest", read(changed))
     checks.ok(f"- `{CORE}`: the file of lokf 0.11.0, in place of the older one from 0.9.0" in read(report), "the report names it", read(report))
-    checks.ok(f"`{CORE}` is LOKF core from lokf 0.11.0, the release `{LOCK}` pins." in read(host / "CHANGELOG.md"), "and so does the entry", read(host / "CHANGELOG.md"))
+    checks.ok(CORE not in read(host / "CHANGELOG.md"), "and the entry names the release alone", read(host / "CHANGELOG.md"))
 
 
 def test_the_core_rule_leaves_a_current_copy_and_adds_none(tmp_path, skills, checks):
@@ -1175,7 +1220,7 @@ def test_a_local_edit_of_lokf_core_is_replaced_and_reported_as_one(tmp_path, ski
     checks.ok(has_line(result.out, f"   local    {CORE} differed from lokf 0.11.0's lokf.yaml, a local edit; the release's file is written in its place"), "the run names a local edit", result.out)
     checks.ok(not matches(result.out, r"^   core     "), "and no release change", result.out)
     checks.ok(f"- `{CORE}`: the file of lokf 0.11.0, in place of a copy that differed from it, a local edit" in read(report), "the report says so", read(report))
-    checks.ok("The copy here differed from that release's file, a local edit." in read(host / "CHANGELOG.md"), "and so does the entry", read(host / "CHANGELOG.md"))
+    checks.ok("local edit" not in read(host / "CHANGELOG.md"), "and the entry names the release alone", read(host / "CHANGELOG.md"))
 
 
 def test_a_copy_of_the_script_that_does_not_know_the_core_rule_writes_nothing_there(tmp_path, skills, checks):
@@ -1239,7 +1284,7 @@ def test_the_floored_rule_points_a_stale_schema_link_at_the_floors_commit(tmp_pa
     checks.ok(has_line(result.out, LINKED), "the run says so", result.out)
     checks.ok(has_line(read(changed), README), "the README is staged with the rest", read(changed))
     checks.ok(f"- `{README}`: the commit tagged v{FLOOR}" in read(report), "the report names it", read(report))
-    checks.ok(f"`{README}` links LOKF's schema at the commit tagged v{FLOOR}, the `lokf` floor." in read(host / "CHANGELOG.md"), "and so does the entry", read(host / "CHANGELOG.md"))
+    checks.ok(README not in read(host / "CHANGELOG.md"), "and the entry names the release alone", read(host / "CHANGELOG.md"))
 
 
 def test_the_floored_rule_leaves_a_current_link_and_adds_no_readme(tmp_path, skills, checks):
@@ -1264,8 +1309,9 @@ def test_a_host_at_the_release_gets_the_link_alone(tmp_path, skills, checks):
     changed = tmp_path / "changed.txt"
     result = sync(host, skills, "--changed", changed)
     checks.ok(result.rc == 0 and has_line(result.out, LINKED) and not matches(result.out, r"nothing to sync"), "the link is written, and the run does not call it nothing", result.out)
-    checks.ok(read(changed).strip().split("\n") == [README, "CHANGELOG.md"], "it is staged with the entry", read(changed))
-    checks.ok(f"None of the sidecar copies this repository carries changed. `{README}` links LOKF's schema at the commit tagged v{FLOOR}" in read(host / "CHANGELOG.md"), "which names the link", read(host / "CHANGELOG.md"))
+    checks.ok(read(changed).strip().split("\n") == [README], "it is staged alone", read(changed))
+    checks.ok(has_line(result.out, "   entry    CHANGELOG.md already has the entry for v1.1.0.") and read(host / "CHANGELOG.md").count("Knowledge Trust Ladder [v1.1.0](") == 1,
+              "since the changelog has the release's entry already", read(host / "CHANGELOG.md"))
 
 
 def test_a_dry_run_names_the_link_and_a_crlf_readme_keeps_its_endings(tmp_path, skills, checks):
@@ -2129,6 +2175,22 @@ def test_the_publish_step_names_the_changelog_the_site_shows(tmp_path, skills, c
     origin = Git(Git(fork)("remote", "get-url", "origin"))
     changed = origin("diff", "--name-only", "main", "knowledge-sync").split("\n")
     checks.ok((".linkml/CHANGELOG.md" in changed) == kept and "CHANGELOG.md" not in changed, "upstream's changelog at the root stays out of the branch", str(changed))
+
+
+@needs_jq
+def test_the_publish_step_says_the_entry_replaces_what_earlier_syncs_wrote(tmp_path, skills, checks):
+    earlier = sync_entry("v1.0.0", "v0.9.0", " The release changed `.lokf/justfile` here.")
+    host = make_host(tmp_path, skills, changelog=CHANGELOG.replace("## [Unreleased]\n", f"## [Unreleased]\n\n### Changed\n\n{earlier}\n"))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    body = read(job.temp / "body.md")
+    checks.ok("CHANGELOG.md has the entry under its Unreleased heading, where it replaces what earlier syncs wrote." in body, "the body says so", body)
+    origin = Git(Git(host)("remote", "get-url", "origin"))
+    checks.ok(has_line(origin("show", "knowledge-sync:CHANGELOG.md"), sync_entry("v1.1.0", "v0.9.0")) and earlier not in origin("show", "knowledge-sync:CHANGELOG.md"),
+              "and the branch carries the one entry", origin("show", "knowledge-sync:CHANGELOG.md"))
 
 
 def test_the_publish_step_opens_nothing_without_the_token_or_with_workflow_changes_alone(tmp_path, skills, checks):
