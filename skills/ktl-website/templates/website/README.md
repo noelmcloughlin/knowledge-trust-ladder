@@ -4,7 +4,7 @@ This folder builds the site that the Knowledge website workflow publishes to Git
 
 ## Preview it
 
-You need bash, git and [uv](https://docs.astral.sh/uv/). Run these from this folder:
+You need bash, git, [uv](https://docs.astral.sh/uv/) and npm. Run these from this folder:
 
 ```bash
 scripts/build.sh          # dist/, with the search index, then checks every link between its pages
