@@ -39,6 +39,9 @@ two ktl wheels on a local file:// index, and run the script on a host whose
 9a. the manifest's core rule writes the lokf.yaml of the lokf release the
    lock pins over a host's copy of LOKF core, adds none, and names a copy
    at that release's version that differs as a local edit;
+9b. the manifest's floored rule points the README's link to LOKF's schema
+   at the commit tagged with the lokf floor, keeps the host's own lines and
+   endings, and reports a link it leaves; --apply takes that line alone;
 10. --workflow runs the steps of knowledge-sync.yaml: read picks the
     release, sync writes the patch, apply holds the workflow changes, and
     publish pushes the branch and opens or refreshes the pull request.
@@ -1178,13 +1181,155 @@ def test_a_copy_of_the_script_that_does_not_know_the_core_rule_writes_nothing_th
     """A host whose path check predates LOKF core's path runs a copy that predates the rule too, so the path check never sees the file."""
     host = make_host(tmp_path, skills)
     with_core(host)
-    script = host / ".lokf" / "scripts" / "knowledge-sync.sh"
-    write(script, read(script).replace('rules="copy titled pinned always needs core"', 'rules="copy titled pinned always needs"'))
+    without_rule(host / ".lokf" / "scripts" / "knowledge-sync.sh", "core")
     Git(host)("commit", "-qam", "a copy from before the core rule")
     result = run(["bash", ".lokf/scripts/knowledge-sync.sh", "--no-checks", "v1.1.0"], cwd=host, env=skills.env)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(matches(result.out, r"^   unknown  core lokf/data/lokf\.yaml: a manifest rule this copy"), "the rule is left for the next sync", result.out)
     checks.ok(read(host / CORE) == CORE_OLD, "and the copy as it was")
+
+
+def without_rule(script, rule):
+    """Make a host's copy of the sync script one from before a manifest rule: its rules line without the rule."""
+    text = read(script)
+    known = rules_of(text)
+    write(script, text.replace(f'rules="{" ".join(known)}"', f'rules="{" ".join(r for r in known if r != rule)}"'))
+
+
+README = ".lokf/README.md"
+# The lokf floor the release sets, and the template's link to LOKF's schema
+# at the commit tagged with it.
+FLOOR = re.search(r'"lokf\[[a-z,]+\]>=([\d.]+)"', read(TEMPLATES / "pyproject.toml")).group(1)
+LINK = next(line for line in read(TEMPLATES / "README.md").split("\n") if re.search(r"nicholsn/lokf/.+/lokf\.yaml", line))
+OLD_LINK = "- LOKF schema, if Python is not available, from the commit tagged with the `pyproject.toml` floor, `v0.9.0`: <https://github.com/nicholsn/lokf/blob/eab5fe35b99e154bec9aabc03656446b891311f8/lokf.yaml>"
+LINKED = f"   link     {README}: LOKF's schema at the commit tagged v{FLOOR}, the lokf floor"
+
+
+def readme_with(link):
+    """A host's own README: lines of its own around one link to LOKF's schema."""
+    return f"# Acme's knowledge base\n\nOur own words, which a sync keeps.\n\n## Learn more\n\n{link}\n- Our own page: <https://acme.example/>\n"
+
+
+def with_readme(host, text):
+    write(host / README, text)
+    git = Git(host)
+    git("add", "-A")
+    git("commit", "-qm", "the host's own README")
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        OLD_LINK,
+        "- LOKF schema, if Python is not available, at the tag `pyproject.toml` floors: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>",
+        f"- LOKF schema, if Python isn't available, at the tag `pyproject.toml` floors: <https://github.com/nicholsn/lokf/blob/v{FLOOR}/lokf.yaml>",
+        "- LOKF schema: <https://raw.githubusercontent.com/nicholsn/lokf/main/lokf.yaml>",
+    ],
+    ids=["an older floor's commit", "an older floor's tag", "the floor's tag", "a branch"],
+)
+def test_the_floored_rule_points_a_stale_schema_link_at_the_floors_commit(tmp_path, skills, checks, link):
+    """The pinned rule raises the lokf floor, and the README's link for a reader without Python follows it. The host's own lines stay."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(link))
+    report, changed = tmp_path / "report.md", tmp_path / "changed.txt"
+    result = sync(host, skills, "--report", report, "--changed", changed)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / README) == readme_with(LINK), "the link is the template's line, and the rest is the host's", read(host / README))
+    checks.ok(has_line(result.out, LINKED), "the run says so", result.out)
+    checks.ok(has_line(read(changed), README), "the README is staged with the rest", read(changed))
+    checks.ok(f"- `{README}`: the commit tagged v{FLOOR}" in read(report), "the report names it", read(report))
+    checks.ok(f"`{README}` links LOKF's schema at the commit tagged v{FLOOR}, the `lokf` floor." in read(host / "CHANGELOG.md"), "and so does the entry", read(host / "CHANGELOG.md"))
+
+
+def test_the_floored_rule_leaves_a_current_link_and_adds_no_readme(tmp_path, skills, checks):
+    """A link at the floor's commit, a README with no link and a host with no README are each left as they are, and the run says nothing of them."""
+    for name, text in (("current", readme_with(LINK)), ("unlinked", readme_with("- Our own schema notes.")), ("none", None)):
+        host = make_host(tmp_path, skills, name=name)
+        if text:
+            with_readme(host, text)
+        changed = tmp_path / f"changed-{name}.txt"
+        result = sync(host, skills, "--changed", changed)
+        checks.ok(result.rc == 0, f"exit 0 ({name})", result.out)
+        checks.ok(read(host / README) == text if text else not (host / README).exists(), f"the README is as it was ({name})")
+        checks.ok(not matches(result.out, r"^   link     "), f"the run says nothing of it ({name})", result.out)
+        checks.ok(not has_line(read(changed), README), f"and stages nothing of it ({name})", read(changed))
+
+
+def test_a_host_at_the_release_gets_the_link_alone(tmp_path, skills, checks):
+    """A host that synced with a copy from before the rule gets the link from a sync to the same release, once that copy is merged."""
+    host = make_host(tmp_path, skills)
+    sync(host, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    changed = tmp_path / "changed.txt"
+    result = sync(host, skills, "--changed", changed)
+    checks.ok(result.rc == 0 and has_line(result.out, LINKED) and not matches(result.out, r"nothing to sync"), "the link is written, and the run does not call it nothing", result.out)
+    checks.ok(read(changed).strip().split("\n") == [README, "CHANGELOG.md"], "it is staged with the entry", read(changed))
+    checks.ok(f"None of the sidecar copies this repository carries changed. `{README}` links LOKF's schema at the commit tagged v{FLOOR}" in read(host / "CHANGELOG.md"), "which names the link", read(host / "CHANGELOG.md"))
+
+
+def test_a_dry_run_names_the_link_and_a_crlf_readme_keeps_its_endings(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK).replace("\n", "\r\n"))
+    before = (host / README).read_bytes()
+    dry = sync(host, skills, "--dry-run")
+    checks.ok(dry.rc == 0 and has_line(dry.out, LINKED), "a dry run names the link", dry.out)
+    checks.ok((host / README).read_bytes() == before, "and writes nothing")
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    raw = (host / README).read_bytes()
+    checks.ok(raw == readme_with(LINK).replace("\n", "\r\n").encode(), "the link is written, and every line keeps its CRLF", repr(raw))
+
+
+@pytest.mark.parametrize(
+    "link, reported",
+    [
+        (OLD_LINK, True),
+        ("- LOKF schema at `v0.12.0`: <https://github.com/nicholsn/lokf/blob/" + "c" * 40 + "/lokf.yaml>", False),
+        ("- LOKF schema at `v0.12.0`: <https://github.com/nicholsn/lokf/blob/v0.12.0/lokf.yaml>", True),
+    ],
+    ids=["another floor's commit", "the floor's commit", "the floor's tag"],
+)
+def test_a_link_under_a_floor_of_the_hosts_own_is_left_and_reported(tmp_path, skills, checks, link, reported):
+    """The template's link names the commit of the release's floor. The commit for a higher floor of the host's own is for a person to look up."""
+    host = make_host(tmp_path, skills)
+    with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', '    "ktl==1.0.0",\n    "lokf[build,shacl]>=0.12.0",\n'), [("lokf", "0.12.0")])
+    with_readme(host, readme_with(link))
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / README) == readme_with(link), "the README is as it was", read(host / README))
+    said = f"the lokf floor here is 0.12.0 and the release's is {FLOOR}, so move the link to the commit tagged v0.12.0, as ktl-librarian's references/audit.md shows"
+    checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}") == reported, "the run reports a link that does not name the floor's commit", result.out)
+    checks.ok((f"- `{README}`: left as it is, since {said}" in read(report)) == reported, "and so does the report", read(report))
+
+
+def test_a_readme_with_two_links_or_a_link_in_its_place_is_left_and_reported(tmp_path, skills, checks):
+    twice = make_host(tmp_path, skills, name="twice")
+    with_readme(twice, readme_with(f"{OLD_LINK}\n{OLD_LINK}"))
+    result = sync(twice, skills)
+    checks.ok(result.rc == 0 and has_line(result.out, f"   link     {README} left as it is: it links LOKF's schema more than once, and the sync writes one link"), "two links are reported", result.out)
+    checks.ok(read(twice / README) == readme_with(f"{OLD_LINK}\n{OLD_LINK}"), "and left as they are")
+    linked = make_host(tmp_path, skills, name="linked")
+    write(linked / "docs" / "knowledge.md", readme_with(OLD_LINK))
+    (linked / README).symlink_to("../docs/knowledge.md")
+    git = Git(linked)
+    git("add", "-A")
+    git("commit", "-qm", "the README is a link")
+    result = sync(linked, skills)
+    checks.ok(result.rc == 0 and has_line(result.out, f"   link     {README} left as it is: it is a link, and the sync writes plain files alone"), "a link in the README's place is reported, and the sync goes on", result.out)
+    checks.ok(read(linked / "docs" / "knowledge.md") == readme_with(OLD_LINK), "and the file it points at is as it was")
+
+
+def test_a_copy_of_the_script_that_does_not_know_the_floored_rule_leaves_the_readme(tmp_path, skills, checks):
+    """A host whose path check predates the README runs a copy that predates the rule too, so the path check never sees the file."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    without_rule(host / ".lokf" / "scripts" / "knowledge-sync.sh", "floored")
+    Git(host)("commit", "-qam", "a copy from before the floored rule")
+    result = run(["bash", ".lokf/scripts/knowledge-sync.sh", "--no-checks", "v1.1.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   unknown  floored README\.md: a manifest rule this copy"), "the rule is left for the next sync", result.out)
+    checks.ok(read(host / README) == readme_with(OLD_LINK), "and the README as it was")
 
 
 WORKFLOW = WORKFLOWS / "knowledge-sync.yaml"
@@ -1213,7 +1358,7 @@ def synced_pairs():
 
 def synced_paths(known=None):
     """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder. With known, a copy of the script's rules, only the copies a line of those rules writes."""
-    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "core") and (known is None or rule in known)]
+    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "core", "floored") and (known is None or rule in known)]
     return copies + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
 
 
@@ -1444,6 +1589,43 @@ def test_apply_takes_lokf_core_from_a_sync(tmp_path, skills, checks):
     checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {CORE}"), f"{CORE} is staged", result.out)
 
 
+def test_apply_takes_the_readmes_link_from_a_sync(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    patch, _ = sync_patch(tmp_path, host, skills, "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), f"{README} is staged", result.out)
+
+
+# A README line that reads as a diff's header once the diff marks it.
+SIGNED = "-- the Acme team\n"
+
+
+@pytest.mark.parametrize(
+    "after, taken",
+    [
+        (readme_with(LINK) + SIGNED, True),
+        (readme_with(LINK).replace("Our own words", "Other words") + SIGNED, False),
+        (readme_with(OLD_LINK).replace("Our own words", "Other words") + SIGNED, False),
+        (readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
+        (readme_with(LINK), False),
+    ],
+    ids=["the link alone", "the link and a line of the host's", "a line of the host's", "a link to a tag", "the link and a line that reads as a header"],
+)
+def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, after, taken):
+    """The privileged job takes one change to the host's README: its link to LOKF's schema, at a commit."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK) + SIGNED)
+    patch = tmp_path / "readme.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / README, after)))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    if taken:
+        checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), "the link is staged", result.out)
+    else:
+        checks.ok(result.rc == 2 and f"the patch changes {README} on more than its one link to LOKF's schema" in result.out, "the patch is refused", result.out)
+        checks.ok(not Git(host)("status", "--porcelain"), "and the checkout is untouched")
+
+
 def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     patch = tmp_path / "git.patch"
@@ -1502,6 +1684,10 @@ def test_every_synced_template_is_in_step_5_and_the_manifest_is_the_one_list():
             continue
         if rule == "pinned":
             assert copy == PYPROJECT and (TEMPLATES / template).is_file(), "the pinned rule is for the sidecar's pyproject.toml"
+            assert f"`templates/{template}`" in skill and f"`{copy}`" in skill, f"{template} is not in SKILL.md's Step 1 table"
+            continue
+        if rule == "floored":
+            assert copy == README and (TEMPLATES / template).is_file(), "the floored rule is for the sidecar's README"
             assert f"`templates/{template}`" in skill and f"`{copy}`" in skill, f"{template} is not in SKILL.md's Step 1 table"
             continue
         assert template in listed, f"the {rule} line for {template} names a template no copy line lists"
@@ -1716,6 +1902,23 @@ def test_the_publish_step_pushes_the_branch_without_a_workflow_and_opens_the_pul
     checks.ok("### Workflow changes held for a person" in body and "- `.github/workflows/knowledge-sync.yaml`" in body, "and the held workflow, with its diff", body)
     checks.ok("gh run download 42 --repo acme/host --name knowledge-sync-workflows" in body and "git switch knowledge-sync && git pull" in body, "and the commands that apply it on the branch", body)
     checks.ok("### Workflow changes held for a person" in job.summary and "Pull request: https://github.test/acme/host/pull/7" in job.summary, "the summary shows both", job.summary)
+
+
+@needs_jq
+def test_the_publish_step_names_the_readmes_link_apart_from_the_copies(tmp_path, skills, checks):
+    """The sync writes one line of the README, so the body does not call the file a copy the release writes over."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    Git(host)("push", "-q")
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), "the apply step takes the link", result.out)
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    body = read(job.temp / "body.md")
+    checks.ok(f"- `{README}`" not in body, "the README is not listed among the copies", body)
+    checks.ok(f"In `{README}`, the link to LOKF's schema for a reader without Python names the commit tagged with the `lokf` floor. The rest of the file is this repository's own." in body, "the body names its link", body)
 
 
 @needs_jq

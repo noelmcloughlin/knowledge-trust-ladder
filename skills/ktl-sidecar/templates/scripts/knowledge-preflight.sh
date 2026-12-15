@@ -273,8 +273,8 @@ if [ -z "$index" ]; then
 fi
 index="${index:-https://pypi.org/simple}"
 ihost="$(hostof "$index")"
+floor="$(sed -n 's/.*"lokf\(\[[a-z, ]*\]\)\{0,1\}>=\([0-9.]*\)".*/\2/p' "$root/.lokf/pyproject.toml" 2>/dev/null | head -n 1)"
 if have uv; then
-  floor="$(sed -n 's/.*"lokf\[[a-z, ]*\]>=\([0-9.]*\)".*/\1/p' "$root/.lokf/pyproject.toml" 2>/dev/null | head -n 1)"
   if [ -d "$root/.lokf/.venv" ]; then
     installed="$(cd "$root/.lokf" && uv run --no-sync lokf --version 2>/dev/null | sed -n 's/^lokf //p')"
     ok toolkit "uv $(uv --version 2>/dev/null | sed 's/^uv //'); lokf ${installed:-unknown} installed (floor >=${floor:-?})"
@@ -345,6 +345,16 @@ if [ -n "$twice" ]; then
 fi
 if [ -n "$loose" ]; then
   info schema "schema files at the root of .lokf/: $loose - git mv them into .lokf/schema/ and point the schema line and [tool.lokf] schema into schema/"
+fi
+# The README links LOKF's schema, for a reader without Python, at the commit
+# tagged with the lokf floor. A sync writes the link when the floor is the
+# release's.
+rlink="$(grep -E 'nicholsn/lokf/(blob/)?[^/[:space:]<>()]+/lokf\.yaml' "$root/.lokf/README.md" 2>/dev/null | head -n 1)"
+if [ -n "$rlink" ] && [ -n "$floor" ]; then
+  rref="$(printf '%s\n' "$rlink" | sed -n 's#.*nicholsn/lokf/\(blob/\)\{0,1\}\([^/[:space:]<>()]*\)/lokf\.yaml.*#\2#p')"
+  if ! { printf '%s\n' "$rref" | grep -qxE '[0-9a-f]{40}' && printf '%s\n' "$rlink" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | grep -qxF "v$floor"; }; then
+    warn readme ".lokf/README.md links LOKF's schema at another commit than the one tagged v$floor, the lokf floor - the next sync writes the link when the floor is the release's, or move it as ktl-librarian's references/audit.md shows"
+  fi
 fi
 
 # The gate, the release and the scheduled librarian install the toolkit with

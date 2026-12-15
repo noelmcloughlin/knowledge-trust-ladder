@@ -8,8 +8,9 @@ a CRLF file, counts a bundle reached through a link, and reads
 script that is missing beside its partner, and says when the gate would
 install from a lock git does not hold. It warns when git is too old for an
 ingest `git` entry, and when neither uv nor python3 can start the pen or the
-conventions script, naming only the one that cannot. Each sidecar script run
-under sh stops on one line that names bash.
+conventions script, naming only the one that cannot. It warns when the
+README's schema link is not at the lokf floor's commit. Each sidecar script
+run under sh stops on one line that names bash.
 
 The rows the sidecar's prerequisites page must carry for each preflight line
 stay in the contract script: that is a fact about this repository's own pages.
@@ -418,6 +419,30 @@ def test_reads_a_floor_whose_extras_hold_a_space(tmp_path):
     write(tmp_path / ".lokf" / "pyproject.toml", re.sub(r"lokf\[[a-z,]+\]>=[\d.]+", "lokf[build, shacl]>=0.11.0", (TEMPLATES / "pyproject.toml").read_text()))
     result = preflight(tmp_path)
     assert result and "(floor >=0.11.0)" in result.out, f"preflight did not read a floor whose extras hold a space: {result.out}"
+
+
+# The README template's link to LOKF's schema, at the commit tagged with the
+# floor, and an older floor's.
+LINK = next(line for line in (TEMPLATES / "README.md").read_text().split("\n") if re.search(r"nicholsn/lokf/.+/lokf\.yaml", line))
+OLD_LINK = "- LOKF schema, from the commit tagged `v0.9.0`: <https://github.com/nicholsn/lokf/blob/eab5fe35b99e154bec9aabc03656446b891311f8/lokf.yaml>"
+
+
+@pytest.mark.parametrize("lokf, link, warned", [
+    (None, LINK, False),
+    (None, OLD_LINK, True),
+    (None, "- LOKF schema: <https://github.com/nicholsn/lokf/blob/v{floor}/lokf.yaml>", True),
+    ('"lokf>=0.12.0"', LINK, True),
+], ids=["the floor's commit", "an older floor's commit", "the floor's tag", "a floor with no extras"])
+def test_warns_when_the_readmes_schema_link_is_not_the_floors_commit(tmp_path, lokf, link, warned):
+    text = (TEMPLATES / "pyproject.toml").read_text()
+    floor = re.search(r'"lokf\[[a-z,]+\]>=([\d.]+)"', text).group(1)
+    if lokf:
+        text = re.sub(r'"lokf\[[a-z,]+\]>=[\d.]+"', lokf, text)
+    write(tmp_path / ".lokf" / "pyproject.toml", text)
+    write(tmp_path / ".lokf" / "README.md", f"# Acme\n\n{link.replace('{floor}', floor)}\n")
+    result = preflight(tmp_path)
+    found = matches(result.out, r"^warn    readme +\.lokf/README\.md links LOKF's schema at another commit than the one tagged v")
+    assert result and found == warned, f"preflight {'did not warn' if warned else 'warned'} about the README's link: {result.out}"
 
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="the toolkit lines need uv")
