@@ -34,7 +34,7 @@
       "title": "Claude Code",
       "docs": "automation.md#claude-code",
       "variables": {
-        "AGENT_CLI": "npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools Read,Edit(.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)",
+        "AGENT_CLI": "npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools Read,Edit(/.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)",
         "AGENT_API_KEY_ENV": "ANTHROPIC_API_KEY",
         "AGENT_USE_JOB_TOKEN": null,
         "AGENT_PROMPT_FLAG": null
