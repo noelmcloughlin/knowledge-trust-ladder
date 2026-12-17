@@ -10,7 +10,7 @@
     {{- with append $card.links $card.counts }}
     <ul class="hero__counts">
       {{- range . }}
-      <li><a href="{{ printf "exhibit/%s" .page | relURL }}">{{ with .number }}<b>{{ . }}</b> {{ end }}<span>{{ .label }}</span></a></li>
+      <li><a href="{{ printf "exhibit/#%s" .page | relURL }}">{{ with .number }}<b>{{ . }}</b> {{ end }}<span>{{ .label }}</span></a></li>
       {{- end }}
     </ul>
     {{- end }}

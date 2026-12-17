@@ -193,8 +193,8 @@ target = "static/knowledge"
 [[module.mounts]]
 source = "generated/browse"
 target = "static/browse"
-# The pages of the exhibit the home page leads with, which prepare.sh copies
-# here.
+# The exhibit's own pages, which prepare.sh copies here. The site's page at
+# exhibit/ shows them in a frame.
 [[module.mounts]]
 source = "generated/exhibit"
-target = "static/exhibit"
+target = "static/exhibit/pages"

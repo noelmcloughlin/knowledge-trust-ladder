@@ -18,18 +18,21 @@ This page is for anyone who wants a bundle that people can browse.
 
 ## Lead with an exhibit
 
-To open the home page with something of your own, such as a small web app, commit an `exhibit.json` beside it:
+To lead the site with a tool of your own, such as an upgrade planner, a timetable or a calculator, commit an `exhibit.json` beside it:
 
 ```json
 {
-  "title": "Bus timetable",
-  "lead": "Choose a stop and see the next bus from it.",
+  "kind": "Upgrade planner",
+  "title": "Plan an upgrade",
+  "lead": "Say which version you run, and see the steps to the newest one.",
   "pages": "dist",
   "build": "npm run build"
 }
 ```
 
 `pages` is the folder of the finished pages, and `build` is the command that writes them. Leave both out when the card lies among the pages. The [inputs page](../../skills/ktl-website/references/inputs.md#the-home-page) lists the card's other fields.
+
+The site shows the pages at `/exhibit/`, beside its navigation. The navigation and the header name them by `kind`, else by `title`, and the home page opens with the card.
 
 The pages run their own scripts at the site's address, so review them as you review any code.
 

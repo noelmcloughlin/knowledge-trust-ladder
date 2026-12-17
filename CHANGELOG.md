@@ -6,7 +6,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Added
 
-- **A website's home page leads with an exhibit of the repository's own, finished pages that an `exhibit.json` card names, in place of the LinkML schema.**
+- **A website leads with a tool of the repository's own, such as an upgrade planner, whose finished pages an `exhibit.json` card names: on the home page, in the navigation, in the header and on a page of its own.**
 
 ## [0.77.1] - 2026-12-15
 

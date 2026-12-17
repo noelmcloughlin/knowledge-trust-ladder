@@ -572,7 +572,7 @@ def test_the_site_finds_each_input_through_a_mount_and_takes_no_setting_for_it()
         "../.github/workflows/knowledge-federation.yaml": "assets/host/knowledge-federation.yaml",
         "../.lokf/ingest.lock.yaml": "assets/ingest/ingest.lock.yaml",
         "generated/browse": "static/browse",
-        "generated/exhibit": "static/exhibit",
+        "generated/exhibit": "static/exhibit/pages",
     }.items():
         assert mounts.get(source) == target, source
     assert 'resources.Get "readme/README.md"' in read(SITE_TEMPLATES / "content" / "_content.gotmpl"), "the README is read as data, as the docs are"
@@ -633,7 +633,7 @@ def test_the_home_page_names_its_part_as_any_page_of_the_guide_does_and_has_no_b
     script = read(SITE_TEMPLATES / "assets" / "js" / "site.js")
     assert 'exhibit.open = prefs.exhibit !== "closed";' in script and 'prefs.exhibit = exhibit.open ? "open" : "closed";\n      savePrefs();' in script, "and stays as the reader left it"
     base = read(layouts / "baseof.html")
-    assert '{{- if in (slice "guide" "bundle") $part }}\n      <p class="wing" data-pagefind-ignore>' in base, "the home page has the line too"
+    assert '{{- if and (in (slice "guide" "bundle") $part) (not $exhibit) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the home page has the line too"
     assert '{{ if .IsHome }}<span class="wing__name">Guide</span>{{ else }}<a href="{{ "" | relURL }}">Guide</a>{{ end }} <span>The repository in its own words.</span>' in base, "the home page does not link itself"
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     assert '.prose > picture > img[align="right"], .prose > img[align="right"] { margin-right: max(0px, 100% - 46rem); }' in css, "a README's logo ends where its words do"
@@ -723,7 +723,7 @@ def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_
     assert '{{- partialCached "sidebar.html" (dict "key" $key "part" $part) $key }}' in base, "the navigation is still built once per key"
     assert '{{- $open := .key -}}\n{{- $part := .part -}}\n' in read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html"), "the part is worked out once, in baseof.html"
     assert '{{ if eq .RelPermalink $to }}<span class="wing__name">Knowledge bundle</span>{{ else }}<a href="{{ $to }}">Knowledge bundle</a>{{ end }}' in base, "the bundle's own page does not link itself"
-    assert '{{- if in (slice "guide" "bundle") $part }}\n      <p class="wing" data-pagefind-ignore>\n        {{- partial "icon.html" $part }}' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
+    assert '{{- if and (in (slice "guide" "bundle") $part) (not $exhibit) }}\n      <p class="wing" data-pagefind-ignore>\n        {{- partial "icon.html" $part }}' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
     sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
     assert re.findall(r'<details class="section" data-part="([a-z]+)" name="part"', sidebar) == ["guide", "schema", "bundle"]
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
@@ -889,6 +889,15 @@ def test_with_two_cards_the_home_page_leads_with_the_one_site_toml_names(tmp_pat
     assert card is None and "names gone/exhibit.json, which is no file of the repository" in out and "lokf-export.py" not in out, out
 
 
+def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
+    """Pages a repository commits may hold the card their build wrote."""
+    host = tmp_path / "host"
+    timetable(host)
+    write(host / "timetable" / "dist" / "exhibit.json", json.dumps({"lead": "Written by the build."}))
+    out, card = exhibit(host, tmp_path)
+    assert card and card["title"] == "Bus timetable" and card["lead"] == "Written by the build." and "each the card" not in out, out
+
+
 def test_a_card_s_build_writes_the_pages_and_may_write_fresher_values(tmp_path):
     host = tmp_path / "host"
     write(host / "timetable" / "exhibit.json", json.dumps({"pages": "dist", "build": "bash make.sh"}))
@@ -938,12 +947,72 @@ def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(t
 
 def test_the_link_check_wants_the_exhibit_s_pages_there_and_does_not_read_them(tmp_path):
     site = tmp_path / "dist"
-    write(site / "index.html", '<a href="/site/exhibit/">x</a><a href="/site/exhibit/stops.html#late">x</a>')
-    write(site / "exhibit" / "index.html", '<a href="#written-by-a-script">x</a>')
+    write(site / "index.html", '<a href="/site/exhibit/">x</a><a href="/site/exhibit/#stops.html#late">x</a>')
+    write(site / "exhibit" / "index.html", '<iframe src="/site/exhibit/pages/"></iframe>')
+    write(site / "exhibit" / "pages" / "index.html", '<a href="#written-by-a-script">x</a>')
     result = check_links(site, "https://example.org/site/")
-    assert result.rc == 1 and "exhibit/stops.html#late names no file of the site" in result.out and "1 broken link(s)" in result.out, result.out
-    write(site / "exhibit" / "stops.html", "<title>Stops</title>")
+    assert result.rc == 1 and "exhibit/#stops.html#late names no file of the site" in result.out and "2 pages, 1 broken link(s)" in result.out, result.out
+    write(site / "exhibit" / "pages" / "stops.html", "<title>Stops</title>")
     assert check_links(site, "https://example.org/site/"), "a heading a script writes is not looked for"
+
+
+def test_the_exhibit_has_a_page_a_line_of_the_navigation_and_a_button_in_the_header():
+    layouts = SITE_TEMPLATES / "layouts"
+    adapter = read(SITE_TEMPLATES / "content" / "_content.gotmpl")
+    assert '{{- if os.FileExists "generated/exhibit.json" -}}' in adapter and '"path" "exhibit" "title" $card.title "linkTitle" (or $card.kind $card.title) "layout" "exhibit"' in adapter, "the card's kind names it, else its title"
+    sidebar = read(layouts / "_partials" / "sidebar.html")
+    line = '    {{- with site.GetPage "/exhibit" }}\n    <li class="nav-start"><a href="{{ .RelPermalink }}">{{ partial "icon.html" "exhibit" }}{{ .LinkTitle }}</a></li>\n    {{- end }}\n'
+    assert line + '    <li><a href="{{ "" | relURL }}">Home</a></li>' in sidebar, "it is the first line of the guide's part, only where there is one"
+    base = read(layouts / "baseof.html")
+    button = base.index('<a class="top__button top__exhibit" href="{{ .RelPermalink }}"{{ if $exhibit }} aria-current="page"{{ end }}>{{ partial "icon.html" "exhibit" }}<span>{{ .LinkTitle }}</span></a>')
+    assert base.index('{{- with site.GetPage "/exhibit" }}') < button < base.index('id="prefs-open"'), "its button comes before Display"
+    css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
+    assert "  .top__exhibit { display: none; }" in css[css.index("@media (max-width: 56rem)"):], "on a narrow screen the menu alone has it"
+    home = read(layouts / "home.html")
+    assert '<a href="{{ "exhibit/" | relURL }}">{{ $card.title }}</a>' in home and '<a href="{{ printf "exhibit/#%s" .page | relURL }}">' in home, "the home page's links open the exhibit in the site's frame"
+
+
+def test_the_exhibit_s_page_alone_may_hold_a_frame_and_of_this_site_alone():
+    layouts = SITE_TEMPLATES / "layouts"
+    base = read(layouts / "baseof.html")
+    assert "frame-src {{ if $exhibit }}'self'{{ else }}'none'{{ end }};" in base and base.count("frame-src") == 1
+    assert base.count("$exhibit :=") == 1 and '{{- $exhibit := eq .Layout "exhibit" }}' in base
+    framed = [path.relative_to(layouts).as_posix() for path in layouts.rglob("*.html") if "<iframe" in read(path)]
+    assert framed == ["exhibit.html"], framed
+    assert '<iframe class="exhibit__frame" src="{{ $pages }}" title="{{ .Title }}"></iframe>' in read(layouts / "exhibit.html")
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_the_exhibit_s_frame_opens_only_a_page_of_the_exhibit_and_the_address_keeps_its_place():
+    script = BROWSER + r"""
+const first = "https://example.org/site/exhibit/pages/";
+const opened = [], kept = [], told = {}, clicks = [];
+globalThis.location = new URL("https://example.org/site/exhibit/" + process.env.PLACE);
+globalThis.history = { replaceState: (state, title, place) => { kept.push(place); location.href = new URL(place, location).href; } };
+const view = { location: { href: first, replace(href) { opened.push(href); this.href = href; } }, addEventListener: (type, call) => (told[type] = call),
+  document: { addEventListener: (type, call) => clicks.push(call) } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  told.load();
+  view.location.href = first + "stops.html#late";
+  told.hashchange();
+  const link = (href) => { const a = { href, protocol: new URL(href).protocol, target: "" }; clicks.at(-1)({ target: { closest: () => a } }); return a.target; };
+  console.log(JSON.stringify({ opened, kept, targets: [link(first + "stops.html"), link("https://example.org/site/docs/"), link("mailto:a@example.org")] }));
+})();
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    def at(place):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place})
+        assert result, result.out
+        return json.loads(result.out)
+    pages = "https://example.org/site/exhibit/pages/"
+    assert at("#stops.html") == {"opened": [f"{pages}stops.html"], "kept": ["#stops.html#late"], "targets": ["", "_top", ""]}, "a link that leaves the exhibit takes the whole window"
+    assert at("#index.html?day=2#plan")["opened"] == [f"{pages}index.html?day=2#plan"]
+    for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
+        assert at(place)["opened"] == [], f"{place} opened a page outside the exhibit"
 
 
 def check_links(site, address="https://acme.github.io/acme-platform/"):

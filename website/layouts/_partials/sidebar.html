@@ -11,8 +11,8 @@
   open. Called cached by the key, so the links are built once per group, not
   per page; site.js marks the current page's link.
   A part's heading says under its name what the part holds, and the
-  stylesheet shows those words while the part is closed. The guide lists the
-  quick start under Home, where quick-start.html finds one, drawn with the
+  stylesheet shows those words while the part is closed. The guide leads
+  with the exhibit, where the repository holds one, and lists the quick start under Home, where quick-start.html finds one, drawn with the
   emphasis the bundle's graph has, then the specification's page when the
   repository has a root SPEC.md. The data, when the site serves it, the
   changelog and, on a narrow screen, the repository come last.
@@ -22,6 +22,9 @@
 <details class="section" data-part="guide" name="part"{{ if eq $part "guide" }} open{{ end }}>
   <summary>{{ partial "icon.html" "guide" }}Guide<span class="section__lead">The repository in its own words.</span></summary>
   <ul>
+    {{- with site.GetPage "/exhibit" }}
+    <li class="nav-start"><a href="{{ .RelPermalink }}">{{ partial "icon.html" "exhibit" }}{{ .LinkTitle }}</a></li>
+    {{- end }}
     <li><a href="{{ "" | relURL }}">Home</a></li>
     {{- with partialCached "quick-start.html" "quick" }}
     <li class="nav-start"><a href="{{ . }}">{{ partial "icon.html" "start" }}Quick start</a></li>

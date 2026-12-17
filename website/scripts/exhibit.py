@@ -111,6 +111,10 @@ def find(root: Path, site: str, named: str) -> None:
     else:
         found = cards(root, site)
     if len(found) > 1:
+        # A card among another card's pages is the one that card's build wrote, not a second exhibit.
+        pages = {name: folder_of(root, name, load(root / name, name)) for name in found}
+        found = [name for name in found if not any(other != name and (root / name).resolve().is_relative_to(pages[other]) for other in found)]
+    if len(found) > 1:
         print(f"prepare.sh: {' and '.join(found)} are each the card of an exhibit, so the home page leads with none of them; name one as exhibit in site.toml", file=sys.stderr)
     if len(found) != 1:
         return
