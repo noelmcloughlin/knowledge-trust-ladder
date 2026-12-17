@@ -16,6 +16,26 @@ This page is for anyone who wants a bundle that people can browse.
 - "Publish the knowledge bundle as a website."
 - "Update the website this skill installed."
 
+## Lead with an exhibit
+
+To lead the site with a tool of your own, such as an upgrade planner, a timetable or a calculator, commit an `exhibit.json` beside it:
+
+```json
+{
+  "kind": "Upgrade planner",
+  "title": "Plan an upgrade",
+  "lead": "Say which version you run, and see the steps to the newest one.",
+  "pages": "dist",
+  "build": "npm run build"
+}
+```
+
+`pages` is the folder of the finished pages, and `build` is the command that writes them. Leave both out when the card lies among the pages. The [inputs page](../../skills/ktl-website/references/inputs.md#the-home-page) lists the card's other fields.
+
+The site shows the pages at `/exhibit/`, beside its navigation. They have a line of their own there, below the guide, and a button in the header, each named by `kind`, else by `title`. On their page the parts of the navigation are closed. The home page opens with the card.
+
+The pages run their own scripts at the site's address, so review them as you review any code.
+
 ## Where the rest is written
 
 - **What it needs installed**: [install.md](../install.md#what-each-skill-needs).

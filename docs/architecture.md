@@ -77,6 +77,8 @@ In the **three lines of defence** that regulated industries use, the librarian a
 
 [`ktl-website`](../skills/ktl-website/SKILL.md) builds a website for the bundle, with a page per concept and its trust label ([its page](cast/website.md)). This repository's [site](https://w3id.org/ktl/) is the template's first copy. The website skill is optional, like `ktl-prose`.
 
+The build looks for each input where a repository keeps it, and shows what it finds. A card named `exhibit.json` adds a tool of the repository's own, such as an upgrade planner. It has a page beside the navigation, a line of its own there, a button in the header, and the head of the home page in place of the LinkML schema ([how](cast/website.md#lead-with-an-exhibit)).
+
 ## Trust stays visible
 
 The **curator** reports each concept's trust record in plain words:

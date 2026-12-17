@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **A website leads with a tool of the repository's own, such as an upgrade planner, whose finished pages an `exhibit.json` card names: on the home page, in the navigation, in the header and on a page of its own.**
+
 ## [0.77.1] - 2026-12-15
 
 ### Changed
