@@ -2,13 +2,13 @@
 type: Playbook
 id: https://w3id.org/ktl/knowledge/playbooks/ktl-website-skill
 title: ktl-website skill
-description: Procedure that installs a Hugo website for the knowledge bundle in `website/`, or in `ktl-website/` where `website/` is another site's, from bundled templates. The site finds the README, a root `SPEC.md`, the docs, retellings, the changelog, the figures, a LinkML schema and a domain host's workspace with no setting, shows a page per concept with its trust label, a health page and the knowledge graph, and builds with uv and no Node.js. A workflow publishes it to GitHub Pages once `KNOWLEDGE_WEBSITE_ENABLED` is set; the skill also repairs or updates a site it installed, moves its earlier Astro site to Hugo, and hands the maintainer the steps that retire an mkdocs site it replaces.
+description: Procedure that installs a Hugo website for the knowledge bundle in `website/`, or in `ktl-website/` where `website/` is another site's, from bundled templates. The site finds the README, a root `SPEC.md`, the docs, retellings, the changelog, the figures, a LinkML schema, an `exhibit.json` card and a domain host's workspace with no setting, shows a page per concept with its trust label, a health page and the knowledge graph, and builds with uv and npm. A workflow publishes it to GitHub Pages once `KNOWLEDGE_WEBSITE_ENABLED` is set; the skill also repairs or updates a site it installed, moves its earlier Astro site to Hugo, and hands the maintainer the steps that retire an mkdocs site it replaces.
 genre: how-to
 resource: skills/ktl-website/SKILL.md
 sources:
   - resource: skills/ktl-website/SKILL.md
     id: skill.md
-    excerpt: The navigation lists both, and a closed part says under its name what it holds.
+    excerpt: The navigation lists the site's two parts, the guide and the knowledge bundle.
   - resource: skills/ktl-website/references/customising.md
   - resource: skills/ktl-website/references/deploy.md
   - resource: skills/ktl-website/references/inputs.md
@@ -37,7 +37,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T19:50:07Z"
+  at: "2026-12-17T12:54:33Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -61,12 +61,13 @@ No setting names what the site shows. `site.toml`'s `source` can move where the 
 - `docs/<page>.<language>-simple.md`: a retelling, which `docs/<page>.md` offers above its title. A concept that names its readers in `audience` or in a tag such as `audience-13-18` retells the one concept it is `derivedFrom`.
 - `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`: the Schema part, written by LinkML's `gen-doc` with the LinkML that `.lokf/uv.lock` already pins. Each element also answers at `/elements/<Name>/`, the address mkdocs gave it and the one a schema's w3id rules point at, and the home page leads with the schema.
 - `.lokf/schema/domain.yaml`, else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package: with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary or LOKF core. There is no Schema part, and the home page does not lead with it.
+- An `exhibit.json` card: the finished pages of a tool of the repository's own, such as an upgrade planner. The site shows them in a frame at `/exhibit/`. The navigation has a line for them below the guide, the header a button, and the home page leads with them in place of the schema. With more than one card, the home page leads with none until `exhibit` in `site.toml` names one, and `exhibit = "none"` leaves the exhibit out.
 - `CHANGELOG.md`: a page per release.
 - `.assets/`: the figures.
 - `.lokf/ingest.lock.yaml`: a mirrored source's origin, version and day of fetching, on its concept's card.
 - `.github/workflows/knowledge-federation.yaml`: the workspace, on the graph page.
 
-The site has two parts a reader must tell apart, the guide and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds.[^skill.md] The bundle's part has a colour of its own, and each page of either part names its part above its title.
+The site has two parts a reader must tell apart, the guide and the knowledge bundle. The navigation lists both.[^skill.md] A closed part says under its name what it holds. The bundle's part has a colour of its own, and each page of either part names its part above its title.
 
 The data is found too. The site serves the SQLite databases in `data/`. Where the repository has a LinkML schema of its own, the build also makes a database of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data/valid` and `tests/data/invalid`. LinkML's validator reads every file of a made database, and the data page says how many conform to the schema. A folder of more than 25 MB is left out and listed with a link to the repository. `browse` in `site.toml` names a folder to serve in place of `data/`, and `browse = "none"` serves no data. With none of these the site has no data page and fetches no SQLite. The site serves the databases under `/browse/`, each with a page of its own, and a table named after a class of the schema links to the class's page. On that page SQLite's WebAssembly build opens a copy of the database in the reader's browser, for reading alone. The page shows its tables and rows, with a search, filters, a count of each value of a column and a box for SQL. The build fetches SQLite once and checks it by hash, so the page loads nothing from another site.
 
@@ -99,13 +100,13 @@ It has eight steps, 0 to 6 with a 5b:
 - **Step 5b.** When the preflight's `mkdocs` line found `mkdocs.yml`, give the maintainer the retirement list in `references/deploy.md`, and run none of its Pages or branch steps. In order, the list says to remove both publishers, remove what only mkdocs used, switch Pages to Actions, check the kept addresses, and delete the `gh-pages` branch last, where the preflight's `branch` line says origin has one. With the maintainer's agreement, put the list's file changes on the site's branch, and say once that the pull request preview is lost.
 - **Step 6.** Hand off: the site's folder, the guessed values, the build's result, which parts the site found and the files that would add the rest, what was left alone, the preflight's last line, and the site's `/knowledge/` address as a candidate `base_iri`.
 
-`references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and another npm package for a library a page runs, such as the whole of Mermaid. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
+`references/customising.md` describes the values in `site.toml`. Four are required: `baseURL`, `title`, `params.description` and `params.repo`. The others are optional: the branch, the release tag, a logo, `source`, `linkml`, `schema` and `schemaProject`, `exhibit`, `docsExclude`, `docsGroups`, `redirects`, `browse` and `browseBuild`, and another npm package for a library a page runs, such as the whole of Mermaid. `hugo.toml` beside it holds what is the same on every site, and a value in `site.toml` wins. `references/prerequisites.md` gives each preflight line in plain words, and the contract's check 12w holds that page to every line the preflight can print as missing or a warning.
 
 # Deployment
 
 The workflow has two jobs. `build` checks the repository out with its full history, finds the site's folder, `website/` or `ktl-website/`, and runs its `scripts/build.sh`. When `browseBuild` runs `just`, a step before the build installs the copy `.lokf/uv.lock` pins. The job uploads the folder's `dist` as the Pages artifact, and holds `contents: read` and no secret. Third-party code runs in that job only, beside the repository's own.
 
-`deploy` runs harden-runner and GitHub's own `deploy-pages` action, in the `github-pages` environment, which GitHub limits to the default branch when it creates it. It runs on the default branch only, and only once the repository variable `KNOWLEDGE_WEBSITE_ENABLED` is `true`. Until then the workflow builds on every pull request that touches the site's inputs and deploys nothing. It also runs every Monday from the default branch, so a change elsewhere, such as a promoted changelog, reaches the site with that weekly run.
+`deploy` runs harden-runner, a `gh api` call that warns when a private repository's site is public, and GitHub's own `deploy-pages` action, in the `github-pages` environment, which GitHub limits to the default branch when it creates it. It runs on the default branch only, and only once the repository variable `KNOWLEDGE_WEBSITE_ENABLED` is `true`. Until then the workflow builds on every pull request that touches the site's inputs and deploys nothing. It also runs every Monday from the default branch, so a change elsewhere, such as a promoted changelog, reaches the site with that weekly run.
 
 A domain host deploys the site from its federation workflow, from the release's tag as well as the default branch, so its `github-pages` Environment admits release tags too. `uvx ktl gh enable website --run` switches Pages on, sets the variable and starts the first run, where Pages is off and no other publisher remains.
 
