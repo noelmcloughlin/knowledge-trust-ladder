@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-17
+
+* **Changed**: ktl-website skill names the `exhibit.json` card and quotes the skill's present sentence on the navigation. Its description says that the build needs npm.
+
 ## 2026-12-15
 
 * **Changed**: the documented Claude Code command anchors its `Edit` rule at the checkout's root, `Edit(/.lokf/patch.yaml)`, since a bare rule stopped matching once the agent had run `cd .lokf` and the patch write was denied; `automation.md` says so. `playbooks/ktl-sidecar-skill.md` and `playbooks/ktl-librarian-skill.md` were edited since a person confirmed them; each label says so until the curator looks again.
