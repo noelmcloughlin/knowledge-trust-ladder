@@ -32,7 +32,7 @@ To lead the site with a tool of your own, such as an upgrade planner, a timetabl
 
 `pages` is the folder of the finished pages, and `build` is the command that writes them. Leave both out when the card lies among the pages. The [inputs page](../../skills/ktl-website/references/inputs.md#the-home-page) lists the card's other fields.
 
-The site shows the pages at `/exhibit/`, beside its navigation. The navigation and the header name them by `kind`, else by `title`, and the home page opens with the card.
+The site shows the pages at `/exhibit/`, beside its navigation. They have a line of their own there, below the guide, and a button in the header, each named by `kind`, else by `title`. On their page the parts of the navigation are closed. The home page opens with the card.
 
 The pages run their own scripts at the site's address, so review them as you review any code.
 

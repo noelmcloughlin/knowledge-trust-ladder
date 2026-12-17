@@ -633,7 +633,7 @@ def test_the_home_page_names_its_part_as_any_page_of_the_guide_does_and_has_no_b
     script = read(SITE_TEMPLATES / "assets" / "js" / "site.js")
     assert 'exhibit.open = prefs.exhibit !== "closed";' in script and 'prefs.exhibit = exhibit.open ? "open" : "closed";\n      savePrefs();' in script, "and stays as the reader left it"
     base = read(layouts / "baseof.html")
-    assert '{{- if and (in (slice "guide" "bundle") $part) (not $exhibit) }}\n      <p class="wing" data-pagefind-ignore>' in base, "the home page has the line too"
+    assert '{{- if in (slice "guide" "bundle") $part }}\n      <p class="wing" data-pagefind-ignore>' in base, "the home page has the line too"
     assert '{{ if .IsHome }}<span class="wing__name">Guide</span>{{ else }}<a href="{{ "" | relURL }}">Guide</a>{{ end }} <span>The repository in its own words.</span>' in base, "the home page does not link itself"
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     assert '.prose > picture > img[align="right"], .prose > img[align="right"] { margin-right: max(0px, 100% - 46rem); }' in css, "a README's logo ends where its words do"
@@ -723,7 +723,7 @@ def test_a_page_says_which_part_of_the_site_it_is_in_and_the_bundle_has_its_own_
     assert '{{- partialCached "sidebar.html" (dict "key" $key "part" $part) $key }}' in base, "the navigation is still built once per key"
     assert '{{- $open := .key -}}\n{{- $part := .part -}}\n' in read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html"), "the part is worked out once, in baseof.html"
     assert '{{ if eq .RelPermalink $to }}<span class="wing__name">Knowledge bundle</span>{{ else }}<a href="{{ $to }}">Knowledge bundle</a>{{ end }}' in base, "the bundle's own page does not link itself"
-    assert '{{- if and (in (slice "guide" "bundle") $part) (not $exhibit) }}\n      <p class="wing" data-pagefind-ignore>\n        {{- partial "icon.html" $part }}' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
+    assert '{{- if in (slice "guide" "bundle") $part }}\n      <p class="wing" data-pagefind-ignore>\n        {{- partial "icon.html" $part }}' in base, "the label is words, so no reader depends on the colour, and search leaves it out"
     sidebar = read(SITE_TEMPLATES / "layouts" / "_partials" / "sidebar.html")
     assert re.findall(r'<details class="section" data-part="([a-z]+)" name="part"', sidebar) == ["guide", "schema", "bundle"]
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
@@ -961,8 +961,9 @@ def test_the_exhibit_has_a_page_a_line_of_the_navigation_and_a_button_in_the_hea
     adapter = read(SITE_TEMPLATES / "content" / "_content.gotmpl")
     assert '{{- if os.FileExists "generated/exhibit.json" -}}' in adapter and '"path" "exhibit" "title" $card.title "linkTitle" (or $card.kind $card.title) "layout" "exhibit"' in adapter, "the card's kind names it, else its title"
     sidebar = read(layouts / "_partials" / "sidebar.html")
-    line = '    {{- with site.GetPage "/exhibit" }}\n    <li class="nav-start"><a href="{{ .RelPermalink }}">{{ partial "icon.html" "exhibit" }}{{ .LinkTitle }}</a></li>\n    {{- end }}\n'
-    assert line + '    <li><a href="{{ "" | relURL }}">Home</a></li>' in sidebar, "it is the first line of the guide's part, only where there is one"
+    line = '{{- with site.GetPage "/exhibit" }}\n<a class="section--link section--exhibit" href="{{ .RelPermalink }}">{{ partial "icon.html" "exhibit" }}{{ .LinkTitle }}</a>\n{{- end }}\n'
+    assert '</details>\n' + line + '{{- $core := ' in sidebar and sidebar.index('data-part="guide"') < sidebar.index(line) < sidebar.index('data-part="schema"'), "it has a line of its own below the guide, only where there is one"
+    assert '{{- else if eq .Path "/exhibit" }}{{ $key = "exhibit" -}}' in read(layouts / "_partials" / "nav-key.html") and 'data-part="exhibit"' not in sidebar, "it is in no part, so on its page every part is closed"
     base = read(layouts / "baseof.html")
     button = base.index('<a class="top__button top__exhibit" href="{{ .RelPermalink }}"{{ if $exhibit }} aria-current="page"{{ end }}>{{ partial "icon.html" "exhibit" }}<span>{{ .LinkTitle }}</span></a>')
     assert base.index('{{- with site.GetPage "/exhibit" }}') < button < base.index('id="prefs-open"'), "its button comes before Display"

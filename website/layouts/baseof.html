@@ -125,7 +125,7 @@
     {{- /* Nor has a database's page, whose one line is the list of the databases. */ -}}
     {{- if and .IsPage (eq .Section "browse") }}{{ $retells = .Parent.RelPermalink }}{{ end }}
     <main id="main" tabindex="-1"{{ if $exhibit }} class="exhibit" aria-label="{{ .LinkTitle }}"{{ end }}{{ if not (or (hasPrefix .Path "/changelog") (in (slice "slots" "types") .Params.schemaKind)) }} data-pagefind-body{{ end }}{{ with $retells }} data-retells="{{ . }}"{{ end }}>
-      {{- if and (in (slice "guide" "bundle") $part) (not $exhibit) }}
+      {{- if in (slice "guide" "bundle") $part }}
       <p class="wing" data-pagefind-ignore>
         {{- partial "icon.html" $part }}
         {{- /* The first page of a part names it with no link to itself, and a page of the schema the bundle is written in says that is what it is. */ -}}
