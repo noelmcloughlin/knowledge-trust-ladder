@@ -16,6 +16,23 @@ This page is for anyone who wants a bundle that people can browse.
 - "Publish the knowledge bundle as a website."
 - "Update the website this skill installed."
 
+## Lead with an exhibit
+
+To open the home page with something of your own, such as a small web app, commit an `exhibit.json` beside it:
+
+```json
+{
+  "title": "Bus timetable",
+  "lead": "Choose a stop and see the next bus from it.",
+  "pages": "dist",
+  "build": "npm run build"
+}
+```
+
+`pages` is the folder of the finished pages, and `build` is the command that writes them. Leave both out when the card lies among the pages. The [inputs page](../../skills/ktl-website/references/inputs.md#the-home-page) lists the card's other fields.
+
+The pages run their own scripts at the site's address, so review them as you review any code.
+
 ## Where the rest is written
 
 - **What it needs installed**: [install.md](../install.md#what-each-skill-needs).

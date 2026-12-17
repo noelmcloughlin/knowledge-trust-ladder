@@ -55,6 +55,8 @@ Five roles keep a bundle, named after the people who work in libraries and museu
 
 Two optional skills work beside them. [`ktl-prose`](https://w3id.org/ktl/docs/cast/prose/) rewords what the librarian wrote, in plain English. [`ktl-website`](https://w3id.org/ktl/docs/cast/website/) publishes the bundle as a website. In Obsidian, two optional plugins do the registrar's work and the curator's in a vault with no CI. [The architecture](https://w3id.org/ktl/docs/architecture/) tells how the roles fit together and what checks their work, and [the specification](SPEC.md) states the rules a program that reads or writes a bundle must keep.
 
+To open the website's home page with something of your own, such as a small web app, commit an `exhibit.json` beside it ([the card](https://w3id.org/ktl/docs/cast/website/#lead-with-an-exhibit)).
+
 The same ladder serves both ends of a range: [a school or a youth group](https://w3id.org/ktl/docs/young-readers/) that retells adult knowledge for younger readers, and [a regulated team](https://w3id.org/ktl/docs/three-lines/) that must show who vouched for each claim.
 
 Report a bug or ask for a change in [the issue tracker](https://github.com/noelmcloughlin/knowledge-trust-ladder/issues). [CONTRIBUTING.md](CONTRIBUTING.md) lists what a pull request needs, and [SECURITY.md](SECURITY.md) says how to report a vulnerability privately.

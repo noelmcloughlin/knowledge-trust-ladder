@@ -214,7 +214,7 @@ pre:hover .copy, .diagram:hover .enlarge, :is(.copy, .enlarge):focus-visible { o
 .pager .muted { display: block; }
 .prose details > summary { color: var(--muted); cursor: pointer; }
 
-/* The home page's lead when the repository holds a schema: the schema on exhibit, with how many elements of each kind it has, each count a link to that kind's page. Its title takes the walnut of the case, so it never reads as the page's own heading below it. Its first line folds the rest away, with the mark a part of the navigation has. */
+/* The home page's lead when the repository holds a schema, or an exhibit of its own, whose card takes the schema's place: the schema on exhibit, with how many elements of each kind it has, each count a link to that kind's page. Its title takes the walnut of the case, so it never reads as the page's own heading below it. Its first line folds the rest away, with the mark a part of the navigation has. */
 .hero { margin: 0 0 2.2rem; padding: 1.3rem 1.5rem 1.4rem; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 10px; background: var(--card); box-shadow: 0 6px 18px -12px #0006; }
 .hero:not([open]) { padding-block: .8rem; }
 .hero > summary { display: flex; gap: 1rem; justify-content: space-between; align-items: center; list-style: none; }
@@ -225,7 +225,7 @@ pre:hover .copy, .diagram:hover .enlarge, :is(.copy, .enlarge):focus-visible { o
 .hero__title { margin: 0; font: 600 1.9rem/1.2 var(--serif); text-wrap: balance; }
 .hero__title a { color: var(--brand); text-decoration: none; }
 .hero__lead { margin: .5rem 0 0; color: var(--muted); font-size: 1.05rem; }
-.hero__counts { display: flex; flex-wrap: wrap; gap: .2rem 1.8rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.hero__counts { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.8rem; margin: 1rem 0 0; padding: 0; list-style: none; }
 /* A count is its number, then its kind, which alone is underlined. */
 .hero__counts a { color: var(--muted); text-decoration: none; }
 .hero__counts b { margin-right: .15rem; color: var(--fg); font: 600 1.5rem var(--serif); }

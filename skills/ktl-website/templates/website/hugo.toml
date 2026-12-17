@@ -9,7 +9,8 @@
 #
 # Every project site of the owner shares the site's origin, so no file a
 # browser runs as a page is served: the mounts below list the kinds they
-# serve, and prepare.sh stops on an SVG that could run a script.
+# serve, and prepare.sh stops on an SVG that could run a script. The one
+# exception is the exhibit, whose pages are the repository's own code.
 locale = "en"
 disableKinds = ["taxonomy", "term", "rss"]
 enableRobotsTXT = true
@@ -192,3 +193,8 @@ target = "static/knowledge"
 [[module.mounts]]
 source = "generated/browse"
 target = "static/browse"
+# The pages of the exhibit the home page leads with, which prepare.sh copies
+# here.
+[[module.mounts]]
+source = "generated/exhibit"
+target = "static/exhibit"

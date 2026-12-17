@@ -25,12 +25,13 @@ Nothing sets what the site shows: the build looks for each of these and shows wh
 | a docs page or a heading named *Quick start* | the Guide part's Quick start line |
 | `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`, or the file `site.toml`'s `schema` names | the Schema part, written by LinkML's `gen-doc`, and the home page leads with the schema |
 | `.lokf/schema/domain.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, a *Bundle schema* line in the bundle's part for its domain vocabulary or LOKF core, with no Schema part |
+| an `exhibit.json` card | the home page leads with the pages it names |
 | `CHANGELOG.md` | a page per release |
 | `.assets/` | the figures |
 | `.lokf/ingest.lock.yaml` | a mirrored source's origin, on its concept's card |
 | `.github/workflows/knowledge-federation.yaml` | the workspace, on the graph page |
 
-The site has two parts, the guide and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. [references/inputs.md](references/inputs.md) gives the rule for each input.
+The navigation lists the site's two parts, the guide and the knowledge bundle. [references/inputs.md](references/inputs.md) gives the rule for each input.
 
 ## Scope
 

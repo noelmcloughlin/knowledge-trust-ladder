@@ -572,6 +572,7 @@ def test_the_site_finds_each_input_through_a_mount_and_takes_no_setting_for_it()
         "../.github/workflows/knowledge-federation.yaml": "assets/host/knowledge-federation.yaml",
         "../.lokf/ingest.lock.yaml": "assets/ingest/ingest.lock.yaml",
         "generated/browse": "static/browse",
+        "generated/exhibit": "static/exhibit",
     }.items():
         assert mounts.get(source) == target, source
     assert 'resources.Get "readme/README.md"' in read(SITE_TEMPLATES / "content" / "_content.gotmpl"), "the README is read as data, as the docs are"
@@ -829,6 +830,120 @@ def test_the_federation_reads_the_site_s_address_from_site_toml_in_either_folder
     write(site, 'baseURL = "https://docs.example.org/\n')
     result = run([sys.executable, "-c", script, str(tmp_path / "website")])
     assert not result and "website/site.toml cannot be read as TOML" in result.out, result.out
+
+
+def timetable(host, folder="timetable", pages="dist", **card):
+    """An exhibit's finished pages and its card, as a repository holds them."""
+    write(host / folder / pages / "index.html", "<!DOCTYPE html><title>Timetable</title><script src=app.js></script>")
+    write(host / folder / pages / "stops.html", "<!DOCTYPE html><title>Stops</title>")
+    write(host / folder / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus from each stop.", "pages": pages, **card}))
+
+
+def exhibit(host, tmp_path, setting=""):
+    """prepare.sh as far as `lokf export`, which it reaches once the exhibit is settled: its output, and the card the home page reads."""
+    if not (host / "website").exists():
+        write(host / ".lokf" / "knowledge" / "index.md", "---\nbase_iri: https://example.org/knowledge/\n---\n\n# Example\n")
+        write(host / ".lokf" / "uv.lock", "version = 1\n")
+        lay_down(host)
+    site = host / "website"
+    if setting:
+        write(site / "site.toml", re.sub(r"(?m)^exhibit = .*\n", "", read(site / "site.toml")).replace("[params]\n", f"[params]\nexhibit = {json.dumps(setting)}\n", 1))
+    result = prepare(host, tmp_path)
+    card = site / "generated" / "exhibit.json"
+    return result.out, json.loads(read(card)) if card.is_file() else None
+
+
+def test_the_home_page_leads_with_the_one_exhibit_the_repository_holds(tmp_path):
+    host = tmp_path / "host"
+    timetable(host, kind="Web app", counts=[{"number": 12, "label": "stops", "page": "stops.html"}], links=[{"label": "plan a trip", "page": "index.html#plan"}])
+    write(host / "timetable" / "dist" / ".env", "left=out")
+    out, card = exhibit(host, tmp_path)
+    assert "No module named 'lokf'" in out, f"prepare.sh goes on to the export: {out}"
+    assert card == {"title": "Bus timetable", "lead": "The next bus from each stop.", "kind": "Web app",
+                    "counts": [{"label": "stops", "page": "stops.html", "number": "12"}], "links": [{"label": "plan a trip", "page": "index.html#plan"}]}
+    served = host / "website" / "generated" / "exhibit"
+    assert sorted(p.name for p in served.iterdir()) == ["index.html", "stops.html"], "the pages are served, and no dot file"
+    home = read(SITE_TEMPLATES / "layouts" / "home.html")
+    assert home.index('{{- with os.FileExists "generated/exhibit.json" }}') < home.index('{{- else with and (not (resources.Get "gendoc/core.txt")) (site.GetPage "/schema") }}'), "the schema leads where there is no exhibit"
+
+
+def test_a_repository_with_no_exhibit_or_with_exhibit_none_leads_as_before(tmp_path):
+    host = tmp_path / "host"
+    out, card = exhibit(host, tmp_path)
+    assert card is None and "exhibit" not in out and "No module named 'lokf'" in out, out
+    timetable(host)
+    assert exhibit(host, tmp_path)[1], "the card is the signal"
+    out, card = exhibit(host, tmp_path, "none")
+    assert card is None and "No module named 'lokf'" in out, out
+
+
+def test_with_two_cards_the_home_page_leads_with_the_one_site_toml_names(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    timetable(host, "tides", title="Tide table")
+    out, card = exhibit(host, tmp_path)
+    assert card is None and "tides/exhibit.json and timetable/exhibit.json are each the card of an exhibit" in out and "No module named 'lokf'" in out, out
+    out, card = exhibit(host, tmp_path, "tides/exhibit.json")
+    assert card["title"] == "Tide table", out
+    out, card = exhibit(host, tmp_path, "gone/exhibit.json")
+    assert card is None and "names gone/exhibit.json, which is no file of the repository" in out and "lokf-export.py" not in out, out
+
+
+def test_a_card_s_build_writes_the_pages_and_may_write_fresher_values(tmp_path):
+    host = tmp_path / "host"
+    write(host / "timetable" / "exhibit.json", json.dumps({"pages": "dist", "build": "bash make.sh"}))
+    write(host / "timetable" / "make.sh", """mkdir -p dist && echo made >> ../runs && echo '<title>Made</title>' > dist/index.html
+echo '{"title": "Made", "lead": "By its build.", "pages": "/etc", "counts": [{"number": "1,200", "label": "trips", "page": "./"}]}' > dist/exhibit.json
+""")
+    write(host / ".gitignore", "dist/\n")
+    assert run(["git", "init", "-q", str(host)])
+    out, card = exhibit(host, tmp_path)
+    assert "building the exhibit of timetable/exhibit.json with `bash make.sh`" in out, out
+    assert card == {"title": "Made", "lead": "By its build.", "kind": "", "counts": [{"label": "trips", "page": "./", "number": "1,200"}], "links": []}, out
+    out, card = exhibit(host, tmp_path)
+    assert card and read(host / "runs") == "made\n", "pages that are there are not built again, and the ignored copy of the card is no second signal"
+
+
+def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(tmp_path):
+    host = tmp_path / "host"
+    write(tmp_path / "outside" / "index.html", "<title>Outside</title>")
+    for card, why in (
+        ({"title": ""}, "needs title as one line of text"),
+        ({"lead": None}, "needs lead as one line of text"),
+        ({"kind": 3}, "needs kind as one line of text"),
+        ({"counts": {"number": 1}}, "needs counts as a list of objects"),
+        ({"counts": [{"number": True, "label": "stops", "page": "stops.html"}]}, "needs a number for stops"),
+        ({"links": [{"label": "away", "page": "https://example.org/"}]}, "links https://example.org/, which is no page of the exhibit"),
+        ({"links": [{"label": "away", "page": "javascript:alert(1)"}]}, "links javascript:alert(1), which is no page"),
+        ({"links": [{"label": "up", "page": "../exhibit.json"}]}, "links ../exhibit.json, which is no page"),
+        ({"links": [{"label": "up", "page": "%2e%2e/exhibit.json"}]}, "links %2e%2e/exhibit.json, which is no page"),
+        ({"links": [{"label": "gone", "page": "gone.html"}]}, "links gone.html, which is no page"),
+        ({"pages": "../../outside"}, "names ../../outside as its pages, which must be a folder inside the repository"),
+        ({"pages": str(tmp_path / "outside")}, "as its pages, which must be a folder inside the repository"),
+        ({"pages": ".."}, "names .. as its pages, which must be a folder inside the repository and not the whole of it"),
+        ({"pages": "empty"}, "has no index.html in timetable/empty"),
+    ):
+        timetable(host)
+        write(host / "timetable" / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", **card}))
+        out, shown = exhibit(host, tmp_path)
+        assert shown is None and f"prepare.sh: the exhibit's card timetable/exhibit.json " in out and why in out and "lokf-export.py" not in out, f"{card}: {out}"
+    write(host / "timetable" / "exhibit.json", "{")
+    assert "cannot be read as JSON" in exhibit(host, tmp_path)[0]
+    timetable(host)
+    (host / "timetable" / "dist" / "more").symlink_to(tmp_path / "outside")
+    assert "has a symbolic link among its pages, timetable/dist/more" in exhibit(host, tmp_path)[0]
+    out, shown = exhibit(host, tmp_path, "../outside/index.html")
+    assert shown is None and "names ../outside/index.html, which is no file of the repository" in out, out
+
+
+def test_the_link_check_wants_the_exhibit_s_pages_there_and_does_not_read_them(tmp_path):
+    site = tmp_path / "dist"
+    write(site / "index.html", '<a href="/site/exhibit/">x</a><a href="/site/exhibit/stops.html#late">x</a>')
+    write(site / "exhibit" / "index.html", '<a href="#written-by-a-script">x</a>')
+    result = check_links(site, "https://example.org/site/")
+    assert result.rc == 1 and "exhibit/stops.html#late names no file of the site" in result.out and "1 broken link(s)" in result.out, result.out
+    write(site / "exhibit" / "stops.html", "<title>Stops</title>")
+    assert check_links(site, "https://example.org/site/"), "a heading a script writes is not looked for"
 
 
 def check_links(site, address="https://acme.github.io/acme-platform/"):

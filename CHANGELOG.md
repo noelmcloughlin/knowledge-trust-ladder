@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **A website's home page leads with an exhibit of the repository's own, finished pages that an `exhibit.json` card names, in place of the LinkML schema.**
+
 ## [0.77.1] - 2026-12-15
 
 ### Changed

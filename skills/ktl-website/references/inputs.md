@@ -19,6 +19,22 @@ A file the repository lacks is passed over without a setting: its mount finds no
 
 - `README.md`, as written, its `#` title included. Its frontmatter is read as data, so no key in it can move or hide the page. Its Markdown is served at `/index.md`, as a docs page's is. With no README, the page opens with the site's title, its description and the bundle's own introduction.
 - A repository with a LinkML schema of its own leads with it: the schema's title and description, and how many classes, slots, enumerations and types it has, each count a link to the page of that kind. A reader can fold the lead away, and the browser keeps it folded. The schema the bundle is written in never leads the page. It is a line of the bundle's part of the navigation, as *The schema's pages* below says.
+- A repository with an exhibit leads with it in place of the schema: finished pages of its own, such as a small web app, served under `/exhibit/`. Its card is a file named `exhibit.json` in any folder but the site's own and one whose name starts with a dot, and one git ignores is not read:
+
+  ```json
+  {
+    "kind": "Web app",
+    "title": "Bus timetable",
+    "lead": "Choose a stop and see the next bus from it.",
+    "pages": "dist",
+    "build": "npm run build",
+    "counts": [{"number": 12, "label": "stops", "page": "stops.html"}],
+    "links": [{"label": "plan a trip", "page": "index.html"}]
+  }
+  ```
+
+  `title` and `lead` are required. `pages` is the folder of the finished pages, from the card's own folder, and is that folder when left out. It holds an `index.html`. When it does not, `prepare.sh` runs `build` in the card's folder first. Each `page` is a file of the exhibit. An `exhibit.json` that the build writes among the pages gives every value but `pages` and `build`.
+- With more than one card, `prepare.sh` names them and the home page leads with none, until `site.toml`'s `exhibit` names one by its path from the root. `exhibit = "none"` leaves the exhibit out. The build stops on a card that is not valid, that names a folder outside the repository or the whole of it, or whose pages hold a symbolic link.
 - The page has no buttons. The navigation lists both parts of the site, and the page ends with a link to the first docs page.
 
 ## The two parts

@@ -99,6 +99,7 @@ website/                   the website: Hugo, this repository's copy of ktl-webs
   scripts/build.sh         prepare, Hugo, the raw-HTML cleaning, Pagefind and the link check; `serve` and `preview` for a local look
   scripts/uv-env.sh        installs the tools a uv.lock pins, from a package mirror where uv reads one, each checked by its hash
   scripts/prepare.sh       `lokf export`, the trust labels, gen-doc for a LinkML schema and the data, into generated/
+  scripts/exhibit.py       finds, checks and copies the pages the home page leads with
   scripts/data-db.py       makes SQLite databases of the files in data/ and of the schema's examples
   scripts/clean-html.py    cleans each page's raw HTML to the tags GitHub allows
   scripts/check-svg.py     stops the build on an SVG that could run a script
