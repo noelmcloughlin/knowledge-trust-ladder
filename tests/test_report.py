@@ -37,15 +37,15 @@ layout, its notes or the plugin's block changed.
 `isolated` names what no relation joins to the rest of the bundle. The work
 list shows ten of them, taking turns by month with nothing stamped.
 
-A retired concept's label names its successor from its isReplacedBy alone,
-never from log.md, and only one the bundle holds. A waiting Disagreement that
+A retired concept's label names its successor from its superseded_by, or
+else its isReplacedBy, never from log.md, and only one the bundle holds. A waiting Disagreement that
 names its concept right after the kind marks that concept, from its newest
 day.
 
 A retired concept whose successor no person has confirmed is listed with that
 successor's label, and only when the bundle holds the successor: exclusion
 follows affirmation. A review date is read by its day, so a datetime value
-counts from the day it names.
+counts from the day it names, and one that does not read counts as past.
 
 `sample` draws the lists the curation policy asks for, so that no model sorts
 one: each population in the order of the SHA-256 of the seed, a space and the
@@ -293,6 +293,10 @@ def test_changes_counts_the_working_tree_against_head_and_names_the_confirmed_co
     kk = moved / ".lokf" / "knowledge"
     append(kk / "x" / "confirmed.md", "\nmore\n")
     write(kk / "x" / "new.md", "---\ntype: Service\ntitle: New\n---\n")
+    # A dot-path is not part of the bundle (OKF 0.3 section 3.2), so a note
+    # moved to an Obsidian vault's .trash/ is not a concept added.
+    write(kk / ".trash" / "x" / "gone.md", "---\ntype: Service\ntitle: Gone\n---\n")
+    write(kk / "x" / ".draft.md", "---\ntype: Service\ntitle: Hidden\n---\n")
     result = report(moved, "changes")
     assert (
         result
@@ -835,13 +839,18 @@ def test_a_datetime_review_date_is_read_as_its_day(tmp_path, value, past):
     [
         ("next spring", "past its review date (next spring, which does not read as a date)"),
         ('"2026-13-45"', "past its review date (2026-13-45, which does not read as a date)"),
-        ('"2020-01-01 or so"', "past its review date (2020-01-01)"),
+        ('"2099-01-01 or so"', "past its review date (2099-01-01 or so, which does not read as a date)"),
+        ('"2099-02-30"', "past its review date (2099-02-30, which does not read as a date)"),
+        ('"2099-01-01T10:00:00"', "past its review date (2099-01-01T10:00:00, which does not read as a date)"),
+        ('"soon (x/fake.md)"', "past its review date (soon x/fake.md, which does not read as a date)"),
+        ('"null"', "past its review date (null, which does not read as a date)"),
         ("null", None),
         ('""', None),
+        ("[]", None),
     ],
 )
 def test_a_review_date_that_does_not_read_is_never_fresh(tmp_path, value, words):
-    """OKF 0.3 section 5.5: a review date that does not read is never fresh, and is shown as written. A null or empty one is no review date, and a value that starts with a day is read as that day."""
+    """OKF 0.3 section 5.5: a review date that does not read is never fresh, and is shown as written, with its round brackets as spaces so that it cannot pass for a concept's path. A day the calendar lacks, a time with no offset and a day followed by more words do not read, as lokf reads them. A null, empty or empty-list value is no review date, and a quoted "null" is text."""
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
     write(kk / "x" / "odd.md", f"---\ntype: Service\ntitle: Odd\nstale_after: {value}\n---\n")
@@ -855,6 +864,44 @@ def test_a_review_date_that_does_not_read_is_never_fresh(tmp_path, value, words)
         assert "x/odd.md (" not in whole, f"report script counted a review date that does not read as due soon: {whole}"
     else:
         assert "review date" not in labels and " Past review date: 0 " in health, f"report script read {value} as a review date: {labels}; {health}"
+
+
+@pytest.mark.parametrize(
+    ("made", "event", "want"),
+    [
+        ('"2026-02-30T00:00:00Z"', '"2026-03-01T00:00:00Z"', "nobody has checked this yet"),
+        ('"2026-01-01T00:00:00"', '"2026-03-01T00:00:00Z"', "nobody has checked this yet"),
+        ("yesterday", '"2026-03-01T00:00:00Z"', "nobody has checked this yet, still a draft"),
+        ('"2026-01-01T00:00:00Z"', '"2026-03-01T00:00:00"', "nobody has checked this yet"),
+        ('"2026-01-01T00:00:00Z"', '"2026-02-29T10:00:00Z"', "nobody has checked this yet"),
+        ('"2026-01-01t00:00:00z"', '"2026-03-01t10:00:00z"', "confirmed by a person, 2026-03-01"),
+        ('"2026-01-01T00:00:00Z" # first draft', '"2026-03-01T00:00:00Z" # checked', "confirmed by a person, 2026-03-01"),
+        ('"2026-04-01T00:00:00Z"', '"2026-03-01T00:00:00Z"', "edited since a person last confirmed it (confirmed 2026-03-01, edited 2026-04-01)"),
+    ],
+)
+def test_a_time_reads_as_lokf_reads_it(tmp_path, made, event, want):
+    """OKF 0.3 sections 5.2 and 5.3, as lokf reads them: a time needs an offset and a day the calendar holds, and may write T and Z in lower case or carry a comment. When the time of an edit does not read, no event is current and none counts as a person's, so a draft is still a draft, not reopened."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    status = "status: draft\n" if made == "yesterday" else ""
+    write(
+        kk / "x" / "timed.md",
+        f"---\ntype: Service\ntitle: Timed\n{status}generated:\n  by: process:ktl-librarian\n  at: {made}\nverified:\n  - by: human:ada\n    at: {event}\n---\n",
+    )
+    out = report(tmp_path, "labels", "x/timed.md").out
+    assert has_line(out, f"- Timed (x/timed.md) - {want}"), f"report script read the times {made} and {event} wrongly: {out}"
+
+
+def test_an_empty_revised_record_is_no_edit(tmp_path):
+    """OKF 0.3 reads an empty list as an absent field, so `revised: []` records no edit and leaves a person's confirmation current."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(
+        kk / "x" / "kept.md",
+        '---\ntype: Service\ntitle: Kept\ngenerated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\nrevised: []\nverified:\n  - by: human:ada\n    at: "2026-03-01T00:00:00Z"\n---\n',
+    )
+    out = report(tmp_path, "labels", "x/kept.md").out
+    assert has_line(out, "- Kept (x/kept.md) - confirmed by a person, 2026-03-01"), f"report script read an empty revised as an edit: {out}"
 
 
 def test_a_dot_path_is_not_part_of_the_bundle(tmp_path):
@@ -1119,6 +1166,34 @@ def test_a_successor_the_slot_names_waits_for_a_person(slot):
     assert has_line(out, "Retired, with a successor no person has confirmed: 4"), f"report script miscounted the waiting retirements: {out}"
     for p in ("second", "reified", "okf", "prefer"):
         assert re.search(rf"^- x/{p}\.md: x/a\.md - nobody has checked this yet$", out, re.M), f"report script did not list x/{p}.md: {out}"
+
+
+@pytest.mark.parametrize(
+    ("version", "value", "want"),
+    [
+        (None, "../y/b.md", "y/b.md"),
+        (None, "b.md", "x/b.md"),
+        (None, "c.md", "c.md"),
+        ('"0.2"', "c.md", "c.md"),
+        ('"0.3"', "c.md", None),
+        ('"0.3"', "/c.md", "c.md"),
+        ('"0.3"', "./b.md", "x/b.md"),
+        (None, "../../c.md", None),
+        (None, "../.trash/c.md", None),
+        (None, "b", None),
+    ],
+)
+def test_superseded_by_is_a_path_read_as_lokf_reads_it(tmp_path, version, value, want):
+    """OKF 0.3 section 6: a bare path reads from the concept's folder, a path that starts with a slash from the root, and one that leaves the bundle, or passes a dot-name, names nothing. Section 12.1 lets a bundle that declares OKF 0.2 or earlier, or no version, try the root when the folder holds no such concept. The path names a concept file, `.md` and all."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    declared = f"okf_version: {version}\n" if version else ""
+    write(kk / "index.md", f"---\n{declared}base_iri: https://acme.example/knowledge/\n---\n")
+    for name in ("x/b.md", "b.md", "y/b.md", "c.md", ".trash/c.md"):
+        write(kk / name, f"---\ntype: Dataset\ntitle: {name}\n---\n")
+    write(kk / "x" / "old.md", f"---\ntype: Dataset\ntitle: Old\nstatus: deprecated\nsuperseded_by: {value}\n---\n")
+    out = report(tmp_path, "labels", "x/old.md").out
+    expected = "- Old (x/old.md) - retired" + (f", replaced by {want}" if want else "")
+    assert has_line(out, expected), f"report script resolved superseded_by {value} under {version or 'no version'} wrongly: {out}"
 
 
 def test_an_exclusion_is_not_read_as_a_readers_dispute(tmp_path):

@@ -7,104 +7,71 @@ This page is for people who run `just lokf-serve`. That serves a SPARQL endpoint
 > `prov:endedAtTime`; `generated` -> `prov:wasGeneratedBy`; `status` ->
 > `schema:creativeWorkStatus`; `stale_after` -> `schema:expires`; `title` ->
 > `schema:name`). Check them against your own `just lokf-convert` output
-> once. Engines differ on date/dateTime comparisons, so review dates are
-> compared as `YYYY-MM-DD` strings below, and event times as whole strings.
+> once.
 
-Only a current event sets the rung: one not earlier than the last edit, the later of `generated` and `revised`. Each query below finds that edit as `?edited`. A retired concept matches them too, so leave out `status: deprecated` where it matters.
+Only a current event sets the rung: one not earlier than the last edit, the later of `generated` and `revised`. A time counts only when it reads as OKF section 5 writes one, a date or a date and time with an offset, so each query casts it to `xsd:dateTime`, which fails for a day the calendar lacks. When the time of an edit does not read, no event is current.
 
-## Nobody has checked this yet
+## The rung of each concept
 
-```sparql
-SELECT ?c ?title
-WHERE { ?c schema:name ?title . FILTER(isIRI(?c))
-        OPTIONAL { SELECT ?c (MAX(?t) AS ?edited)
-                   WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
-                   GROUP BY ?c }
-        FILTER NOT EXISTS { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-                            FILTER(!BOUND(?edited) || STR(?at) >= STR(?edited)) }
-        FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?hb ; prov:endedAtTime ?ht .
-                            FILTER(STRSTARTS(STR(?hb), "human:")) } }
-ORDER BY ?title
-```
-
-## Checked by automation only
+One query gives every concept's rung and draft state, by the rules of the report, with the times they rest on. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
 
 ```sparql
-SELECT ?c ?title
-WHERE { ?c schema:name ?title .
-        OPTIONAL { SELECT ?c (MAX(?t) AS ?edited)
-                   WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
-                   GROUP BY ?c }
-        FILTER EXISTS { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-                        FILTER(!BOUND(?edited) || STR(?at) >= STR(?edited)) }
-        FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?hb ; prov:endedAtTime ?ht .
-                            FILTER(STRSTARTS(STR(?hb), "human:")) } }
-ORDER BY ?title
-```
-
-## Confirmed by a person (latest confirmation)
-
-```sparql
-SELECT ?c ?title (MAX(?at) AS ?lastConfirmed)
-WHERE { ?c schema:name ?title ; lokf:verified ?v .
-        ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-        FILTER(STRSTARTS(STR(?by), "human:"))
-        OPTIONAL { SELECT ?c (MAX(?t) AS ?edited)
-                   WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
-                   GROUP BY ?c }
-        FILTER(!BOUND(?edited) || STR(?at) >= STR(?edited)) }
-GROUP BY ?c ?title
-ORDER BY ?lastConfirmed
-```
-
-## Edited since a person last confirmed it
-
-```sparql
-SELECT ?c ?title ?edited ?lastConfirmed
+SELECT ?c ?title ?rung ?draft ?lastConfirmed ?lastChecked ?edited
 WHERE {
-  ?c schema:name ?title .
-  { SELECT ?c (MAX(?t) AS ?edited)
-    WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
-    GROUP BY ?c }
-  { SELECT ?c (MAX(?at) AS ?lastConfirmed)
-    WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-            FILTER(STRSTARTS(STR(?by), "human:")) }
-    GROUP BY ?c }
-  FILTER(STR(?edited) > STR(?lastConfirmed))
+  ?c schema:name ?title . FILTER(isIRI(?c))
+  OPTIONAL { ?c schema:creativeWorkStatus ?status }
+  OPTIONAL { SELECT ?c (MAX(?t) AS ?edited) (MAX(?bad) AS ?untimed)
+             WHERE { { ?c prov:wasGeneratedBy ?e } UNION { ?c lokf:revised ?e }
+                     OPTIONAL { ?e prov:endedAtTime ?at }
+                     BIND(UCASE(STR(?at)) AS ?s)
+                     BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
+                          IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                             xsd:dateTime(?s), ?none)) AS ?t)
+                     BIND(IF(BOUND(?t), 0, 1) AS ?bad) }
+             GROUP BY ?c }
+  OPTIONAL { SELECT ?c (MAX(?t) AS ?lastConfirmed)
+             WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                     FILTER(STRSTARTS(STR(?by), "human:"))
+                     BIND(UCASE(STR(?at)) AS ?s)
+                     BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
+                          IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                             xsd:dateTime(?s), ?none)) AS ?t) }
+             GROUP BY ?c }
+  OPTIONAL { SELECT ?c (MAX(?t) AS ?lastChecked)
+             WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                     BIND(UCASE(STR(?at)) AS ?s)
+                     BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
+                          IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                             xsd:dateTime(?s), ?none)) AS ?t) }
+             GROUP BY ?c }
+  BIND(COALESCE(?untimed = 1, false) AS ?unknown)
+  BIND(BOUND(?lastConfirmed) && !?unknown AS ?person)
+  BIND(IF(COALESCE(STR(?status), "") = "deprecated", "retired",
+       IF(?person && COALESCE(?edited > ?lastConfirmed, false), "edited since a person last confirmed it",
+       IF(?person, "confirmed by a person",
+       IF(!?unknown && BOUND(?lastChecked) && COALESCE(!BOUND(?edited) || ?lastChecked >= ?edited, false), "checked by automation only",
+       IF(!?unknown && BOUND(?lastChecked), "edited since automation last checked it",
+          "nobody has checked this yet"))))) AS ?rung)
+  BIND(IF(COALESCE(STR(?status), "") = "draft", IF(?person, "reopened", "still a draft"), "") AS ?draft)
+  # FILTER(?rung = "nobody has checked this yet" || ?rung = "edited since automation last checked it")
+  # FILTER(?draft = "reopened")
 }
-ORDER BY DESC(?edited)
+ORDER BY ?rung ?title
 ```
 
-## Edited since automation last checked it
-
-```sparql
-SELECT ?c ?title ?edited ?lastChecked
-WHERE {
-  ?c schema:name ?title .
-  { SELECT ?c (MAX(?t) AS ?edited)
-    WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
-    GROUP BY ?c }
-  { SELECT ?c (MAX(?at) AS ?lastChecked)
-    WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . }
-    GROUP BY ?c }
-  FILTER(STR(?edited) > STR(?lastChecked))
-  FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?hb ; prov:endedAtTime ?ht .
-                      FILTER(STRSTARTS(STR(?hb), "human:")) }
-}
-ORDER BY DESC(?edited)
-```
-
-The report counts such a concept under *nobody has checked this yet*.
+A reopened draft is one a person has confirmed. The open questions themselves are body text, not frontmatter, so the graph does not hold them; `knowledge-report.sh questions` lists each with its day and asker.
 
 ## Past its review date
 
-A review date that does not read as a date is never fresh, so the query lists it too.
+A review date that does not read as a date is never fresh, so the query lists it too. A date that reads is compared by its first ten characters, as a `YYYY-MM-DD` string.
 
 ```sparql
 SELECT ?c ?title ?due
 WHERE { ?c schema:name ?title ; schema:expires ?due .
-        FILTER(!REGEX(STR(?due), "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
-               || SUBSTR(STR(?due), 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
+        BIND(UCASE(STR(?due)) AS ?s)
+        BIND(COALESCE(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
+                      && STR(xsd:date(SUBSTR(?s, 1, 10))) != "", false) AS ?dated)
+        FILTER(!?dated || SUBSTR(?s, 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
 ORDER BY ?due
 ```
 
@@ -116,19 +83,6 @@ WHERE { ?c schema:name ?title ; schema:creativeWorkStatus ?status .
         FILTER(STR(?status) IN ("draft", "deprecated")) }
 ORDER BY ?status ?title
 ```
-
-## Reopened (a draft a person had confirmed)
-
-```sparql
-SELECT ?c ?title (MAX(?at) AS ?lastConfirmed)
-WHERE { ?c schema:name ?title ; schema:creativeWorkStatus "draft" ; lokf:verified ?v .
-        ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-        FILTER(STRSTARTS(STR(?by), "human:")) }
-GROUP BY ?c ?title
-ORDER BY ?lastConfirmed
-```
-
-The open questions themselves are body text, not frontmatter, so the graph does not hold them; `knowledge-report.sh questions` lists each with its day and asker.
 
 ## Most relied-upon (inbound typed relations)
 

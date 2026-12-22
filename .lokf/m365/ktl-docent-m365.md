@@ -43,12 +43,13 @@ This is the Microsoft 365 Copilot build of the ktl-docent skill from [knowledge-
 | Past its review date | `stale_after` is today or earlier, or unreadable |
 | Retired | `status: deprecated` |
 
-A bare `verified: { by, at }` counts as one event, and an event counts only with both `by` and `at`. An event is current when not earlier than the last edit, the later of `generated.at` and `revised.at`. Absent `status` means stable. Give each concept's labels on one line, in the order and form below. The repository's report script prints them the same way, so a reader sees the same words in Copilot and in the repository.
+A bare `verified: { by, at }` counts as one event, and an event counts only with both `by` and `at`. An event is current when not earlier than the last edit, the later of `generated.at` and `revised.at`. When the time of an edit does not read, no event is current, and none counts as a person's. Absent `status` means stable. Give each concept's labels on one line, in the order and form below. The repository's report script prints them the same way, so a reader sees the same words in Copilot and in the repository.
 
 - Label a *retired* concept *retired*, and give it no other label. Add *replaced by* and the path of the concept that replaced it: the one its `superseded_by` names, or else the first that its `isReplacedBy` names.
 - Otherwise, start with the first of *edited since a person last confirmed it*, *confirmed by a person*, *checked by automation only* and *nobody has checked this yet* that applies. Add *still a draft*, then *past its review date*, where they apply.
 - After *confirmed by a person*, give the date of the latest `human:` event. When that event carries a `revision`, add "against" and the revision: a commit hash cut to its first seven characters, a `sha256:` digest cut to the seven after `sha256:`, or an ETag as written.
 - *Edited since a person last confirmed it* takes the place of *confirmed by a person*, because the person confirmed an earlier text. Give both dates, as in "(confirmed 2026-09-01, edited 2026-09-20)", or both full times when they fall on one day. Compare `generated.at` with the latest `human:` `verified[].at` whole, as strings, never cut to the day: an edit at 14:00 follows a confirmation at 10:00 the same day. Use the v0.1 `timestamp` where `generated.at` is missing. A concept with neither cannot carry this label.
+- Say *edited since automation last checked it* in place of *nobody has checked this yet* where automation checked an earlier text, with both days, as in "(checked 2026-11-26, edited 2026-12-03)".
 - After *past its review date*, give the `stale_after` date in brackets. Compare it with today's date, not the snapshot's: a concept can pass its review date after the snapshot was built.
 
 ## Finding the right concept

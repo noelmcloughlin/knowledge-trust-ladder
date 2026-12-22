@@ -47,12 +47,15 @@
 #                                the label says when and by whom. The rung
 #                                stays, since the confirmation stands as of
 #                                its date
-#   past its review date         `stale_after` is today or earlier
+#   past its review date         `stale_after` is today or earlier, or does
+#                                not read as a date, which is then shown as
+#                                written
 #   a reader disputed this       a reader's Disagreement that names the
 #                                concept waits in .lokf/feedback.md
 #   retired                      `status: deprecated`; no other label applies,
 #                                and it names the concept that replaced it
-#                                when its isReplacedBy names one
+#                                when its superseded_by, or else its
+#                                isReplacedBy, names one
 #
 # The whole report also prints the queue of ktl-curator, Worth ten minutes
 # today, and what ranks it: review dates due within 30 days, confirmed
@@ -253,12 +256,17 @@ function unq(s,  a, z, k) {
   return s
 }
 function val(l) { sub(/^[^:]*:/, "", l); return unq(l) }
-function ev(l) { sub(/^[^:]*:[ \t]*/, "", l); gsub("[\"" SQ "]", "", l); sub(/[ \t]+$/, "", l); return l }
+function ev(l) { sub(/^[^:]*:/, "", l); return unq(l) }
 function dim(y, m) {   # days in month m (1-12) of year y
   if (m == 2) return (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 29 : 28
   if (m == 4 || m == 6 || m == 9 || m == 11) return 30
   return 31
 }
+# Whether a normalised time names a day the calendar holds.
+function real(t,  y, m, d) { y = substr(t, 1, 4) + 0; m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0; return m >= 1 && m <= 12 && d >= 1 && d <= dim(y, m) }
+# A value YAML reads as null, an empty string or an empty list, which OKF 0.3
+# reads as absent.
+function blank(v) { v = trim(v); sub(/[ \t]+#.*$/, "", v); return v ~ /^(null|Null|NULL|~|\[[ \t]*\]|"")?$/ || v == SQ SQ || v ~ /^#/ }
 function toutc(y, mo, d, h, mi, s, sign, oh, om,   tot) {
   # Subtract the offset to reach UTC, then carry across day, month and year.
   tot = h * 60 + mi - sign * (oh * 60 + om)
@@ -268,7 +276,10 @@ function toutc(y, mo, d, h, mi, s, sign, oh, om,   tot) {
   while (d > dim(y, mo))   { d -= dim(y, mo); mo += 1; if (mo > 12) { mo = 1; y += 1 } }
   return sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", y, mo, d, int(tot / 60), tot % 60, s)
 }
+# A time in the one UTC shape, or nothing. RFC 3339 lets T and Z be lower
+# case, and a day the calendar lacks does not read, as lokf reads a time.
 function norm(v,   off, sign, oh, om, s) {
+  v = toupper(v); if (!real(v)) return ""
   if (v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return v "T00:00:00Z"
   if (v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]Z$/) return substr(v, 1, 16) ":00Z"
   if (v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?Z$/) return substr(v, 1, 19) "Z"
@@ -350,7 +361,7 @@ function mention(f, l,  n, items, i, w) { sub(/^[ \t]*(-[ \t]+)*/, "", l)
   for (i = 1; i <= n; i++) { w = unq(items[i]); if (w ~ /^[A-Za-z][A-Za-z0-9+.-]*:[^ \t]+$/) link(f, w) } }
 # Every value one concept leaves behind, cleared before the next file.
 function reset() {
-  title = ""; status = ""; stale = ""; tstamp = ""; cid = ""; ctype = ""; topres = ""; firstres = ""
+  title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; topres = ""; firstres = ""
   fm = 0; body = 0; started = 0; skip = 0; top = ""; inv = 0; inev = 0; kind = ""; by = ""; at = ""; rev = ""
   gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""
   check_at = ""; check_raw = ""; check_rev = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
@@ -388,7 +399,7 @@ fm {
   else if (top == "sources") { skey = 0; sline($0) }
   if ($0 ~ /^title:/) title = val($0)
   else if ($0 ~ /^status:/) status = val($0)
-  else if ($0 ~ /^stale_after:/) stale = val($0)
+  else if ($0 ~ /^stale_after:/) { stale = val($0); staleraw = $0; sub(/^stale_after:/, "", staleraw) }
   else if ($0 ~ /^timestamp:/) tstamp = val($0)
   else if ($0 ~ /^id:/) cid = val($0)
   else if ($0 ~ /^type:/) ctype = val($0)
@@ -477,14 +488,18 @@ function finish() {
     if (gen_at == "" || eat[i] >= gen_at) cn++
   }
   if (nochange) { hn = 0; cn = 0 }
-  # A review date is read by its day: in UTC where the value carries an
-  # offset, else as the day its first ten characters name, as the website
-  # reads it. The specification makes a concept stale from that instant on,
-  # and LOKF types stale_after as a datetime. A value that does not read
-  # stays as written, and the labels count it as past, since OKF 0.3 never
-  # reads it as fresh. A null value is not a review date.
-  st = norm(stale); if (st != "") st = substr(st, 1, 10); else if (stale ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) st = substr(stale, 1, 10)
-  else if (stale !~ /^(null|Null|NULL|~|#.*)?$/) { st = stale; gsub(/\t/, " ", st) }
+  # A review date is read by its day, in UTC where the value carries an
+  # offset. The specification makes a concept stale from that instant on,
+  # and LOKF types stale_after as a datetime. A value that does not read as
+  # a date, a day the calendar lacks included, stays as written, and the
+  # labels count it as past, since OKF 0.3 never reads it as fresh. Its round
+  # brackets become spaces, so that it cannot pass for the path of a concept
+  # in a label line, and the spaces at its ends go. A null or empty value is
+  # not a review date.
+  st = norm(stale)
+  if (st != "" && real(st)) st = substr(st, 1, 10)
+  else if (blank(staleraw)) st = ""
+  else { st = stale; gsub(/[\t()]/, " ", st); gsub(/  +/, " ", st); if (st ~ /[^ ]/) { sub(/^ /, "", st); sub(/ $/, "", st) } }
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
@@ -1124,11 +1139,13 @@ waiting_feedback() {  # the count ktl-curator and knowledge-feedback.sh use; no 
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 label_fn='
 function day(t) { return substr(t, 1, 10) }
-# A review date that does not read as a day is never fresh (OKF 0.3, 5.5).
-function dated(t,  m, d) {
+# A review date that does not read as a day of the calendar is never fresh
+# (OKF 0.3, 5.5).
+function dated(t,  y, m, d, n) {
   if (t !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return 0
-  m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0
-  return m >= 1 && m <= 12 && d >= 1 && d <= 31
+  y = substr(t, 1, 4) + 0; m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0
+  n = (m == 2) ? ((y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 29 : 28) : ((m == 4 || m == 6 || m == 9 || m == 11) ? 30 : 31)
+  return m >= 1 && m <= 12 && d >= 1 && d <= n
 }
 function due() { return $5 != "" && (!dated($5) || $5 <= today) }
 function review() { return dated($5) ? $5 : $5 ", which does not read as a date" }
@@ -1186,6 +1203,21 @@ bundle_base() {
       if (substr(v, 1, 1) == "\"" || substr(v, 1, 1) == SQ) v = substr(v, 2, length(v) - 2); print v; exit }' "$bundle/index.md" 2>/dev/null || true
 }
 
+# 1 when the root index.md declares OKF 0.2 or earlier, or no version, as
+# lokf reads it, else 0. Its okf_version decides, and else a quoted
+# lokf_version of a profile lokf knows.
+bundle_legacy() {
+  [ -f "$bundle/index.md" ] || { echo 1; return; }
+  awk -v SQ="'" '
+    function value(l, quoted) { sub(/^[^:]*:[ \t]*/, "", l); sub(/[ \t]+#.*$/, "", l); sub(/[ \t]+$/, "", l)
+      if (l ~ /^".*"$/ || l ~ ("^" SQ ".*" SQ "$")) return substr(l, 2, length(l) - 2)
+      return (quoted || l ~ /^(null|Null|NULL|~|\[[ \t]*\])$/) ? "" : l }
+    { sub(/\r$/, "") } NR == 1 { sub(/^\357\273\277/, "") } NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit }
+    /^okf_version:/ { okf = value($0, 0) } /^lokf_version:/ { lokf = value($0, 1) }
+    END { v = okf; if (v == "" && (lokf == "0.1" || lokf == "0.2" || lokf == "0.3")) v = lokf
+      print (v == "" || v ~ /^0+\.0*[012]$/) ? 1 : 0 }' "$bundle/index.md" 2>/dev/null || echo 1
+}
+
 # A relation target resolved to the path of a concept, as the KTL Curator
 # plugin resolves it:
 #   - an IRI under base_iri, by the path after it;
@@ -1211,16 +1243,43 @@ function resolve(v, from,  d, r) {
   r = find(base v); if (r != "") return r
   d = from; if (sub(/\/[^\/]*$/, "", d)) return find(base d "/" v)
   return ""
+}
+# A superseded_by path, as OKF 0.3 section 6 resolves one and lokf reads it:
+# from the folder of the citing concept, or from the root of the bundle when
+# it starts with a slash. When the folder does not hold the concept, a bundle
+# that declares OKF 0.2 or earlier, or no version, tries the root too, as
+# section 12.1 lets lokf. A path that leaves the bundle, or passes a name that starts
+# with a dot, does not name a concept. An IRI resolves as any other target
+# does. The caller fills isconcept with the path of each concept and sets
+# legacy.
+function inside(p,  n, part, i, k, out) {
+  n = split(p, part, "/"); k = 0; p = ""
+  for (i = 1; i <= n; i++) {
+    if (part[i] == "" || part[i] == ".") continue
+    if (part[i] == "..") { if (k == 0) return ""; k--; continue }
+    if (part[i] ~ /^\./) return ""
+    out[++k] = part[i]
+  }
+  for (i = 1; i <= k; i++) p = p (i > 1 ? "/" : "") out[i]
+  return p
+}
+function pathto(v, from,  d, r) {
+  if (v ~ /^[A-Za-z][A-Za-z0-9+.-]*:/ || v ~ /^\/\//) return resolve(v, from)
+  v = cut(v)
+  if (v ~ /^\//) { r = inside(v); return (r in isconcept) ? r : "" }
+  d = from; r = sub(/\/[^\/]*$/, "", d) ? inside(d "/" v) : inside(v)
+  if (!(r in isconcept) && legacy) r = inside(v)
+  return (r in isconcept) ? r : ""
 }'
 
 # The concept that replaced a retired one, as S<TAB>retired<TAB>successor.
-# Its superseded_by decides, the path OKF 0.3 gives, and else its
-# isReplacedBy: the first target, in the field or in `relations`, that names
-# a concept of the bundle. ktl-curator writes isReplacedBy on Retire. A
+# Its superseded_by decides, the path OKF 0.3 gives, resolved by pathto, and
+# else its isReplacedBy: the first target, in the field or in `relations`,
+# that names a concept of the bundle. ktl-curator writes isReplacedBy on Retire. A
 # **Deprecation** line in log.md is history and names no successor.
 successors() {
-  printf '%s\n' "$all" | awk -F'\t' -v base="$(bundle_base)" "$resolve_fn"'
-  $1 == "C" { nc++; order[nc] = $2; st[$2] = $4 }
+  printf '%s\n' "$all" | awk -F'\t' -v base="$(bundle_base)" -v legacy="$(bundle_legacy)" "$resolve_fn"'
+  $1 == "C" { nc++; order[nc] = $2; st[$2] = $4; isconcept[$2] = 1 }
   $1 == "I" { cid[$2] = $3 }
   $1 == "L" && ($3 == "superseded_by" || $3 == "isReplacedBy") { nl++; lp[nl] = $2; lt[nl] = $4; lk[nl] = $3 }
   END {
@@ -1228,7 +1287,7 @@ successors() {
     for (pass = 1; pass <= 2; pass++) for (i = 1; i <= nl; i++) {
       if ((pass == 1) != (lk[i] == "superseded_by")) continue
       p = lp[i]; if (st[p] != "deprecated" || (p in named)) continue
-      t = resolve(lt[i], p); if (t == "" || t == p) continue
+      t = (lk[i] == "superseded_by") ? pathto(lt[i], p) : resolve(lt[i], p); if (t == "" || t == p) continue
       named[p] = 1; print "S\t" p "\t" t
     }
   }'
@@ -1602,6 +1661,7 @@ changes() {
     rel="${path#"$pfx"}"; rel="${rel#.lokf/knowledge/}"; rel="${rel#knowledge_bundle/}"
     case "${rel##*/}" in index.md|log.md) continue ;; esac
     [ "$rel" != diataxis.md ] || continue
+    case "/$rel" in */.*) continue ;; esac
     case "$st" in A*) added=$((added + 1)); continue ;; D*) removed=$((removed + 1)) ;; *) changed=$((changed + 1)) ;; esac
     was="$(git -C "$root" show "HEAD:$path" 2>/dev/null | awk -v path="$rel" -v SQ="'" "$extract" | awk -F'\t' "$label_fn$standing_fn")"
     case "$was" in ""|none) continue ;; esac

@@ -435,18 +435,16 @@ def event_key(event: tuple[str, str, dt.datetime | None]) -> tuple[str, str]:
 
 
 def confirming_events(data: dict) -> list[tuple[str, str, dt.datetime | None]]:
-    """The person's events that confirm a concept as it stands, by confirmed_by_person's rule: those no edit came after.
+    """The person's events that confirm a concept as it stands: those whose time reads and is not earlier than its last change.
 
-    Times that do not parse count only when no time does, since then the
-    edit cannot be compared, as knowledge-report.sh reads them too.
+    That is the current event of OKF 0.3 section 5.3, by the rule
+    knowledge-report.sh uses. When the time of a change does not read, no
+    event is current.
     """
-    events = person_events(data)
-    timed = [e for e in events if e[2] is not None]
-    if not timed:
-        return events
-    generated = data.get("generated")
-    edited = when(generated.get("at")) if isinstance(generated, dict) else None
-    return [e for e in timed if edited is None or e[2] >= edited]
+    edited, unreadable = last_change(data)
+    if unreadable:
+        return []
+    return [e for e in person_events(data) if e[2] is not None and (edited is None or e[2] >= edited)]
 
 
 def confirmed_text(concept, iri: str, path_iri: str, history: bool) -> tuple[dict | None, str]:
@@ -1845,9 +1843,9 @@ def union_elements(loaded: dict, records: list[dict], links: list[dict], vocab) 
 
     A node also names its bundle by slug, and `meta.bundles` gives each
     bundle's title, namespace, version and source. A node carries a
-    concept's review date, `stale_after`, instead of the export's `stale`,
-    so a page judges staleness on the day it draws the graph. The page reads
-    its first ten characters, since the toolkit gives a date or a datetime.
+    concept's review date, `stale_after`, as written, instead of the
+    export's `stale`, so a page judges staleness on the day it draws the
+    graph. A value that does not read as a date is past, as OKF 0.3 says.
     """
     from lokf.export import to_cytoscape
 
@@ -1886,45 +1884,64 @@ def link_counts(links: list[dict]) -> list[dict]:
     return [{"from": f, "to": t, "slot": s, "count": n} for (f, t, s), n in sorted(counts.items())]
 
 
+#: SPARQL that binds ?t to the time ?at holds, as lokf reads one: an RFC 3339
+#: date, as its midnight in UTC, or a date and time with an offset. The
+#: variable ?t stays unbound for any other value, a day the calendar lacks
+#: included, since the cast to xsd:dateTime fails for it.
+TIME_OF_AT = """BIND(UCASE(STR(?at)) AS ?atText)
+    BIND(IF(REGEX(?atText, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?atText, "T00:00:00Z")),
+         IF(REGEX(?atText, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"), xsd:dateTime(?atText), ?none)) AS ?t)"""
+
 QUERIES = {
     "labels.rq": """# Each concept's trust label, with the bundle that asserted it (GRAPH ?g binds its base_iri).
 # The same rules as knowledge-report.sh, against the clock at the moment of the query.
 # Only an event at or after the last change counts, the later of generated and revised,
-# as OKF 0.3 section 5.3 says. The latest confirmation by a person counts, a retired
-# concept reads as retired, and a draft says so. A review date of today or earlier is
-# named, as is one that does not read as a date, which OKF 0.3 never reads as fresh.
-# One row per concept.
-# Two times are compared as times, so one written with an offset sorts by its
-# moment. Where an engine cannot compare them, the spellings are compared.
+# as OKF 0.3 section 5.3 says. A time counts only when it reads as OKF section 5 writes
+# one. When the time of a change does not read, no event is current. The latest
+# confirmation by a person counts, a retired concept reads as retired, and a draft says
+# so. A review date of today or earlier is named, as is one that does not read as a
+# date, which OKF 0.3 never reads as fresh. One row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
 PREFIX lokf: <https://w3id.org/lokf/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX schema: <http://schema.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT ?g ?c ?title ?label WHERE {
   { SELECT ?g ?c (SAMPLE(?name) AS ?title) WHERE { GRAPH ?g { ?c schema:name ?name . } } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?confirmed) WHERE {
+  OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?confirmed) WHERE {
     GRAPH ?g { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(STRSTARTS(STR(?by), "human:")) }
+    TIME_OF_AT
   } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?edited) WHERE { GRAPH ?g {
-    { ?c prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?at . } UNION { ?c lokf:revised ?rev . ?rev prov:endedAtTime ?at . } } } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?checkedAt) WHERE {
+  OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?edited) (MAX(?bad) AS ?untimed) WHERE {
+    GRAPH ?g { { ?c prov:wasGeneratedBy ?e . } UNION { ?c lokf:revised ?e . } OPTIONAL { ?e prov:endedAtTime ?at . } }
+    TIME_OF_AT
+    BIND(IF(BOUND(?t), 0, 1) AS ?bad)
+  } GROUP BY ?g ?c }
+  OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?checkedAt) WHERE {
     GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . }
+    TIME_OF_AT
   } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MIN(IF(REGEX(STR(?due), "^[0-9]{4}-[0-9]{2}-[0-9]{2}"), SUBSTR(STR(?due), 1, 10), STR(?due))) AS ?review) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
-  BIND(COALESCE(REGEX(?review, "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"), false) AS ?dated)
+  OPTIONAL { SELECT ?g ?c (MIN(?due) AS ?raw) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
+  BIND(UCASE(STR(?raw)) AS ?r)
+  BIND(COALESCE(REGEX(?r, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
+                && STR(xsd:date(SUBSTR(?r, 1, 10))) != "", false) AS ?dated)
+  BIND(REPLACE(REPLACE(STR(?raw), "[\\t()]", " "), " {2,}", " ") AS ?shown)
+  BIND(IF(?dated, SUBSTR(?r, 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
   OPTIONAL { SELECT ?g ?c (SAMPLE(STR(?s)) AS ?status) WHERE { GRAPH ?g { ?c schema:creativeWorkStatus ?s . } } GROUP BY ?g ?c }
-  BIND(BOUND(?checkedAt) && COALESCE(!BOUND(?edited) || COALESCE(?checkedAt >= ?edited, STR(?checkedAt) >= STR(?edited)), false) AS ?checked)
+  BIND(COALESCE(?untimed = 1, false) AS ?unknown)
+  BIND(BOUND(?confirmed) && !?unknown AS ?person)
+  BIND(COALESCE(?person && BOUND(?edited) && ?edited > ?confirmed, false) AS ?changed)
+  BIND(COALESCE(!?unknown && BOUND(?checkedAt) && (!BOUND(?edited) || ?checkedAt >= ?edited), false) AS ?checked)
   BIND(COALESCE(?status, "") AS ?state)
-  BIND(COALESCE(BOUND(?confirmed) && BOUND(?edited) && COALESCE(?edited > ?confirmed, STR(?edited) > STR(?confirmed)), false) AS ?changed)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
          IF(?changed, CONCAT("edited since a person last confirmed it (confirmed ", SUBSTR(STR(?confirmed), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
-         IF(BOUND(?confirmed), CONCAT("confirmed by a person, ", SUBSTR(STR(?confirmed), 1, 10)),
+         IF(?person, CONCAT("confirmed by a person, ", SUBSTR(STR(?confirmed), 1, 10)),
          IF(?checked, "checked by automation only",
-         IF(BOUND(?checkedAt) && BOUND(?edited), CONCAT("edited since automation last checked it (checked ", SUBSTR(STR(?checkedAt), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
+         IF(!?unknown && BOUND(?checkedAt) && BOUND(?edited), CONCAT("edited since automation last checked it (checked ", SUBSTR(STR(?checkedAt), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
          "nobody has checked this yet")))),
-         IF(?state = "draft", IF(BOUND(?confirmed), ", reopened", ", still a draft"), ""),
-         IF(BOUND(?review) && (!?dated || ?review <= SUBSTR(STR(NOW()), 1, 10)), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
+         IF(?state = "draft", IF(?person, ", reopened", ", still a draft"), ""),
+         IF(BOUND(?raw) && (!?dated || ?review <= SUBSTR(STR(NOW()), 1, 10)), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
 }
 ORDER BY ?g ?c
 """,
@@ -2000,7 +2017,7 @@ def stored_queries() -> dict[str, str]:
     gated = ", ".join(f"<{uri}>" for uri in gate_predicates())
     types = " ".join(f"({json.dumps(name)} <{rel.uri}>)" for name, rel in vocab.relation_types.items())
     gated_types = " ".join(f"({json.dumps(name)} <{uri}>)" for name, uri in gate_types().items())
-    fill = {"RELATION_PREDICATES": every, "GATE_PREDICATES": gated, "RELATION_TYPES": types, "GATE_TYPES": gated_types}
+    fill = {"RELATION_PREDICATES": every, "GATE_PREDICATES": gated, "RELATION_TYPES": types, "GATE_TYPES": gated_types, "TIME_OF_AT": TIME_OF_AT}
     out = {}
     for name, text in QUERIES.items():
         for key in sorted(fill, key=len, reverse=True):  # GATE_TYPES before a shorter key it contains, were there one
@@ -2670,38 +2687,45 @@ def open_librarian_pr() -> bool:
     return done.returncode == 0 and bool(json.loads(done.stdout or "[]"))
 
 
+#: A time as OKF section 5 writes one, and lokf reads it: an RFC 3339 date,
+#: or a date and time with seconds and an offset.
+OKF_TIME = re.compile(r"\d{4}-\d{2}-\d{2}(?:[Tt]\d{2}:[0-5]\d:[0-5]\d(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d))?")
+
+
 def when(value) -> dt.datetime | None:
-    """A provenance time as an aware datetime, or None when it is not one. The toolkit's parser gives times as ISO text, and one with no offset is read as UTC."""
+    """A provenance time as an aware datetime, as lokf reads it: a date is its midnight in UTC. None for any other value, a time with no offset included."""
+    if isinstance(value, dt.datetime):
+        return value if value.utcoffset() is not None else None
+    if isinstance(value, dt.date):
+        return dt.datetime.combine(value, dt.time(), tzinfo=dt.timezone.utc)
+    text = str(value) if value is not None else ""
+    if not OKF_TIME.fullmatch(text):
+        return None
     try:
-        t = dt.datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        if len(text) == 10:
+            return dt.datetime.combine(dt.date.fromisoformat(text), dt.time(), tzinfo=dt.timezone.utc)
+        return dt.datetime.fromisoformat(text.upper().replace("Z", "+00:00"))
     except ValueError:
         return None
-    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def last_change(data: dict) -> tuple[dt.datetime | None, bool]:
+    """A concept's last change, the later of `generated.at` and `revised.at`, or None when it records neither; and whether a change it records has a time that does not read."""
+    times = []
+    for key in ("generated", "revised"):
+        record = data.get(key)
+        if record is None or record == "" or record == []:
+            continue
+        changed = when(record.get("at")) if isinstance(record, dict) else None
+        if changed is None:
+            return None, True
+        times.append(changed)
+    return (max(times) if times else None), False
 
 
 def confirmed_by_person(data: dict) -> bool:
-    """Whether a person confirmed the concept as it stands, by the rule knowledge-report.sh uses.
-
-    That takes a `verified` event whose actor starts human: and whose time
-    reads, at or after the last change, because a later change means the
-    person confirmed an earlier text. The last change is `generated.at` or a
-    later `revised.at`. When the time of one does not read, an event is never
-    current, as OKF 0.3 section 5.3 says.
-    """
-    events = data.get("verified")
-    events = [events] if isinstance(events, dict) else events if isinstance(events, list) else []
-    times = [t for e in events if isinstance(e, dict) and str(e.get("by", "")).startswith("human:") and (t := when(e.get("at"))) is not None]
-    if not times:
-        return False
-    changes = []
-    for key in ("generated", "revised"):
-        record = data.get(key)
-        if isinstance(record, dict):
-            changed = when(record.get("at"))
-            if changed is None:
-                return False
-            changes.append(changed)
-    return not changes or max(times) >= max(changes)
+    """Whether a person confirmed the concept as it stands: a person's event that confirming_events keeps, since a later change means the person confirmed an earlier text."""
+    return bool(confirming_events(data))
 
 
 def written_by_person(data: dict) -> bool:
@@ -4021,9 +4045,13 @@ def mcp_server(args) -> int:
         found = ws.document(iri)
         got = ws.markdown(*found[:2], iri, found[2], live=False) if found and not found[1].endswith("/index.md") else None
         if got is not None:
-            data = frontmatter_of(got[0])
+            try:
+                data = frontmatter_of(got[0])
+                summary = trust.trust_summary(data)
+            except (ValueError, yaml.YAMLError):  # a page the toolkit does not read as a concept: its path, with no label
+                data, summary = {}, None
             out["concept"] = {"path": found[1], "type": data.get("type"), "title": data.get("title"),
-                              "description": data.get("description"), "trust": trust.trust_summary(data), "source_url": found[2]}
+                              "description": data.get("description"), "trust": summary, "source_url": found[2]}
         return out
 
     @server.tool()

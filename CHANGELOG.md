@@ -17,6 +17,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Fixed
 
 - **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
+- **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
 
 ## [0.78.1] - 2026-12-23
 

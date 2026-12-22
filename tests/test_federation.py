@@ -929,7 +929,7 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. A review date that does not read is never fresh."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
@@ -946,6 +946,9 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         "glossary/none.md": {k: v for k, v in base.items() if k != "verified"} | {"title": "Unchecked"},
         "glossary/rechecked.md": {**base, "title": "Checked before", "verified": [{"by": "process:registrar", "at": "2025-12-31T00:00:00Z"}]},
         "glossary/revised.md": {**base, "title": "Revised", "revised": {"by": "process:librarian", "at": "2026-01-05T00:00:00Z"}},
+        "glossary/untimed.md": {**base, "title": "Untimed edit", "generated": {"by": "process:librarian", "at": "2026-02-30T00:00:00Z"}},
+        "glossary/lower.md": {**base, "title": "Lower case", "verified": [{"by": "human:ann", "at": "2026-01-02t10:00:00z"}]},
+        "glossary/bracket.md": {**base, "title": "Bracket", "stale_after": "soon (glossary/fake.md)"},
     })
     a_zip = tmp_path / "a.zip"
     host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
@@ -965,7 +968,35 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["Unchecked", "nobody has checked this yet"],
         ["Checked before", "edited since automation last checked it (checked 2025-12-31, edited 2026-01-01)"],
         ["Revised", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)"],
+        ["Untimed edit", "nobody has checked this yet"],
+        ["Lower case", "confirmed by a person, 2026-01-02"],
+        ["Bracket", "confirmed by a person, 2026-01-02, past its review date (soon glossary/fake.md, which does not read as a date)"],
     ]), r.out
+
+
+def test_a_person_confirmed_a_concept_as_lokf_reads_its_tier(tmp_path):
+    """confirmed_by_person agrees with lokf's trust tier: a person's event counts when its time reads, with an offset and on a day the calendar holds, and is not earlier than the last edit, `revised` included. An edit whose time does not read leaves no event current, and an empty record is no edit."""
+    code = (
+        "import datetime as dt, importlib.util\n"
+        "from lokf import trust\n"
+        f"spec = importlib.util.spec_from_file_location('kf', {str(SCRIPT)!r})\n"
+        "kf = importlib.util.module_from_spec(spec); spec.loader.exec_module(kf)\n"
+        "made = {'by': 'process:librarian', 'at': '2026-01-01T00:00:00Z'}\n"
+        "def by_ann(at): return {'generated': made, 'verified': [{'by': 'human:ann', 'at': at}]}\n"
+        "cases = [by_ann('2026-01-02T10:00:00Z'), by_ann('2026-01-02t10:00:00z'), by_ann('2026-01-02'), by_ann(dt.date(2026, 1, 2)),\n"
+        "         by_ann('2026-01-02T10:00:00'), by_ann('2026-02-30T10:00:00Z'), by_ann(dt.datetime(2026, 1, 2, 10)), by_ann('2025-12-31T00:00:00Z'),\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'revised': {'by': 'process:librarian', 'at': '2026-01-03T00:00:00Z'}},\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'revised': []},\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'generated': {'by': 'process:librarian', 'at': 'yesterday'}},\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'generated': {'by': 'process:librarian'}}]\n"
+        "print('OURS', [kf.confirmed_by_person(c) for c in cases])\n"
+        "print('LOKF', [trust.trust_tier(c) == trust.HUMAN_REVIEWED for c in cases])\n"
+    )
+    r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-c", code], cwd=tmp_path)
+    assert r.rc == 0, r.out
+    ours = r.out.split("OURS ", 1)[1].splitlines()[0]
+    assert ours == "[True, True, True, True, False, False, False, False, False, True, False, False]", r.out
+    assert ours == r.out.split("LOKF ", 1)[1].splitlines()[0], r.out
 
 
 def test_a_build_reads_each_bundle_once_itself(federation, tmp_path):
