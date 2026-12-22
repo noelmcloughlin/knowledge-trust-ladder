@@ -24,15 +24,23 @@
 # nearest ancestor of the current directory holding .lokf/. A <path> is a
 # concept's path inside the bundle, such as playbooks/release.md.
 #
-# The labels, in the words ktl-curator and ktl-docent use:
-#   confirmed by a person        a `verified` event whose actor starts human:
-#   edited since a person last   `generated.at`, or a later `revised.at`, is
-#     confirmed it               later than the latest such event, the two
-#                                times compared whole; such a
-#                                concept is counted here and not as confirmed,
-#                                since the person confirmed an earlier text
-#   checked by automation only   `verified` holds events, none a person's
-#   nobody has checked this yet  no `verified` event
+# The labels, in the words ktl-curator and ktl-docent use. An event counts
+# when it gives both `by` and an `at` that reads as a time. It is current
+# when that time is not earlier than the last change, which is
+# `generated.at` or a later `revised.at`, the two times compared whole.
+# With no change recorded, every event is current, and a change whose time
+# does not read leaves none current. Only a current event sets the rung, as
+# OKF 0.3 section 5.3 sets the trust tier.
+#   confirmed by a person        a current `verified` event whose actor
+#                                starts human:
+#   edited since a person last   a person's event, none of them current;
+#     confirmed it               such a concept is counted here and not as
+#                                confirmed, since the person confirmed an
+#                                earlier text
+#   checked by automation only   a current `verified` event, and no person's
+#   edited since automation      no current event, and an earlier one by
+#     last checked it            automation; counted as nobody has checked
+#   nobody has checked this yet  no current `verified` event
 #   still a draft                `status: draft`, and no person has confirmed it
 #   reopened                     `status: draft` on a concept a person has
 #                                confirmed: a question asked since waits, and
@@ -205,7 +213,7 @@ trap 'rm -rf "$tmp"' EXIT
 # A line reader, like the provenance gates: conventions rule 10 keeps the
 # fields read here to spellings a line reader and a parser agree on. Out come
 #   C  path  title  status  stale_after  generated.by  generated.at
-#      latest human verified.at  human events  verified events  latest verified.at  open questions
+#      latest human verified.at  human events  current events  latest verified.at  open questions
 #      that human time as written  the later of generated.at and verified.at as written
 #      the revision that human event carries, a commit hash cut to seven characters and a digest to seven after `sha256:`
 #      the revision of the event the work list compares with, and that of the human event, whole
@@ -287,11 +295,11 @@ function kv(l,  k) { k = l; sub(/:.*/, "", k); sub(/^[ \t]+/, "", k)
 function emit(  n) {
   if (inev) {
     n = norm(at)
-    if (kind == "generated") { gen_by = by; gen_at = n; gen_raw = at; gen_rev = rev; hasgen = 1 }
-    else if (kind == "revised") { if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev } }
+    if (kind == "generated") { gen_by = by; gen_at = n; gen_raw = at; gen_rev = rev; hasgen = 1; if (n == "") nochange = 1 }
+    else if (kind == "revised") { if (n == "") nochange = 1; else if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev } }
     else { vn++; eby[vn] = by; eat[vn] = n; eraw[vn] = at; erev[vn] = rev
-           if (n > check_at) { check_at = n; check_raw = at; check_rev = rev }
-           if (by ~ /^human:/) { hn++; if (n > human_at) { human_at = n; human_raw = at; human_rev = rev } } }
+           if (by != "" && n > check_at) { check_at = n; check_raw = at; check_rev = rev }
+           if (by ~ /^human:/ && n > human_at) { human_at = n; human_raw = at; human_rev = rev } }
   }
   inev = 0; by = ""; at = ""; rev = ""
 }
@@ -344,13 +352,13 @@ function mention(f, l,  n, items, i, w) { sub(/^[ \t]*(-[ \t]+)*/, "", l)
 function reset() {
   title = ""; status = ""; stale = ""; tstamp = ""; cid = ""; ctype = ""; topres = ""; firstres = ""
   fm = 0; body = 0; started = 0; skip = 0; top = ""; inv = 0; inev = 0; kind = ""; by = ""; at = ""; rev = ""
-  gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; hm = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""
+  gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""
   check_at = ""; check_raw = ""; check_rev = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
   inflow = 0; flowbuf = ""; flowseq = 0; sidx = -1; kcol = 0; sres = ""; shas = 0; sid = 0; skey = 0
   rel = ""; rp = ""; rt = ""; inrels = 0; fence = 0; inq = 0; qn = 0
   split("", eby); split("", eat); split("", eraw); split("", erev); split("", ord); split("", shown); split("", hum); split("", chk)
 }
-BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs relatedTo definedBy source measures memberOf holder isReplacedBy", relnames, " "); split("id type title description resource sources exclusions distribution endpoint documentation license author publisher generated verified status base_iri context stale_after timestamp genre definition version", notlink, " "); for (j in notlink) NOTLINK[notlink[j]] = 1; for (j in relnames) RELF[relnames[j]] = 1; BOM = sprintf("%c%c%c", 239, 187, 191)
+BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs relatedTo definedBy source measures memberOf holder isReplacedBy superseded_by", relnames, " "); split("id type title description resource sources exclusions distribution endpoint documentation license author publisher generated verified status base_iri context stale_after timestamp genre definition version", notlink, " "); for (j in notlink) NOTLINK[notlink[j]] = 1; for (j in relnames) RELF[relnames[j]] = 1; BOM = sprintf("%c%c%c", 239, 187, 191)
   # Many files at once: the list KR_LIST names, one path to a line, each
   # read in turn, with its path in the bundle taken from its name. A file
   # that cannot be opened, such as a link that points nowhere, is left out,
@@ -403,14 +411,14 @@ fm {
   # it, as the provenance gate reads one.
   if (inv && $0 ~ /^[ \t]*#/) next
   if (inv && $0 ~ /^[^ \t-]/) { emit(); inv = 0 }
-  # The typed relations: the fourteen fields the schema ranges over Concept,
+  # The typed relations: the fifteen fields the schema ranges over Concept,
   # each a block list, a one-line flow list or a bare value, and `relations`,
   # a list of { predicate, target } mappings, block or one-line flow. A check
   # in the skills repository keeps the list of fields matching the schema.
   # Out comes one L line per target, naming the field and the value as written.
   if (!inv) {
     if ($0 ~ /^[^ \t-]/) relend()
-    if ($0 ~ /^[A-Za-z]+:/) {
+    if ($0 ~ /^[A-Za-z_]+:/) {
       k = $0; sub(/:.*/, "", k); rest = $0; sub(/^[^:]*:[ \t]*/, "", rest)
       if (k in RELF) {
         if (rest ~ /^\[/) { sub(/^\[/, "", rest); sub(/\][^]]*$/, "", rest); n = split(rest, items, ","); for (i = 1; i <= n; i++) link(k, items[i]) }
@@ -461,15 +469,26 @@ function finish() {
   # the evidence row keeps what `generated` itself says.
   made_at = gen_at; made_raw = gen_raw; made_rev = gen_rev
   if (rvd_at > gen_at) { gen_at = rvd_at; gen_raw = rvd_raw; gen_rev = rvd_rev }
+  # The events that count, as the legend at the top says: hn of them are a
+  # person, and cn are current. When the time of a change does not read,
+  # an event is never current, and an event by a person does not count either.
+  for (i = 1; i <= vn; i++) if (eby[i] != "" && eat[i] != "") {
+    if (eby[i] ~ /^human:/) hn++
+    if (gen_at == "" || eat[i] >= gen_at) cn++
+  }
+  if (nochange) { hn = 0; cn = 0 }
   # A review date is read by its day: in UTC where the value carries an
   # offset, else as the day its first ten characters name, as the website
   # reads it. The specification makes a concept stale from that instant on,
-  # and LOKF types stale_after as a datetime.
+  # and LOKF types stale_after as a datetime. A value that does not read
+  # stays as written, and the labels count it as past, since OKF 0.3 never
+  # reads it as fresh. A null value is not a review date.
   st = norm(stale); if (st != "") st = substr(st, 1, 10); else if (stale ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) st = substr(stale, 1, 10)
+  else if (stale !~ /^(null|Null|NULL|~|#.*)?$/) { st = stale; gsub(/\t/, " ", st) }
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
-  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, vn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full
+  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full
   printf "I\t%s\t%s\t%s\t%s\n", path, cid, ctype, (topres != "" ? topres : firstres)
   for (i = 1; i <= vn; i++) if (eby[i] ~ /^human:/ && eraw[i] != "") print "H\t" path "\t" eraw[i]
   if (!rows) return
@@ -496,7 +515,7 @@ facts() {  # every concept in the bundle -> the lines in the table above, V only
   # .md, or a link to one, since mawk stops at a folder. The function returns
   # the exit status of awk, so a read that stopped early never passes for a
   # smaller bundle.
-  find "$bundle/" -name '*.md' -not -path '*/.obsidian/*' | LC_ALL=C sort \
+  find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' -print | LC_ALL=C sort \
     | KR_BUNDLE="$bundle" awk 'BEGIN { root = ENVIRON["KR_BUNDLE"]; sub(/\/+$/, "", root) }
         { n = $0; sub(/.*\//, "", n); d = $0; sub(/\/+[^\/]*$/, "", d) }
         n != "index.md" && n != "log.md" && !(n == "diataxis.md" && d == root)' \
@@ -1105,9 +1124,23 @@ waiting_feedback() {  # the count ktl-curator and knowledge-feedback.sh use; no 
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 label_fn='
 function day(t) { return substr(t, 1, 10) }
+# A review date that does not read as a day is never fresh (OKF 0.3, 5.5).
+function dated(t,  m, d) {
+  if (t !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return 0
+  m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31
+}
+function due() { return $5 != "" && (!dated($5) || $5 <= today) }
+function review() { return dated($5) ? $5 : $5 ", which does not read as a date" }
 function edited() { return $9 > 0 && $7 != "" && $8 != "" && $7 > $8 }
 # The rung a concept stands on, which every label, count and sample starts from.
 function rung() { if ($4 == "deprecated") return "retired"; if (edited()) return "edited"; if ($9 > 0) return "person"; if ($10 > 0) return "automation"; return "none" }
+# The words for the lowest rung: where automation checked an earlier text,
+# they say when it checked and when the text changed since.
+function unchecked() {
+  if ($8 == "" && $11 != "" && $7 != "" && $11 < $7) return "edited since automation last checked it (checked " (day($7) == day($11) ? $11 : day($11)) ", edited " (day($7) == day($11) ? $7 : day($7)) ")"
+  return "nobody has checked this yet"
+}
 function who(a) { if (a == "process:ktl-librarian") return "the librarian"; if (a == "process:ktl-curator") return "the curator"; sub(/^(human|process):/, "", a); return a }
 function waits(n) { return n " question" (n == 1 ? " waits" : "s wait") }
 # The reopening: the earliest open question asked on or after the day of the
@@ -1129,9 +1162,9 @@ function label(  s, r) {
   if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? $8 : day($8)) ", edited " (day($7) == day($8) ? $7 : day($7)) ")"
   else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
-  else s = "nobody has checked this yet"
+  else s = unchecked()
   if ($4 == "draft") s = s ", " ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft")
-  if ($5 != "" && $5 <= today) s = s ", past its review date (" $5 ")"
+  if (due()) s = s ", past its review date (" review() ")"
   return s
 }'
 
@@ -1142,7 +1175,7 @@ health() {  # [<the count of concepts not tied to a signed commit>]
   r == "retired" { retired++; next }
   { if (r == "edited") was++; else if (r == "person") confirmed++; else if (r == "automation") auto++; else none++
     if ($4 == "draft") { if ($9 > 0) reop++; else drafts++ }
-    if ($5 != "" && $5 <= today) past++ }
+    if (due()) past++ }
   END { printf "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Edited since confirmed: %d · Retired: %d%s\n", confirmed, n, auto, none, drafts, reop, past, was, retired, (unsigned != "" ? " · Not tied to a signed commit: " unsigned : "") }'
 }
 
@@ -1181,17 +1214,19 @@ function resolve(v, from,  d, r) {
 }'
 
 # The concept that replaced a retired one, as S<TAB>retired<TAB>successor.
-# Its isReplacedBy decides: the first target, in the field or in `relations`,
-# that names a concept of the bundle. ktl-curator writes it on Retire. A
+# Its superseded_by decides, the path OKF 0.3 gives, and else its
+# isReplacedBy: the first target, in the field or in `relations`, that names
+# a concept of the bundle. ktl-curator writes isReplacedBy on Retire. A
 # **Deprecation** line in log.md is history and names no successor.
 successors() {
   printf '%s\n' "$all" | awk -F'\t' -v base="$(bundle_base)" "$resolve_fn"'
   $1 == "C" { nc++; order[nc] = $2; st[$2] = $4 }
   $1 == "I" { cid[$2] = $3 }
-  $1 == "L" && $3 == "isReplacedBy" { nl++; lp[nl] = $2; lt[nl] = $4 }
+  $1 == "L" && ($3 == "superseded_by" || $3 == "isReplacedBy") { nl++; lp[nl] = $2; lt[nl] = $4; lk[nl] = $3 }
   END {
     ids()
-    for (i = 1; i <= nl; i++) {
+    for (pass = 1; pass <= 2; pass++) for (i = 1; i <= nl; i++) {
+      if ((pass == 1) != (lk[i] == "superseded_by")) continue
       p = lp[i]; if (st[p] != "deprecated" || (p in named)) continue
       t = resolve(lt[i], p); if (t == "" || t == p) continue
       named[p] = 1; print "S\t" p "\t" t
@@ -1346,7 +1381,7 @@ repeats() {  # concepts the ledger names more than once: readers keep asking abo
 }
 
 # ---- the curator's queue -----------------------------------------------------
-# A relation is one of the fourteen fields, `relations`, or a whole IRI in a
+# A relation is one of the fifteen fields, `relations`, or a whole IRI in a
 # slot of a domain vocabulary, and resolve_fn resolves its target.
 # Each concept that names another counts once for it, never for itself, and
 # every list here leaves retired concepts out. `queue` prints Worth ten
@@ -1427,7 +1462,7 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
       td = jdn(today)
       for (i = 1; i <= nc; i++) {
         p = order[i]; if (!(p in live)) continue; $0 = row[p]
-        if ($5 != "" && $5 > today && jdn($5) - td <= 30) { ns++; soon = soon "- " p " (" $5 ")\n" }
+        if (dated($5) && $5 > today && jdn($5) - td <= 30) { ns++; soon = soon "- " p " (" $5 ")\n" }
       }
       section("Due soon, a review date within 30 days", ns, soon)
       for (k = 1; k <= nd; k++) {
@@ -1446,12 +1481,12 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
     for (i = 1; i <= nc; i++) {
       p = order[i]; if (!(p in live)) continue; $0 = row[p]
       why = ""; g = 0
-      if ($5 != "" && $5 <= today) why = also(why, "past its review date (" $5 ")")
+      if (due()) why = also(why, "past its review date (" review() ")")
       if (edited()) why = also(why, "edited since a person last confirmed it")
       else if (p in cmoved) why = also(why, "confirmed by a person, and a source moved since")
       if (why != "") g = 1
       else if ($4 == "draft" && $12 > 0) { g = 2; why = ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft, with an open question") }
-      else if ($10 == 0) { g = 3; why = "nobody has checked this yet" ($4 == "draft" ? ", still a draft" : "") }
+      else if ($10 == 0) { g = 3; why = unchecked() ($4 == "draft" ? ", still a draft" : "") }
       else if ($4 == "draft") { g = 4; why = ($9 > 0 ? "reopened" : "still a draft") }
       else if ($9 == 0) { g = 4; why = "checked by automation only" }
       if (!g) continue

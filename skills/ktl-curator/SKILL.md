@@ -34,7 +34,7 @@ Say these to the human. Do not say RDF, IRI, SPARQL, predicate, or tier. The fie
 | --- | --- |
 | Confirmed by a person | a named person checked it against its source |
 | Checked by automation only | the librarian re-checked that the source still matches; no person has |
-| Nobody has checked this yet | no check of any kind is recorded |
+| Nobody has checked this yet | no check of this text is recorded |
 | Still a draft / Reopened | no person has confirmed it yet / a person has, and a question since waits; the rung stays |
 | Edited since a person last confirmed it | the content changed after the last human check |
 | Past its review date / due soon | the agreed re-check date has passed / falls within 30 days |

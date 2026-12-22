@@ -165,9 +165,9 @@ isReplacedBy:
   - <the successor's id>
 ```
 
-Ask what replaced it, if anything. When the person names another concept, write that concept's `id` under `isReplacedBy`, in place of any value already there, and link it in the log line below after "replaced by". When nothing replaced it, leave `isReplacedBy` out, remove any value an agent proposed, and say why in the log line in plain words, with no link. `knowledge-report.sh` then labels the retired concept *retired, replaced by* the successor's path, and ktl-docent opens the successor before it falls back to the repository.
+Ask what replaced it, if anything. When the person names another concept, write that concept's `id` under `isReplacedBy`, in place of any value already there, remove any `superseded_by`, which the report reads first, and link it in the log line below after "replaced by". When nothing replaced it, leave `isReplacedBy` and `superseded_by` out, remove any value an agent proposed, and say why in the log line in plain words, with no link. `knowledge-report.sh` then labels the retired concept *retired, replaced by* the successor's path, and ktl-docent opens the successor before it falls back to the repository.
 
-Nothing else changes in the concept. Retired concepts stay for links and history; the librarian leaves them alone, and the pen refuses an agent's change to their `isReplacedBy`.
+Nothing else changes in the concept. Retired concepts stay for links and history; the librarian leaves them alone, and the pen refuses an agent's change to their `isReplacedBy` or `superseded_by`.
 
 ### Later
 

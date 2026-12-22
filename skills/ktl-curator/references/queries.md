@@ -10,12 +10,20 @@ This page is for people who run `just lokf-serve`. That serves a SPARQL endpoint
 > once. Engines differ on date/dateTime comparisons, so review dates are
 > compared as `YYYY-MM-DD` strings below, and event times as whole strings.
 
+Only a current event sets the rung: one not earlier than the last edit, the later of `generated` and `revised`. Each query below finds that edit as `?edited`. A retired concept matches them too, so leave out `status: deprecated` where it matters.
+
 ## Nobody has checked this yet
 
 ```sparql
 SELECT ?c ?title
-WHERE { ?c schema:name ?title .
-        FILTER NOT EXISTS { ?c lokf:verified ?v } }
+WHERE { ?c schema:name ?title . FILTER(isIRI(?c))
+        OPTIONAL { SELECT ?c (MAX(?t) AS ?edited)
+                   WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
+                   GROUP BY ?c }
+        FILTER NOT EXISTS { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                            FILTER(!BOUND(?edited) || STR(?at) >= STR(?edited)) }
+        FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?hb ; prov:endedAtTime ?ht .
+                            FILTER(STRSTARTS(STR(?hb), "human:")) } }
 ORDER BY ?title
 ```
 
@@ -23,9 +31,14 @@ ORDER BY ?title
 
 ```sparql
 SELECT ?c ?title
-WHERE { ?c schema:name ?title ; lokf:verified ?v .
-        FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?by .
-                            FILTER(STRSTARTS(STR(?by), "human:")) } }
+WHERE { ?c schema:name ?title .
+        OPTIONAL { SELECT ?c (MAX(?t) AS ?edited)
+                   WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
+                   GROUP BY ?c }
+        FILTER EXISTS { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                        FILTER(!BOUND(?edited) || STR(?at) >= STR(?edited)) }
+        FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?hb ; prov:endedAtTime ?ht .
+                            FILTER(STRSTARTS(STR(?hb), "human:")) } }
 ORDER BY ?title
 ```
 
@@ -35,7 +48,11 @@ ORDER BY ?title
 SELECT ?c ?title (MAX(?at) AS ?lastConfirmed)
 WHERE { ?c schema:name ?title ; lokf:verified ?v .
         ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-        FILTER(STRSTARTS(STR(?by), "human:")) }
+        FILTER(STRSTARTS(STR(?by), "human:"))
+        OPTIONAL { SELECT ?c (MAX(?t) AS ?edited)
+                   WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
+                   GROUP BY ?c }
+        FILTER(!BOUND(?edited) || STR(?at) >= STR(?edited)) }
 GROUP BY ?c ?title
 ORDER BY ?lastConfirmed
 ```
@@ -45,7 +62,10 @@ ORDER BY ?lastConfirmed
 ```sparql
 SELECT ?c ?title ?edited ?lastConfirmed
 WHERE {
-  ?c schema:name ?title ; prov:wasGeneratedBy ?g . ?g prov:endedAtTime ?edited .
+  ?c schema:name ?title .
+  { SELECT ?c (MAX(?t) AS ?edited)
+    WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
+    GROUP BY ?c }
   { SELECT ?c (MAX(?at) AS ?lastConfirmed)
     WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
             FILTER(STRSTARTS(STR(?by), "human:")) }
@@ -55,12 +75,36 @@ WHERE {
 ORDER BY DESC(?edited)
 ```
 
+## Edited since automation last checked it
+
+```sparql
+SELECT ?c ?title ?edited ?lastChecked
+WHERE {
+  ?c schema:name ?title .
+  { SELECT ?c (MAX(?t) AS ?edited)
+    WHERE { { ?c prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?c lokf:revised/prov:endedAtTime ?t } }
+    GROUP BY ?c }
+  { SELECT ?c (MAX(?at) AS ?lastChecked)
+    WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . }
+    GROUP BY ?c }
+  FILTER(STR(?edited) > STR(?lastChecked))
+  FILTER NOT EXISTS { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?hb ; prov:endedAtTime ?ht .
+                      FILTER(STRSTARTS(STR(?hb), "human:")) }
+}
+ORDER BY DESC(?edited)
+```
+
+The report counts such a concept under *nobody has checked this yet*.
+
 ## Past its review date
+
+A review date that does not read as a date is never fresh, so the query lists it too.
 
 ```sparql
 SELECT ?c ?title ?due
 WHERE { ?c schema:name ?title ; schema:expires ?due .
-        FILTER(SUBSTR(STR(?due), 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
+        FILTER(!REGEX(STR(?due), "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+               || SUBSTR(STR(?due), 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
 ORDER BY ?due
 ```
 

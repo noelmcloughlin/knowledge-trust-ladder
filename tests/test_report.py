@@ -5,6 +5,8 @@ This was checks 20 and 20a in scripts/validate-repository.sh:
 - the health line;
 - each label, with a same-day edit told from its confirmation by the two
   times compared whole;
+- only a current event sets the rung: one that gives both `by` and a time
+  that reads, not earlier than the last change, as OKF 0.3 section 5.3 says;
 - a retired concept counted once;
 - events written as a block list, a flow sequence or a bare mapping;
 - an open question read only under its real heading.
@@ -760,6 +762,52 @@ def test_a_concept_behind_a_byte_order_mark_is_read_not_dropped(tmp_path):
     )
 
 
+CHECKED = 'verified:\n  - by: process:ktl-librarian\n    at: "2026-01-03T00:00:00Z"\n'
+MADE = 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-05T09:00:00Z"\n'
+
+
+@pytest.mark.parametrize(
+    ("head", "label"),
+    [
+        (MADE + CHECKED, "edited since automation last checked it (checked 2026-01-03, edited 2026-01-05)"),
+        (CHECKED + MADE, "edited since automation last checked it (checked 2026-01-03, edited 2026-01-05)"),
+        (MADE + CHECKED.replace("2026-01-03T00:00:00Z", "2026-01-05T08:00:00Z"),
+         "edited since automation last checked it (checked 2026-01-05T08:00:00Z, edited 2026-01-05T09:00:00Z)"),
+        (MADE + CHECKED.replace("2026-01-03T00:00:00Z", "2026-01-05T09:00:00Z"), "checked by automation only"),
+        (MADE.replace("2026-01-05T09:00:00Z", "2026-01-01T00:00:00Z") + 'revised:\n  by: process:ktl-librarian\n  at: "2026-01-05T09:00:00Z"\n' + CHECKED,
+         "edited since automation last checked it (checked 2026-01-03, edited 2026-01-05)"),
+        ("verified:\n  - by: human:ada\n", "nobody has checked this yet"),
+        ('verified:\n  - at: "2026-01-03T00:00:00Z"\n', "nobody has checked this yet"),
+        ("verified:\n  - by: human:ada\n    at: soon\n", "nobody has checked this yet"),
+        ('generated:\n  by: process:ktl-librarian\n  at: yesterday\nverified:\n  - by: human:ada\n    at: "2026-01-03T00:00:00Z"\n', "nobody has checked this yet"),
+        (MADE + 'verified:\n  - by: human:ada\n    at: "2026-01-01T00:00:00Z"\n  - by: process:ktl-librarian\n    at: "2026-01-06T00:00:00Z"\n',
+         "edited since a person last confirmed it (confirmed 2026-01-01, edited 2026-01-05)"),
+    ],
+    ids=["checked before an edit", "the events written first", "checked earlier the same day", "checked at the edit's time",
+         "a later revised", "a person with no time", "a time with no actor", "a time that does not read", "a change whose time does not read",
+         "a person before an edit, automation after"],
+)
+def test_only_a_current_event_that_gives_by_and_at_sets_the_rung(tmp_path, head, label):
+    """OKF 0.3 section 5.3 counts an event toward the tier only when its time is not earlier than the last change, and section 5.2 ignores an event without both keys. An earlier check by automation is named, and counted as nobody has checked."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", f"---\ntype: Service\ntitle: One\n{head}---\n")
+    labels = report(tmp_path, "labels", "x/one.md").out
+    health = report(tmp_path, "health").out
+    rung = {"edited since a person": " Edited since confirmed: 1", "checked by automation": "Checked by automation only: 1 ·"}
+    counted = next((v for k, v in rung.items() if label.startswith(k)), "Nobody has checked: 1 ·")
+    assert has_line(labels, f"- One (x/one.md) - {label}") and counted in health, f"report script misread the events: {labels}; {health}"
+
+
+def test_the_curators_queue_says_when_automation_last_checked_an_edited_concept(tmp_path):
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", f"---\ntype: Service\ntitle: One\nresource: src/a.md\n{MADE}{CHECKED}---\n")
+    write(tmp_path / "src" / "a.md", "a\n")
+    out = report(tmp_path).out
+    assert has_line(out, "1. One (Service) - edited since automation last checked it (checked 2026-01-03, edited 2026-01-05) - src/a.md"), f"report script queued the concept with other words: {out}"
+
+
 @pytest.mark.parametrize(
     ("value", "past"),
     [
@@ -780,6 +828,45 @@ def test_a_datetime_review_date_is_read_as_its_day(tmp_path, value, past):
     assert ("past its review date" in labels) == past and (" Past review date: 1 " in health) == past, (
         f"report script read the review date {value} wrongly: {labels}; {health}"
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "words"),
+    [
+        ("next spring", "past its review date (next spring, which does not read as a date)"),
+        ('"2026-13-45"', "past its review date (2026-13-45, which does not read as a date)"),
+        ('"2020-01-01 or so"', "past its review date (2020-01-01)"),
+        ("null", None),
+        ('""', None),
+    ],
+)
+def test_a_review_date_that_does_not_read_is_never_fresh(tmp_path, value, words):
+    """OKF 0.3 section 5.5: a review date that does not read is never fresh, and is shown as written. A null or empty one is no review date, and a value that starts with a day is read as that day."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "odd.md", f"---\ntype: Service\ntitle: Odd\nstale_after: {value}\n---\n")
+    labels = report(tmp_path, "labels", "x/odd.md").out
+    health = report(tmp_path, "health").out
+    whole = report(tmp_path).out
+    if words:
+        assert words in labels and " Past review date: 1 " in health and "Odd (Service) - " + words in whole, (
+            f"report script read the review date {value} as fresh: {labels}; {health}; {whole}"
+        )
+        assert "x/odd.md (" not in whole, f"report script counted a review date that does not read as due soon: {whole}"
+    else:
+        assert "review date" not in labels and " Past review date: 0 " in health, f"report script read {value} as a review date: {labels}; {health}"
+
+
+def test_a_dot_path_is_not_part_of_the_bundle(tmp_path):
+    """OKF 0.3 section 3.2 leaves every dot-path out of the bundle, as lokf does: the .trash/ of an Obsidian vault holds deleted notes, not concepts."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", "---\ntype: Service\ntitle: One\n---\n")
+    for name in (".trash/x/gone.md", ".obsidian/note.md", "x/.draft.md"):
+        write(kk / name, "---\ntype: Service\ntitle: Gone\n---\n")
+    health = report(tmp_path, "health").out
+    whole = report(tmp_path).out
+    assert " of 1 " in health and "Gone" not in whole, f"report script counted a dot-path as a concept: {health}; {whole}"
 
 
 def test_byte_order_mark_handling_runs_byte_oriented_for_any_awk():
@@ -979,7 +1066,7 @@ def test_a_retired_concept_names_its_successor_and_a_disputed_one_its_newest_day
 
 @pytest.fixture
 def slot(tmp_path):
-    """Retired concepts whose isReplacedBy names a successor in each spelling, one the log names alone, and a live concept that carries the slot."""
+    """Retired concepts whose isReplacedBy names a successor in each spelling, one the log names alone, three whose superseded_by names one, and a live concept that carries the slot."""
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
     write(
@@ -997,6 +1084,12 @@ def slot(tmp_path):
     write(kk / "x" / "second.md", f"---\n{gone}title: Second\nisReplacedBy:\n  - https://other.example/k/y\n  - x/a\n---\n")
     write(kk / "x" / "far.md", f"---\n{gone}title: Far\nisReplacedBy: https://acme.example/knowledge/x/missing\n---\n")
     write(kk / "x" / "reified.md", f"---\n{gone}title: Reified\nrelations:\n  - predicate: isReplacedBy\n    target: https://acme.example/knowledge/x/a\n---\n")
+    # Okf: superseded_by, the path OKF 0.3 gives, from the root of the bundle.
+    # Sibling: a bare path, from the folder of the concept. Prefer: both
+    # fields, which disagree; superseded_by decides.
+    write(kk / "x" / "okf.md", f"---\n{gone}title: Okf\nsuperseded_by: /x/a.md\n---\n")
+    write(kk / "x" / "sibling.md", f"---\n{gone}title: Sibling\nsuperseded_by: hub.md\n---\n")
+    write(kk / "x" / "prefer.md", f"---\n{gone}title: Prefer\nisReplacedBy: https://acme.example/knowledge/x/hub\nsuperseded_by: /x/a.md\n---\n")
     write(kk / "x" / "live.md", "---\ntype: Dataset\ntitle: Live\nisReplacedBy: https://acme.example/knowledge/x/hub\n---\n")
     return tmp_path
 
@@ -1009,6 +1102,9 @@ def slot(tmp_path):
         "- Second (x/second.md) - retired, replaced by x/a.md",
         "- Far (x/far.md) - retired",
         "- Reified (x/reified.md) - retired, replaced by x/a.md",
+        "- Okf (x/okf.md) - retired, replaced by x/a.md",
+        "- Sibling (x/sibling.md) - retired, replaced by x/hub.md",
+        "- Prefer (x/prefer.md) - retired, replaced by x/a.md",
         "- Live (x/live.md) - nobody has checked this yet",
     ],
 )
@@ -1020,8 +1116,8 @@ def test_a_retired_concepts_isreplacedby_names_its_successor_and_the_log_does_no
 def test_a_successor_the_slot_names_waits_for_a_person(slot):
     """Hub carries a person's event and A does not, so only the retirements that A replaced wait."""
     out = report(slot).out
-    assert has_line(out, "Retired, with a successor no person has confirmed: 2"), f"report script miscounted the waiting retirements: {out}"
-    for p in ("second", "reified"):
+    assert has_line(out, "Retired, with a successor no person has confirmed: 4"), f"report script miscounted the waiting retirements: {out}"
+    for p in ("second", "reified", "okf", "prefer"):
         assert re.search(rf"^- x/{p}\.md: x/a\.md - nobody has checked this yet$", out, re.M), f"report script did not list x/{p}.md: {out}"
 
 

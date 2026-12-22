@@ -27,6 +27,7 @@ PHRASES = [
     ("confirmed by a person", "confirmed"),
     ("checked by automation only", "automation-only"),
     ("nobody has checked this yet", "unchecked"),
+    ("edited since automation last checked it", "unchecked"),
     ("still a draft", "draft"),
     ("reopened ", "reopened"),
     ("edited since a person last confirmed it", "edited-since"),

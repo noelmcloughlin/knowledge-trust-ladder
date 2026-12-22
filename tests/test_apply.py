@@ -966,7 +966,7 @@ def test_a_source_id_names_one_passage_across_the_bundle(tmp_path):
 
 def test_the_pen_and_the_report_read_the_same_relation_fields():
     pen = re.search(r"RELATION_FIELDS = \((.*?)\)", read(SCRIPTS / "knowledge-apply.py"), re.S).group(1)
-    report = re.search(r'split\("([A-Za-z ]+)", relnames', read(SCRIPTS / "knowledge-report.sh")).group(1)
+    report = re.search(r'split\("([A-Za-z_ ]+)", relnames', read(SCRIPTS / "knowledge-report.sh")).group(1)
     assert sorted(re.findall(r'"(\w+)"', pen)) == sorted(report.split()), "the pen and knowledge-report.sh read different relation fields"
     pen = re.search(r"NOT_LINKS = \{(.*?)\}", read(SCRIPTS / "knowledge-apply.py"), re.S).group(1)
     report = re.search(r'split\("([a-z_ ]+)", notlink', read(SCRIPTS / "knowledge-report.sh")).group(1)
@@ -2271,6 +2271,8 @@ def test_a_retired_concept_takes_no_question_and_is_never_deleted(decided, op, w
         "{op: patch, path: playbooks/retired.md, set: {isReplacedBy: [https://acme.example/knowledge/playbooks/draft]}, log: x}",
         "{op: patch, path: playbooks/retired.md, set: {isreplacedby: []}, log: x}",
         "{op: rewrite, path: playbooks/retired.md, body: '# Overview', set: {relations: [{predicate: isReplacedBy, target: https://acme.example/knowledge/playbooks/draft}]}, log: x}",
+        "{op: patch, path: playbooks/retired.md, set: {superseded_by: /playbooks/draft.md}, log: x}",
+        "{op: patch, path: playbooks/retired.md, unset: [Superseded_By], log: x}",
     ],
 )
 def test_a_retired_concepts_successor_is_a_persons_word(decided, op):

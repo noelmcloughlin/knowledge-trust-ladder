@@ -74,5 +74,5 @@ When the justfile's `schema` line names a domain vocabulary, run the recipes ins
 
 - LOKF specification & Golden Rules: <https://lokf.nolan-nichols.com/>
 - `lokf` toolkit (PyPI): <https://pypi.org/project/lokf/>
-- LOKF schema, if Python is not available, from the commit tagged with the `pyproject.toml` floor, `v0.11.0`: <https://github.com/nicholsn/lokf/blob/5202660950def40259dcc8509662bf2593b3a1ef/lokf.yaml>
+- LOKF schema, if Python is not available, from the commit tagged with the `pyproject.toml` floor, `v0.12.0`: <https://github.com/nicholsn/lokf/blob/68d754cc39b206d7b3d06e1a2e197ea14f5386d9/lokf.yaml>
 - OKF spec: <https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md>

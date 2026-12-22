@@ -77,7 +77,7 @@ esac
 # it is handed bare: it would count zero concepts and say nothing.
 bundle="$root/.lokf/knowledge"
 if [ -d "$bundle" ]; then
-  n="$(find "$bundle/" -name '*.md' -not -path '*/.obsidian/*' -not -name index.md -not -name log.md -not -path "$bundle/diataxis.md" | wc -l | tr -d ' ')"
+  n="$(find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' -not -name index.md -not -name log.md -not -path "$bundle/diataxis.md" -print | wc -l | tr -d ' ')"
   door="$root/knowledge_bundle"
   if [ -L "$door" ]; then doorway="knowledge_bundle -> $(readlink "$door")"
   elif [ -d "$door" ]; then doorway="knowledge_bundle is a folder or junction"
@@ -129,7 +129,7 @@ if [ -d "$bundle" ]; then
   while IFS= read -r f; do
     [ "$(head -c 3 "$f" | od -An -tx1 | tr -d ' \n')" = "efbbbf" ] && bom_files=$((bom_files + 1))
     grep -q "$cr" "$f" 2>/dev/null && crlf_files=$((crlf_files + 1))
-  done < <(find "$bundle/" -name '*.md' -not -path '*/.obsidian/*')
+  done < <(find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' -print)
   [ "$crlf_files" -gt 0 ] && warn endings "$crlf_files file(s) use CRLF - the conventions script reads them; other tools may not"
   [ "$bom_files" -gt 0 ] && warn endings "$bom_files file(s) start with a byte order mark - conventions rule 9 reports them"
 fi
@@ -140,7 +140,7 @@ fi
 # frontmatter is read, and a shallow clone, which holds no history to ask, is
 # left to the conventions script.
 if [ -d "$bundle" ] && [ "$ingit" = 1 ] && [ "$(git -C "$root" rev-parse --is-shallow-repository 2>/dev/null)" != true ] && git -C "$root" rev-parse -q --verify HEAD >/dev/null 2>&1; then
-  pins="$(find "$bundle/" -name '*.md' -not -path '*/.obsidian/*' -exec awk '
+  pins="$(find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' -exec awk '
     FNR == 1 { front = ($0 == "---"); next }
     front && $0 == "---" { front = 0 }
     front && /^[ \t-]*revision:[ \t]*"?[0-9a-f]+"?[ \t]*$/ {

@@ -126,7 +126,7 @@ CURATOR_ACTOR = "process:ktl-curator"
 DENIED_SET = {"id", "type", "generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
 DENIED_CREATE = {"generated", "verified", "revised", "refuted", "status", "stale_after", "timestamp", "by", "at", "revision"}
 # Where knowledge-report.sh reads a retired concept's successor, which ktl-curator writes on a person's word.
-SUCCESSOR_KEYS = {"isreplacedby", "relations"}
+SUCCESSOR_KEYS = {"isreplacedby", "superseded_by", "relations"}
 # The keys every concept carries, which `unset` leaves: the index bullets are
 # made of the two.
 KEPT_KEYS = {"title", "description"}
@@ -287,7 +287,7 @@ handoff:                         # optional; at most ten lines of 300 characters
 # the deleted concept is stale whatever its slot holds.
 RELATION_FIELDS = (
     "isPartOf", "hasPart", "references", "dependsOn", "derivedFrom", "about", "sameAs",
-    "relatedTo", "definedBy", "source", "measures", "memberOf", "holder", "isReplacedBy",
+    "relatedTo", "definedBy", "source", "measures", "memberOf", "holder", "isReplacedBy", "superseded_by",
 )
 # The fields knowledge-report.sh never reads as a domain vocabulary's own slot.
 NOT_LINKS = {
@@ -1220,7 +1220,7 @@ class Bundle:
         before, after, standing = {}, {}, {}
         for file in sorted(self.knowledge.rglob("*.md")):
             path = file.relative_to(self.knowledge).as_posix()
-            if file.name in NOT_CONCEPTS or path == ROOT_MAP or ".obsidian" in path.split("/"):
+            if file.name in NOT_CONCEPTS or path == ROOT_MAP or hidden(path):
                 continue
             try:
                 split = split_frontmatter(file.read_text(encoding="utf-8"))
@@ -1289,7 +1289,7 @@ class Bundle:
         standing = {}
         for file in sorted(self.knowledge.rglob("*.md")):
             path = file.relative_to(self.knowledge).as_posix()
-            if path in self.concepts or file.name in NOT_CONCEPTS or path == ROOT_MAP or ".obsidian" in path.split("/"):
+            if path in self.concepts or file.name in NOT_CONCEPTS or path == ROOT_MAP or hidden(path):
                 continue
             try:
                 split = split_frontmatter(file.read_text(encoding="utf-8"))
@@ -1412,7 +1412,7 @@ class Bundle:
         """Whether another index.md, as this patch leaves it, links to the folder or its index.md."""
         others = set(self.knowledge.rglob("index.md")) | set(self.indexes)
         for other in sorted(others):
-            if other == folder_index or ".obsidian" in other.relative_to(self.knowledge).parts:
+            if other == folder_index or hidden(other.relative_to(self.knowledge).as_posix()):
                 continue
             text = self.indexes.get(other)
             if text is None:
@@ -1596,6 +1596,11 @@ class Bundle:
         if not text.endswith("\n\n") and not text.rstrip("\n").split("\n")[-1].startswith("- "):
             text += "\n"  # a file that holds only its heading and paragraph
         return text + "\n".join(self.ledger_lines) + "\n"
+
+
+def hidden(path: str) -> bool:
+    """Whether a name on a bundle path starts with a dot: OKF 0.3 leaves it out of the bundle."""
+    return any(part.startswith(".") for part in path.split("/"))
 
 
 def check_path(path) -> str:

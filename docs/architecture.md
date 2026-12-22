@@ -85,7 +85,7 @@ The **curator** reports each concept's trust record in plain words:
 
 - **Confirmed by a person**: a named person checked it against its source.
 - **Checked by automation only**: automation re-checked that the source still matches, but a person has not.
-- **Nobody has checked this yet**: no check of any kind is recorded.
+- **Nobody has checked this yet**: no check of its text as it stands is recorded. An edit drops a concept to this rung, or to *edited since a person last confirmed it*, until someone checks it again.
 - **Still a draft**, **reopened**, **edited since a person last confirmed it**, **past its review date**, **a reader disputed this**, **retired** or **retired, replaced by** its successor; and, for prioritising, how many other concepts rely on each one. A question asked after a confirmation reopens a concept and flags what waits. It never drops the rung. Only an edit after the confirmation does that.
 
 <p align="center">

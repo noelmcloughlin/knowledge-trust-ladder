@@ -28,14 +28,16 @@ WHERE { ?s a schema:WebAPI ; schema:name ?title .
         OPTIONAL { ?s schema:url ?endpoint } }
 ORDER BY ?title
 
-### 3. Not yet confirmed by a person (no human verification recorded)
+### 3. Not confirmed by a person as it stands (no human verification at or after its last change)
 POST {{base}}/sparql
 Content-Type: application/sparql-query
 
 SELECT ?title
 WHERE { ?s schema:name ?title .
-        FILTER NOT EXISTS { ?s lokf:verified ?v . ?v prov:wasAssociatedWith ?by .
-                            FILTER(STRSTARTS(STR(?by), "human:")) } }
+        OPTIONAL { SELECT ?s (MAX(?t) AS ?changed)
+                   WHERE { { ?s prov:wasGeneratedBy/prov:endedAtTime ?t } UNION { ?s lokf:revised/prov:endedAtTime ?t } } GROUP BY ?s }
+        FILTER NOT EXISTS { ?s lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                            FILTER(STRSTARTS(STR(?by), "human:") && (!BOUND(?changed) || ?at >= ?changed)) } }
 ORDER BY ?title
 
 ### 4. Past review date (stale_after has passed)

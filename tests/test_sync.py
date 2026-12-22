@@ -96,7 +96,7 @@ COPIES = {
 CORE = ".lokf/schema/lokf.yaml"
 # LOKF core as the lokf wheel the releases' index serves carries it, and an
 # older release's copy a host may hold.
-CORE_TEXT = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.11.0\n"
+CORE_TEXT = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.12.0\n"
 CORE_OLD = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.9.0\n"
 CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- The thing.\n"
 ENTRY_START = "- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [v1.1.0]("
@@ -185,7 +185,7 @@ class Releases:
         # The packages the template's pyproject.toml names, which the lock
         # resolves once the pinned rule has written them into the host's.
         # lokf carries LOKF core, which the core rule reads.
-        for name, pinned in (("lokf", "0.11.0"), ("rust-just", "1.47.0")):
+        for name, pinned in (("lokf", "0.12.0"), ("rust-just", "1.47.0")):
             if not (self.wheels / f"{name.replace('-', '_')}-{pinned}-py3-none-any.whl").exists():
                 files = [("lokf/data/lokf.yaml", CORE_TEXT.encode(), 0o644)] if name == "lokf" else []
                 build_wheel(name, pinned, files, self.wheels)
@@ -295,11 +295,11 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT) and '"ktl==1.0.0"' not in read(host / PYPROJECT), "pyproject.toml pins the release")
     checks.ok(f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "the lock holds the release's hash from the index")
     checks.ok(has_line(out, "   pyproject requires-python: >=3.11 (was >=3.9)"), "the release's floor is written, since the host's was lower", out)
-    checks.ok(has_line(out, '   pyproject lokf: "lokf[build,shacl]>=0.11.0" (added)') and has_line(out, '   pyproject rust-just: "rust-just==1.47.0" (added)'), "the release's lokf and rust-just lines are added", out)
+    checks.ok(has_line(out, '   pyproject lokf: "lokf[build,shacl]>=0.12.0" (added)') and has_line(out, '   pyproject rust-just: "rust-just==1.47.0" (added)'), "the release's lokf and rust-just lines are added", out)
     checks.ok(has_line(out, f"   locking  again, for the lines the release writes into {PYPROJECT}"), "and the lock is written again for them", out)
     text = read(host / PYPROJECT)
     checks.ok('requires-python = ">=3.11"' in text and '">=3.9"' not in text, "pyproject.toml carries the floor", text)
-    checks.ok('    "lokf[build,shacl]>=0.11.0",\n    "rust-just==1.47.0",\n' in text and text.index('"ktl==1.1.0"') < text.index('"lokf['), "the lines are added after the host's own, indented as they are", text)
+    checks.ok('    "lokf[build,shacl]>=0.12.0",\n    "rust-just==1.47.0",\n' in text and text.index('"ktl==1.1.0"') < text.index('"lokf['), "the lines are added after the host's own, indented as they are", text)
     checks.ok('name = "lokf"' in read(host / LOCK) and 'name = "rust-just"' in read(host / LOCK), "the lock resolves the packages the release names")
     checks.ok("The release also writes these lines into `.lokf/pyproject.toml`" in read(report), "the report lists the lines", read(report))
     checks.ok("a line the next release adds" in read(host / ".lokf" / "scripts" / "knowledge-report.sh"), "the copy carries the release's bytes")
@@ -396,7 +396,7 @@ def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, 
     """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to the next line is theirs, and an entry under a release stays."""
     first = sync_entry("v0.9.0", "v0.8.0", " The release changed `.lokf/justfile`, `.lokf/.gitignore` and `.lokf/uv.lock` here. No plugin change.")
     second = (f"- **The skills pin is at Knowledge Trust Ladder [v1.0.0]({KTL_URL}/compare/v0.9.0...v1.0.0).** None of the sidecar copies this repository carries changed."
-              " The sync also wrote the template over a local edit of `.lokf/justfile`. `.lokf/schema/lokf.yaml` is LOKF core from lokf 0.11.0, the release `.lokf/uv.lock` pins."
+              " The sync also wrote the template over a local edit of `.lokf/justfile`. `.lokf/schema/lokf.yaml` is LOKF core from lokf 0.12.0, the release `.lokf/uv.lock` pins."
               " The copy here differed from that release's file, a local edit.")
     theirs = [
         sync_entry("v0.8.0", "v0.7.0")[:-3] + ", which brings the new site.**",
@@ -544,7 +544,7 @@ def test_what_is_refused(tmp_path, skills, checks):
 def test_a_sidecar_from_before_the_pin_gets_one(tmp_path, skills, checks):
     """A host whose pyproject.toml names no ktl, from before the sidecar pinned it, is not sent away: the pin is added at the release, last in the list."""
     host = make_host(tmp_path, skills)
-    write(host / PYPROJECT, read(host / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "lokf[build,shacl]>=0.11.0",  # the host\'s own\n'))
+    write(host / PYPROJECT, read(host / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "lokf[build,shacl]>=0.12.0",  # the host\'s own\n'))
     run(["uv", "lock", "--quiet"], cwd=host / ".lokf", env=skills.env)
     Git(host)("commit", "-qam", "no pin")
     report = tmp_path / "report.md"
@@ -554,7 +554,7 @@ def test_a_sidecar_from_before_the_pin_gets_one(tmp_path, skills, checks):
     checks.ok(has_line(result.out, f"   pin      added at v1.1.0; {PYPROJECT} pinned no release before"), "the pin line says it was added", result.out)
     checks.ok(has_line(result.out, "   skill    no release was pinned before, so each changed copy is reported as the release's"), "no old release is read", result.out)
     text = read(host / PYPROJECT)
-    checks.ok('    "lokf[build,shacl]>=0.11.0",  # the host\'s own\n    "ktl==1.1.0",\n' in text, "the pin is added after the host's own line, indented alike", text)
+    checks.ok('    "lokf[build,shacl]>=0.12.0",  # the host\'s own\n    "ktl==1.1.0",\n' in text, "the pin is added after the host's own line, indented alike", text)
     checks.ok(f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "the lock holds the release's hash")
     checks.ok("is added at v1.1.0, since the file pinned no release before" in read(report), "the report says so", read(report))
     checks.ok("compare/" not in read(host / "CHANGELOG.md") and "blob/v1.1.0/CHANGELOG.md" in read(host / "CHANGELOG.md"), "the entry links the release, having no earlier pin to compare")
@@ -882,7 +882,7 @@ def test_a_sync_changes_pyproject_toml_on_the_pinned_rules_lines_alone(tmp_path,
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
     lines = [line for line in Git(host)("diff", "-U0", "--", PYPROJECT).split("\n") if re.match(r"^[-+][^-+]", line)]
-    checks.ok(lines == ['-requires-python = ">=3.9"', '+requires-python = ">=3.11"', '-    "ktl==1.0.0",', '+    "ktl==1.1.0",', '+    "lokf[build,shacl]>=0.11.0",', '+    "rust-just==1.47.0",'], "the floor and the pin move, two lines are added, and nothing else changes", str(lines))
+    checks.ok(lines == ['-requires-python = ">=3.9"', '+requires-python = ">=3.11"', '-    "ktl==1.0.0",', '+    "ktl==1.1.0",', '+    "lokf[build,shacl]>=0.12.0",', '+    "rust-just==1.47.0",'], "the floor and the pin move, two lines are added, and nothing else changes", str(lines))
     checks.ok(f'url = "{skills.index.as_uri()}"' in read(host / PYPROJECT), "the index stays")
     git = Git(host)
     git("add", "-A")
@@ -916,16 +916,16 @@ def test_a_floor_written_another_way_is_left_alone_and_reported(tmp_path, skills
     checks.ok(has_line(result.out, f"   pyproject left alone, {said}"), "the floor is reported as left alone", result.out)
     text = read(host / PYPROJECT)
     checks.ok(text.count("requires-python") == 1 and f"requires-python = {value}\n" in text, "the file keeps its one floor, as the host wrote it", text)
-    checks.ok('"ktl==1.1.0"' in text and '"lokf[build,shacl]>=0.11.0"' in text, "and the rest of the rule is written", text)
+    checks.ok('"ktl==1.1.0"' in text and '"lokf[build,shacl]>=0.12.0"' in text, "and the rest of the rule is written", text)
     checks.ok("Left as they are in `.lokf/pyproject.toml`, for a person to check against the release's:" in read(report) and f"- {said}" in read(report), "the report says so", read(report))
 
 
 @pytest.mark.parametrize(
     "lokf, just, wheels, lokf_after, just_after",
     [
-        ('"lokf[build,shacl,sparql]>=0.12.0"', '"rust-just==1.48.0"', [("lokf", "0.12.0"), ("rust-just", "1.48.0")], None, None),
-        ('"lokf[sparql]>=0.12.0"', '"rust-just==1.46.0"', [("lokf", "0.12.0"), ("rust-just", "1.46.0")], '"lokf[sparql,build,shacl]>=0.12.0"', '"rust-just==1.47.0"'),
-        ('"lokf>=0.9.0"', '"rust-just==1.47.0"', [("lokf", "0.9.0")], '"lokf[build,shacl]>=0.11.0"', None),
+        ('"lokf[build,shacl,sparql]>=0.13.0"', '"rust-just==1.48.0"', [("lokf", "0.13.0"), ("rust-just", "1.48.0")], None, None),
+        ('"lokf[sparql]>=0.13.0"', '"rust-just==1.46.0"', [("lokf", "0.13.0"), ("rust-just", "1.46.0")], '"lokf[sparql,build,shacl]>=0.13.0"', '"rust-just==1.47.0"'),
+        ('"lokf>=0.9.0"', '"rust-just==1.47.0"', [("lokf", "0.9.0")], '"lokf[build,shacl]>=0.12.0"', None),
     ],
     ids=["above the release's", "an extra of the host's own", "below the release's"],
 )
@@ -949,7 +949,7 @@ def test_a_dependency_written_another_way_is_left_alone_and_reported(tmp_path, s
     with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', '    "ktl==1.0.0",\n    "lokf>=0.10",\n    "rust-just>=1.40",\n'))
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
-    checks.ok(has_line(result.out, '   pyproject left alone, lokf: "lokf>=0.10" stays, since the sync reads the line only as the template writes it; the release\'s is "lokf[build,shacl]>=0.11.0"'), "the lokf line is reported", result.out)
+    checks.ok(has_line(result.out, '   pyproject left alone, lokf: "lokf>=0.10" stays, since the sync reads the line only as the template writes it; the release\'s is "lokf[build,shacl]>=0.12.0"'), "the lokf line is reported", result.out)
     checks.ok(matches(result.out, r'^   pyproject left alone, rust-just: "rust-just>=1\.40" stays'), "and the rust-just line", result.out)
     text = read(host / PYPROJECT)
     checks.ok('    "lokf>=0.10",\n    "rust-just>=1.40",\n' in text and text.count('"lokf') == 1 and text.count('"rust-just') == 1, "both are as the host wrote them, with no second line", text)
@@ -963,14 +963,14 @@ def test_a_dependencies_list_on_one_line_is_not_added_to(tmp_path, skills, check
     host = make_host(tmp_path, skills)
     index = read(host / PYPROJECT).split("[tool.uv]\npackage = false\n")[1]
     assert "[[tool.uv.index]]" in index
-    with_pyproject(host, skills, lambda text: ONE_LINE.format(deps='"lokf[build,shacl]>=0.11.0", "rust-just==1.47.0"') + index)
+    with_pyproject(host, skills, lambda text: ONE_LINE.format(deps='"lokf[build,shacl]>=0.12.0", "rust-just==1.47.0"') + index)
     before = tree(host)
     for flags in ([], ["--dry-run"]):
         result = sync(host, skills, *flags)
         checks.ok(result.rc == 2 and f"{PYPROJECT} has no ktl pin on a line of its own, and its dependencies list is not written one dependency a line, so the sync cannot add one" in result.out, f"the sync stops and says why {' '.join(flags)}".strip(), result.out)
         checks.ok(tree(host) == before, "and the host is as it was")
     # A pin on a line of its own still moves, as it did before the rule; the other lines are left.
-    with_pyproject(host, skills, lambda text: text.replace('dependencies = ["lokf[build,shacl]>=0.11.0", "rust-just==1.47.0"]', 'dependencies = ["lokf[build,shacl]>=0.9.0",\n    "ktl==1.0.0",\n]'), [("lokf", "0.9.0")])
+    with_pyproject(host, skills, lambda text: text.replace('dependencies = ["lokf[build,shacl]>=0.12.0", "rust-just==1.47.0"]', 'dependencies = ["lokf[build,shacl]>=0.9.0",\n    "ktl==1.0.0",\n]'), [("lokf", "0.9.0")])
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(has_line(result.out, "   pyproject left alone, dependencies: the list is not written one dependency a line, so its lokf and rust-just lines stay as they are"), "the list is reported as left alone", result.out)
@@ -1190,10 +1190,10 @@ def test_the_core_rule_writes_lokf_core_from_the_release_the_lock_pins(tmp_path,
     report, changed = tmp_path / "report.md", tmp_path / "changed.txt"
     result = sync(host, skills, "--report", report, "--changed", changed)
     checks.ok(result.rc == 0, "exit 0", result.out)
-    checks.ok(read(host / CORE) == CORE_TEXT, "the copy is the one lokf 0.11.0 carries", read(host / CORE))
-    checks.ok(has_line(result.out, f"   core     {CORE}: LOKF core from lokf 0.11.0, the release {LOCK} pins, in place of the older one from 0.9.0"), "the run says so", result.out)
+    checks.ok(read(host / CORE) == CORE_TEXT, "the copy is the one lokf 0.12.0 carries", read(host / CORE))
+    checks.ok(has_line(result.out, f"   core     {CORE}: LOKF core from lokf 0.12.0, the release {LOCK} pins, in place of the older one from 0.9.0"), "the run says so", result.out)
     checks.ok(has_line(read(changed), CORE), "the copy is staged with the rest", read(changed))
-    checks.ok(f"- `{CORE}`: the file of lokf 0.11.0, in place of the older one from 0.9.0" in read(report), "the report names it", read(report))
+    checks.ok(f"- `{CORE}`: the file of lokf 0.12.0, in place of the older one from 0.9.0" in read(report), "the report names it", read(report))
     checks.ok(CORE not in read(host / "CHANGELOG.md"), "and the entry names the release alone", read(host / "CHANGELOG.md"))
 
 
@@ -1217,9 +1217,9 @@ def test_a_local_edit_of_lokf_core_is_replaced_and_reported_as_one(tmp_path, ski
     result = sync(host, skills, "--report", report)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(read(host / CORE) == CORE_TEXT, "the release's file replaces the edit", read(host / CORE))
-    checks.ok(has_line(result.out, f"   local    {CORE} differed from lokf 0.11.0's lokf.yaml, a local edit; the release's file is written in its place"), "the run names a local edit", result.out)
+    checks.ok(has_line(result.out, f"   local    {CORE} differed from lokf 0.12.0's lokf.yaml, a local edit; the release's file is written in its place"), "the run names a local edit", result.out)
     checks.ok(not matches(result.out, r"^   core     "), "and no release change", result.out)
-    checks.ok(f"- `{CORE}`: the file of lokf 0.11.0, in place of a copy that differed from it, a local edit" in read(report), "the report says so", read(report))
+    checks.ok(f"- `{CORE}`: the file of lokf 0.12.0, in place of a copy that differed from it, a local edit" in read(report), "the report says so", read(report))
     checks.ok("local edit" not in read(host / "CHANGELOG.md"), "and the entry names the release alone", read(host / "CHANGELOG.md"))
 
 
@@ -1331,21 +1331,21 @@ def test_a_dry_run_names_the_link_and_a_crlf_readme_keeps_its_endings(tmp_path, 
     "link, reported",
     [
         (OLD_LINK, True),
-        ("- LOKF schema at `v0.12.0`: <https://github.com/nicholsn/lokf/blob/" + "c" * 40 + "/lokf.yaml>", False),
-        ("- LOKF schema at `v0.12.0`: <https://github.com/nicholsn/lokf/blob/v0.12.0/lokf.yaml>", True),
+        ("- LOKF schema at `v0.13.0`: <https://github.com/nicholsn/lokf/blob/" + "c" * 40 + "/lokf.yaml>", False),
+        ("- LOKF schema at `v0.13.0`: <https://github.com/nicholsn/lokf/blob/v0.13.0/lokf.yaml>", True),
     ],
     ids=["another floor's commit", "the floor's commit", "the floor's tag"],
 )
 def test_a_link_under_a_floor_of_the_hosts_own_is_left_and_reported(tmp_path, skills, checks, link, reported):
     """The template's link names the commit of the release's floor. The commit for a higher floor of the host's own is for a person to look up."""
     host = make_host(tmp_path, skills)
-    with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', '    "ktl==1.0.0",\n    "lokf[build,shacl]>=0.12.0",\n'), [("lokf", "0.12.0")])
+    with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', '    "ktl==1.0.0",\n    "lokf[build,shacl]>=0.13.0",\n'), [("lokf", "0.13.0")])
     with_readme(host, readme_with(link))
     report = tmp_path / "report.md"
     result = sync(host, skills, "--report", report)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(read(host / README) == readme_with(link), "the README is as it was", read(host / README))
-    said = f"the lokf floor here is 0.12.0 and the release's is {FLOOR}, so move the link to the commit tagged v0.12.0, as ktl-librarian's references/audit.md shows"
+    said = f"the lokf floor here is 0.13.0 and the release's is {FLOOR}, so move the link to the commit tagged v0.13.0, as ktl-librarian's references/audit.md shows"
     checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}") == reported, "the run reports a link that does not name the floor's commit", result.out)
     checks.ok((f"- `{README}`: left as it is, since {said}" in read(report)) == reported, "and so does the report", read(report))
 
@@ -1571,12 +1571,12 @@ def test_apply_takes_the_pin_at_the_runs_tag_and_a_lock_the_index_gives(tmp_path
     "old, new, says",
     [
         ('    "rust-just==1.47.0",\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: "rust-just==1.47.0"'),
-        ('    "lokf[build,shacl]>=0.11.0",\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: "lokf[build,shacl]>=0.11.0"'),
+        ('    "lokf[build,shacl]>=0.12.0",\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: "lokf[build,shacl]>=0.12.0"'),
         ('requires-python = ">=3.11"\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: requires-python = ">=3.11"'),
         ('requires-python = ">=3.11"', 'requires-python = ">=3.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: requires-python = ">=3.11" to requires-python = ">=3.0"'),
         ('"rust-just==1.47.0"', '"rust-just==1.46.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: "rust-just==1.47.0" to "rust-just==1.46.0"'),
-        ('"lokf[build,shacl]>=0.11.0"', '"lokf[build]>=0.11.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: "lokf[build,shacl]>=0.11.0" to "lokf[build]>=0.11.0"'),
-        ('"lokf[build,shacl]>=0.11.0"', '"lokf[build,shacl]>=0.9.0"', "lowers a line of .lokf/pyproject.toml that the sync only raises"),
+        ('"lokf[build,shacl]>=0.12.0"', '"lokf[build]>=0.12.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: "lokf[build,shacl]>=0.12.0" to "lokf[build]>=0.12.0"'),
+        ('"lokf[build,shacl]>=0.12.0"', '"lokf[build,shacl]>=0.9.0"', "lowers a line of .lokf/pyproject.toml that the sync only raises"),
     ],
     ids=["no rust-just", "no lokf", "no floor", "a lower floor", "a lower rust-just", "an extra dropped", "a lower lokf"],
 )
@@ -2082,7 +2082,7 @@ def test_the_publish_step_names_the_readmes_link_apart_from_the_copies(tmp_path,
 @needs_jq
 def test_the_publish_step_says_the_pin_is_added_on_a_host_that_had_none(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
-    write(host / PYPROJECT, read(host / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "lokf[build,shacl]>=0.11.0",\n'))
+    write(host / PYPROJECT, read(host / PYPROJECT).replace('    "ktl==1.0.0",\n', '    "lokf[build,shacl]>=0.12.0",\n'))
     run(["uv", "lock", "--quiet"], cwd=host / ".lokf", env=skills.env)
     git = Git(host)
     git("commit", "-qam", "no pin")

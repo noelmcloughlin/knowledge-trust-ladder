@@ -1,6 +1,6 @@
 # Knowledge Trust Ladder (KTL) specification
 
-**Version 0.2, a draft.** It is written for OKF 0.2 and LOKF 0.2, the versions a bundle declares in its root `index.md`.
+**Version 0.2, a draft.** It is written for OKF 0.2 and LOKF 0.2, the versions a bundle declares in its root `index.md`. A program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version, as section 11 says.
 
 This page states the rules that Knowledge Trust Ladder (KTL) adds to a [LOKF](https://lokf.nolan-nichols.com/specification/) knowledge bundle. It is for anyone who writes a program that reads or writes a bundle that KTL keeps, and for anyone who must say what *confirmed by a person* means there.
 
@@ -48,19 +48,19 @@ The format's terms, such as *bundle*, *concept*, *frontmatter* and *actor*, mean
 
 ## 3. The ladder
 
-A concept that is not retired stands on one of three rungs. Its `verified` events say which, and OKF section 5.3 names the same three as trust tiers.
+A concept that is not retired stands on one of three rungs. Its current `verified` events say which, and OKF section 5.3 names the same three as trust tiers. An event is current when it is not earlier than the concept's last edit (section 8).
 
 | Rung | The record | OKF's tier |
 | --- | --- | --- |
-| Nobody has checked this yet | `verified` has no event | unverified |
-| Checked by automation only | `verified` holds events, none by a `human:` actor | machine-confirmed |
-| Confirmed by a person | `verified` holds an event by a `human:` actor | human-reviewed |
+| Nobody has checked this yet | no current event | unverified |
+| Checked by automation only | current events, none by a `human:` actor | machine-confirmed |
+| Confirmed by a person | a current event by a `human:` actor | human-reviewed |
 
 Only these four rules move a concept on the ladder:
 
 1. **An event raises it.** A check by automation appends or replaces that program's own event. A person's confirmation appends a `human:<id>` event.
 
-2. **An edit drops it.** A concept edited after its latest confirmation is no longer confirmed. It reads *edited since a person last confirmed it* until a person confirms it again.
+2. **An edit drops it.** An event earlier than the last edit checked an earlier text, so it no longer counts. A concept edited after its latest confirmation reads *edited since a person last confirmed it* until a person confirms it again. One edited after automation last checked it reads *edited since automation last checked it* until automation checks it again.
 
 3. **Everything else flags it.** A question, a passed review date, a source that moved, a reader's dispute and a missing signature each add a label. They do not change the rung.
 
@@ -77,7 +77,7 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `.lokf/knowledge/` | the bundle: one Markdown file per concept |
 | `index.md`, `log.md` | reserved in every folder of the bundle: the table of contents and the change history. Neither is a concept. A program reads the change history only from the root `log.md` |
 | `diataxis.md` | reserved only at the bundle's root. In any other folder a file of that name is a concept |
-| `.obsidian/` | a folder that an editor keeps in the bundle. A program does not read it as part of the bundle |
+| `.obsidian/`, `.trash/` | folders that an editor keeps in the bundle. A file or folder whose name starts with a dot is not part of the bundle, as OKF 0.3 says, and a program does not read it as part of the bundle |
 | `policies/knowledge-curation.md` | the curation policy, a concept. A line `Independent re-check: <n>` or `Automation re-check: <n>` in its body sets the size of a sample |
 | `.lokf/patch.yaml` | an agent's operations for one run. The pen deletes it once applied, and git never holds it |
 | `.lokf/feedback.md` | what readers missed or disputed. It is input for the librarian, not part of the bundle |
@@ -159,7 +159,7 @@ The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl
 
 - `question` or `delete` on a concept a person retired, one with `status: deprecated`: a question would set it back to a draft, and a retired concept stays for links and history;
 
-- `set` or `unset` carrying `isReplacedBy` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
+- `set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
 
 - a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person;
 
@@ -323,25 +323,25 @@ A program reports the labels below. It computes each one on every read and does 
 
 | Label | Rule | Field(s) | RDF (optional) |
 | --- | --- | --- | --- |
-| Confirmed by a person | any `verified[].by` starts with `human:` | `verified` | `lokf:verified` -> `prov:wasAssociatedWith` |
-| Checked by automation only | `verified` holds events, none by a `human:` actor | `verified` | same |
-| Nobody has checked this yet | no `verified` key, or one with no events | `verified` | - |
+| Confirmed by a person | a current `verified` event by a `human:` actor | `verified`, `generated`, `revised` | `lokf:verified` -> `prov:wasAssociatedWith` |
+| Checked by automation only | a current `verified` event, and no event by a `human:` actor | `verified`, `generated`, `revised` | same |
+| Nobody has checked this yet | no current `verified` event, and no event by a `human:` actor. Where automation checked an earlier text, the label reads *edited since automation last checked it* and gives both days | `verified`, `generated`, `revised` | - |
 | Still a draft | `status: draft`, and no `human:` `verified` event | `status`, `verified` | `schema:creativeWorkStatus` |
 | Reopened | `status: draft` on a concept with a `human:` `verified` event: the pen's `question` and the curator's *send back* set it. The label gives the earliest open question asked on or after the confirmation's day, or else the earliest of all, with its asker and how many wait in all. The confirmation still counts as one, so the rung stays | `status`, `verified`, `## Open questions` | same |
-| Retired | `status: deprecated`; names its successor when its `isReplacedBy` names one | `status`, `isReplacedBy` | same, and `dcterms:isReplacedBy` |
+| Retired | `status: deprecated`; names its successor when its `superseded_by`, or else its `isReplacedBy`, names one | `status`, `superseded_by`, `isReplacedBy` | same, and `dcterms:isReplacedBy` |
 | Edited since a person last confirmed it | `generated.at`, or a later `revised.at`, later than the latest `human:` `verified[].at` | `generated`, `revised`, `verified` | `prov:wasGeneratedBy` -> `prov:endedAtTime` |
 | A source moved since the confirmation | the source's last commit comes after the commit that recorded the latest `human:` event. The concept's `resource` is compared with the commit that event's `revision` names instead, when this history holds it, or with the `sha256:` digest that `revision` gives. A source that is gone has moved, and so has one with an uncommitted edit the concept does not share. The concept's own body counts too, as *its own body*, when it says something other than the commit of that event held. A concept edited since its confirmation is not listed, and a URL is never compared | `resource`, `sources[].resource` + git history | - |
-| Past its review date | `stale_after` <= today, the date in UTC | `stale_after` | `schema:expires` |
+| Past its review date | `stale_after` <= today, the date in UTC, or a `stale_after` that does not read as a date, which is shown as written | `stale_after` | `schema:expires` |
 | A reader disputed this | a waiting `**Disagreement**` in `.lokf/feedback.md` names the concept right after the kind; the newest day is shown. Never on a retired concept | `.lokf/feedback.md` | - |
 | Due soon | today < `stale_after` <= today + 30 days | `stale_after` | same |
-| *N* other concepts rely on this | count of other concepts whose typed relations target this concept's `id`, each counted once; a retired concept counts for none and is counted for none | the fourteen relation fields + `relations[].target` + a domain vocabulary's own slots | various |
+| *N* other concepts rely on this | count of other concepts whose typed relations target this concept's `id`, each counted once; a retired concept counts for none and is counted for none | the fifteen relation fields + `relations[].target` + a domain vocabulary's own slots | various |
 | Derived from a concept edited since its confirmation | a `derivedFrom` target, in the field or in `relations[]`, was last edited later than this concept's latest `human:` event. Only a concept confirmed by a person and not edited since is listed, and never for a retired target | `derivedFrom`, `relations`, `generated`, `verified` | `prov:wasDerivedFrom` |
 | Doesn't fit the known vocabulary | `type` missing, or neither one of LOKF's core classes nor a class of the host's domain vocabulary; or a `status` other than `draft`, `stable` and `deprecated` | `type`, `status` | `@type` |
 | Not tied to a signed commit | a `human:` `verified` event whose introducing commit has no signature, or that no commit git holds added. The signature's presence is read, not its validity | `verified` + git history | - |
 
 Every concept is counted under exactly one of *confirmed by a person*, *edited since a person last confirmed it*, *checked by automation only*, *nobody has checked this yet* and *retired*, so those five add up to the number of concepts. The other labels overlap them: a concept can be confirmed by a person and past its review date. A retired concept does not carry any other label.
 
-The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
+The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. A `verified` event counts when it gives both `by` and an `at` that reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
 
 The parsing notes in [trust-fields.md](skills/ktl-curator/references/trust-fields.md#parsing-notes) decide each edge case, and are part of this section. They say how a relation target is resolved, which fields are relation fields and which classes the vocabulary holds.
 
@@ -366,7 +366,7 @@ A report lists at most five concepts for a person to check next, in this order. 
 
 2. Reopened, or still a draft, **with** an open question: a bullet in convention 4's shape under `## Open questions` (the **librarian** or a previous session asked for a human).
 
-3. Nobody has checked this yet.
+3. Nobody has checked this yet, or edited since automation last checked it.
 
 4. Reopened or still a draft without open questions; checked by automation only.
 
@@ -399,6 +399,8 @@ This section is informative, not normative. [The threat model](docs/threat-model
 ## 11. Versioning
 
 The version of this page is `<major>.<minor>`, as OKF's and LOKF's are, and it matches theirs. Version 0.2 states the rules for a bundle whose root `index.md` declares `okf_version: "0.2"` and `lokf_version: "0.2"`.
+
+A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A sidecar does not declare 0.3. In a bundle that does, a path resolves from the concept's own folder, and a path outside the bundle names nothing a program may read. A concept in `.lokf/knowledge/` could not then name a file of the repository that holds it.
 
 KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` package's are from LOKF's version. A release may change a rule of this page, and [the changelog](CHANGELOG.md) records each change. A sidecar's scripts apply the rules of the release that they were copied from. A convention keeps its number, and a new one takes the next number, because other pages cite the numbers.
 

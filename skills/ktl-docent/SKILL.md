@@ -38,7 +38,7 @@ A docent guides visitors through an exhibition. This skill guides an agent throu
 ## The discipline
 
 1. **Bundle first.** Read `.lokf/knowledge/index.md`: its header (title, description) and table of contents. Do not read the whole bundle. Pick one to three candidate concepts from the TOC bullets and descriptions, and open only those.
-2. **Widen along the graph, not by search.** If a concept half-answers, follow its typed relations (`dependsOn`, `isPartOf`, `hasPart`, `about`, `references`, `derivedFrom`, `relatedTo`, `sameAs`, `definedBy`, `source`, `measures`, `memberOf`, `holder`, `isReplacedBy`) to the next concept before grepping the repository.
+2. **Widen along the graph, not by search.** If a concept half-answers, follow its typed relations (`dependsOn`, `isPartOf`, `hasPart`, `about`, `references`, `derivedFrom`, `relatedTo`, `sameAs`, `definedBy`, `source`, `measures`, `memberOf`, `holder`, `isReplacedBy`, `superseded_by`) to the next concept before grepping.
 3. **Weigh what you found.** Take each concept's trust label from `bash "<skill>/scripts/knowledge-report.sh" labels <path>...`, which computes it from the frontmatter. Where that script is missing, derive it from the table below. Prefer *confirmed by a person*; treat *edited since a person last confirmed it* as unconfirmed, because the person confirmed an earlier text; use drafts and unchecked concepts, but say so; treat *retired* as history, not fact; treat *past its review date* as possibly stale.
 4. **Verify exact values at the source.** Versions, endpoints, numbers, paths: the bundle summarises, the concept's `resource` is authoritative. Open it before stating a precise value, and say that you did.
 5. **Answer with a footing.** Give the answer, then what it rests on: each concept (title, path) with its label, and any source you checked. Use plain words: the label names below, never RDF/IRI/tier. Where the concept quotes its source in an `excerpt`, give that passage as the source's words ([references/answering.md](references/answering.md#quoting-the-source)). Where the curation policy asks for evidence first, the source comes before the answer: see [Evidence-first mode](#evidence-first-mode).
@@ -53,17 +53,17 @@ A docent guides visitors through an exhibition. This skill guides an agent throu
 
 | Say | When |
 | --- | --- |
-| Confirmed by a person | any `verified[].by` starts with `human:` |
-| Checked by automation only | `verified` holds events, none by a `human:` actor |
-| Nobody has checked this yet | no `verified` key, or one with no events |
+| Confirmed by a person | a current `human:` event |
+| Checked by automation only | current events, none by a person |
+| Nobody has checked this yet | no current event |
 | Still a draft / Reopened | `status: draft` with no `human:` `verified` event / with one: say the confirmation first, then when it was reopened, by whom, and how many questions wait |
-| Edited since a person last confirmed it | `generated.at` is later than the latest `human:` `verified[].at` |
-| Past its review date | `stale_after` is on or before today |
+| Edited since a person last confirmed it | edited after the latest `human:` event |
+| Past its review date | `stale_after` is today or earlier, or unreadable |
 | Retired | `status: deprecated` |
 
 `knowledge-report.sh labels` applies this table and prints one line per concept, in the shape of the footer below, so two readers of one concept print one label. Quote its line. The table is what it applies, and what to apply by hand where the script is missing.
 
-A bare `verified: { by, at }` counts as one event, absent `status` means stable, and labels overlap. [references/answering.md](references/answering.md) has the comparison rules, such as comparing two times whole and never by the day.
+A bare `verified: { by, at }` counts as one event. An event is current when not earlier than the last edit. Absent `status` means stable, and labels overlap. [references/answering.md](references/answering.md) has the comparison rules, such as comparing two times whole and never by the day.
 
 ## Answer footer
 

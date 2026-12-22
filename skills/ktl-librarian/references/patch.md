@@ -140,7 +140,7 @@ Any one of these refuses the whole file, and nothing is written:
 - `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
 - `delete` on a concept with a `human:` event under `verified`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
 - `question` or `delete` on a concept a person retired, one with `status: deprecated`: a question would set it back to a draft, and a retired concept stays for links and history;
-- `set` or `unset` carrying `isReplacedBy` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
+- `set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
 - `unset` of `title` or `description`, of a key `set` may not carry, of a key the concept does not hold, or of a key that `set` names too;
 - `retype` to the type the concept has;
 - `repin` with a `revision` that is neither a full commit hash nor `sha256:` and a digest of 64 characters, or the one the records hold; on a concept whose `resource` is no file or folder of the repository; where no record of this run's actor carries a `revision`; outside git or in a shallow clone; with a commit that the history of `HEAD` does not hold or that does not hold the `resource`; with a digest that is not that of the file as `HEAD` holds it; or where the file differs between the old pin and the new, since a source that changed is a `patch` or a `rewrite`;

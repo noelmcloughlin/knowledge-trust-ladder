@@ -929,13 +929,14 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. A review date that does not read is never fresh."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
     a = make_bundle(tmp_path / "a", a_iri, "A", {
         "glossary/stale.md": {**base, "title": "Past review", "stale_after": "2026-02-01"},
         "glossary/later.md": {**base, "title": "Review later", "stale_after": "2999-01-01"},
+        "glossary/odd.md": {**base, "title": "Odd review", "stale_after": "next spring"},
         "glossary/retired.md": {**base, "title": "Retired", "status": "deprecated"},
         "glossary/draft.md": {**base, "title": "Draft", "status": "draft", "verified": [{"by": "process:registrar", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/twice.md": {**base, "title": "Twice", "generated": {"by": "process:librarian", "at": "2026-01-03T00:00:00Z"},
@@ -943,6 +944,8 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         "glossary/offset.md": {**base, "title": "Offset", "generated": {"by": "process:librarian", "at": "2026-01-01T23:45:00Z"},
                                "verified": [{"by": "human:ann", "at": "2026-01-02T00:30:00+01:00"}]},
         "glossary/none.md": {k: v for k, v in base.items() if k != "verified"} | {"title": "Unchecked"},
+        "glossary/rechecked.md": {**base, "title": "Checked before", "verified": [{"by": "process:registrar", "at": "2025-12-31T00:00:00Z"}]},
+        "glossary/revised.md": {**base, "title": "Revised", "revised": {"by": "process:librarian", "at": "2026-01-05T00:00:00Z"}},
     })
     a_zip = tmp_path / "a.zip"
     host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
@@ -954,11 +957,14 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
     assert sorted(rows) == sorted([
         ["Past review", "confirmed by a person, 2026-01-02, past its review date (2026-02-01)"],
         ["Review later", "confirmed by a person, 2026-01-02"],
+        ["Odd review", "confirmed by a person, 2026-01-02, past its review date (next spring, which does not read as a date)"],
         ["Retired", "retired"],
         ["Draft", "checked by automation only, still a draft"],
         ["Twice", "confirmed by a person, 2026-01-04"],
         ["Offset", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-01)"],
         ["Unchecked", "nobody has checked this yet"],
+        ["Checked before", "edited since automation last checked it (checked 2025-12-31, edited 2026-01-01)"],
+        ["Revised", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)"],
     ]), r.out
 
 
@@ -1275,6 +1281,19 @@ def test_a_retirement_undone_without_a_confirmation_keeps_the_member_out(federat
     git = committed(host)
     rewrite(host, "a", {**member("a", federation["a_iri"], federation["a_zip"], federation["a_sha"], federation["d_iri"] + "domains/federation"), "status": "deprecated"})
     git("commit", "-qam", "a retired")
+    rewrite(host, "a", a_moved(federation, "v1.0.0", "2026-02-01T00:00:00Z"))
+    git("commit", "-qam", "a brought back by an edit no person confirmed")
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0 and "members/a: left out, because no person has confirmed it;" in r.out, r.out
+    assert federation["a_iri"] not in built_a(host)[0]
+
+
+def test_a_page_with_no_type_at_the_path_ends_the_walk(federation):
+    """The toolkit reads a page with no `type` as no concept, so the member left there, as it does when retired."""
+    host = federation["host"]
+    git = committed(host)
+    write(host / ".lokf" / "knowledge" / "members" / "a.md", "---\ntitle: A\n---\n\nA page for a while.\n")
+    git("commit", "-qam", "a is a page with no type")
     rewrite(host, "a", a_moved(federation, "v1.0.0", "2026-02-01T00:00:00Z"))
     git("commit", "-qam", "a brought back by an edit no person confirmed")
     r = federate(host, "build", "--no-attestation")

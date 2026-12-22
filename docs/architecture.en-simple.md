@@ -50,7 +50,7 @@ Each entry carries a label in plain words:
 
 - **Confirmed by a person**: a named person checked it against its source.
 - **Checked by automation only**: automation re-checked that the source still matches, but a person has not.
-- **Nobody has checked this yet**: no check of any kind is recorded.
+- **Nobody has checked this yet**: nobody has checked the entry as it reads now. An entry that changed after a check needs a new one.
 
 Other labels say an entry is **still a draft**, **edited since a person last confirmed it**, **past its review date** or **retired**. **Reopened** means a person confirmed it, and a new question is waiting.
 

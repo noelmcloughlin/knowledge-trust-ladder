@@ -12,9 +12,9 @@ Create a fresh **`.lokf/` sidecar** inside the repository this skill is invoked 
 > Sources: lokf.nolan-nichols.com is the canonical site for what LOKF *means*
 > (spec, Golden Rules). The tooling this skill installs comes from the
 > [`lokf` PyPI package](https://pypi.org/project/lokf/). With no Python, the
-> fallback (Step 4) is the raw schema from the commit tagged `v0.11.0`, which
+> fallback (Step 4) is the raw schema from the commit tagged `v0.12.0`, which
 > matches `templates/pyproject.toml`'s floor:
-> <https://raw.githubusercontent.com/nicholsn/lokf/5202660950def40259dcc8509662bf2593b3a1ef/lokf.yaml>.
+> <https://raw.githubusercontent.com/nicholsn/lokf/68d754cc39b206d7b3d06e1a2e197ea14f5386d9/lokf.yaml>.
 > The URL never names a tag or `main`: a tag can be moved, and `main` can be
 > ahead of the toolkit. Cite each for its own role in generated docs.
 

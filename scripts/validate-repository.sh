@@ -245,7 +245,7 @@ else
   else
     err "Rule 3's class list and lokf $lokf_floor's schema disagree: $(LC_ALL=C comm -3 <(printf '%s\n' "$rule3_classes") <(printf '%s\n' "$schema_classes") | tr -d '\t' | tr '\n' ' ')- the schema is the source; change Rule 3 and trust-fields.md to match it"
   fi
-  report_relations="$(grep -oE 'split\("[A-Za-z ]+", relnames' "$templates/scripts/knowledge-report.sh" | sed -E 's/^split\("//; s/", relnames$//' | tr ' ' '\n' | LC_ALL=C sort -u)"
+  report_relations="$(grep -oE 'split\("[A-Za-z_ ]+", relnames' "$templates/scripts/knowledge-report.sh" | sed -E 's/^split\("//; s/", relnames$//' | tr ' ' '\n' | LC_ALL=C sort -u)"
   if [[ -z "$report_relations" ]]; then
     err "could not find the relation fields knowledge-report.sh counts reliance from: its split(\"...\", relnames) line"
   elif [[ "$report_relations" == "$schema_relations" ]]; then

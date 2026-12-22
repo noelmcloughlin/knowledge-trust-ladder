@@ -488,7 +488,10 @@ def confirmed_text(concept, iri: str, path_iri: str, history: bool) -> tuple[dic
             if shown.stdout == here:
                 continue  # the text as it stands, already read
             older.write_bytes(shown.stdout)
-            data = read_frontmatter(older)
+            try:
+                data = read_frontmatter(older)
+            except (ValueError, yaml.YAMLError):
+                break  # a text the toolkit does not read as a concept confirms none
             if (data.get("id") or path_iri) != iri or str(data.get("status") or "") == "deprecated":
                 break
             if confirmed_by_person(data):
@@ -1885,9 +1888,12 @@ def link_counts(links: list[dict]) -> list[dict]:
 
 QUERIES = {
     "labels.rq": """# Each concept's trust label, with the bundle that asserted it (GRAPH ?g binds its base_iri).
-# The same rules as knowledge-report.sh, against the clock at the moment of the query:
-# the latest confirmation by a person counts, a retired concept reads as retired,
-# a draft says so, and a review date of today or earlier is named. One row per concept.
+# The same rules as knowledge-report.sh, against the clock at the moment of the query.
+# Only an event at or after the last change counts, the later of generated and revised,
+# as OKF 0.3 section 5.3 says. The latest confirmation by a person counts, a retired
+# concept reads as retired, and a draft says so. A review date of today or earlier is
+# named, as is one that does not read as a date, which OKF 0.3 never reads as fresh.
+# One row per concept.
 # Two times are compared as times, so one written with an offset sorts by its
 # moment. Where an engine cannot compare them, the spellings are compared.
 # Open questions and a reader's disputes are body text and feedback, not graph
@@ -1900,18 +1906,25 @@ SELECT ?g ?c ?title ?label WHERE {
   OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?confirmed) WHERE {
     GRAPH ?g { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(STRSTARTS(STR(?by), "human:")) }
   } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?edited) WHERE { GRAPH ?g { ?c prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?at . } } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MIN(SUBSTR(STR(?due), 1, 10)) AS ?review) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
+  OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?edited) WHERE { GRAPH ?g {
+    { ?c prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?at . } UNION { ?c lokf:revised ?rev . ?rev prov:endedAtTime ?at . } } } GROUP BY ?g ?c }
+  OPTIONAL { SELECT ?g ?c (MAX(?at) AS ?checkedAt) WHERE {
+    GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . }
+  } GROUP BY ?g ?c }
+  OPTIONAL { SELECT ?g ?c (MIN(IF(REGEX(STR(?due), "^[0-9]{4}-[0-9]{2}-[0-9]{2}"), SUBSTR(STR(?due), 1, 10), STR(?due))) AS ?review) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
+  BIND(COALESCE(REGEX(?review, "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"), false) AS ?dated)
   OPTIONAL { SELECT ?g ?c (SAMPLE(STR(?s)) AS ?status) WHERE { GRAPH ?g { ?c schema:creativeWorkStatus ?s . } } GROUP BY ?g ?c }
-  BIND(EXISTS { GRAPH ?g { ?c lokf:verified ?any . } } AS ?checked)
+  BIND(BOUND(?checkedAt) && COALESCE(!BOUND(?edited) || COALESCE(?checkedAt >= ?edited, STR(?checkedAt) >= STR(?edited)), false) AS ?checked)
   BIND(COALESCE(?status, "") AS ?state)
   BIND(COALESCE(BOUND(?confirmed) && BOUND(?edited) && COALESCE(?edited > ?confirmed, STR(?edited) > STR(?confirmed)), false) AS ?changed)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
          IF(?changed, CONCAT("edited since a person last confirmed it (confirmed ", SUBSTR(STR(?confirmed), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
          IF(BOUND(?confirmed), CONCAT("confirmed by a person, ", SUBSTR(STR(?confirmed), 1, 10)),
-         IF(?checked, "checked by automation only", "nobody has checked this yet"))),
+         IF(?checked, "checked by automation only",
+         IF(BOUND(?checkedAt) && BOUND(?edited), CONCAT("edited since automation last checked it (checked ", SUBSTR(STR(?checkedAt), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
+         "nobody has checked this yet")))),
          IF(?state = "draft", IF(BOUND(?confirmed), ", reopened", ", still a draft"), ""),
-         IF(COALESCE(?review <= SUBSTR(STR(NOW()), 1, 10), false), CONCAT(", past its review date (", ?review, ")"), ""))) AS ?label)
+         IF(BOUND(?review) && (!?dated || ?review <= SUBSTR(STR(NOW()), 1, 10)), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
 }
 ORDER BY ?g ?c
 """,
@@ -2277,7 +2290,7 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
     loaded: dict = {}  # base_iri -> the bundle as lokf loads it, for the links between bundles
     fit: list[str] = []
     domain_copy = work / "domain" / ".lokf" / "knowledge"
-    shutil.copytree(knowledge, domain_copy, ignore=shutil.ignore_patterns(".obsidian"))
+    shutil.copytree(knowledge, domain_copy, ignore=shutil.ignore_patterns(".*"))
     parsed[domain_copy] = bundle
     bundles = [("domain", domain_copy, None)] + [(m.slug, kdir, m) for m, _, kdir, _ in resolved]
     for slug, kdir, member in sorted(bundles, key=lambda b: b[2].base_iri if b[2] else domain_base):
@@ -2318,7 +2331,7 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
             check = run_lokf(["validate", str(kdir)])
             fit.append(f"- `{slug}`: " + ("validates against LOKF core" if check.returncode == 0 else "does not validate against LOKF core alone (a domain vocabulary of its own, or types outside LOKF): " + (check.stderr or check.stdout).strip().splitlines()[-1][:200]))
         try:
-            meta = read_frontmatter(kdir / "index.md") if opens_with_block((kdir / "index.md").read_text(encoding="utf-8")) else {}
+            meta = index_of((kdir / "index.md").read_text(encoding="utf-8"))
         except (ValueError, yaml.YAMLError):
             meta = {}
         pub = meta.get("publisher") or {}
@@ -2669,19 +2682,26 @@ def when(value) -> dt.datetime | None:
 def confirmed_by_person(data: dict) -> bool:
     """Whether a person confirmed the concept as it stands, by the rule knowledge-report.sh uses.
 
-    That takes a `verified` event whose actor starts human:, and no edit
-    stamped after the latest such event, because a later edit means the
-    person confirmed an earlier text.
+    That takes a `verified` event whose actor starts human: and whose time
+    reads, at or after the last change, because a later change means the
+    person confirmed an earlier text. The last change is `generated.at` or a
+    later `revised.at`. When the time of one does not read, an event is never
+    current, as OKF 0.3 section 5.3 says.
     """
     events = data.get("verified")
     events = [events] if isinstance(events, dict) else events if isinstance(events, list) else []
-    times = [when(e.get("at")) for e in events if isinstance(e, dict) and str(e.get("by", "")).startswith("human:")]
+    times = [t for e in events if isinstance(e, dict) and str(e.get("by", "")).startswith("human:") and (t := when(e.get("at"))) is not None]
     if not times:
         return False
-    generated = data.get("generated")
-    edited = when(generated.get("at")) if isinstance(generated, dict) else None
-    confirmed = max((t for t in times if t is not None), default=None)
-    return not (edited and confirmed and edited > confirmed)
+    changes = []
+    for key in ("generated", "revised"):
+        record = data.get(key)
+        if isinstance(record, dict):
+            changed = when(record.get("at"))
+            if changed is None:
+                return False
+            changes.append(changed)
+    return not changes or max(times) >= max(changes)
 
 
 def written_by_person(data: dict) -> bool:
@@ -2862,7 +2882,7 @@ def zip_base_iri(zip_path: pathlib.Path, what: str) -> str:
     """The base_iri a release zip's knowledge/index.md names, read without unpacking the zip, which obtain() has checked."""
     try:
         with zipfile.ZipFile(zip_path) as zf:
-            meta = frontmatter_of(zf.read("knowledge/index.md").decode("utf-8"))
+            meta = index_of(zf.read("knowledge/index.md").decode("utf-8"))
     except (KeyError, zipfile.BadZipFile, UnicodeDecodeError, ValueError, TypeError, yaml.YAMLError) as e:
         raise Failed(f"{what}: the zip holds no readable knowledge/index.md ({e})") from e
     base_iri = str(meta.get("base_iri") or "")
@@ -3107,7 +3127,7 @@ def served_add(spec: str, knowledge: pathlib.Path, domain_iri: str, cache: pathl
     try:
         refuse_private(folder + "/index.md")
         text = http_get(folder + "/index.md", max_bytes=1_000_000, member=True).decode("utf-8")
-        meta = frontmatter_of(text) if opens_with_block(text) else {}
+        meta = index_of(text)
     except (OSError, http.client.HTTPException, Failed, UnicodeDecodeError, ValueError, yaml.YAMLError):
         meta = {}
     if meta.get("base_iri") not in (None, base):
@@ -3321,7 +3341,7 @@ def _members(args, tmp: pathlib.Path) -> int:
         zip_path, verdict = obtain(probe, cache, args.max_bytes, not args.no_attestation)
         verdict += verify_schema(probe, cache, not args.no_attestation, args.max_bytes)
         kdir = unpack(zip_path, tmp / "add" / slug)
-        meta = read_frontmatter(kdir / "index.md")
+        meta = index_of((kdir / "index.md").read_text(encoding="utf-8"))
         base_iri = str(meta.get("base_iri") or "")
         if not base_iri:
             raise Failed(f"{owner}/{repo}: the zip's index.md names no base_iri")
@@ -3628,6 +3648,13 @@ def frontmatter_of(text: str) -> dict:
         path = pathlib.Path(tmp) / "concept.md"
         path.write_text(text, encoding="utf-8")
         return read_frontmatter(path)
+
+
+def index_of(text: str) -> dict:
+    """A bundle's index.md frontmatter as the toolkit reads an index, which does not need a `type`, or {} for a page without a block."""
+    from lokf.parse import parse_index_text
+
+    return parse_index_text(text, "index.md")
 
 
 def concept_markdown(doc: dict) -> str:

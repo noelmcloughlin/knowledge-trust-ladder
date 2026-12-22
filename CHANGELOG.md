@@ -4,6 +4,20 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **A retired concept's `superseded_by`, the successor OKF 0.3 names, comes before its `isReplacedBy` in the label, and the pen refuses an agent's change to it as it refuses one to `isReplacedBy`.**
+
+### Changed
+
+- **Only a `verified` event with `by` and `at`, not earlier than the concept's last edit, sets its rung, as OKF 0.3 sets the trust tier, so a concept edited since automation last checked it says so.**
+- **A file or folder whose name starts with a dot, such as an Obsidian vault's `.trash/`, is not part of the bundle for the report, the conventions, the pen or the federation build, as in OKF 0.3.**
+- **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
+
+### Fixed
+
+- **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
+
 ## [0.78.1] - 2026-12-23
 
 ### Fixed
