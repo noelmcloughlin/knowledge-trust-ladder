@@ -9,7 +9,7 @@ Nothing in the trust ladder changes. A concept derived from a wiki page is agent
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../.assets/ktl-ingest-dark.svg">
-    <img src="../.assets/ktl-ingest.svg" alt="Four kinds of source outside the repository feed the ingest: the manifest names them, the script fetches and converts them in a read-only job without an agent, and writes the mirror and the lock. One pull request, opened by the Sunday run and refreshed until a person merges it, is the review; the librarian on Monday derives concepts that cite the mirror file and the origin page" width="720" />
+    <img src="../.assets/ktl-ingest.svg" alt="Four kinds of source outside the repository feed the ingest: the manifest names them, the script fetches and converts them in a read-only job without an agent, and writes the mirror and the lock. One pull request, opened by the Sunday run and refreshed until a person merges it, is the review; the librarian's next run derives concepts that cite the mirror file and the origin page" width="720" />
   </picture>
 </p>
 
@@ -27,7 +27,7 @@ Nothing in the trust ladder changes. A concept derived from a wiki page is agent
 
 The pull request is opened on the branch `knowledge-ingest`. The sidecar's [automation page](../skills/ktl-sidecar/references/automation.md#knowledge-ingestyaml-knowledge-outside-the-repository) has the workflow's jobs and switches.
 
-A workflow runs the script on Sundays and keeps one pull request open with the changes, refreshed until a person merges it. The librarian's Monday run then finds each concept whose mirror file moved in its work list.
+A workflow runs the script on Sundays and keeps one pull request open with the changes, refreshed until a person merges it. The librarian's next run then finds each concept whose mirror file moved in its work list.
 
 ## Run it by hand
 

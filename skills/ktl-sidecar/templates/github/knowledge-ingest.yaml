@@ -33,7 +33,7 @@ name: Knowledge ingest
 # push to this workflow's own branch, leased to the commit the run read.
 on:
   schedule:
-    - cron: "10 4 * * 0" # Sundays at 04:10 UTC, so the librarian's Monday run follows a merged mirror
+    - cron: "10 4 * * 0" # Sundays at 04:10 UTC, so the librarian's next run reads a merged mirror
   workflow_dispatch:
     inputs:
       only:
