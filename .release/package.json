@@ -3,9 +3,9 @@
   "private": true,
   "description": "The release tools the semantic-release workflow installs with npm ci, each package and every dependency pinned by this folder's lockfile.",
   "dependencies": {
-    "@semantic-release/commit-analyzer": "13.0.1",
-    "@semantic-release/exec": "7.1.0",
+    "@semantic-release/commit-analyzer": "14.0.0",
+    "@semantic-release/exec": "8.0.1",
     "conventional-changelog-conventionalcommits": "10.4.1",
-    "semantic-release": "26.0.2"
+    "semantic-release": "26.0.3"
   }
 }
