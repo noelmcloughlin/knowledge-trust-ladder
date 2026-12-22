@@ -1005,7 +1005,7 @@ License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
         <title id="archify-diagram-title">Knowledge outside the repository</title>
-        <desc id="archify-diagram-description">Four kinds of source feed the ingest. The manifest names each; knowledge-ingest.sh fetches what moved in a read-only job without an agent, and writes the mirror and a state per item in the lock. One pull request, refreshed until a person merges it, is the review; the Monday librarian names each concept whose mirror file moved, and a concept cites the mirror file and its origin.</desc>
+        <desc id="archify-diagram-description">Four kinds of source feed the ingest. The manifest names each; knowledge-ingest.sh fetches what moved in a read-only job without an agent, and writes the mirror and a state per item in the lock. One pull request, refreshed until a person merges it, is the review; the librarian's next run names each concept whose mirror file moved, and a concept cites the mirror file and its origin.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -1148,8 +1148,8 @@ opened. The complete license is preserved in
         <text x="530" y="408.1" class="t-security" font-size="7" text-anchor="middle">Sunday run</text>
         </g>
 
-        <g id="node-librarian" data-node-id="librarian" data-node-label="The librarian" tabindex="0" role="button" aria-label="Focus The librarian, names each concept that moved, 03 / The review" aria-pressed="false" data-node-kind="backend" data-node-sublabel="names each concept that moved" data-node-tag="Monday" data-node-context="03 / The review">
-          <title>The librarian · names each concept that moved · 03 / The review · Monday</title>
+        <g id="node-librarian" data-node-id="librarian" data-node-label="The librarian" tabindex="0" role="button" aria-label="Focus The librarian, names each concept that moved, 03 / The review" aria-pressed="false" data-node-kind="backend" data-node-sublabel="names each concept that moved" data-node-tag="Weekly" data-node-context="03 / The review">
+          <title>The librarian · names each concept that moved · 03 / The review · Weekly</title>
           <rect x="465" y="470" width="130" height="58" rx="6" class="c-mask"/>
           <rect x="465" y="470" width="130" height="58" rx="6" class="c-backend" data-animate="node" style="--step: 8; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(471 476) scale(0.6875)">
@@ -1157,7 +1157,7 @@ opened. The complete license is preserved in
           </g>
           <text data-node-label="" x="530" y="501" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">The librarian</text>
           <text x="530" y="512" class="t-muted" font-size="7" text-anchor="middle">names each concept that moved</text>
-        <text x="530" y="522.1" class="t-backend" font-size="7" text-anchor="middle">Monday</text>
+        <text x="530" y="522.1" class="t-backend" font-size="7" text-anchor="middle">Weekly</text>
         </g>
 
         <g id="node-concept" data-node-id="concept" data-node-label="Concept" tabindex="0" role="button" aria-label="Focus Concept, cites the mirror and the origin, 03 / The review" aria-pressed="false" data-node-kind="database" data-node-sublabel="cites the mirror and the origin" data-node-tag="agent-derived" data-node-context="03 / The review">

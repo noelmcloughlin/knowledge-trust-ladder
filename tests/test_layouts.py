@@ -973,9 +973,70 @@ def test_a_scheduled_refresh_waits_while_an_earlier_pull_request_is_open():
     publish_to_steps = section(text, r"^  publish:", r"^    steps:")
     assert (
         has_line(refresh_to_steps, "    needs: earlier")
-        and has_line(refresh_to_steps, "    if: github.event_name != 'schedule' || needs.earlier.outputs.open == ''")
+        and has_line(
+            refresh_to_steps,
+            "    if: needs.earlier.outputs.due == 'true' && (github.event_name != 'schedule' || needs.earlier.outputs.open == '')",
+        )
         and has_line(publish_to_steps, "    needs: [earlier, refresh, apply]")
     ), "knowledge-librarian.yaml no longer holds a scheduled refresh back while an earlier pull request is open"
+
+
+def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101"):
+    """The step that decides whether today is the repository's day, extracted from the template, with `date` stubbed to say which weekday five hours ago was."""
+    step = write(tmp_path / "turn.sh", step_body(LIBRARIAN_YAML, "Decide whether today is this repository's day", r"^      # The run record"))
+    executable(
+        tmp_path / "stub" / "date",
+        '#!/usr/bin/env bash\n[ "$*" = "-u -d 5 hours ago +%u" ] || { echo "unexpected date call: $*" >&2; exit 2; }\necho "$STUB_TODAY"\n',
+    )
+    out = write(tmp_path / "turn.out", "")
+    result = run(
+        ["bash", step],
+        env={
+            "PATH": f"{tmp_path / 'stub'}:{os.environ['PATH']}",
+            "STUB_TODAY": today,
+            "EVENT": event,
+            "DAY": day,
+            "GITHUB_REPOSITORY_ID": repository_id,
+            "GITHUB_OUTPUT": out,
+        },
+    )
+    return result.rc, read(out), result.out
+
+
+def test_a_scheduled_run_goes_ahead_on_the_day_the_repository_id_picks_and_no_other(tmp_path):
+    # 1101 is 2 modulo 7: the third weekday, Wednesday.
+    assert turn_run(tmp_path, "3")[:2] == (0, "due=true\n")
+    rc, out, said = turn_run(tmp_path, "4")
+    assert (rc, out) == (0, "due=false\n") and "on Wednesdays (the repository's ID picks it" in said, said
+
+
+def test_a_run_a_person_starts_goes_ahead_on_any_day(tmp_path):
+    assert turn_run(tmp_path, "4", event="workflow_dispatch")[:2] == (0, "due=true\n")
+
+
+@pytest.mark.parametrize("day", ["Friday", "fri", "FRIDAY", "5"])
+def test_the_day_variable_names_the_weekday_in_words_or_a_number(tmp_path, day):
+    assert turn_run(tmp_path, "5", day=day)[:2] == (0, "due=true\n")
+    assert turn_run(tmp_path, "3", day=day)[:2] == (0, "due=false\n")
+
+
+def test_a_day_variable_that_names_no_weekday_fails_the_run(tmp_path):
+    rc, out, said = turn_run(tmp_path, "5", day="Fryday")
+    assert rc == 1 and out == "" and "KNOWLEDGE_LIBRARIAN_DAY names no weekday" in said and "Fryday" not in said, said
+
+
+def test_only_the_repository_s_day_reads_the_pull_requests_runs_the_agent_and_leaves_a_record():
+    text = read(LIBRARIAN_YAML)
+    earlier = section(text, r"^  earlier:", r"^  refresh:")
+    record = section(text, r"^  record:", r"^    steps:")
+    assert has_line(text, '    - cron: "0 5 * * *" # daily at 05:00 UTC; `earlier` lets one weekday\'s run go ahead'), "the schedule no longer fires daily"
+    assert has_line(earlier, "      due: ${{ steps.turn.outputs.due }}") and has_line(
+        section(earlier, r"- name: Read the pull requests this workflow opened", r"^        env:"),
+        "        if: steps.turn.outputs.due == 'true'",
+    ), "earlier no longer hands on the day, or reads pull requests on another day"
+    assert has_line(
+        record, "    if: always() && needs.earlier.result == 'success' && needs.earlier.outputs.due == 'true'"
+    ), "record no longer waits for the repository's day"
 
 
 def test_the_earlier_job_reads_pull_requests_under_a_read_only_token_and_runs_no_agent():
@@ -2128,7 +2189,7 @@ def test_the_run_record_is_written_by_a_read_only_job_that_runs_no_agent():
     record = section(text, r"^  record:", r"^  keep:")
     assert jobs["record"]["permissions"] == {"contents": "read"} and "environment" not in jobs["record"], jobs["record"].get("permissions")
     assert jobs["record"]["needs"] == ["earlier", "refresh", "apply", "publish"], jobs["record"]["needs"]
-    assert jobs["record"]["if"] == "always() && needs.earlier.result == 'success'", jobs["record"]["if"]
+    assert jobs["record"]["if"] == "always() && needs.earlier.result == 'success' && needs.earlier.outputs.due == 'true'", jobs["record"]["if"]
     assert not re.search(r"secrets\.|github\.token|knowledge-librarian\.sh", record), "record holds a secret or the token, or runs the agent"
     assert set(re.findall(r"vars\.(AGENT_[A-Z_]+)", record)) == {"AGENT_MODEL", "AGENT_CLI"}, re.findall(r"vars\.(AGENT_[A-Z_]+)", record)
     assert "uv run --locked python scripts/knowledge-runs.py write" in record

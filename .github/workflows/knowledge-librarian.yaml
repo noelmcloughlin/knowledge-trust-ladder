@@ -6,6 +6,11 @@ name: Knowledge Librarian
 # -> no PR; a scheduled week with nothing waiting for the librarian runs no
 # agent; and it is inert until KNOWLEDGE_LIBRARIAN_ENABLED is set to "true".
 #
+# The schedule fires every day, and a scheduled run goes ahead on one weekday
+# of this repository's own: KNOWLEDGE_LIBRARIAN_DAY when it is set, else the
+# one the repository's numeric ID picks. Repositories that share one agent
+# account share its usage limit, so their weekly runs fall on different days.
+#
 # A scheduled run also reads what became of the pull requests this workflow
 # opened before. While one is still open it opens no second one beside it.
 # And what a person declined, by closing one without merging, it does not
@@ -23,7 +28,7 @@ name: Knowledge Librarian
 # contents-write / pull-requests-write token used to push the branch and open
 # the PR, so a compromised agent cannot reach it.
 #
-# Every run that gets past the switch also leaves a run record: which skill,
+# Every run that gets past the switch on its day leaves a run record: which skill,
 # model and harness ran, on which commit, which checks ran and how the run
 # ended. `record`, read-only and with no agent, writes it from what the other
 # jobs report and checks it against .lokf/schema/run-record.yaml. `keep`
@@ -32,7 +37,7 @@ name: Knowledge Librarian
 # record could not be written fails `record`, and blocks nothing else.
 on:
   schedule:
-    - cron: "0 5 * * 1" # Mondays at 05:00 UTC
+    - cron: "0 5 * * *" # daily at 05:00 UTC; `earlier` lets one weekday's run go ahead
   workflow_dispatch:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
@@ -52,6 +57,7 @@ jobs:
     permissions:
       pull-requests: read # list this workflow's pull requests and their files
     outputs:
+      due: ${{ steps.turn.outputs.due }}
       open: ${{ steps.read.outputs.open }}
       declined: ${{ steps.read.outputs.declined }}
       record: ${{ steps.read.outputs.record }}
@@ -61,6 +67,43 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
+
+      # A scheduled run goes ahead on this repository's weekday alone, and a
+      # run a person starts on any day. The day is KNOWLEDGE_LIBRARIAN_DAY,
+      # Monday to Sunday or 1 to 7, else the repository's numeric ID modulo
+      # seven, which a rename or a transfer keeps. GitHub may start a
+      # scheduled run hours late, so the day is the one five hours before
+      # now: the cron line above fires at 05:00. Move the two together.
+      - name: Decide whether today is this repository's day
+        id: turn
+        env:
+          DAY: ${{ vars.KNOWLEDGE_LIBRARIAN_DAY }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          how="KNOWLEDGE_LIBRARIAN_DAY sets it"
+          case "$(printf '%s' "$DAY" | tr '[:upper:]' '[:lower:]')" in
+            "") day=$((GITHUB_REPOSITORY_ID % 7 + 1)); how="the repository's ID picks it, and KNOWLEDGE_LIBRARIAN_DAY sets another" ;;
+            1 | mon | monday) day=1 ;;
+            2 | tue | tuesday) day=2 ;;
+            3 | wed | wednesday) day=3 ;;
+            4 | thu | thursday) day=4 ;;
+            5 | fri | friday) day=5 ;;
+            6 | sat | saturday) day=6 ;;
+            7 | sun | sunday) day=7 ;;
+            *)
+              echo "::error::KNOWLEDGE_LIBRARIAN_DAY names no weekday. Set it to a day from Monday to Sunday, or a number from 1 (Monday) to 7."
+              exit 1
+              ;;
+          esac
+          names=(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
+          today="$(date -u -d '5 hours ago' +%u)"
+          if [ "$EVENT" != schedule ] || [ "$today" = "$day" ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "due=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "knowledge-librarian: a scheduled run goes ahead here on ${names[day - 1]}s ($how)."
 
       # The run record's start time, from the first job of the run.
       - name: Note when the run started
@@ -88,6 +131,7 @@ jobs:
       # is printed.
       - name: Read the pull requests this workflow opened
         id: read
+        if: steps.turn.outputs.due == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -151,10 +195,11 @@ jobs:
   refresh:
     name: Refresh the LOKF bundle (agent, read-only)
     needs: earlier
-    # A scheduled run opens no second pull request beside one that still waits
-    # for review. The default branch is where it was, so the agent would
-    # propose that change again. A run a person starts goes ahead.
-    if: github.event_name != 'schedule' || needs.earlier.outputs.open == ''
+    # A scheduled run goes ahead on this repository's day alone, and opens no
+    # second pull request beside one that still waits for review. The default
+    # branch is where it was, so the agent would propose that change again. A
+    # run a person starts goes ahead.
+    if: needs.earlier.outputs.due == 'true' && (github.event_name != 'schedule' || needs.earlier.outputs.open == '')
     runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}
     # The agent sets no time limit of its own, so this stops a run that hangs.
     timeout-minutes: 60
@@ -869,8 +914,8 @@ jobs:
             console.log(`Opened PR #${pr.number}: ${pr.html_url}`);
             core.setOutput('number', String(pr.number));
 
-  # The run record. Every run that got past the switch gets one, however the
-  # other jobs ended, so this job waits for them all and runs whether they
+  # The run record. Every run that got past the switch on its day gets one,
+  # however the other jobs ended, so this job waits for them all and runs whether they
   # succeeded, failed, were skipped or were cancelled. It runs no agent and
   # holds a read-only token. What it writes comes from the workflow's own
   # context; from `earlier`, `apply` and `publish`, which ran no agent; and
@@ -885,7 +930,7 @@ jobs:
   record:
     name: Write the run record (read-only, no agent)
     needs: [earlier, refresh, apply, publish]
-    if: always() && needs.earlier.result == 'success'
+    if: always() && needs.earlier.result == 'success' && needs.earlier.outputs.due == 'true'
     runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:

@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "locale": "en",
     "translations": {
-      "diagram.description.dataflow": "Four kinds of source feed the ingest. The manifest names each; knowledge-ingest.sh fetches what moved in a read-only job without an agent, and writes the mirror and a state per item in the lock. One pull request, refreshed until a person merges it, is the review; the Monday librarian names each concept whose mirror file moved, and a concept cites the mirror file and its origin."
+      "diagram.description.dataflow": "Four kinds of source feed the ingest. The manifest names each; knowledge-ingest.sh fetches what moved in a read-only job without an agent, and writes the mirror and a state per item in the lock. One pull request, refreshed until a person merges it, is the review; the librarian's next run names each concept whose mirror file moved, and a concept cites the mirror file and its origin."
     },
     "repository": {
       "url": "https://github.com/noelmcloughlin/knowledge-trust-ladder.git",
@@ -183,10 +183,10 @@
         {
           "path": "docs/ingest.md",
           "line": 30,
-          "label": "the Monday run finds what moved"
+          "label": "the next run finds what moved"
         }
       ],
-      "tag": "Monday"
+      "tag": "Weekly"
     },
     {
       "id": "concept",

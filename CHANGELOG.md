@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The scheduled librarian runs on each repository's own weekday, so hosts sharing one agent account no longer exhaust its usage limit together; `KNOWLEDGE_LIBRARIAN_DAY` picks the day.**
+
 ## [0.78.0] - 2026-12-17
 
 ### Added

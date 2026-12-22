@@ -73,7 +73,7 @@ on:
       - ".lokf/scripts/knowledge-federate.py"
       - ".github/workflows/knowledge-federation.yaml"
   schedule:
-    - cron: "41 5 * * 1" # Mondays at 05:41 UTC, after the librarian's own slot
+    - cron: "41 5 * * 1" # Mondays at 05:41 UTC
   workflow_dispatch:
     inputs:
       tag:

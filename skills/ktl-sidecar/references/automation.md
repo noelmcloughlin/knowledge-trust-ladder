@@ -26,6 +26,7 @@ Every variable below is a **repository variable**: Settings, Secrets and variabl
 | Name | Kind | Workflow | What it does |
 | --- | --- | --- | --- |
 | `KNOWLEDGE_LIBRARIAN_ENABLED` | variable | `knowledge-librarian.yaml` | `true` runs the agent; anything else skips it |
+| `KNOWLEDGE_LIBRARIAN_DAY` | variable | `knowledge-librarian.yaml` | optional: the weekday a scheduled run goes ahead, `Monday` to `Sunday`; unset, the repository's ID picks one ([below](#knowledge-librarianyaml-the-scheduled-refresh-loop)) |
 | `AGENT_CLI` | variable, or a secret in `knowledge-librarian` when it must embed a credential | `knowledge-librarian.yaml` | the agent command ([below](#setting-it-up)) |
 | `AGENT_PROMPT_FLAG` | variable | `knowledge-librarian.yaml` | optional: where the prompt goes, `-p` by default ([below](#any-other-agent)) |
 | `AGENT_MODEL` | variable | `knowledge-librarian.yaml` | optional: the model's id, which each run record names ([below](#the-run-record)) |
@@ -86,9 +87,9 @@ The workflows still read a repository secret of the same name, so a host keeps w
 
 ## `knowledge-librarian.yaml`: the scheduled refresh loop
 
-It runs weekly (Mondays 05:00 UTC) and on demand, in six jobs:
+It runs once a week, on a weekday of the repository's own, and on demand, in six jobs:
 
-- **`earlier`** reads what became of the pull requests this workflow opened before. Its token can read pull requests and nothing else. It checks nothing out and does not run an agent.
+- **`earlier`** decides whether today is the repository's day, and reads what became of the pull requests this workflow opened before. Its token can read pull requests and nothing else. It checks nothing out and does not run an agent.
 - **`refresh`** is read-only. It checks out the full history, sets up `uv`, installs the sidecar, runs the reviewed agent wrapper, and diffs `.lokf/knowledge/` only, so tool artifacts such as a fresh `uv.lock` never trigger a pull request. If anything changed it uploads the patch file the agent wrote, and nothing it made from it. The agent shares this job's runner, so the job's own pen and checks only stop a bad run early.
 - **`apply`** is read-only and does not run an agent, on a runner of its own. It installs the sidecar from its lock, writes the patch file with the default branch's pen, runs `lokf validate --check-refs` and the conventions script, and packages the change as a patch artifact. The patch carries `.lokf/feedback.md`, the reader-feedback file ktl-docent writes and the librarian consumes, and `.lokf/questions.md`, the ledger a handled entry moves into. The hand-off the pen took from the patch file is uploaded beside it.
 - **`publish`** is the privileged job and does not run agent code. It applies that patch on a clean checkout and checks the result before it commits. Then it commits to a fresh `knowledge-librarian/<date>-<run_id>` branch and opens a review pull request via `github-script`. It fills that pull request itself, with `knowledge-report.sh` on its own checkout: the bundle's health line, and what the change does to the record. The pull request also says how `lokf validate` and the conventions script ended in `apply`, since the registrar's gate does not run on a pull request this workflow opens. The hand-off goes under *From the librarian*, as the agent's own words.
@@ -96,6 +97,8 @@ It runs weekly (Mondays 05:00 UTC) and on demand, in six jobs:
 - **`keep`** holds `contents: write` and `pull-requests: write`, checks out nothing and runs no repository code. It adds the record to the standing pull request of run records.
 
 **A quiet week does not run an agent.** A scheduled run asks `knowledge-report.sh quiet` first, in a step before the agent's, and skips the agent when nothing waits for it. Work waits when a source moved after its concept's stamp, its own body changed since, or a person left a note after the librarian last wrote or checked that concept. It waits too when reader feedback is on file, or a concept has no stamp, as the skeleton's do. A scheduled run in a month's first seven days goes ahead regardless. The work list never fetches a source given as a URL and does not name a file that the source map leaves out, so the librarian reads both at least monthly. A run you start from the Actions tab always runs the agent. Change the cadence in the `run` line of the step that decides, *Decide whether the agent runs*.
+
+**One weekday for each repository.** The schedule fires daily at 05:00 UTC, and a scheduled run goes ahead only on the repository's own weekday: `KNOWLEDGE_LIBRARIAN_DAY` when it is set, otherwise the repository's numeric ID modulo seven, which a rename or a transfer keeps. Repositories that share one agent account share its usage limit, so their runs fall on different days. On the other six days a scheduled run ends after `earlier` and does not leave a record. A run you start goes ahead on any day.
 
 A moved source stops making work once the librarian's own question covers it: an open question of its own that names the source's path, committed no earlier than the source's last change. The usual case is a concept a person confirmed whose source is then deleted. Only the curator retires that concept, so the librarian asks once and the week is quiet again. The source makes work again when it changes after the question.
 
@@ -125,6 +128,7 @@ The workflow is **inert until set up**. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset
 | Repository variable | Value |
 | --- | --- |
 | `KNOWLEDGE_LIBRARIAN_ENABLED` | `true`: turns on the scheduled run; anything else (or unset) leaves every job skipped |
+| `KNOWLEDGE_LIBRARIAN_DAY` | optional. The weekday a scheduled run goes ahead: `Monday` to `Sunday`, or `1` to `7`. Unset, the repository's numeric ID picks one |
 | `AGENT_CLI` | your non-interactive agent command; the wrapper appends `-p "<prompt>"`. The two commands below are the ones this file vouches for, and [any other agent](#any-other-agent) says what a third must do. Keep the credential out of it; if it must embed one, make it a *secret* named `AGENT_CLI` instead, which the workflow also reads |
 | `AGENT_PROMPT_FLAG` | optional. The flag the prompt follows, `-p` unless set, or `arg` for an agent that takes the prompt as its bare last argument. Leave it unset for the two commands below |
 | `AGENT_API_KEY_ENV` | the environment variable the agent reads its credential from: `COPILOT_GITHUB_TOKEN` for Copilot CLI, `ANTHROPIC_API_KEY` for Claude Code |
@@ -132,7 +136,7 @@ The workflow is **inert until set up**. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset
 | `KNOWLEDGE_RETRIEVAL` | optional. `true`: each run that changes the bundle makes one more agent call and the pull request carries a retrieval score ([below](#knowledge-reportsh-what-a-program-can-say-about-the-bundle)). Unset, nothing is scored |
 | `AGENT_MODEL` | optional. The model's id, such as `claude-opus-5-5`, which each run record names ([below](#the-run-record)). The workflow does not pass it to the agent: name the same model in `AGENT_CLI` when the agent should run it. Unset, the record names no model |
 
-Set each one under **Repository variables** (Settings, Secrets and variables, Actions, Variables), or with `gh variable set <name> --body <value>`. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because this workflow's `earlier` job and `knowledge-federation.yaml`'s `nudge` job read it in their own `if:`, and a job's `if:` reads only repository and organization variables. This workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. Keep them beside the switch all the same, so that every switch sits in one place.
+Set each one under **Repository variables** (Settings, Secrets and variables, Actions, Variables), or with `gh variable set <name> --body <value>`. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because this workflow's `earlier` job and `knowledge-federation.yaml`'s `nudge` job read it in their own `if:`, and a job's `if:` reads only repository and organization variables. `KNOWLEDGE_LIBRARIAN_DAY` must be one too, since `earlier` does not run in an Environment. This workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. Keep them beside the switch all the same, so that every switch sits in one place.
 
 | Secret, in the `knowledge-librarian` Environment ([above](#keep-each-secret-in-its-environment)) | Value |
 | --- | --- |
@@ -204,7 +208,7 @@ Whichever agent, the wrapper's prompt does not name a vendor. It tells the agent
 
 ### The run record
 
-Every run that gets past `KNOWLEDGE_LIBRARIAN_ENABLED` leaves one file in `.lokf/runs/`, named by the day it ended and its run id, such as `2026-12-08-14230911-1.yaml`. It says:
+Every run that gets past `KNOWLEDGE_LIBRARIAN_ENABLED` on the repository's day leaves one file in `.lokf/runs/`, named by the day it ended and its run id, such as `2026-12-08-14230911-1.yaml`. It says:
 
 - which software ran: the ktl-librarian skill at its release, or at the commit in the skills repository itself; the model `AGENT_MODEL` names; and the harness, `AGENT_CLI` as the variable gives it;
 - what the run used and generated: the commit it read, and the digests of the work list the agent started from and of the patch file it wrote;
@@ -229,7 +233,7 @@ gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workf
 
 The same setting lets a workflow approve a pull request. None of the workflows that the sidecar installs does, and the registrar's gate counts an approval only from the person a confirmation names, so a workflow's approval never stands in for one.
 
-Whichever agent, set the switch, then run the workflow once by hand from the Actions tab before its first Monday, and read the agent's log for denied tool calls. `ktl gh enable librarian --run` does both. A run that ends with *the agent wrote no `.lokf/patch.yaml`* on a bundle with work waiting usually means a denied write, and a scheduled run then carries a warning annotation: look for the agent's file tool in the log, and anchor or widen the approval to the patch file.
+Whichever agent, set the switch, then run the workflow once by hand from the Actions tab before its first scheduled run, and read the agent's log for denied tool calls. `ktl gh enable librarian --run` does both. A run that ends with *the agent wrote no `.lokf/patch.yaml`* on a bundle with work waiting usually means a denied write, and a scheduled run then carries a warning annotation: look for the agent's file tool in the log, and anchor or widen the approval to the patch file.
 
 ## `knowledge-librarian.sh`: the agent wrapper
 
@@ -417,7 +421,7 @@ It runs weekly (Sundays 04:10 UTC) and on demand, in two jobs:
 - **`ingest`** is read-only. It hands the script the secrets whose names start `KNOWLEDGE_INGEST_`, from the `knowledge-ingest` Environment, and not any others, reads the repository's visibility, and runs the host's own `.lokf/scripts/knowledge-ingest.sh`. The script lists each entry, fetches what moved, converts it, writes the mirror and the lock, and refuses what the manifest's caps and the repository's visibility do not allow. It does not start work after 25 minutes, inside the job's 30, and leaves what it did not reach to the next run. The change goes to `publish` as a patch, and the run's summary to the job's page.
 - **`publish`** holds the write token and no secret. It refuses a patch that touches anything but `.lokf/mirror/` and the lock, applies it on a clean checkout, commits it as `knowledge-ingest[bot]`, pushes the branch `knowledge-ingest` and opens the pull request, or refreshes the open one. The body is the run's summary and then `.github/PULL_REQUEST_TEMPLATE/knowledge-ingest.md`, whose checklist is the reviewer's.
 
-**One pull request at a time, refreshed until it is merged.** A later run replaces the branch's one commit with today's mirror and writes the body again. A scheduled run also prunes: a mirror file whose source is gone or has left the selection, that no concept cites, and that an earlier run recorded so, is removed, and the diff shows it. A pull request a person added a commit to is left alone. One a person closed without merging is a no: a scheduled run proposes the mirror again only once `.lokf/ingest.yaml` has changed, and a run started by hand proposes it now. The librarian's Monday run then finds each concept whose mirror file moved in its work list, as it finds any moved source, and reads only those.
+**One pull request at a time, refreshed until it is merged.** A later run replaces the branch's one commit with today's mirror and writes the body again. A scheduled run also prunes: a mirror file whose source is gone or has left the selection, that no concept cites, and that an earlier run recorded so, is removed, and the diff shows it. A pull request a person added a commit to is left alone. One a person closed without merging is a no: a scheduled run proposes the mirror again only once `.lokf/ingest.yaml` has changed, and a run started by hand proposes it now. The librarian's next run then finds each concept whose mirror file moved in its work list, as it finds any moved source, and reads only those.
 
 ### Setting it up
 
