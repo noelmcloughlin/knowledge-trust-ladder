@@ -1,0 +1,17 @@
+id: 50803718255-1
+workflow: knowledge-librarian
+trigger: schedule
+started_at: '2026-12-21T12:46:26Z'
+ended_at: '2026-12-21T12:48:00Z'
+commit: c4a7b7f0a38a8c0f7cb33f67e905377b8dfb810f
+work_list: sha256:a2c12eaa8273f261d74cd788b4a3702196adf39b14b2e07eb8266e757274c1fb
+agents:
+- role: skill
+  name: ktl-librarian
+  version: c4a7b7f0a38a8c0f7cb33f67e905377b8dfb810f
+- role: harness
+  name: npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools
+    Read,Edit(/.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)
+agent_exit: 1
+outcome: agent_failed
+url: https://github.com/noelmcloughlin/knowledge-trust-ladder/actions/runs/50803718255/attempts/1
