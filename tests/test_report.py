@@ -2168,7 +2168,10 @@ def test_a_tab_inside_a_value_moves_no_cell_of_a_label(tmp_path, line):
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
     write(kk / "x" / "one.md", f"---\ntype: Service\n{line}\n{STAMP}---\n")
     labels = report(tmp_path, "labels").out.splitlines()
-    assert len(labels) == 1 and labels[0].endswith(" (x/one.md) - nobody has checked this yet") and "\t" not in labels[0], labels
+    rung = labels[0].split(" (x/one.md) - ", 1)[-1] if labels else ""
+    # A reader that follows OKF 0.3 names a status OKF does not define after the rung, so only that case may say more.
+    named = "status:" in line and rung.startswith("nobody has checked this yet, status ")
+    assert len(labels) == 1 and (rung == "nobody has checked this yet" or named) and "\t" not in labels[0], labels
     assert "Confirmed by a person: 0 of 1 · Checked by automation only: 0 · Nobody has checked: 1 ·" in report(tmp_path, "health").out
 
 
