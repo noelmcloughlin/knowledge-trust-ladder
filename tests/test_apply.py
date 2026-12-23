@@ -2079,6 +2079,32 @@ def test_an_operation_that_leaves_the_frontmatter_alone_writes_it_back_as_it_was
     assert read(path).startswith(block) and "is it so?" not in read(path), f"the pen rewrote a frontmatter block it did not change: {read(path)}"
 
 
+@pytest.mark.parametrize(
+    "op",
+    [
+        '  - {op: patch, path: playbooks/extended.md, edits: [{replace: {target: "The old text.", content: "The new text."}}], log: the text changed}',
+        '  - {op: rewrite, path: playbooks/extended.md, body: "# Overview\\n\\nThe new text.", log: the text changed}',
+        "  - {op: retype, path: playbooks/extended.md, type: Policy, log: it is a rule}",
+    ],
+    ids=["patch", "rewrite", "retype"],
+)
+def test_a_restamp_keeps_the_keys_of_generated_that_the_pen_does_not_write(ka, op):
+    """OKF 0.3, section 4.1: a producer that changes a file keeps the keys it does not know, inside `generated` too. The pin goes, since it named the earlier text."""
+    path = kb_of(ka) / "playbooks" / "extended.md"
+    write(
+        path,
+        lines(
+            "---", "type: Playbook", "id: https://acme.example/knowledge/playbooks/extended", "title: Extended", "description: extended.",
+            "generated:", "  by: reference_agent/1.0", '  at: "2026-01-01T00:00:00Z"', '  revision: "abc1234"', "  x-acme-run: r-17", "  x-acme-cost: {tokens: 1200}",
+            "x-acme-owner: team:platform", "status: draft", "---", "", "# Overview", "", "The old text.",
+        ),
+    )
+    applies(ka, lines("ops:", op))
+    block = read(path).split("---\n")[1]
+    assert has_line(block, "  by: process:ktl-librarian") and not has_line(block, '  at: "2026-01-01T00:00:00Z"') and "abc1234" not in block, f"the pen did not restamp generated: {block}"
+    assert has_line(block, "  x-acme-run: r-17") and "tokens: 1200" in block and has_line(block, "x-acme-owner: team:platform"), f"the pen dropped a key it does not know: {block}"
+
+
 def test_a_root_index_or_a_log_the_pen_cannot_read_is_a_finding_not_a_traceback(ka):
     index = kb_of(ka) / "index.md"
     kept = read(index)

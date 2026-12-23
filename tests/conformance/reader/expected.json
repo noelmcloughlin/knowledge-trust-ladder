@@ -21,7 +21,8 @@
       "draft"
     ],
     "services/archived.md": [
-      "unchecked"
+      "unchecked",
+      "other-status"
     ],
     "services/bare-mapping.md": [
       "confirmed"

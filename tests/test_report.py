@@ -803,6 +803,75 @@ def test_only_a_current_event_that_gives_by_and_at_sets_the_rung(tmp_path, head,
     assert has_line(labels, f"- One (x/one.md) - {label}") and counted in health, f"report script misread the events: {labels}; {health}"
 
 
+@pytest.mark.parametrize(
+    ("by", "label"),
+    [
+        ("human:ada", "confirmed by a person, 2026-01-06"),
+        ("team:finance", "checked by automation only"),
+        ("reference_agent/2.1", "checked by automation only"),
+        ("HUMAN:ada", "checked by automation only"),
+        ('"human:"', "nobody has checked this yet"),
+        ('"human:ada lovelace"', "nobody has checked this yet"),
+        ("ada", "nobody has checked this yet"),
+        ("a/b/c", "nobody has checked this yet"),
+    ],
+    ids=["a person", "a team", "a tool and its version", "human in capitals", "human with no id", "a space in the id", "no scheme", "two slashes"],
+)
+def test_an_event_counts_only_when_its_by_is_an_actor(tmp_path, by, label):
+    """OKF 0.3 section 7 writes an actor as <scheme>:<id>, or <producer>/<version> for a tool. An event whose `by` is neither is no event, as lokf reads it, and `human:` with no id names no person."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", f'---\ntype: Service\ntitle: One\n{MADE}verified:\n  - by: {by}\n    at: "2026-01-06T00:00:00Z"\n---\n')
+    labels = report(tmp_path, "labels", "x/one.md").out
+    health = report(tmp_path, "health").out
+    rung = {"confirmed by a person": "Confirmed by a person: 1 of 1 ·", "checked by automation": "Checked by automation only: 1 ·"}
+    counted = next((v for k, v in rung.items() if label.startswith(k)), "Nobody has checked: 1 ·")
+    assert has_line(labels, f"- One (x/one.md) - {label}") and counted in health, f"report script misread the actor {by}: {labels}; {health}"
+
+
+def test_a_markdown_file_with_no_type_is_no_concept(tmp_path):
+    """OKF 0.3 section 3.2: a Markdown file with no frontmatter, or with no `type` in it, is no concept, and a bundle may hold one, such as a README.md. lokf skips it, so no label and no count includes it, and the report names it once."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", "---\ntype: Service\ntitle: One\n---\n")
+    write(kk / "README.md", "# About this folder\n")
+    write(kk / "x" / "absent.md", "---\ntitle: Absent\nstatus: deprecated\n---\n")
+    write(kk / "x" / "empty.md", '---\ntype: ""\ntitle: Empty\n---\n')
+    write(kk / "x" / "null.md", "---\ntype: null  # not yet\ntitle: Null\n---\n")
+    write(kk / "x" / "listed.md", "---\ntype: [Service]\ntitle: Listed\n---\n")
+    write(kk / "x" / "spaces.md", '---\ntype: "  "\ntitle: Spaces\n---\n')
+    whole = report(tmp_path).out
+    start = whole.splitlines().index("Markdown files with no type, which are not concepts: 6")
+    assert whole.splitlines()[start + 1 : start + 7] == ["- README.md", "- x/absent.md", "- x/empty.md", "- x/listed.md", "- x/null.md", "- x/spaces.md"], whole
+    assert report(tmp_path, "labels").out.splitlines() == ["- One (x/one.md) - nobody has checked this yet"]
+    assert "Confirmed by a person: 0 of 1 ·" in report(tmp_path, "health").out and "Retired: 0" in report(tmp_path, "health").out
+    assert has_line(report(tmp_path, "labels", "x/absent.md").out, "- x/absent.md - no such concept in this bundle")
+    assert "Vocabulary fit: fine" in whole, whole
+
+
+def test_a_bundle_whose_files_all_carry_a_type_names_no_file_as_no_concept(kr):
+    assert "which are not concepts" not in report(kr).out
+
+
+def test_a_link_that_leaves_the_bundle_is_not_read(tmp_path):
+    """OKF 0.3 section 3.2: a consumer reads only the files under the bundle root. A link that ends inside the bundle is read, as lokf reads it, and one that ends outside it, under a name that starts with a dot, or nowhere is not."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    confirmed = '---\ntype: Service\ntitle: {}\nverified:\n  - by: human:ada\n    at: "2026-01-02T10:00:00Z"\n---\n'
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", confirmed.format("One"))
+    write(tmp_path / "outside.md", confirmed.format("Outside"))
+    write(kk / ".kept" / "hidden.md", confirmed.format("Hidden"))
+    (kk / "x" / "absolute.md").symlink_to(tmp_path / "outside.md")
+    (kk / "x" / "relative.md").symlink_to("../../../outside.md")
+    (kk / "x" / "chained.md").symlink_to("relative.md")
+    (kk / "x" / "dotted.md").symlink_to("../.kept/hidden.md")
+    (kk / "x" / "nowhere.md").symlink_to("gone.md")
+    (kk / "x" / "same.md").symlink_to("one.md")
+    labels = report(tmp_path, "labels")
+    assert labels and labels.out.splitlines() == ["- One (x/one.md) - confirmed by a person, 2026-01-02", "- One (x/same.md) - confirmed by a person, 2026-01-02"], labels.out
+    assert "Confirmed by a person: 2 of 2 ·" in report(tmp_path, "health").out
+
+
 def test_the_curators_queue_says_when_automation_last_checked_an_edited_concept(tmp_path):
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
@@ -864,6 +933,34 @@ def test_a_review_date_that_does_not_read_is_never_fresh(tmp_path, value, words)
         assert "x/odd.md (" not in whole, f"report script counted a review date that does not read as due soon: {whole}"
     else:
         assert "review date" not in labels and " Past review date: 0 " in health, f"report script read {value} as a review date: {labels}; {health}"
+
+
+@pytest.mark.parametrize(
+    ("value", "words"),
+    [
+        ("archived", ", status archived"),
+        ("Deprecated", ", status Deprecated"),
+        ('"in review, (x/fake.md)"', ", status in review x/fake.md"),
+        ('"(,)"', ", status that does not read"),
+        ('"null"', ", status null"),
+        ("stable", None),
+        ("null", None),
+        ("~", None),
+        ('""', None),
+        ("[]", None),
+    ],
+)
+def test_a_status_okf_does_not_define_follows_the_rung_as_written(tmp_path, value, words):
+    """OKF 0.3 section 5.4: a status other than draft, stable and deprecated is not stable, and a reader shows the value. The label carries it after the rung, with a tab, a round bracket or a comma as a space, so that it does not part a label and cannot pass for a concept's path. The rung and the counts stay. A null, empty or empty-list status is an absent one (11.2), and a quoted "null" is text."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    events = "generated:\n  by: process:kt\n  at: 2026-01-01T00:00:00Z\nverified:\n  - by: human:ann\n    at: 2026-01-02T00:00:00Z\n"
+    write(kk / "x" / "odd.md", f"---\ntype: Service\ntitle: Odd\nstatus: {value}\nstale_after: 2026-01-01\n{events}---\n")
+    labels = report(tmp_path, "labels", "x/odd.md").out.strip()
+    assert labels == f"- Odd (x/odd.md) - confirmed by a person, 2026-01-02{words or ''}, past its review date (2026-01-01)", labels
+    whole = report(tmp_path).out
+    assert "Confirmed by a person: 1 of 1 " in whole and " Drafts: 0 " in whole, whole
+    assert ("- x/odd.md: status " in whole) == bool(words), f"vocabulary fit and the label disagree on the status {value}: {whole}"
 
 
 @pytest.mark.parametrize(

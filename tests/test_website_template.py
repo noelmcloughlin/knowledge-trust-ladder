@@ -1236,6 +1236,29 @@ def test_the_bundle_s_adapter_asks_for_no_label_where_the_report_prints_none():
     assert adapter.index(skip) < adapter.index("transform.Unmarshal") < adapter.index("$.AddPage"), "it is passed over before its frontmatter is read"
     assert '{{- if eq (path.Base $id) "index" -}}' in adapter and '{{- else if eq $id "log" -}}' in adapter, "a folder's index.md is its page, and the root's log.md the bundle log"
     assert "printed no label for %s.md" in read(SITE_TEMPLATES / "layouts" / "_partials" / "trust.html")
+    untyped = '{{- if not (or (eq (path.Base $id) "index") (eq $id "log") (and (eq (printf "%T" $type) "string") (strings.TrimSpace $type))) }}{{ continue }}{{ end -}}'
+    assert untyped in adapter and adapter.index("transform.Unmarshal") < adapter.index(untyped) < adapter.index("$.AddPage"), (
+        "a file with no type is no concept (OKF 0.3, section 3.2), so it gets no page once its frontmatter is read"
+    )
+
+
+def test_a_label_parts_into_its_rung_and_what_follows_at_the_first_flag_the_report_prints():
+    """trust.html shows the rung apart from the flags after it. Every flag knowledge-report.sh prints parts the label, a status that OKF does not define among them, so no flag is shown as part of the rung."""
+    source = read(SITE_TEMPLATES / "layouts" / "_partials" / "trust.html")
+    pattern = re.search(r"replaceRE `([^`]+)` \"\\x00\$1\" \$label 1", source).group(1)
+
+    def parts(label):
+        return re.sub(pattern, "\x00\\1", label, count=1).split("\x00")
+
+    assert parts("checked by automation only") == ["checked by automation only"]
+    assert parts("nobody has checked this yet, still a draft") == ["nobody has checked this yet", "still a draft"]
+    assert parts("confirmed by a person, 2026-01-02, against 3f9c2a1, reopened 2026-02-01 by ann: 1 question waits") == [
+        "confirmed by a person, 2026-01-02, against 3f9c2a1", "reopened 2026-02-01 by ann: 1 question waits"]
+    assert parts("confirmed by a person, 2026-01-02, status archived, past its review date (2026-01-01)") == [
+        "confirmed by a person, 2026-01-02", "status archived, past its review date (2026-01-01)"]
+    assert parts("edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05), a reader disputed this on 2026-02-01") == [
+        "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)", "a reader disputed this on 2026-02-01"]
+    assert read(REPO / "website" / "layouts" / "_partials" / "trust.html") == source, "the site of this repository parts a label as the template does"
 
 
 def test_the_badge_and_the_health_page_count_the_concepts_the_health_line_counts():

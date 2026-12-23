@@ -47,6 +47,9 @@
 #                                the label says when and by whom. The rung
 #                                stays, since the confirmation stands as of
 #                                its date
+#   status <value>               a `status` that is none of draft, stable and
+#                                deprecated, shown as written: OKF 0.3 (5.4)
+#                                reads such a concept as not stable
 #   past its review date         `stale_after` is today or earlier, or does
 #                                not read as a date, which is then shown as
 #                                written
@@ -301,6 +304,12 @@ function norm(v,   off, sign, oh, om, s) {
   }
   return ""
 }
+# An actor as OKF 0.3 section 7 writes one and lokf reads it: <scheme>:<id>,
+# or <producer>/<version> for a tool, with no space in either. An event whose
+# `by` is neither names nobody, so it is no event, and `human:` with no id
+# after it names no person.
+function isactor(a) { return a ~ /^[^ \t:\/]+:[^ \t]+$/ || a ~ /^[^ \t\/]+\/[^ \t\/]+$/ }
+function isperson(a) { return a ~ /^human:[^ \t]+$/ }
 function kv(l,  k) { k = l; sub(/:.*/, "", k); sub(/^[ \t]+/, "", k)
   if (k == "by") by = ev(l); else if (k == "at") at = ev(l); else if (k == "revision") rev = ev(l) }
 function emit(  n) {
@@ -309,8 +318,8 @@ function emit(  n) {
     if (kind == "generated") { gen_by = by; gen_at = n; gen_raw = at; gen_rev = rev; hasgen = 1; if (n == "") nochange = 1 }
     else if (kind == "revised") { if (n == "") nochange = 1; else if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev } }
     else { vn++; eby[vn] = by; eat[vn] = n; eraw[vn] = at; erev[vn] = rev
-           if (by != "" && n > check_at) { check_at = n; check_raw = at; check_rev = rev }
-           if (by ~ /^human:/ && n > human_at) { human_at = n; human_raw = at; human_rev = rev } }
+           if (isactor(by) && n > check_at) { check_at = n; check_raw = at; check_rev = rev }
+           if (isperson(by) && n > human_at) { human_at = n; human_raw = at; human_rev = rev } }
   }
   inev = 0; by = ""; at = ""; rev = ""
 }
@@ -361,7 +370,7 @@ function mention(f, l,  n, items, i, w) { sub(/^[ \t]*(-[ \t]+)*/, "", l)
   for (i = 1; i <= n; i++) { w = unq(items[i]); if (w ~ /^[A-Za-z][A-Za-z0-9+.-]*:[^ \t]+$/) link(f, w) } }
 # Every value one concept leaves behind, cleared before the next file.
 function reset() {
-  title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; topres = ""; firstres = ""
+  title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; typeraw = ""; topres = ""; firstres = ""
   fm = 0; body = 0; started = 0; skip = 0; top = ""; inv = 0; inev = 0; kind = ""; by = ""; at = ""; rev = ""
   gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""
   check_at = ""; check_raw = ""; check_rev = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
@@ -398,11 +407,11 @@ fm {
   if ($0 ~ /^[A-Za-z_][A-Za-z0-9_-]*:/) { if (top == "sources") sflush(); top = $0; sub(/:.*/, "", top); if (top == "sources") { sidx = -1; kcol = 0 } }
   else if (top == "sources") { skey = 0; sline($0) }
   if ($0 ~ /^title:/) title = val($0)
-  else if ($0 ~ /^status:/) status = val($0)
+  else if ($0 ~ /^status:/) status = blank(substr($0, 8)) ? "" : val($0)
   else if ($0 ~ /^stale_after:/) { stale = val($0); staleraw = $0; sub(/^stale_after:/, "", staleraw) }
   else if ($0 ~ /^timestamp:/) tstamp = val($0)
   else if ($0 ~ /^id:/) cid = val($0)
-  else if ($0 ~ /^type:/) ctype = val($0)
+  else if ($0 ~ /^type:/) { ctype = val($0); typeraw = $0; sub(/^type:/, "", typeraw) }
   # A resource under `exclusions` is a material left out on purpose, never a
   # source, so it comes out as an X line and never stands for the concept.
   # Under `sources` a line counts only where sline read it as an entry key,
@@ -470,8 +479,11 @@ body {
 }
 END { if (NR > 0) finish() }
 # One concept ends: its C, I and H lines, and its V lines when `rows` is set.
+# A file with no frontmatter, or whose `type` is absent, empty, null or no
+# plain text, is no concept (OKF 0.3, 3.2), and lokf skips it the same way.
+# Its path goes to the file `notype` names, and no line comes out for it.
 function finish() {
-  if (!started) return
+  if (!started || ctype !~ /[^ \t]/ || blank(typeraw) || typeraw ~ /^[ \t]*[\[{]/) { if (notype != "") print path > notype; return }
   relend()
   emit()
   if (gen_at == "" && tstamp != "") { gen_at = norm(tstamp); gen_raw = tstamp }
@@ -483,8 +495,8 @@ function finish() {
   # The events that count, as the legend at the top says: hn of them are a
   # person, and cn are current. When the time of a change does not read,
   # an event is never current, and an event by a person does not count either.
-  for (i = 1; i <= vn; i++) if (eby[i] != "" && eat[i] != "") {
-    if (eby[i] ~ /^human:/) hn++
+  for (i = 1; i <= vn; i++) if (isactor(eby[i]) && eat[i] != "") {
+    if (isperson(eby[i])) hn++
     if (gen_at == "" || eat[i] >= gen_at) cn++
   }
   if (nochange) { hn = 0; cn = 0 }
@@ -505,14 +517,14 @@ function finish() {
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
   printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full
   printf "I\t%s\t%s\t%s\t%s\n", path, cid, ctype, (topres != "" ? topres : firstres)
-  for (i = 1; i <= vn; i++) if (eby[i] ~ /^human:/ && eraw[i] != "") print "H\t" path "\t" eraw[i]
+  for (i = 1; i <= vn; i++) if (isperson(eby[i]) && eraw[i] != "") print "H\t" path "\t" eraw[i]
   if (!rows) return
   # The evidence rows. The `verified` events by a human: actor whose time can
   # be read go in the order of that time, then of the file. The earliest is
   # `first`, and each later one is `same-person` when its id is that of the
   # first, else `second-person`. The `verified` rows come out in the order of
   # the time each one shows.
-  for (i = 1; i <= vn; i++) { ord[i] = i; shown[i] = (eat[i] != "" ? eat[i] : eraw[i]) ""; if (eby[i] ~ /^human:/ && eat[i] != "") hum[++hm] = i }
+  for (i = 1; i <= vn; i++) { ord[i] = i; shown[i] = (eat[i] != "" ? eat[i] : eraw[i]) ""; if (isperson(eby[i]) && eat[i] != "") hum[++hm] = i }
   for (i = 2; i <= hm; i++) { k = hum[i]; j = i - 1; while (j > 0 && eat[hum[j]] > eat[k]) { hum[j + 1] = hum[j]; j-- } hum[j + 1] = k }
   for (i = 1; i <= hm; i++) chk[hum[i]] = (i == 1 ? "first" : (eby[hum[i]] == eby[hum[1]] ? "same-person" : "second-person"))
   for (i = 2; i <= vn; i++) { k = ord[i]; j = i - 1; while (j > 0 && shown[ord[j]] > shown[k]) { ord[j + 1] = ord[j]; j-- } ord[j + 1] = k }
@@ -521,6 +533,23 @@ function finish() {
   for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(shown[k]) "\t" cell(erev[k]) "\t" chk[k] }
   if (!hasgen && vn == 0) print head "\t\t\t\t"
 }'
+
+# Whether a link to a Markdown file ends at a file inside the bundle, under
+# no name that starts with a dot. OKF 0.3 (3.2) has a consumer read only the
+# files under the bundle root, and lokf leaves such a link out the same way.
+within() {  # <path of a link>
+  local p="$1" t d n=0
+  while [ -L "$p" ]; do
+    n=$((n + 1)); [ "$n" -le 40 ] || return 1
+    t="$(readlink "$p")" || return 1
+    case "$t" in /*) p="$t" ;; *) p="${p%/*}/$t" ;; esac
+  done
+  [ -f "$p" ] || return 1
+  d="$(cd "${p%/*}" 2>/dev/null && pwd -P)" || return 1
+  case "$d/" in "$kdir"/*) ;; *) return 1 ;; esac
+  case "/${d#"$kdir"}/${p##*/}" in */.*) return 1 ;; esac
+  return 0
+}
 
 # An index and a log are no concept in any folder, and KTL Registrar's
 # diataxis.md is none at the bundle's root only.
@@ -534,9 +563,14 @@ facts() {  # every concept in the bundle -> the lines in the table above, V only
     | KR_BUNDLE="$bundle" awk 'BEGIN { root = ENVIRON["KR_BUNDLE"]; sub(/\/+$/, "", root) }
         { n = $0; sub(/.*\//, "", n); d = $0; sub(/\/+[^\/]*$/, "", d) }
         n != "index.md" && n != "log.md" && !(n == "diataxis.md" && d == root)' \
-    | while IFS= read -r p; do [ -d "$p" ] || printf '%s\n' "$p"; done > "$tmp/files"
+    | while IFS= read -r p; do
+        [ -d "$p" ] && continue
+        if [ -L "$p" ] && ! within "$p"; then continue; fi
+        printf '%s\n' "$p"
+      done > "$tmp/files"
+  : > "$tmp/notype"
   [ -s "$tmp/files" ] || return 0
-  KR_LIST="$tmp/files" KR_BUNDLE="$bundle" awk -v SQ="'" -v rows="${rows:-0}" "$extract" < /dev/null
+  KR_LIST="$tmp/files" KR_BUNDLE="$bundle" awk -v SQ="'" -v rows="${rows:-0}" -v notype="$tmp/notype" "$extract" < /dev/null
 }
 
 # ---- what a person declined ------------------------------------------------------
@@ -1170,6 +1204,14 @@ function reopened(p, n, since,  k, m, f, d, w, i) {
   return "reopened " d " by " who(w) ": " waits(n)
 }
 $1 == "Q" { qlist[$2] = qlist[$2] $3 "\t" $4 "\n" }
+# A status that OKF does not define, as written but for the tabs, round
+# brackets and commas that part a label: OKF 0.3 (5.4) reads its concept as
+# not stable, and has a reader show the value.
+function otherstatus(  v) {
+  v = $4; if (v == "" || v == "draft" || v == "stable" || v == "deprecated") return ""
+  gsub(/[\t(),]/, " ", v); gsub(/  +/, " ", v); sub(/^ /, "", v); sub(/ $/, "", v)
+  return "status " (v == "" ? "that does not read" : v)
+}
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.
@@ -1181,6 +1223,7 @@ function label(  s, r) {
   else if (r == "automation") s = "checked by automation only"
   else s = unchecked()
   if ($4 == "draft") s = s ", " ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft")
+  else if (otherstatus() != "") s = s ", " otherstatus()
   if (due()) s = s ", past its review date (" review() ")"
   return s
 }'
@@ -2131,17 +2174,28 @@ vocabulary_fit() {
         p = order[i]; s = st[p]; t = ty[p]; gsub(/ /, "", t)
         if (s == "deprecated") continue
         why = ""
-        if (t == "") why = "no type"; else if (!(t in K)) why = "type " ty[p]
+        if (!(t in K)) why = "type " ty[p]
         if (s != "" && s != "draft" && s != "stable") why = why (why == "" ? "" : ", ") "status " s
         if (why == "") continue
         nf++; body = body "- " p ": " why "\n"
-        if (t == "") kind("no type"); else if (!(t in K)) kind(ty[p])
+        if (!(t in K)) kind(ty[p])
         if (s != "" && s != "draft" && s != "stable") kind("status " s)
       }
       if (!nf) { print "Vocabulary fit: fine"; exit }
       print "Vocabulary fit: " nf " concept" (nf == 1 ? " does" : "s do") " not fit the known vocabulary (" kinds ")"
       printf "%s", body
     }'
+  not_concepts
+}
+
+# The Markdown files of the bundle that are no concepts, since they carry no
+# frontmatter or no `type`, as `facts` found them. OKF 0.3 (3.2) lets a
+# bundle hold such a file, a README.md for one. Nothing above counts it or
+# labels it, so a concept that lost its `type` shows here and nowhere else.
+not_concepts() {
+  [ -s "$tmp/notype" ] || return 0
+  awk -v dir="$bundle/" '{ p = $0; if (substr(p, 1, length(dir)) == dir) p = substr(p, length(dir) + 1); sub(/^\//, "", p); n++; body = body "- " p "\n" }
+    END { print "Markdown files with no type, which are not concepts: " n; printf "%s", body }' "$tmp/notype"
 }
 
 # ---- the commands ------------------------------------------------------------

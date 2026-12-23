@@ -78,6 +78,7 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `index.md`, `log.md` | reserved in every folder of the bundle: the table of contents and the change history. Neither is a concept. A program reads the change history only from the root `log.md` |
 | `diataxis.md` | reserved only at the bundle's root. In any other folder a file of that name is a concept |
 | `.obsidian/`, `.trash/` | folders that an editor keeps in the bundle. A file or folder whose name starts with a dot is not part of the bundle, as OKF 0.3 says, and a program does not read it as part of the bundle |
+| a `.md` file with no `type` | not a concept, as OKF 0.3 says: a folder's `README.md` for one. A program that reports trust lists it apart and does not label it |
 | `policies/knowledge-curation.md` | the curation policy, a concept. A line `Independent re-check: <n>` or `Automation re-check: <n>` in its body sets the size of a sample |
 | `.lokf/patch.yaml` | an agent's operations for one run. The pen deletes it once applied, and git never holds it |
 | `.lokf/feedback.md` | what readers missed or disputed. It is input for the librarian, not part of the bundle |
@@ -114,6 +115,8 @@ An actor is an OKF section 7 string, kept as a literal.
 - `process:ktl-curator` stands for a person in a curator's session, where that session writes without a person's name: a note with no authenticated login, the release of a text that its author sent back, or a concept that the session drafts. A patch file must not carry it.
 
 - `<producer>/<version>` names another tool, as OKF allows on an event. A note under `## Open questions` takes a `human:` or a `process:` actor only (convention 4).
+
+- Any other `<scheme>:<id>` names an actor that is not a person, as OKF has a reader take it. `team:finance` is a group, and an event by it sets the rung *checked by automation only*, because it does not name the person who checked. A `by` of neither form, such as a bare name or `human:` with no id, is not an actor, and its event does not count.
 
 ### 5.2 The pen's operations
 
@@ -329,6 +332,7 @@ A program reports the labels below. It computes each one on every read and does 
 | Still a draft | `status: draft`, and no `human:` `verified` event | `status`, `verified` | `schema:creativeWorkStatus` |
 | Reopened | `status: draft` on a concept with a `human:` `verified` event: the pen's `question` and the curator's *send back* set it. The label gives the earliest open question asked on or after the confirmation's day, or else the earliest of all, with its asker and how many wait in all. The confirmation still counts as one, so the rung stays | `status`, `verified`, `## Open questions` | same |
 | Retired | `status: deprecated`; names its successor when its `superseded_by`, or else its `isReplacedBy`, names one | `status`, `superseded_by`, `isReplacedBy` | same, and `dcterms:isReplacedBy` |
+| Status *value* | a `status` other than `draft`, `stable` and `deprecated`, shown as written but for a tab, a round bracket or a comma, each a space. OKF 0.3 reads the concept as not stable. The rung stays | `status` | `schema:creativeWorkStatus` |
 | Edited since a person last confirmed it | `generated.at`, or a later `revised.at`, later than the latest `human:` `verified[].at` | `generated`, `revised`, `verified` | `prov:wasGeneratedBy` -> `prov:endedAtTime` |
 | A source moved since the confirmation | the source's last commit comes after the commit that recorded the latest `human:` event. The concept's `resource` is compared with the commit that event's `revision` names instead, when this history holds it, or with the `sha256:` digest that `revision` gives. A source that is gone has moved, and so has one with an uncommitted edit the concept does not share. The concept's own body counts too, as *its own body*, when it says something other than the commit of that event held. A concept edited since its confirmation is not listed, and a URL is never compared | `resource`, `sources[].resource` + git history | - |
 | Past its review date | `stale_after` <= today, the date in UTC, or a `stale_after` that does not read as a date, which is shown as written | `stale_after` | `schema:expires` |
@@ -336,7 +340,7 @@ A program reports the labels below. It computes each one on every read and does 
 | Due soon | today < `stale_after` <= today + 30 days | `stale_after` | same |
 | *N* other concepts rely on this | count of other concepts whose typed relations target this concept's `id`, each counted once; a retired concept counts for none and is counted for none | the fifteen relation fields + `relations[].target` + a domain vocabulary's own slots | various |
 | Derived from a concept edited since its confirmation | a `derivedFrom` target, in the field or in `relations[]`, was last edited later than this concept's latest `human:` event. Only a concept confirmed by a person and not edited since is listed, and never for a retired target | `derivedFrom`, `relations`, `generated`, `verified` | `prov:wasDerivedFrom` |
-| Doesn't fit the known vocabulary | `type` missing, or neither one of LOKF's core classes nor a class of the host's domain vocabulary; or a `status` other than `draft`, `stable` and `deprecated` | `type`, `status` | `@type` |
+| Doesn't fit the known vocabulary | a `type` that is neither one of LOKF's core classes nor a class of the host's domain vocabulary; or a `status` other than `draft`, `stable` and `deprecated` | `type`, `status` | `@type` |
 | Not tied to a signed commit | a `human:` `verified` event whose introducing commit has no signature, or that no commit git holds added. The signature's presence is read, not its validity | `verified` + git history | - |
 
 Every concept is counted under exactly one of *confirmed by a person*, *edited since a person last confirmed it*, *checked by automation only*, *nobody has checked this yet* and *retired*, so those five add up to the number of concepts. The other labels overlap them: a concept can be confirmed by a person and past its review date. A retired concept does not carry any other label.
@@ -400,7 +404,7 @@ This section is informative, not normative. [The threat model](docs/threat-model
 
 The version of this page is `<major>.<minor>`, as OKF's and LOKF's are, and it matches theirs. Version 0.2 states the rules for a bundle whose root `index.md` declares `okf_version: "0.2"` and `lokf_version: "0.2"`.
 
-A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A sidecar does not declare 0.3. In a bundle that does, a path resolves from the concept's own folder, and a path outside the bundle names nothing a program may read. A concept in `.lokf/knowledge/` could not then name a file of the repository that holds it.
+A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A Markdown file with no `type` is not a concept (section 4), an event counts only when its `by` is an actor (section 5.1), and a `status` that OKF does not define shows on the concept's label (section 8). A sidecar does not declare 0.3. In a bundle that does, a path resolves from the concept's own folder, and a path outside the bundle names nothing a program may read. A concept in `.lokf/knowledge/` could not then name a file of the repository that holds it.
 
 KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` package's are from LOKF's version. A release may change a rule of this page, and [the changelog](CHANGELOG.md) records each change. A sidecar's scripts apply the rules of the release that they were copied from. A convention keeps its number, and a new one takes the next number, because other pages cite the numbers.
 

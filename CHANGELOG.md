@@ -7,17 +7,22 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Added
 
 - **A retired concept's `superseded_by`, the successor OKF 0.3 names, comes before its `isReplacedBy` in the label, and the pen refuses an agent's change to it as it refuses one to `isReplacedBy`.**
+- **A concept whose `status` is none of `draft`, `stable` and `deprecated` carries it on its label as written, as *status archived*, since OKF 0.3 reads such a concept as not stable.**
 
 ### Changed
 
 - **Only a `verified` event with `by` and `at`, not earlier than the concept's last edit, sets its rung, as OKF 0.3 sets the trust tier, so a concept edited since automation last checked it says so.**
 - **A file or folder whose name starts with a dot, such as an Obsidian vault's `.trash/`, is not part of the bundle for the report, the conventions, the pen or the federation build, as in OKF 0.3.**
+- **An event counts only when its `by` is an actor as OKF writes one, and only `human:` with an id is a person, in the report, the federation build and the curator's queries, as lokf reads it.**
+- **A Markdown file with no `type`, such as a folder's `README.md`, is not a concept, as in OKF 0.3: the report lists it apart, and the website does not make a page for it.**
 - **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
 
 ### Fixed
 
 - **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
 - **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
+- **The pen keeps the keys it does not know in a concept's `generated` record when it stamps the concept again, as OKF 0.3 requires of a writer.**
+- **The report does not read a file that a symlink takes out of the bundle, and reads a null `status` as an absent one.**
 
 ## [0.78.1] - 2026-12-23
 

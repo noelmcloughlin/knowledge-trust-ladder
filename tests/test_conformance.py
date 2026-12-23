@@ -30,6 +30,7 @@ PHRASES = [
     ("edited since automation last checked it", "unchecked"),
     ("still a draft", "draft"),
     ("reopened ", "reopened"),
+    (", status ", "other-status"),
     ("edited since a person last confirmed it", "edited-since"),
     ("past its review date", "past-review"),
     ("a reader disputed this", "disputed"),

@@ -420,12 +420,17 @@ def top_domain(bundle, domains):
     return tops[0]
 
 
+# A person's actor as OKF section 7 writes one and lokf reads it: the whole
+# value is `human:` and an id with no space in it.
+PERSON = re.compile(r"human:\S+")
+
+
 def person_events(data: dict) -> list[tuple[str, str, dt.datetime | None]]:
     """Each person's `verified` event of a concept: its actor, its time as written, and its time read, None when that does not parse."""
     events = data.get("verified")
     events = [events] if isinstance(events, dict) else events if isinstance(events, list) else []
-    return [(str(e.get("by")), str(e.get("at") or "").strip(), when(e.get("at")))
-            for e in events if isinstance(e, dict) and str(e.get("by", "")).startswith("human:")]
+    return [(e["by"], str(e.get("at") or "").strip(), when(e.get("at")))
+            for e in events if isinstance(e, dict) and isinstance(e.get("by"), str) and PERSON.fullmatch(e["by"])]
 
 
 def event_key(event: tuple[str, str, dt.datetime | None]) -> tuple[str, str]:
@@ -1896,11 +1901,13 @@ QUERIES = {
     "labels.rq": """# Each concept's trust label, with the bundle that asserted it (GRAPH ?g binds its base_iri).
 # The same rules as knowledge-report.sh, against the clock at the moment of the query.
 # Only an event at or after the last change counts, the later of generated and revised,
-# as OKF 0.3 section 5.3 says. A time counts only when it reads as OKF section 5 writes
+# as OKF 0.3 section 5.3 says. An event counts when its actor has the shape OKF section 7
+# gives one, and is a person's when that actor is human: and an id. A time counts only when it reads as OKF section 5 writes
 # one. When the time of a change does not read, no event is current. The latest
 # confirmation by a person counts, a retired concept reads as retired, and a draft says
-# so. A review date of today or earlier is named, as is one that does not read as a
-# date, which OKF 0.3 never reads as fresh. One row per concept.
+# so. A status that OKF does not define is shown as written, since OKF 0.3 reads its
+# concept as not stable. A review date of today or earlier is named, as is one that does
+# not read as a date, which OKF 0.3 never reads as fresh. One row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
 PREFIX lokf: <https://w3id.org/lokf/>
@@ -1910,7 +1917,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT ?g ?c ?title ?label WHERE {
   { SELECT ?g ?c (SAMPLE(?name) AS ?title) WHERE { GRAPH ?g { ?c schema:name ?name . } } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?confirmed) WHERE {
-    GRAPH ?g { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(STRSTARTS(STR(?by), "human:")) }
+    GRAPH ?g { ?c lokf:verified ?h . ?h prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
     TIME_OF_AT
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?edited) (MAX(?bad) AS ?untimed) WHERE {
@@ -1919,7 +1926,7 @@ SELECT ?g ?c ?title ?label WHERE {
     BIND(IF(BOUND(?t), 0, 1) AS ?bad)
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?checkedAt) WHERE {
-    GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . }
+    GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . FILTER(REGEX(STR(?vby), "^([^\\\\s:/]+:\\\\S+|[^\\\\s/]+/[^\\\\s/]+)$")) }
     TIME_OF_AT
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MIN(?due) AS ?raw) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
@@ -1934,13 +1941,15 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(COALESCE(?person && BOUND(?edited) && ?edited > ?confirmed, false) AS ?changed)
   BIND(COALESCE(!?unknown && BOUND(?checkedAt) && (!BOUND(?edited) || ?checkedAt >= ?edited), false) AS ?checked)
   BIND(COALESCE(?status, "") AS ?state)
+  BIND(REPLACE(REPLACE(REPLACE(?state, "[\\t(),]", " "), " {2,}", " "), "^ | $", "") AS ?named)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
          IF(?changed, CONCAT("edited since a person last confirmed it (confirmed ", SUBSTR(STR(?confirmed), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
          IF(?person, CONCAT("confirmed by a person, ", SUBSTR(STR(?confirmed), 1, 10)),
          IF(?checked, "checked by automation only",
          IF(!?unknown && BOUND(?checkedAt) && BOUND(?edited), CONCAT("edited since automation last checked it (checked ", SUBSTR(STR(?checkedAt), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
          "nobody has checked this yet")))),
-         IF(?state = "draft", IF(?person, ", reopened", ", still a draft"), ""),
+         IF(?state = "draft", IF(?person, ", reopened", ", still a draft"),
+         IF(?state = "" || ?state = "stable", "", CONCAT(", status ", IF(?named = "", "that does not read", ?named)))),
          IF(BOUND(?raw) && (!?dated || ?review <= SUBSTR(STR(NOW()), 1, 10)), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
 }
 ORDER BY ?g ?c
@@ -1955,7 +1964,7 @@ SELECT ?member ?title ?edited (MAX(?at) AS ?lastConfirmed) WHERE {
   GRAPH ?g {
     ?member rdf:type ?t ; schema:name ?title ; prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?edited .
     FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberDomain"))
-    OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(STRSTARTS(STR(?by), "human:")) }
+    OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
   }
 }
 GROUP BY ?member ?title ?edited

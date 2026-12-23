@@ -13,7 +13,7 @@ Only a current event sets the rung: one not earlier than the last edit, the late
 
 ## The rung of each concept
 
-One query gives every concept's rung and draft state, by the rules of the report, with the times they rest on. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
+One query gives every concept's rung and draft state, by the rules of the report, with the times they rest on. Where a `status` is none of `draft`, `stable` and `deprecated`, the `?draft` column gives it as written, as *status archived*. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
 
 ```sparql
 SELECT ?c ?title ?rung ?draft ?lastConfirmed ?lastChecked ?edited
@@ -31,7 +31,7 @@ WHERE {
              GROUP BY ?c }
   OPTIONAL { SELECT ?c (MAX(?t) AS ?lastConfirmed)
              WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
-                     FILTER(STRSTARTS(STR(?by), "human:"))
+                     FILTER(REGEX(STR(?by), "^human:\\S+$"))
                      BIND(UCASE(STR(?at)) AS ?s)
                      BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
                           IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
@@ -39,6 +39,7 @@ WHERE {
              GROUP BY ?c }
   OPTIONAL { SELECT ?c (MAX(?t) AS ?lastChecked)
              WHERE { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                     FILTER(REGEX(STR(?by), "^([^\\s:/]+:\\S+|[^\\s/]+/[^\\s/]+)$"))
                      BIND(UCASE(STR(?at)) AS ?s)
                      BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
                           IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
@@ -52,7 +53,8 @@ WHERE {
        IF(!?unknown && BOUND(?lastChecked) && COALESCE(!BOUND(?edited) || ?lastChecked >= ?edited, false), "checked by automation only",
        IF(!?unknown && BOUND(?lastChecked), "edited since automation last checked it",
           "nobody has checked this yet"))))) AS ?rung)
-  BIND(IF(COALESCE(STR(?status), "") = "draft", IF(?person, "reopened", "still a draft"), "") AS ?draft)
+  BIND(IF(COALESCE(STR(?status), "") = "draft", IF(?person, "reopened", "still a draft"),
+       IF(COALESCE(STR(?status), "stable") IN ("stable", "deprecated", ""), "", CONCAT("status ", STR(?status)))) AS ?draft)
   # FILTER(?rung = "nobody has checked this yet" || ?rung = "edited since automation last checked it")
   # FILTER(?draft = "reopened")
 }

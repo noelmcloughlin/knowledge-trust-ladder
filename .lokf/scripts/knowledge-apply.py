@@ -822,11 +822,14 @@ class Bundle:
             raise Refused(f"{path}: {key} is a slot of the domain vocabulary, and its value names a human: actor, which only ktl-curator writes")
         return True
 
-    def stamp(self, op: dict) -> dict:
+    def stamp(self, op: dict, was=None) -> dict:
+        """The `generated` this operation writes. A key of the earlier `generated` that this script does not write stays, after the three it does: OKF 0.3 section 4.1 has a producer keep the keys it does not know, inside `generated` too."""
         g = {"by": self.by, "at": self.now}
         rev = op.get("revision")
         if rev is not None:
             g["revision"] = one_line(rev, f"{op['path']}: revision")
+        if isinstance(was, dict):
+            g.update((k, v) for k, v in was.items() if k not in ("by", "at", "revision"))
         return g
 
     def guard_writable(self, c: Concept, verb: str) -> None:
@@ -847,7 +850,7 @@ class Bundle:
             self.apply_edit(c, edit)
         self.unset_frontmatter(c, op.get("unset", []), sets)
         self.set_frontmatter(c, sets)
-        c.fm["generated"] = self.stamp(op)
+        c.fm["generated"] = self.stamp(op, c.fm.get("generated"))
         c.touched = True
         if c.confirmed_by_person() and path not in self.demoted:
             self.demoted.append(path)
@@ -926,7 +929,7 @@ class Bundle:
         c.fm["type"] = new  # first, so a key of the new class's own passes set
         self.unset_frontmatter(c, op.get("unset", []), sets)
         self.set_frontmatter(c, sets)
-        c.fm["generated"] = self.stamp(op)
+        c.fm["generated"] = self.stamp(op, c.fm.get("generated"))
         c.touched = True
         if c.confirmed_by_person() and path not in self.demoted:
             self.demoted.append(path)
@@ -1090,7 +1093,7 @@ class Bundle:
         c.body = new
         self.unset_frontmatter(c, op.get("unset", []), op.get("set", {}))
         self.set_frontmatter(c, op.get("set", {}))
-        c.fm["generated"] = self.stamp(op)
+        c.fm["generated"] = self.stamp(op, c.fm.get("generated"))
         c.touched = True
         if c.confirmed_by_person() and path not in self.demoted:
             self.demoted.append(path)
