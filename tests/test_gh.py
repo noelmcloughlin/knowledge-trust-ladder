@@ -104,6 +104,8 @@ class FakeGitHub:
              "rules": [{"type": "update"}, {"type": "deletion"}], "bypass_actors": []},
         ]
         self.contents = {}
+        # A path whose contents GitHub answers with this status instead.
+        self.contents_errors = {}
         self.elsewhere = {}
         self.changes = []
         self.secrets_set = []
@@ -368,6 +370,8 @@ class FakeGitHub:
         return 200, copy.deepcopy(found[0])
 
     def content(self, method, body, query, rest, path):
+        if path in self.contents_errors:
+            return self.contents_errors[path], {"message": "Server Error"}
         if path in self.contents:
             data = base64.b64encode(self.contents[path].encode()).decode()
             return 200, {"type": "file", "name": path.rsplit("/", 1)[-1], "path": path, "content": data, "encoding": "base64"}
@@ -1111,6 +1115,23 @@ def test_prune_keeps_a_retired_name_a_workflow_still_reads(tmp_path, at, capsys)
     fake.variables["KNOWLEDGE_LIBRARIAN_CMD"] = "x"
     assert ktl(fake, "prune", "--yes") == 0
     assert "old-librarian.yml still reads it" in capsys.readouterr().out
+    assert fake.variables["KNOWLEDGE_LIBRARIAN_CMD"] == "x"
+
+
+@pytest.mark.parametrize("status", [403, 429, 502])
+def test_a_workflow_github_does_not_serve_stops_the_command(tmp_path, at, capsys, status):
+    at(tmp_path)
+    fake = FakeGitHub()
+    path = ".github/workflows/old-librarian.yml"
+    fake.contents[path] = "on: workflow_dispatch\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ${{ vars.KNOWLEDGE_LIBRARIAN_CMD }}\n"
+    fake.variables["KNOWLEDGE_LIBRARIAN_CMD"] = "x"
+    fake.contents_errors[path] = status
+    assert ktl(fake, "prune", "--yes", "--repo", fake.slug) == 2
+    assert f"ktl gh: cannot read {path} in acme/host: HTTP {status}" in capsys.readouterr().err
+    assert fake.variables["KNOWLEDGE_LIBRARIAN_CMD"] == "x" and not fake.mutations()
+    del fake.contents_errors[path]
+    assert ktl(fake, "prune", "--yes", "--repo", fake.slug) == 0
+    assert "old-librarian.yml still reads it" in capsys.readouterr().out, "read, the workflow keeps the name"
     assert fake.variables["KNOWLEDGE_LIBRARIAN_CMD"] == "x"
 
 

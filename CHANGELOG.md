@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **`ktl gh` with `--repo` stops when GitHub does not serve one of the workflows, which it read as empty, so `prune` could remove a retired variable or secret that workflow still reads.**
+
 ## [0.78.1] - 2026-12-23
 
 ### Fixed
