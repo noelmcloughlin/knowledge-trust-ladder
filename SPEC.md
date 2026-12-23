@@ -175,7 +175,7 @@ A verdict is written only in a session that a person attends. *Confirm* and *Cor
 | Confirm | Appends a `human:<id>` event to `verified`, with `at` and, where the source's state is known, `revision`. Removes `status: draft`. Sets `stale_after` when the person accepts a date |
 | Wrong, send back | Sets `status: draft` and adds the person's note under `## Open questions`, under `human:<id>`, or under `process:ktl-curator` with no authenticated login. The content stays as it was. When the person wrote the text and releases it, `generated.by` becomes `process:ktl-curator` and the time stays |
 | Wrong, correct now | Makes the smallest edit that states the person's fact. Replaces `generated` with that person and the time, appends a `verified` event with the same time, and removes `status: draft` |
-| Retire | Sets `status: deprecated`, and `isReplacedBy` to the successor's `id` when the person names one. Does not change anything else in the concept |
+| Retire | Sets `status: deprecated`, and `superseded_by` to the successor's path from the bundle's root when the person names one, in place of any `isReplacedBy`. Does not change anything else in the concept |
 | Later | Keeps or sets `status: draft`, and sets `stale_after` when the person names a date |
 
 A person's note is cleared only on that person's word. A session that changed something writes one `**Curation**` line in the root `log.md`, and one `**Deprecation**` line for each retirement, which links the successor when the person names one:

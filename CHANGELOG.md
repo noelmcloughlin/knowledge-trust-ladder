@@ -15,6 +15,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A file or folder whose name starts with a dot, such as an Obsidian vault's `.trash/`, is not part of the bundle for the report, the conventions, the pen or the federation build, as in OKF 0.3.**
 - **An event counts only when its `by` is an actor as OKF writes one, and only `human:` with an id is a person, in the report, the federation build and the curator's queries, as lokf reads it.**
 - **A Markdown file with no `type`, such as a folder's `README.md`, is not a concept, as in OKF 0.3: the report lists it apart, and the website does not make a page for it.**
+- **The curator's Retire writes the successor as `superseded_by`, the key OKF 0.3 gives a retired concept, in place of `isReplacedBy`, so a reader that knows only OKF finds the replacement.**
 - **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
 
 ### Fixed

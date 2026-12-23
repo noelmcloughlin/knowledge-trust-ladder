@@ -1318,7 +1318,7 @@ function pathto(v, from,  d, r) {
 # The concept that replaced a retired one, as S<TAB>retired<TAB>successor.
 # Its superseded_by decides, the path OKF 0.3 gives, resolved by pathto, and
 # else its isReplacedBy: the first target, in the field or in `relations`,
-# that names a concept of the bundle. ktl-curator writes isReplacedBy on Retire. A
+# that names a concept of the bundle. ktl-curator writes superseded_by on Retire. A
 # **Deprecation** line in log.md is history and names no successor.
 successors() {
   printf '%s\n' "$all" | awk -F'\t' -v base="$(bundle_base)" -v legacy="$(bundle_legacy)" "$resolve_fn"'
