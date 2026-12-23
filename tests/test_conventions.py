@@ -1125,6 +1125,63 @@ def test_rule_10_refuses_a_line_inside_a_value_that_reads_as_a_resource(tmp_path
     assert result.rc == 1 and f"a line inside a value that reads as the key resource at line {line}" in result.out, result.out
 
 
+TABS = [
+    ("inside a quoted id", OPENING.replace("id: https://example.invalid/k/x/a\n", 'id: "https://example.invalid/k/x/a\tbob"\n'), ""),
+    ("inside a revision", OPENING, 'verified:\n  - by: human:ada\n    at: "2026-01-02T10:00:00Z"\n    revision: "x\tgenerated"\n'),
+    ("inside a resource", OPENING, 'sources:\n  - resource: "docs/a.md\tx"\n'),
+    ("inside a title", OPENING, 'title: "A\tB"\n'),
+]
+
+
+@pytest.mark.parametrize(("where", "opening", "spelling"), TABS, ids=[w for w, _, _ in TABS])
+def test_rule_10_refuses_a_tab_in_the_frontmatter(tmp_path, where, opening, spelling):
+    """A parser reads a tab inside a quoted value as part of the value, and the line readers cut their rows at tabs: a tab in an `id` once moved the actor out of the cell the provenance gate checks. The gate refuses a tab anywhere in the block, so no reader has to guess."""
+    assert "\t" in opening + spelling, "the opening of the test's concept changed, and this case holds no tab"
+    k = bundle_of(tmp_path, {"a.md": f"{opening}{STAMP}{spelling}---\n\n# A\n\nA tab in the body\tis fine.\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and "frontmatter uses a tab at line " in result.out, result.out
+
+
+def test_rule_10_passes_a_tab_in_the_body(tmp_path):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}---\n\n# A\n\nA tab in the body\tis fine.\n"})
+    result = bash(CONVENTIONS, k)
+    assert "a tab" not in result.out, result.out
+
+
+# Shapes a parser reads as no event, or as text, and a line reader reads as an event or as its keys.
+EVENT_SHAPES = [
+    ("a quoted value that holds an at line", 'generated:\n  by: process:ktl-librarian\n  at: "2026-09-01T00:00:00Z"\n  note: "The earlier text was stamped\n  at: 2026-01-01T00:00:00Z\n  by the first run."\n', "a value spanning lines inside generated at line 8"),
+    ("a quoted value that holds an event", f'{STAMP}verified:\n  - by: process:ktl-librarian\n    at: "2026-09-02T00:00:00Z"\n    note: "seen\n  - by: human:ada\n    at: 2026-09-03T00:00:00Z"\n', "a value spanning lines inside verified at line 11"),
+    ("a verified that is one text", f'{STAMP}verified: "checked\n  - by: human:ada\n    at: 2026-09-03T00:00:00Z"\n', "a value spanning lines inside verified at line 8"),
+    ("an event with no space after its colons", f"{STAMP}verified:\n  - by:human:ada\n    at:2026-09-03T00:00:00Z\n", "a value spanning lines inside verified at line 9"),
+    ("an item that is one word", f"{STAMP}verified:\n  - by:human:ada\n", "a plain value where verified should hold an event at line 9"),
+    ("a revised that is a time", f'{STAMP}revised: "2026-09-05T00:00:00Z"\n', "a plain value where revised should hold an event at line 8"),
+    ("a revised that is a list", f'{STAMP}revised:\n  - by: process:ktl-librarian\n    at: "2026-09-05T00:00:00Z"\n', "a list where revised should be one mapping at line 9"),
+    ("a generated that is a list", '{STAMP}generated:\n  - by: process:ktl-librarian\n    at: "2026-09-05T00:00:00Z"\n'.replace("{STAMP}", ""), "a list where generated should be one mapping at line 6"),
+]
+
+
+@pytest.mark.parametrize(("what", "spelling", "finding"), EVENT_SHAPES, ids=[w for w, _, _ in EVENT_SHAPES])
+def test_rule_10_refuses_an_event_a_line_reader_and_a_parser_read_apart(tmp_path, what, spelling, finding):
+    """The report script reads each line under `verified`, `generated` and `revised` as a key or an item of an event. A parser reads a line inside a quoted value as text, and `by:human:ada` as one word, so each shape here gave a concept a better label than lokf reads."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and finding in result.out, result.out
+
+
+def test_rule_10_passes_an_event_with_an_empty_value_or_a_key_of_its_own(tmp_path):
+    values = (
+        f"{STAMP}verified:\n",
+        f"{STAMP}verified: null\nrevised: ~\n",
+        f'{STAMP}verified:\n  - by: process:ktl-librarian\n    at: "2026-09-02T00:00:00Z"\n    x-acme-run: r-17\n    x-acme-cost:\n      tokens: 1200\n',
+        f'{STAMP}revised:\n  by: process:ktl-librarian\n  at: "2026-09-02T00:00:00Z"\n',
+    )
+    for n, spelling in enumerate(values):
+        k = bundle_of(tmp_path / str(n), {"a.md": f"{OPENING}{spelling}---\n"})
+        result = bash(CONVENTIONS, k)
+        assert "frontmatter uses" not in result.out, f"refused {spelling!r}: {result.out}"
+
+
 def test_rule_10_takes_a_resource_key_at_any_depth_for_a_key(tmp_path):
     """Each `resource` here is a key a parser reads too: of a source, in a list that starts in the first column or deeper, and of an exclusion."""
     values = (

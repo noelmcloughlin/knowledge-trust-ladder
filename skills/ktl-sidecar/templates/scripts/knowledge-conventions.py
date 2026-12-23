@@ -137,6 +137,12 @@ def plain_spellings(fm_text: str) -> list[str]:
         # A parser counts these as lines, so its marks no longer index `lines`.
         return [f"a line break a line reader does not see (U+{ord(found.group()):04X})"]
     commented: set[int] = set()  # the lines already reported for a comment
+    # The line readers cut their rows at tabs, so a tab inside a value moves
+    # every cell after it: an actor out of the cell a gate checks, or a label
+    # onto another concept. A parser admits no other control character.
+    tabbed = next((row for row, line in enumerate(lines) if "\t" in line), None)
+    if tabbed is not None:
+        findings.append(f"a tab at line {tabbed + 2}")
 
     def at(ev) -> str:
         return f"line {ev.start_mark.line + 2}"  # +1 for zero-based, +1 for the opening ---
@@ -191,6 +197,17 @@ def plain_spellings(fm_text: str) -> list[str]:
                 top["key_row"] = row
                 top["expect_key"] = False
                 continue
+            # The line readers take each line under an event key for a key or
+            # an item of the event. A value there that runs over lines can
+            # hold a line that reads as `at:` or `by:`, and a plain value
+            # where an event belongs is one a line reader may still cut at
+            # its colon, as it does `by:human:ada`.
+            event_key = stack[0]["key"] if stack and stack[0]["key"] in EVENT_KEYS and (len(stack) > 1 or not stack[0]["expect_key"]) else None
+            if event_key:
+                if ev.start_mark.line != ev.end_mark.line:
+                    findings.append(f"a value spanning lines inside {event_key} at {at(ev)}")
+                elif (len(stack) == 1 or (len(stack) == 2 and top["kind"] == "seq")) and not (ev.style is None and ev.value in ("", "~", "null", "Null", "NULL")):
+                    findings.append(f"a plain value where {event_key} should hold an event at {at(ev)}")
             if field in GATE_FIELDS or (field in LABEL_FIELDS and len(stack) == 1):
                 source = lines[ev.start_mark.line][ev.start_mark.column : ev.end_mark.column]
                 if ev.style in ("|", ">"):
@@ -204,6 +221,9 @@ def plain_spellings(fm_text: str) -> list[str]:
                 elif field != "resource" and comment_after(ev):
                     findings.append(f"a comment beside {field} at {at(ev)}")
         if isinstance(ev, (yaml.MappingStartEvent, yaml.SequenceStartEvent)):
+            # lokf reads `generated` and `revised` as one mapping each, and the report script reads a list of them.
+            if isinstance(ev, yaml.SequenceStartEvent) and field in ("generated", "revised") and len(stack) == 1:
+                findings.append(f"a list where {field} should be one mapping at {at(ev)}")
             if field in GATE_FIELDS:
                 findings.append(f"a collection where {field} should be one scalar at {at(ev)}")
             if (

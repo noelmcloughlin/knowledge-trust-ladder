@@ -12,6 +12,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The federation's workspace index and release notes write a member's version, title and fetch error as one plain line, so text nobody confirmed cannot add lines to what the MCP server gives as its instructions.**
 - **A label leaves out a confirmation's `revision` that holds a space or a round bracket, so a revision cannot read as the label line of another concept on the website.**
 - **Conventions rule 10 refuses a line inside a value that reads as a key, and a `status`, `stale_after` or `type` the report cannot read from one line, which let an edited or retired concept keep a better label.**
+- **Conventions rule 10 refuses a tab anywhere in a frontmatter block, since the line readers cut their rows at tabs and a tab inside a value moved the cells a gate or a label is read from.**
+- **Conventions rule 10 refuses a value that spans lines inside `verified`, `generated` or `revised`, a plain value where an event belongs and a list for `generated` or `revised`, each of which the report read as more than lokf does.**
 
 ## [0.78.1] - 2026-12-22
 
