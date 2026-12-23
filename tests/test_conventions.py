@@ -1023,6 +1023,121 @@ def test_rule_10_refuses_a_comment_line_among_the_events(tmp_path):
     assert result, f"a comment after the last event was refused: {result.out}"
 
 
+OPENING = "---\ntype: Service\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n"
+BY_ADA = 'verified:\n  - by: human:ada\n    at: "2026-08-01T00:00:00Z"\n'
+# A value that runs over lines, with a line in the first column that a line
+# reader takes for a key and a parser reads as text.
+KEY_LINES = [
+    ("generated", 'description: "A long\ngenerated: { by: process:x, at: 2020-01-01T00:00:00Z }\n text."\n', 12),
+    ("verified", 'description: "A long\nverified:\n  - { by: human:ada, at: 2026-10-01T00:00:00Z }\n text."\n', 12),
+    ("status", "description: 'A long\nstatus: stable\n text.'\nstatus: draft\n", 12),
+    ("stale_after", 'stale_after: "2020-01-01"\ndescription: "A long\nstale_after: 2099-01-01\n text."\n', 13),
+    ("by", 'revised: {\nby: process:x, at: "2020-01-01T00:00:00Z" }\n', 12),
+]
+
+
+@pytest.mark.parametrize(("key", "spelling", "line"), KEY_LINES, ids=[k for k, _, _ in KEY_LINES])
+def test_rule_10_refuses_a_line_inside_a_value_that_reads_as_a_key(tmp_path, key, spelling, line):
+    """A quoted value may run over lines, and one of them may start in the first column with a name and a colon.
+
+    The report script reads such a line as the key it names. A `generated`
+    there, older than a person's confirmation, made a concept edited since
+    read as *confirmed by a person*, and the gate passed it.
+    """
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a line inside a value that reads as the key {key} at line {line}" in result.out, result.out
+
+
+def test_rule_10_lets_a_value_run_over_lines_that_no_line_reader_takes_for_a_key(tmp_path):
+    """An indented line, a folded block and a line in the first column with no name and colon read as text to both readers."""
+    values = (
+        'description: "A long\n  generated: { by: process:x, at: 2020-01-01T00:00:00Z }\n  text."\n',
+        "description: >-\n  A folded text,\n  status: stable among its words.\n",
+        'description: "A long\ntext with https://example.invalid/a in it,\nand a time, 10:30, too."\n',
+        "tags: [\n  one, two\n]\n",
+    )
+    for n, spelling in enumerate(values):
+        k = bundle_of(tmp_path / str(n), {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
+        result = bash(CONVENTIONS, k)
+        assert "reads as the key" not in result.out and "frontmatter uses" not in result.out, f"refused {spelling!r}: {result.out}"
+
+
+# The report script reads these fields of a label line by line, so a spelling
+# it cannot follow hid a retirement, a draft, a review date or a later edit.
+TOP_KEYS = [
+    ("a quoted key (status)", '"status": deprecated\n'),
+    ("a space before the colon of status", "status : draft\n"),
+    ("a space before the colon of stale_after", 'stale_after : "2020-01-01"\n'),
+    ("a quoted key (revised)", '"revised": { by: process:x, at: "2026-09-02T00:00:00Z" }\n'),
+    ("a space before the colon of revised", 'revised : { by: process:x, at: "2026-09-02T00:00:00Z" }\n'),
+    ("an explicit key (? superseded_by)", "status: deprecated\n? superseded_by\n: /x/b.md\n"),
+    ("a second status key", "status: draft\nstatus: stable\n"),
+]
+
+
+@pytest.mark.parametrize(("what", "spelling"), TOP_KEYS, ids=[w for w, _ in TOP_KEYS])
+def test_rule_10_holds_every_key_at_the_top_of_the_block_to_a_plain_spelling(tmp_path, what, spelling):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"frontmatter uses {what} at line" in result.out, result.out
+
+
+# A value of `status`, `stale_after` or `type` that the report script cannot
+# take from the key's own line, where it reads each of the three.
+LABEL_VALUES = [
+    ("a block scalar for status", "status: |\n  deprecated\n"),
+    ("a status on the line below its key", "status:\n  deprecated\n"),
+    ("a status spanning lines", "status: 'depre\n  cated'\n"),
+    ("an escape in status", 'status: "depre\\x63ated"\n'),
+    ("a comment beside status", 'status: "deprecated" # retired in May\n'),
+    ("a block scalar for stale_after", "stale_after: >-\n  2020-01-01\n"),
+    ("a stale_after on the line below its key", 'stale_after:\n  "2020-01-01"\n'),
+]
+
+
+@pytest.mark.parametrize(("what", "spelling"), LABEL_VALUES, ids=[w for w, _ in LABEL_VALUES])
+def test_rule_10_holds_the_value_of_a_label_field_to_its_keys_line(tmp_path, what, spelling):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"frontmatter uses {what} at line" in result.out, result.out
+
+
+def test_rule_10_holds_the_type_to_its_keys_line(tmp_path):
+    k = bundle_of(tmp_path, {"a.md": f"---\ntype:\n  Service\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n{STAMP}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and "frontmatter uses a type on the line below its key at line 3" in result.out, result.out
+
+
+# A line inside a value that the report script takes for a `resource`, which
+# it reads at any depth: a source the concept does not have.
+RESOURCE_LINES = [
+    ("a folded block", "description: >-\n  The text names\n  resource: src/gone.md as its source.\n", 13),
+    ("a quoted value", 'description: "A long\n    - resource: src/gone.md\n  text."\n', 12),
+    ("a value inside a source", 'sources:\n  - resource: https://example.invalid/b\n    title: "A long\n    resource: src/gone.md\n    text."\n', 14),
+]
+
+
+@pytest.mark.parametrize(("where", "spelling", "line"), RESOURCE_LINES, ids=[w for w, _, _ in RESOURCE_LINES])
+def test_rule_10_refuses_a_line_inside_a_value_that_reads_as_a_resource(tmp_path, where, spelling, line):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a line inside a value that reads as the key resource at line {line}" in result.out, result.out
+
+
+def test_rule_10_takes_a_resource_key_at_any_depth_for_a_key(tmp_path):
+    """Each `resource` here is a key a parser reads too: of a source, in a list that starts in the first column or deeper, and of an exclusion."""
+    values = (
+        "sources:\n- resource: https://example.invalid/b\n  id: b\n",
+        "sources:\n  - id: b\n    resource: https://example.invalid/b\n",
+        "exclusions:\n    - resource: https://example.invalid/c\n      reason: A copy of b.\n",
+    )
+    for n, spelling in enumerate(values):
+        k = bundle_of(tmp_path / str(n), {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
+        result = bash(CONVENTIONS, k)
+        assert "reads as the key" not in result.out and "frontmatter uses" not in result.out, f"refused {spelling!r}: {result.out}"
+
+
 def test_rule_5_takes_an_identifier_with_a_scheme_for_no_file(tmp_path):
     k = bundle_of(tmp_path, {"a.md": f'---\ntype: Reference\nid: https://example.invalid/k/x/a\nresource: urn:ietf:rfc:9110\nsources:\n  - resource: doi:10.1000/182\n  - resource: "urn:isbn:0451450523"\n{STAMP}---\n'})
     result = bash(CONVENTIONS, k)

@@ -11,6 +11,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The provenance gate and the registrar refuse a tab inside an `id`, a `revision` or a time, which moved the actor out of the cell they check, so an unsigned confirmation by a person passed both.**
 - **The federation's workspace index and release notes write a member's version, title and fetch error as one plain line, so text nobody confirmed cannot add lines to what the MCP server gives as its instructions.**
 - **A label leaves out a confirmation's `revision` that holds a space or a round bracket, so a revision cannot read as the label line of another concept on the website.**
+- **Conventions rule 10 refuses a line inside a value that reads as a key, and a `status`, `stale_after` or `type` the report cannot read from one line, which let an edited or retired concept keep a better label.**
 
 ## [0.78.1] - 2026-12-22
 

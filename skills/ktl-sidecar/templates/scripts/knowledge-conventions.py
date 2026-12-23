@@ -56,8 +56,17 @@ INDEX_BULLET = re.compile(r"^\* \[([^\]]*)\]\(([^)]+)\) - (.*)$")
 # half read `resource` line by line too, the concept's own and each source's
 # and exclusion's, and cut a comment beside it.
 GATE_FIELDS = {"id", "by", "at", "revision", "resource"}
-# The keys those gates find an event under.
-EVENT_KEYS = {"verified", "generated"}
+# The keys those gates and knowledge-report.sh find an event under.
+EVENT_KEYS = {"verified", "generated", "revised"}
+# The fields of a label that knowledge-report.sh reads from one line at the
+# top of the block: a retirement or a draft, the review date, and whether the
+# file is a concept at all.
+LABEL_FIELDS = {"status", "stale_after", "type"}
+# A line that starts in the first column with a name and a colon. A line
+# reader takes it for a key of the block wherever it stands.
+KEY_LINE = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*:")
+# A line that knowledge-report.sh takes for a `resource` at any depth.
+RESOURCE_LINE = re.compile(r"([ \t]*(?:- )?)resource:")
 # The lists those line readers read entry by entry, which must stay in block
 # form. A flow form hides each `resource:` from them, so a source that is
 # gone fails no rule 5 and never moves, and coverage counts nothing for it.
@@ -113,10 +122,15 @@ def plain_spellings(fm_text: str) -> list[str]:
     Most checks hold for GATE_FIELDS and EVENT_KEYS alone. A tag, an anchor,
     an alias and a merge key are refused on any field, because a line reader
     resolves none of them, and an alias can stand in for an event or a source
-    wherever it sits.
+    wherever it sits. The spelling of a key holds for every key at the top of
+    the block, since knowledge-report.sh reads `status`, `stale_after` and
+    the other fields of a label line by line too, and the value of each
+    LABEL_FIELDS key there is held as a GATE_FIELDS value is.
     """
     findings: list[str] = []
     stack: list[dict] = []  # one entry per open collection
+    key_rows: set[int] = set()  # the lines a key at the top of the block starts on
+    key_marks: set[tuple[int, int]] = set()  # the line and column each key starts at, at any depth
     lines = fm_text.split("\n")
     found = UNSEEN_BREAK.search(fm_text)
     if found:
@@ -155,7 +169,10 @@ def plain_spellings(fm_text: str) -> list[str]:
                 row = ev.start_mark.line
                 if ev.value == "<<" and ev.style is None:
                     findings.append(f"a merge key at {at(ev)}")
-                if ev.value in GATE_FIELDS | EVENT_KEYS:
+                key_marks.add((row, ev.start_mark.column))
+                if len(stack) == 1:
+                    key_rows.add(row)
+                if ev.value in GATE_FIELDS | EVENT_KEYS or len(stack) == 1:
                     # Parsers settle a repeated key in different ways, and a
                     # line reader takes whichever line it meets.
                     if ev.value in top["keys"]:
@@ -174,7 +191,7 @@ def plain_spellings(fm_text: str) -> list[str]:
                 top["key_row"] = row
                 top["expect_key"] = False
                 continue
-            if field in GATE_FIELDS:
+            if field in GATE_FIELDS or (field in LABEL_FIELDS and len(stack) == 1):
                 source = lines[ev.start_mark.line][ev.start_mark.column : ev.end_mark.column]
                 if ev.style in ("|", ">"):
                     findings.append(f"a block scalar for {field} at {at(ev)}")
@@ -237,6 +254,19 @@ def plain_spellings(fm_text: str) -> list[str]:
             continue
         if in_value:
             top["expect_key"] = True
+    # A quoted value or a flow form that runs over lines can hold a line a
+    # parser reads as text and a line reader as a key. A `generated:` there
+    # re-dates the concept's last edit, so a person's earlier confirmation
+    # would read as one of the text as it stands. A `resource:` there, at
+    # any depth, names a source the concept does not have.
+    for row, line in enumerate(lines):
+        found = KEY_LINE.match(line)
+        if found and row not in key_rows:
+            findings.append(f"a line inside a value that reads as the key {found.group()[:-1]} at line {row + 2}")
+            continue
+        found = RESOURCE_LINE.match(line)
+        if found and (row, len(found.group(1))) not in key_marks:
+            findings.append(f"a line inside a value that reads as the key resource at line {row + 2}")
     return findings
 
 
