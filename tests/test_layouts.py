@@ -377,6 +377,14 @@ def test_an_agent_that_edits_a_file_itself_is_refused(tmp_path, agents, shape, e
     assert status == 3, f"{shape}: an agent that edits {edit} itself was not refused (exit {status})"
 
 
+@pytest.mark.parametrize("folder", ["notes", ".lokf/knowledge/drafts"])
+def test_an_agent_that_adds_a_file_to_a_folder_git_does_not_track_is_refused(host, agents, folder):
+    """git prints a folder of untracked files as one line, so the lists are taken file by file."""
+    write(host / folder / "one.md", "# one\n")
+    status = wrapper(host, {"AGENT_CLI": agents["fake"], "EDIT_PATH": f"{folder}/two.md"})
+    assert status == 3, f"an agent that added {folder}/two.md itself was not refused (exit {status})"
+
+
 @pytest.mark.parametrize("shape", ["default", "rearranged", "no-doorway"])
 def test_a_patch_file_is_applied_by_the_pen_and_a_refused_one_writes_nothing(tmp_path, agents, shape):
     h = make_host(tmp_path / shape, shape)

@@ -236,16 +236,18 @@ run_agent() {
 # allowed. The bundle is named twice, because a git pathspec does not
 # traverse a link. knowledge_bundle/ is usually the doorway link, where the
 # pathspec matches nothing, but on a host rearranged by hand it is the real
-# folder and .lokf/knowledge the link.
+# folder and .lokf/knowledge the link. Each untracked file is listed by name,
+# because git otherwise prints a folder of them as one line, which a new file
+# in that folder does not change.
 outside_bundle() {
-  git status --porcelain -- '.' \
+  git status --porcelain --untracked-files=all -- '.' \
     ':(exclude).lokf/knowledge' ':(exclude)knowledge_bundle' ':(exclude).lokf/feedback.md' ':(exclude).lokf/questions.md' \
     | cut -c4- | sort -u
 }
 # Every path git sees changed, the patch file apart: the agent's one output,
 # which .lokf/.gitignore keeps out of git anyway.
 changed_paths() {
-  git status --porcelain -- '.' ':(exclude).lokf/patch.yaml' | cut -c4- | sort -u
+  git status --porcelain --untracked-files=all -- '.' ':(exclude).lokf/patch.yaml' | cut -c4- | sort -u
 }
 
 # Snapshots of .git/config, .git/hooks/ and .git/info/ taken before each agent
