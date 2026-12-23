@@ -440,20 +440,25 @@ def remote_repository(github: GitHub, slug: str) -> Repository:
             raise GhError(f"cannot list {rel} in {slug}: HTTP {status}: {message(payload)}")
         return payload
 
-    def read_file(rel: str) -> str | None:
+    def read_file(rel: str, strict: bool = False) -> str | None:
         status, payload = github.call("GET", f"repos/{slug}/contents/{rel}")
         if status != 200 or not isinstance(payload, dict) or payload.get("type") != "file":
+            if strict:
+                raise GhError(f"cannot read {rel} in {slug}: HTTP {status}: {message(payload)}")
             return None
         return base64.b64decode(payload.get("content", "")).decode("utf-8", errors="replace")
 
     def list_dir(rel: str) -> list:
         return sorted(i["name"] for i in listing(rel) if i.get("type") == "file")
 
+    # A listed workflow that GitHub does not serve stops the command. Read
+    # as empty text, it would read no name, and prune would remove a name
+    # it still reads.
     workflows = {}
     for item in listing(WORKFLOWS):
         name = item.get("name", "")
         if item.get("type") == "file" and name.endswith((".yml", ".yaml")):
-            workflows[name] = read_file(f"{WORKFLOWS}/{name}") or ""
+            workflows[name] = read_file(f"{WORKFLOWS}/{name}", strict=True)
     return Repository(slug, workflows, "the default branch on GitHub", read_file, list_dir, False)
 
 
