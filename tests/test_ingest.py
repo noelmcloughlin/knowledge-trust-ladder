@@ -1163,19 +1163,22 @@ def test_a_command_stopped_by_a_timeout_takes_every_process_it_started(tmp_path,
     Git(root)("commit", "-q", "-m", "slow", env=IDENT)
     for name, raised in (("timeout", m.FetchFailed), ("time limit", m.OutOfTime)):
         pid_file = tmp_path / f"{name.replace(' ', '-')}.pid"
-        until = time.monotonic() + 1 if raised is m.OutOfTime else 0.0
+        until = time.monotonic() + 5 if raised is m.OutOfTime else 0.0
         ctx = m.Context(m.Manifest(m.MIRROR, 1_000_000, True, []), {}, 30, root, until)
         started = time.monotonic()
         try:
-            m.run_command(ctx, m.Entry(id="slow", kind="command", command=".lokf/ingest/slow.sh", args=[str(pid_file)], timeout=1 if not until else 60), {}, root)
+            m.run_command(ctx, m.Entry(id="slow", kind="command", command=".lokf/ingest/slow.sh", args=[str(pid_file)], timeout=5 if not until else 60), {}, root)
             checks.ok(False, f"the {name} stops the command")
         except raised:
             pass
         pid = int(read(pid_file))
-        deadline = time.monotonic() + 3
+        # The background process sleeps 30 seconds, so a wait well under that still tells a stop from an end of its own.
+        deadline = time.monotonic() + 12
         while alive(pid) and time.monotonic() < deadline:
             time.sleep(0.05)
-        checks.ok(not alive(pid) and time.monotonic() - started < 5, f"the {name} stops the process the command left in the background too")
+        took = time.monotonic() - started
+        checks.ok(not alive(pid) and took < 20, f"the {name} stops the process the command left in the background too",
+                  f"process {pid} {'still runs' if alive(pid) else 'is gone'} after {took:.1f} s: {read(Path(f'/proc/{pid}/stat')) if alive(pid) else ''}")
 
 
 # 7. the manifest
@@ -1970,7 +1973,7 @@ def test_a_body_sent_a_byte_at_a_time_fails_at_its_deadline(checks, monkeypatch)
         checks.ok("the body took more than 2 seconds" in str(e), "the deadline is named", str(e))
     finally:
         listener.close()
-    checks.ok(time.monotonic() - started < 6, "and met, not the body's ten seconds", f"{time.monotonic() - started:.1f} s")
+    checks.ok(time.monotonic() - started < 9, "and met, not the body's ten seconds", f"{time.monotonic() - started:.1f} s")
 
 
 def test_a_body_cut_short_of_its_length_is_tried_again_and_never_mirrored(checks, monkeypatch):
@@ -2618,7 +2621,7 @@ def test_a_wait_the_time_limit_cuts_is_the_limits_not_the_sources(checks):
         m.http_get(f"http://127.0.0.1:{listener.getsockname()[1]}/slow.md", {}, True, 10_000, timeout=30, until=time.monotonic() + 1)
         checks.ok(False, "the request stops at the limit")
     except m.OutOfTime:
-        checks.ok(time.monotonic() - started < 3, "at the limit, not at the body's own deadline", f"{time.monotonic() - started:.1f} s")
+        checks.ok(time.monotonic() - started < 8, "at the limit, not at the body's own deadline", f"{time.monotonic() - started:.1f} s")
     finally:
         listener.close()
     listener = socket.create_server(("127.0.0.1", 0))

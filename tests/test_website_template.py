@@ -780,6 +780,7 @@ def test_the_workflows_and_the_sync_look_in_either_folder():
     assert 'if [ -f ktl-website/site.toml ]; then echo "dir=ktl-website" >> "$GITHUB_OUTPUT"; else echo "dir=website" >> "$GITHUB_OUTPUT"; fi' in website
     assert "path: ${{ steps.site.outputs.dir }}/dist" in website
     assert website.count('      - "ktl-website/**"') == 2, "a push and a pull request both start it"
+    assert website.count('      - "**/exhibit.json"') == 2, "and both build the site for a change to an exhibit's card"
     assert website == read(REPO / ".github" / "workflows" / "knowledge-website.yaml")
     assert "setup-node" not in website and not re.search(r"^\s*(- )?(run: )?(npm|npx) ", website, re.M), "the workflow installs no Node.js and runs no npm itself: build.sh's vendor.sh runs the runner's npm"
     federation = read(TEMPLATES / "github" / "knowledge-federation.yaml")
@@ -994,10 +995,15 @@ const view = { location: { href: first, replace(href) { opened.push(href); this.
   document: { addEventListener: (type, call) => clicks.push(call) } };
 const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
 document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+// The page's own elements are named in plain words, as `nav` and `main` are. No page of the exhibit is an element.
+const named = document.getElementById;
+document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
 (async () => {
   vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
   await tell("window", "DOMContentLoaded");
-  told.load();
+  // A frame that loaded before the script ran tells of no load.
+  if (!process.env.LOADED) told.load();
+  if (process.env.THEN) { location.hash = process.env.THEN; await tell("window", "hashchange"); }
   view.location.href = first + "stops.html#late";
   told.hashchange();
   const link = (href) => { const a = { href, protocol: new URL(href).protocol, target: "" }; clicks.at(-1)({ target: { closest: () => a } }); return a.target; };
@@ -1005,8 +1011,8 @@ document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [fra
 })();
 """
     site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
-    def at(place):
-        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place})
+    def at(place, then="", loaded=""):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place, "THEN": then, "LOADED": loaded})
         assert result, result.out
         return json.loads(result.out)
     pages = "https://example.org/site/exhibit/pages/"
@@ -1014,6 +1020,10 @@ document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [fra
     assert at("#index.html?day=2#plan")["opened"] == [f"{pages}index.html?day=2#plan"]
     for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
         assert at(place)["opened"] == [], f"{place} opened a page outside the exhibit"
+    for own in ("#nav", "#main"):
+        assert at(own)["opened"] == [] and at("", own)["opened"] == [], f"{own} is the menu's link or the skip link, and names no page of the exhibit"
+        assert at("#stops.html", own)["opened"] == [f"{pages}stops.html"], f"{own} leaves the frame on its page"
+    assert at("#nav", loaded="yes")["targets"] == ["", "_top", ""], "a frame that loaded first is listened to where the address opens no page"
 
 
 def check_links(site, address="https://acme.github.io/acme-platform/"):

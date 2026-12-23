@@ -130,9 +130,14 @@ def plain(text, limit: int = 200) -> str:
     return " ".join(seen.split())[:limit]
 
 
-def cell(text) -> str:
+def cell(text, limit: int = 200) -> str:
     """`plain` text for a cell of a Markdown table or the words of a link: a pipe, a bracket and a backtick lose their meaning."""
-    return re.sub(r"([|\[\]`<>\\])", r"\\\1", plain(text))
+    return re.sub(r"([|\[\]`<>\\])", r"\\\1", plain(text, limit))
+
+
+def angled(iri) -> str:
+    """An address as a Markdown autolink, or as `cell` text when it holds what an address cannot: white space or an angle bracket."""
+    return f"<{iri}>" if re.fullmatch(r"[^\s<>]+", str(iri or "")) else cell(iri)
 # The librarian wrapper passes no credential under a name gh reads, so the
 # job's token arrives under this one. It is removed from this process's
 # environment here, and only gh is given it, never lokf or another command.
@@ -2510,7 +2515,7 @@ def write_index(new: pathlib.Path, domain_title: str, domain_iri: str, snapshot_
         titles = []
         for parent in r.get("member_of") or []:
             owner = max((x for x in records if parent.startswith(x["base_iri"])), key=lambda x: len(x["base_iri"]), default=None)
-            titles.append(owner["title"] if owner else parent)
+            titles.append(cell(owner["title"] if owner else parent))
         return ", ".join(titles)
 
     for r in records:
@@ -2529,23 +2534,23 @@ def write_index(new: pathlib.Path, domain_title: str, domain_iri: str, snapshot_
     if links:
         lines += ["Typed relations in one bundle whose target is a concept of another, counted by slot. `queries/links.rq` counts them over the graph.", "",
                   "| From | To | Slot | Links |", "| --- | --- | --- | --- |"]
-        lines += [f"| {titles.get(x['from'], x['from'])} | {titles.get(x['to'], x['to'])} | `{x['slot']}` | {x['count']} |" for x in links]
+        lines += [f"| {titles.get(x['from']) or cell(x['from'])} | {titles.get(x['to']) or cell(x['to'])} | `{x['slot']}` | {x['count']} |" for x in links]
     else:
         lines.append("No typed relation in one bundle names a concept of another yet.")
     if held:
         lines += ["", "## Held at its last good state", "",
                   "A member whose confirmed release could not be fetched is built as the previous workspace held it, as section 11.5 of the LOKF specification has an unreachable member degrade to its last good state.", ""]
-        lines += [f"- {m.title} at {m.version}: {m.held}." for m in sorted(held, key=lambda m: m.base_iri)]
+        lines += [f"- {cell(m.title)} at {cell(m.version)}: {cell(m.held, 300)}." for m in sorted(held, key=lambda m: m.base_iri)]
     if unfetched:
         lines += ["", "## Left out until its file can be fetched", "",
                   "A member the previous workspace did not hold has no last good state, so a release builds without it while its file cannot be fetched.", ""]
-        lines += [f"- <{u['concept'] or u['base_iri']}> at {u['version']}: {u['reason']}." for u in sorted(unfetched, key=lambda u: u["base_iri"])]
+        lines += [f"- {angled(u['concept'] or u['base_iri'])} at {cell(u['version'])}: {cell(u['reason'], 300)}." for u in sorted(unfetched, key=lambda u: u["base_iri"])]
     if waiting:
         lines += ["", "## Waiting for a person", "",
                   "A member joins at a release only once a person confirms the member concept that names it. Until then the workspace keeps the release a person last confirmed, or leaves the member out when there is none.", ""]
         for w in sorted(waiting, key=lambda w: w["concept"]):
-            kept = f"built at {w['built']}" if w.get("built") else "left out"
-            lines.append(f"- <{w['concept']}>: {w['proposed'] or 'a release'} waits; {kept}.")
+            kept = f"built at {cell(w['built'])}" if w.get("built") else "left out"
+            lines.append(f"- {angled(w['concept'])}: {cell(w['proposed']) or 'a release'} waits; {kept}.")
     lines += ["", "## Files", "",
               "- `workspace.lock.yaml`: one entry per member, with its zip, checksum and namespace and the member concepts that name it. An entry also names the schema released with its bundle when there is one, and for a member domain the workspace it released when its concept names one. Under `links`, the lock counts the links between members; under `graphs`, it says where each graph lies in `graph.nq`, with its digest, and which other bundles' namespaces it names, so the MCP server loads a graph only when a walk reaches it; under `waiting`, it lists each member concept that waits for a person's confirmation; under a member's `held`, why it is held at its last good state; and under `unfetched`, each member left out because its file could not be fetched.",
               "- `lokf-registry.yaml` and `registry.jsonld`: the registry the LOKF specification's section 11 describes, which routes any IRI to its owner by the longest `base_iri` prefix.",
@@ -3427,7 +3432,7 @@ def lock_changes(old: dict, new: dict) -> list[str]:
     after = {str(m.get("base_iri")): m for m in new.get("members") or [] if isinstance(m, dict)}
 
     def name(m: dict) -> str:
-        return str(m.get("title") or m.get("slug") or m.get("base_iri"))
+        return cell(m.get("title") or m.get("slug") or m.get("base_iri"))
 
     out = []
     for iri in sorted(after.keys() - before.keys(), key=lambda i: name(after[i])):
@@ -3445,10 +3450,10 @@ def lock_changes(old: dict, new: dict) -> list[str]:
         out.append(f"- **{name(before[iri])}** left; the workspace held it at {before[iri].get('version')}.")
     for iri in sorted(after, key=lambda i: name(after[i])):
         if after[iri].get("held"):
-            out.append(f"- **{name(after[iri])}** is held at its last good state, {after[iri].get('version')}: {after[iri]['held']}.")
+            out.append(f"- **{name(after[iri])}** is held at its last good state, {cell(after[iri].get('version'))}: {cell(after[iri]['held'], 300)}.")
     for u in new.get("unfetched") or []:
         if isinstance(u, dict):
-            out.append(f"- <{u.get('concept') or u.get('base_iri')}> is left out at {u.get('version')}, because its file could not be fetched: {u.get('reason')}.")
+            out.append(f"- {angled(u.get('concept') or u.get('base_iri'))} is left out at {cell(u.get('version'))}, because its file could not be fetched: {cell(u.get('reason'), 300)}.")
     if "links" in new:
         titles = {**{i: name(m) for i, m in before.items()}, **{i: name(m) for i, m in after.items()}}
         counted = {}
@@ -3695,7 +3700,9 @@ def query(args) -> int:
     cols = list(rows[0].keys())
     print("\t".join(cols))
     for row in rows:
-        print("\t".join(str(row.get(c, "")) for c in cols))
+        # A tab or a line end inside a value shows as a space: it would move
+        # the cells after it, a concept's label among them, or begin a row.
+        print("\t".join(re.sub(r"[\t\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]", " ", str(row.get(c, ""))) for c in cols))
     return 0
 
 

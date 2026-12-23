@@ -59,17 +59,22 @@ def test_warns_about_crlf_files_in_the_bundle(tmp_path):
 
 def test_names_the_repository_s_own_rules_for_a_commit(tmp_path):
     """A session's own tool may add a trailer to each commit, so the preflight names the files that say how a commit is made here, and says to stop where the two disagree."""
+
+    def warned(out):
+        # The identity and network lines each come from a live request, so either may differ between two runs.
+        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"]) and line.split()[1] not in ("identity", "network")]
+
     write(tmp_path / ".lokf" / "knowledge" / "index.md", "# Acme\n")
     result = preflight(tmp_path)
     assert result and not matches(result.out, r"^\w+ +rules "), f"a repository with no such file has no line: {result.out}"
-    before = result.out.splitlines()[-1]
+    before = warned(result.out)
     write(tmp_path / "AI_COVENANT.md", "# AI covenant\n\nNever add a `Co-Authored-By:` trailer that names an AI.\n")
     write(tmp_path / "CONTRIBUTING.md", "# Contributing\n\nOne line a commit.\n")
     write(tmp_path / ".github" / "copilot-instructions.md", "Run the tests.\n")
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^info    rules        AI_COVENANT\.md, CONTRIBUTING\.md, \.github/copilot-instructions\.md: the rules of this repository for a commit - read them before the first commit; "
                                           r"a co-author trailer or a line a tool adds is spoken of in AI_COVENANT\.md\. Where they and what your session adds to a commit disagree, make no commit: stop, and ask the person to commit$"), result.out
-    assert result.out.splitlines()[-1] == before, "the line is no warning: a repository with rules is not at fault"
+    assert warned(result.out) == before, "the line is no warning: a repository with rules is not at fault"
 
 
 def test_warns_of_a_revision_that_history_no_longer_holds(tmp_path):

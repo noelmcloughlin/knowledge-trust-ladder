@@ -354,9 +354,11 @@ BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs re
   # Many files at once: the list KR_LIST names, one path to a line, each
   # read in turn, with its path in the bundle taken from its name. A file
   # that cannot be opened, such as a link that points nowhere, is left out,
-  # since awk would stop at it.
+  # since awk would stop at it. So is a name that holds a tab, which would
+  # move the cells of its rows, and a line that is no path of the bundle,
+  # which a line break in a name leaves behind.
   if (ENVIRON["KR_LIST"] != "") { many = 1; prefix = ENVIRON["KR_BUNDLE"] "/"
-    while ((getline l < ENVIRON["KR_LIST"]) > 0) { if ((getline x < l) >= 0) ARGV[ARGC++] = l; close(l) }
+    while ((getline l < ENVIRON["KR_LIST"]) > 0) { if (substr(l, 1, length(prefix)) == prefix && !index(l, "\t") && (getline x < l) >= 0) ARGV[ARGC++] = l; close(l) }
     close(ENVIRON["KR_LIST"]) }
 }
 FNR == 1 {
@@ -364,7 +366,11 @@ FNR == 1 {
   reset()
   if (many) { path = FILENAME; if (substr(path, 1, length(prefix)) == prefix) path = substr(path, length(prefix) + 1); sub(/^\//, "", path) }
 }
-{ sub(/\r$/, "") }
+# A tab parts the cells of every row this program prints, so a tab inside a
+# value, a quoted title for one, would move the cells after it, and a concept
+# nobody has checked could read as confirmed. Each tab in a line is one space
+# before anything reads it, as YAML reads a tab between two tokens.
+{ sub(/\r$/, ""); gsub(/[\t\r]/, " ") }
 FNR == 1 { if (substr($0, 1, 3) == BOM) $0 = substr($0, 4); if ($0 == "---") { fm = 1; started = 1; next } else { skip = 1; next } }
 skip { next }
 fm && $0 == "---" { if (inflow) flushflow(); emit(); relend(); if (top == "sources") sflush(); inv = 0; fm = 0; body = 1; next }
@@ -1114,11 +1120,14 @@ function reopened(p, n, since,  k, m, f, d, w, i) {
   return "reopened " d " by " who(w) ": " waits(n)
 }
 $1 == "Q" { qlist[$2] = qlist[$2] $3 "\t" $4 "\n" }
+# A revision is shown only when it holds no space and no round bracket: the
+# website finds a concept by the last ` (<path>.md) - ` of its label line, so
+# a revision that held one would give its label to another concept.
 function label(  s, r) {
   r = rung()
   if (r == "retired") return "retired"
   if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? $8 : day($8)) ", edited " (day($7) == day($8) ? $7 : day($7)) ")"
-  else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" ? ", against " $15 : "")
+  else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
   else s = "nobody has checked this yet"
   if ($4 == "draft") s = s ", " ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft")

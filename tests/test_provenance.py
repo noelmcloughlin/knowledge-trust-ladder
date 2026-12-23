@@ -613,6 +613,46 @@ def test_the_signed_form_refuses_frontmatter_it_cannot_read(parity):
     assert result.rc != 0 and "cannot read" in result.out, f"the signed form passed a quoted key: {result.out}"
 
 
+# A tab inside a quoted value: a parser reads it as part of the value, and a row of the gate is cut at its tabs.
+TABBED = {
+    "an id that ends in a tab": ('id: "https://acme.example/knowledge/x/c\t"', 'by: human:ada\n    at: "2026-01-02T10:00:00Z"'),
+    "an id that carries another name": ('id: "https://acme.example/knowledge/x/c\tbob"', 'by: human:ada\n    at: "2026-01-02T10:00:00Z"'),
+    "a revision that carries a cell": ("id: https://acme.example/knowledge/x/c", 'by: human:ada\n    at: "2026-01-02T10:00:00Z"\n    revision: "x\tgenerated"'),
+    "a time that carries a cell": ("id: https://acme.example/knowledge/x/c", 'by: human:ada\n    at: "2026-01-02T10:00:00Z\tx"'),
+}
+
+
+def tabbed(repo, shape):
+    """Two commits nobody signed: the concept with the id of the shape, then the person's event on it."""
+    ident, event = TABBED[shape]
+    path = repo / ".lokf" / "knowledge" / "x" / "c.md"
+    write(repo / ".lokf" / "curators" / ".gitkeep", "")
+    write(path, f"---\ntype: Service\n{ident}\ntitle: C\nstatus: draft\n---\n\n# C\n")
+    git = Git(repo)
+    git("add", "-A")
+    git("commit", "-q", "-m", "the concept, with no event")
+    write(path, f"---\ntype: Service\n{ident}\ntitle: C\nstatus: draft\nverified:\n  - {event}\n---\n\n# C\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "an event by a person, unsigned")
+
+
+@pytest.mark.parametrize("shape", TABBED)
+def test_a_tab_inside_a_value_does_not_hide_a_person_s_event_from_the_signed_form(parity, shape):
+    """The row of an event is cut at its tabs to find the actor, so a tab inside the id or the revision once moved the actor out of its cell, and the gate found nobody to check. A commit needs no key to be refused here, so the test needs no gpg."""
+    tabbed(parity, shape)
+    result = bash(PROVENANCE, "HEAD~1", "HEAD", cwd=parity)
+    assert result.rc != 0 and "cannot read" in result.out and "OK -" not in result.out, f"the signed form passed {shape}: {result.out}"
+    assert "human:bob" not in result.out, f"the signed form took a name from inside a value: {result.out}"
+
+
+@pytest.mark.parametrize("shape", TABBED)
+def test_a_tab_inside_a_value_does_not_hide_a_person_s_event_from_the_registrar(parity, tmp_path, shape):
+    tabbed(parity, shape)
+    result, output = registrar_step(parity, tmp_path)
+    assert "frontmatter this gate cannot read" in result.out, f"the registrar job read past {shape}: {result.out}"
+    assert "verdict=ok" not in output, f"the registrar job backed an event it could not place: {output}"
+
+
 FORGED = '---\ntype: Service\nid: https://acme.example/knowledge/x/f\nverified:\n  - by: human:ada\n    at: "2026-01-02T10:00:00Z"\n---\n'
 
 

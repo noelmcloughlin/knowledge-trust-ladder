@@ -86,6 +86,7 @@ INHERITED = (
     "KNOWLEDGE_PATCH_OUT",
     "KNOWLEDGE_AGENT_STATUS_OUT",
     "KNOWLEDGE_SKIP_QUIET",
+    "KNOWLEDGE_WAITING",
     "KNOWLEDGE_DECLINED",
     "MEDDLE",
     "PLANT",
@@ -377,6 +378,14 @@ def test_an_agent_that_edits_a_file_itself_is_refused(tmp_path, agents, shape, e
     assert status == 3, f"{shape}: an agent that edits {edit} itself was not refused (exit {status})"
 
 
+@pytest.mark.parametrize("folder", ["notes", ".lokf/knowledge/drafts"])
+def test_an_agent_that_adds_a_file_to_a_folder_git_does_not_track_is_refused(host, agents, folder):
+    """git prints a folder of untracked files as one line, so the lists are taken file by file."""
+    write(host / folder / "one.md", "# one\n")
+    status = wrapper(host, {"AGENT_CLI": agents["fake"], "EDIT_PATH": f"{folder}/two.md"})
+    assert status == 3, f"an agent that added {folder}/two.md itself was not refused (exit {status})"
+
+
 @pytest.mark.parametrize("shape", ["default", "rearranged", "no-doorway"])
 def test_a_patch_file_is_applied_by_the_pen_and_a_refused_one_writes_nothing(tmp_path, agents, shape):
     h = make_host(tmp_path / shape, shape)
@@ -666,15 +675,18 @@ def wrapper_said(host, env):
 
 
 def test_a_run_in_which_work_waited_but_the_agent_wrote_nothing_carries_a_warning(host, agents, tmp_path):
-    """The agent ran because work waited, the host's one concept carrying no stamp, and wrote no patch file: the run exits 0 as before, with a warning annotation, since a denied file write ends a run this way. A run started with no quiet check gets none."""
+    """The agent ran because work waited, the host's one concept carrying no stamp, and wrote no patch file: the run exits 0 as before, with a warning annotation, since a denied file write ends a run this way. The workflow makes the quiet check in a step of its own and says so with KNOWLEDGE_WAITING, which once left the wrapper with nothing to warn by. A run started with no quiet check gets none."""
     out = tmp_path / "env.out"
     said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, "KNOWLEDGE_SKIP_QUIET": "true"})
     assert said.rc == 0 and out.exists(), f"the agent did not run (exit {said.rc}): {said.out}"
     assert (
         "::warning::knowledge-librarian: the agent wrote no .lokf/patch.yaml although work waited (Work waits: " in said.out
     ), said.out
-    said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out})
-    assert said.rc == 0 and "wrote no .lokf/patch.yaml" in said.out and "::warning::" not in said.out, said.out
+    said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, "KNOWLEDGE_WAITING": "true"})
+    assert said.rc == 0 and "although work waited (as the step before the agent found)." in said.out, said.out
+    for env in ({}, {"KNOWLEDGE_WAITING": "false"}, {"KNOWLEDGE_WAITING": ""}):
+        said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, **env})
+        assert said.rc == 0 and "wrote no .lokf/patch.yaml" in said.out and "::warning::" not in said.out, said.out
 
 
 def bundle_holds(host, text):
@@ -855,6 +867,16 @@ LIBRARIAN_LINES = [
         ],
     ),
     (
+        "template asks on every run whether work waits and tells the wrapper, so the wrapper's warning can show on a run a person starts too",
+        [
+            "if [ -f .lokf/scripts/knowledge-report.sh ]; then\n            rc=0",
+            '0) if [ "$KNOWLEDGE_SKIP_QUIET" = true ]; then quiet=true;',
+            '1) waiting=true; echo "knowledge-librarian: $verdict" ;;',
+            'echo "waiting=$waiting" >> "$GITHUB_OUTPUT"',
+            "KNOWLEDGE_WAITING: ${{ steps.before.outputs.waiting }}",
+        ],
+    ),
+    (
         "template runs the conventions script in apply and reports its outcome on the pull request",
         [
             "conventions_outcome: ${{ steps.conventions.outcome }}",
@@ -981,19 +1003,18 @@ def test_a_scheduled_refresh_waits_while_an_earlier_pull_request_is_open():
     ), "knowledge-librarian.yaml no longer holds a scheduled refresh back while an earlier pull request is open"
 
 
-def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101"):
-    """The step that decides whether today is the repository's day, extracted from the template, with `date` stubbed to say which weekday five hours ago was."""
+def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101", schedule=None):
+    """The step that decides whether a run is on the repository's day, extracted from the template. `today` is the weekday, 1 for Monday to 7, of the cron line that started the run. The step must not read the clock, so `date` fails."""
     step = write(tmp_path / "turn.sh", step_body(LIBRARIAN_YAML, "Decide whether today is this repository's day", r"^      # The run record"))
-    executable(
-        tmp_path / "stub" / "date",
-        '#!/usr/bin/env bash\n[ "$*" = "-u -d 5 hours ago +%u" ] || { echo "unexpected date call: $*" >&2; exit 2; }\necho "$STUB_TODAY"\n',
-    )
+    executable(tmp_path / "stub" / "date", '#!/usr/bin/env bash\necho "unexpected date call: $*" >&2\nexit 2\n')
     out = write(tmp_path / "turn.out", "")
+    if schedule is None:
+        schedule = f"0 5 * * {int(today) % 7}" if event == "schedule" else ""
     result = run(
         ["bash", step],
         env={
             "PATH": f"{tmp_path / 'stub'}:{os.environ['PATH']}",
-            "STUB_TODAY": today,
+            "SCHEDULE": schedule,
             "EVENT": event,
             "DAY": day,
             "GITHUB_REPOSITORY_ID": repository_id,
@@ -1014,6 +1035,23 @@ def test_a_run_a_person_starts_goes_ahead_on_any_day(tmp_path):
     assert turn_run(tmp_path, "4", event="workflow_dispatch")[:2] == (0, "due=true\n")
 
 
+def test_the_day_is_the_one_the_cron_line_that_fired_names(tmp_path):
+    """GitHub may start a run a day late, and a person may run it again later. Read from the clock, such a run did nothing, or ran in place of the next day's repository."""
+    text = read(LIBRARIAN_YAML)
+    lines = re.findall(r'^    - cron: "(0 5 \* \* [0-6])"$', text, flags=re.M)
+    assert sorted(line[-1] for line in lines) == list("0123456") and text.count("- cron:") == 7, "the schedule no longer has one line for each weekday"
+    assert has_line(text, "          SCHEDULE: ${{ github.event.schedule }}"), "the step no longer reads the line that fired"
+    # 1105 is 6 modulo 7: the seventh weekday, Sunday, which cron writes as 0.
+    assert turn_run(tmp_path, "7", repository_id="1105", schedule="0 5 * * 0")[:2] == (0, "due=true\n")
+    assert turn_run(tmp_path, "7", repository_id="1101", schedule="0 5 * * 0")[:2] == (0, "due=false\n")
+
+
+@pytest.mark.parametrize("schedule", ["0 5 * * *", "0 5 * * 1-5", ""])
+def test_a_cron_line_that_names_no_one_weekday_fails_the_run(tmp_path, schedule):
+    rc, out, said = turn_run(tmp_path, "3", schedule=schedule)
+    assert rc == 1 and out == "" and "names no one weekday" in said, said
+
+
 @pytest.mark.parametrize("day", ["Friday", "fri", "FRIDAY", "5"])
 def test_the_day_variable_names_the_weekday_in_words_or_a_number(tmp_path, day):
     assert turn_run(tmp_path, "5", day=day)[:2] == (0, "due=true\n")
@@ -1029,7 +1067,7 @@ def test_only_the_repository_s_day_reads_the_pull_requests_runs_the_agent_and_le
     text = read(LIBRARIAN_YAML)
     earlier = section(text, r"^  earlier:", r"^  refresh:")
     record = section(text, r"^  record:", r"^    steps:")
-    assert has_line(text, '    - cron: "0 5 * * *" # daily at 05:00 UTC; `earlier` lets one weekday\'s run go ahead'), "the schedule no longer fires daily"
+    assert has_line(text, '    - cron: "0 5 * * 1"') and has_line(text, '    - cron: "0 5 * * 0"'), "the schedule no longer fires daily"
     assert has_line(earlier, "      due: ${{ steps.turn.outputs.due }}") and has_line(
         section(earlier, r"- name: Read the pull requests this workflow opened", r"^        env:"),
         "        if: steps.turn.outputs.due == 'true'",

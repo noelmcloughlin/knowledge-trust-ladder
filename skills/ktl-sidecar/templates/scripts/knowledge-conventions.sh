@@ -43,16 +43,17 @@
 #      inside it. Otherwise LOKF reads more or less of the file as frontmatter
 #      than this script does.
 #  10. The fields the provenance gates read line by line are spelt so that a
-#      line reader and a parser read the same thing. They are `id`, `verified`,
-#      `generated`, and `by`, `at` and `revision` at any depth. Each has no
-#      quoted or explicit key, space before the colon, escape or block scalar,
-#      and none is given twice in one mapping. A value does not span lines or
-#      sit below its key, and a comment does not sit beside one, inside a flow
-#      form or between the events of a list. `resource` keeps the same
-#      spellings, though a comment may stand beside it, and `sources` and
-#      `exclusions` have no flow form. The whole block has no tag, anchor, alias
-#      or merge key, on any field or collection. The block is not indented whole
-#      or one flow mapping, and its only line break is the line feed.
+#      line reader and a parser agree: `id`, `verified`, `generated`, and `by`,
+#      `at` and `revision` at any depth. Each has no quoted or explicit key,
+#      space before the colon, escape or block scalar, and none is given twice
+#      in one mapping. A value does not span lines or sit below its key, and a
+#      comment does not sit beside one, inside a flow form or between events.
+#      Under `verified`, `generated` and `revised` a value stays on one line
+#      and an event is a mapping. `generated` and `revised` hold one.
+#      `resource` keeps the same spellings, though a comment may follow it, and
+#      `sources` and `exclusions` have no flow form. The block has no tag,
+#      anchor, alias, merge key or tab, and is not indented whole or one flow
+#      mapping. Its only line break is the line feed.
 #  11. No `at:` is later than the commit that first recorded it, or, before it
 #      is committed, than now. A time ahead of the clock, such as local time
 #      labelled `Z` or a round placeholder, sorts after the edits and

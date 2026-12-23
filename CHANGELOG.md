@@ -4,6 +4,24 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tab inside a title, a status or a file's name no longer moves the cells of a concept's label, which let a concept nobody had checked read as confirmed by a person.**
+- **The federation's `query` prints a tab or a line end inside a value as a space, so a member's title cannot move a label into another cell.**
+- **The provenance gate and the registrar refuse a tab inside an `id`, a `revision` or a time, which moved the actor out of the cell they check, so an unsigned confirmation by a person passed both.**
+- **The federation's workspace index and release notes write a member's version, title and fetch error as one plain line, so text nobody confirmed cannot add lines to what the MCP server gives as its instructions.**
+- **A label leaves out a confirmation's `revision` that holds a space or a round bracket, so a revision cannot read as the label line of another concept on the website.**
+- **Conventions rule 10 refuses a line inside a value that reads as a key, and a `status`, `stale_after` or `type` the report cannot read from one line, which let an edited or retired concept keep a better label.**
+- **Conventions rule 10 refuses a tab anywhere in a frontmatter block, since the line readers cut their rows at tabs and a tab inside a value moved the cells a gate or a label is read from.**
+- **Conventions rule 10 refuses a value that spans lines inside `verified`, `generated` or `revised`, a plain value where an event belongs and a list for `generated` or `revised`, each of which the report read as more than lokf does.**
+- **The exhibit's page keeps its frame on its page when a reader follows Skip to content, Menu or Close the menu, each of which loaded a missing page into the frame.**
+- **A scheduled librarian run takes its weekday from the cron line that started it, so a run that starts a day late, or that a person runs again later, still goes ahead for its own repository.**
+- **The librarian script refuses a run whose agent adds a file to a folder git does not track**, which it missed when the folder already held an untracked file.
+- **The website's workflow builds the site for a change to an exhibit's card, `exhibit.json`**, so a pull request that breaks the card fails its own build.
+- **The exhibit's example card installs before it builds, with `npm ci && npm run build`**, since the workflow's checkout does not hold `node_modules` and the shorter command failed there.
+- **The sync pull request's checklist and the librarian's audit page give a command that prints the commit of a `lokf` tag**, where the old one printed nothing, since lokf's newer tags are not annotated.
+- **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
+
 ## [0.78.1] - 2026-12-22
 
 ### Fixed

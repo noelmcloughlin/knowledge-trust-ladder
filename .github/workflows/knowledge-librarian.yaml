@@ -37,7 +37,15 @@ name: Knowledge Librarian
 # record could not be written fails `record`, and blocks nothing else.
 on:
   schedule:
-    - cron: "0 5 * * *" # daily at 05:00 UTC; `earlier` lets one weekday's run go ahead
+    # Daily at 05:00 UTC, with one line for each weekday. `earlier` lets one
+    # weekday's run go ahead, and reads the day from the line that fired.
+    - cron: "0 5 * * 1"
+    - cron: "0 5 * * 2"
+    - cron: "0 5 * * 3"
+    - cron: "0 5 * * 4"
+    - cron: "0 5 * * 5"
+    - cron: "0 5 * * 6"
+    - cron: "0 5 * * 0"
   workflow_dispatch:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
@@ -72,13 +80,15 @@ jobs:
       # run a person starts on any day. The day is KNOWLEDGE_LIBRARIAN_DAY,
       # Monday to Sunday or 1 to 7, else the repository's numeric ID modulo
       # seven, which a rename or a transfer keeps. GitHub may start a
-      # scheduled run hours late, so the day is the one five hours before
-      # now: the cron line above fires at 05:00. Move the two together.
+      # scheduled run a day late, and a person may run one again on a later
+      # day, so the day is the one that the cron line which started the run
+      # names, and never the day the clock shows.
       - name: Decide whether today is this repository's day
         id: turn
         env:
           DAY: ${{ vars.KNOWLEDGE_LIBRARIAN_DAY }}
           EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
           how="KNOWLEDGE_LIBRARIAN_DAY sets it"
@@ -97,7 +107,18 @@ jobs:
               ;;
           esac
           names=(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
-          today="$(date -u -d '5 hours ago' +%u)"
+          # The last field of the cron line that fired. Cron writes Sunday as 0.
+          today="${SCHEDULE##* }"
+          [ "$today" != 0 ] || today=7
+          if [ "$EVENT" = schedule ]; then
+            case "$today" in
+              [1-7]) ;;
+              *)
+                echo "::error::The cron line that started this run names no one weekday, so the run cannot tell whose day it is. Keep the seven schedule lines as the template has them."
+                exit 1
+                ;;
+            esac
+          fi
           if [ "$EVENT" != schedule ] || [ "$today" = "$day" ]; then
             echo "due=true" >> "$GITHUB_OUTPUT"
           else
@@ -404,7 +425,9 @@ jobs:
       #
       # This step decides, before the agent runs, and the run record reads
       # the same decision. It also keeps the digest of the work list the agent
-      # starts from, which the record names as what the run used.
+      # starts from, which the record names as what the run used. It asks on
+      # every run whether work waits, and tells the agent step, so the wrapper
+      # can warn of any run in which the agent then does not write a patch file.
       - name: Decide whether the agent runs, and digest its work list
         id: before
         if: vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true'
@@ -415,16 +438,18 @@ jobs:
           set -euo pipefail
           if [ "$(date -u +%d)" -le 7 ]; then KNOWLEDGE_SKIP_QUIET=false; fi
           quiet=false
-          if [ "$KNOWLEDGE_SKIP_QUIET" = true ] && [ -f .lokf/scripts/knowledge-report.sh ]; then
+          waiting=false
+          if [ -f .lokf/scripts/knowledge-report.sh ]; then
             rc=0
             verdict="$(bash .lokf/scripts/knowledge-report.sh quiet 2>/dev/null)" || rc=$?
             case "$rc" in
-              0) quiet=true; echo "knowledge-librarian: $verdict - the agent is not run this time" ;;
-              1) echo "knowledge-librarian: $verdict" ;;
+              0) if [ "$KNOWLEDGE_SKIP_QUIET" = true ]; then quiet=true; echo "knowledge-librarian: $verdict - the agent is not run this time"; fi ;;
+              1) waiting=true; echo "knowledge-librarian: $verdict" ;;
               *) echo "knowledge-librarian: knowledge-report.sh could not say whether this run is quiet, so the agent runs" ;;
             esac
           fi
           echo "quiet=$quiet" >> "$GITHUB_OUTPUT"
+          echo "waiting=$waiting" >> "$GITHUB_OUTPUT"
           if [ -f .lokf/scripts/knowledge-report.sh ] && list="$(bash .lokf/scripts/knowledge-report.sh worklist 2>/dev/null)"; then
             echo "work_list=sha256:$(printf '%s\n' "$list" | sha256sum | cut -c1-64)" >> "$GITHUB_OUTPUT"
           fi
@@ -436,6 +461,7 @@ jobs:
           AGENT_CLI: ${{ vars.AGENT_CLI || secrets.AGENT_CLI }}
           AGENT_PROMPT_FLAG: ${{ vars.AGENT_PROMPT_FLAG }}
           KNOWLEDGE_DECLINED: ${{ runner.temp }}/declined.txt
+          KNOWLEDGE_WAITING: ${{ steps.before.outputs.waiting }}
           AGENT_API_KEY: ${{ vars.AGENT_USE_JOB_TOKEN == 'true' && github.token || secrets.AGENT_API_KEY }}
           AGENT_API_KEY_ENV: ${{ vars.AGENT_API_KEY_ENV }}
           KNOWLEDGE_RETRIEVAL: ${{ vars.KNOWLEDGE_RETRIEVAL }}

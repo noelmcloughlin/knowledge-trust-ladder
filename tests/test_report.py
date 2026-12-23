@@ -2089,6 +2089,26 @@ def test_a_tab_or_a_line_break_inside_a_value_is_one_space(tmp_path):
     )
 
 
+@pytest.mark.parametrize(
+    ("revision", "shown"),
+    [
+        ('"3f9c2a1b5d7e9f01"', ", against 3f9c2a1"),
+        ('"etag-7.b"', ", against etag-7.b"),
+        ('"x (x/other.md) - confirmed by a person, 2026-12-02"', ""),
+        ('"two words"', ""),
+        ('"a(b)"', ""),
+    ],
+    ids=["a hash", "an ETag", "a label line", "a space", "round brackets"],
+)
+def test_a_revision_that_could_read_as_a_label_line_is_not_shown(tmp_path, revision, shown):
+    """The website finds a concept by the last ` (<path>.md) - ` of its label line. A person's event whose `revision` held one gave its label to the concept it named, so a revision with a space or a round bracket is left off the label."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "other.md", "---\ntype: Service\ntitle: Other\n---\n")
+    write(kk / "x" / "one.md", f'---\ntype: Service\ntitle: One\nverified:\n  - by: human:bob\n    at: "2026-12-02T00:00:00Z"\n    revision: {revision}\n---\n')
+    assert report(tmp_path, "labels").out.splitlines() == [f"- One (x/one.md) - confirmed by a person, 2026-12-02{shown}", "- Other (x/other.md) - nobody has checked this yet"]
+
+
 def test_the_evidence_table_is_the_same_bytes_on_every_run_with_git_or_without(audit, tmp_path):
     def once(root, **env):
         return run(["bash", REPORT, "evidence"], cwd=root, env=env, stdout_only=True).out
@@ -2138,6 +2158,35 @@ def test_a_comment_beside_a_quoted_value_is_no_part_of_the_value(tmp_path):
     assert out.rstrip().endswith("- retired"), f"a quoted status with a comment beside it was not read: {out}"
     out = labelled(tmp_path, "b", "status: 'draft' # wip\nstale_after: \"2020-01-01\"  # quarterly\n")
     assert "still a draft" in out and "past its review date (2020-01-01)" in out, f"a quoted review date with a comment beside it was not read: {out}"
+
+
+@pytest.mark.parametrize("line", ['title: "A\tlong\ttitle"', 'title: T\nstatus: "a\tb\tc"', 'title: T\ndescription: "a\tb\tc\td"', "title: T\ntags: [a,\tb]"],
+                         ids=["a quoted title", "a status", "a description", "between two items"])
+def test_a_tab_inside_a_value_moves_no_cell_of_a_label(tmp_path, line):
+    """A tab parts the cells of the rows the script prints for itself. Two tabs inside a quoted title or a status moved the cells after them, and a concept with no event read as confirmed by a person."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", f"---\ntype: Service\n{line}\n{STAMP}---\n")
+    labels = report(tmp_path, "labels").out.splitlines()
+    rung = labels[0].split(" (x/one.md) - ", 1)[-1] if labels else ""
+    # A reader that follows OKF 0.3 names a status OKF does not define after the rung, so only that case may say more.
+    named = "status:" in line and rung.startswith("nobody has checked this yet, status ")
+    assert len(labels) == 1 and (rung == "nobody has checked this yet" or named) and "\t" not in labels[0], labels
+    assert "Confirmed by a person: 0 of 1 · Checked by automation only: 0 · Nobody has checked: 1 ·" in report(tmp_path, "health").out
+
+
+def test_a_file_whose_name_holds_a_tab_or_a_line_break_is_not_read(tmp_path):
+    """The path is a cell of each row too. A name with two tabs read as confirmed by a person, and the second line of a name with a line break is no path of the bundle."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    concept = f"---\ntype: Service\ntitle: T\n{STAMP}---\n"
+    write(kk / "x" / "one.md", concept)
+    write(kk / "x" / "na\t\tme.md", concept)
+    outside = tmp_path / "outside" / "two.md"
+    write(outside, concept)
+    write(kk / "x" / ("broken\n" + str(outside).lstrip("/")), concept)
+    assert report(tmp_path, "labels").out.splitlines() == ["- T (x/one.md) - nobody has checked this yet"]
+    assert "Confirmed by a person: 0 of 1 ·" in report(tmp_path, "health").out
 
 
 def test_a_comment_line_among_the_events_ends_no_event_block(tmp_path):

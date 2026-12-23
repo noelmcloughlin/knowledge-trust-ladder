@@ -27,13 +27,13 @@ A file the repository lacks is passed over without a setting: its mount finds no
     "title": "Plan an upgrade",
     "lead": "Say which version you run, and see the steps to the newest one.",
     "pages": "dist",
-    "build": "npm run build",
+    "build": "npm ci && npm run build",
     "counts": [{"number": 12, "label": "components", "page": "components.html"}],
     "links": [{"label": "every release", "page": "releases.html"}]
   }
   ```
 
-  `title` and `lead` are required. `pages` is the folder of the finished pages, from the card's own folder, and is that folder when left out. It holds an `index.html`. When it does not, `prepare.sh` runs `build` in the card's folder first. Each `page` is a file of the exhibit. An `exhibit.json` that the build writes among the pages gives every value but `pages` and `build`.
+  `title` and `lead` are required. `pages` is the folder of the finished pages, from the card's own folder, and is that folder when left out. It holds an `index.html`. When it does not, `prepare.sh` runs `build` in the card's folder first. The workflow's checkout holds nothing the tool installed, so `build` installs before it builds. Each `page` is a file of the exhibit. An `exhibit.json` that the build writes among the pages gives every value but `pages` and `build`.
 - With more than one card, `prepare.sh` names them and the home page leads with none, until `site.toml`'s `exhibit` names one by its path from the root. `exhibit = "none"` leaves the exhibit out. The build stops on a card that is not valid, that names a folder outside the repository or the whole of it, or whose pages hold a symbolic link.
 - The page has no buttons. The navigation lists both parts of the site, and the page ends with a link to the first docs page.
 
