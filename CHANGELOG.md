@@ -4,8 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.78.1] - 2026-12-23
+
 ### Fixed
 
+- **The scheduled librarian runs on each repository's own weekday, so hosts sharing one agent account no longer exhaust its usage limit together; `KNOWLEDGE_LIBRARIAN_DAY` picks the day.**
 - **A tab inside a title, a status or a file's name no longer moves the cells of a concept's label, which let a concept nobody had checked read as confirmed by a person.**
 - **The federation's `query` prints a tab or a line end inside a value as a space, so a member's title cannot move a label into another cell.**
 - **The provenance gate and the registrar refuse a tab inside an `id`, a `revision` or a time, which moved the actor out of the cell they check, so an unsigned confirmation by a person passed both.**
@@ -21,12 +24,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The exhibit's example card installs before it builds, with `npm ci && npm run build`**, since the workflow's checkout does not hold `node_modules` and the shorter command failed there.
 - **The sync pull request's checklist and the librarian's audit page give a command that prints the commit of a `lokf` tag**, where the old one printed nothing, since lokf's newer tags are not annotated.
 - **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
-
-## [0.78.1] - 2026-12-22
-
-### Fixed
-
-- **The scheduled librarian runs on each repository's own weekday, so hosts sharing one agent account no longer exhaust its usage limit together; `KNOWLEDGE_LIBRARIAN_DAY` picks the day.**
 
 ## [0.78.0] - 2026-12-17
 
