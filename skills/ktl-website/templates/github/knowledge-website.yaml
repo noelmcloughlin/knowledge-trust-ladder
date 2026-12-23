@@ -2,10 +2,10 @@ name: Knowledge website
 
 # Builds the site in website/ (or in ktl-website/, where website/ was another
 # site's) from the knowledge bundle, the README, SPEC.md, docs/, the figures,
-# the changelog and a LinkML schema, each when the repository has it, and
-# publishes the default branch's build to GitHub Pages. A pull request that
-# touches any of them gets the same build, link check included, and no
-# deployment. A weekly run rebuilds the site from the default branch. It
+# the changelog, a LinkML schema and an exhibit's card, each when the
+# repository has it, and publishes the default branch's build to GitHub
+# Pages. A pull request that touches any of them gets the same build, link
+# check included, and no deployment. A weekly run rebuilds the site from the default branch. It
 # catches what no push to the paths below brings, such as the changelog's
 # promotion, whose commit skips CI. The site folder's README.md says what
 # each page is built from. The ktl-website skill installed both.
@@ -40,6 +40,7 @@ on:
       - "CHANGELOG.md"
       - ".linkml/**"
       - "src/*/schema/**"
+      - "**/exhibit.json"
       - ".github/workflows/knowledge-website.yaml"
       - ".github/workflows/knowledge-federation.yaml"
   pull_request:
@@ -55,6 +56,7 @@ on:
       - "CHANGELOG.md"
       - ".linkml/**"
       - "src/*/schema/**"
+      - "**/exhibit.json"
       - ".github/workflows/knowledge-website.yaml"
       - ".github/workflows/knowledge-federation.yaml"
   schedule:

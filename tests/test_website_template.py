@@ -780,6 +780,7 @@ def test_the_workflows_and_the_sync_look_in_either_folder():
     assert 'if [ -f ktl-website/site.toml ]; then echo "dir=ktl-website" >> "$GITHUB_OUTPUT"; else echo "dir=website" >> "$GITHUB_OUTPUT"; fi' in website
     assert "path: ${{ steps.site.outputs.dir }}/dist" in website
     assert website.count('      - "ktl-website/**"') == 2, "a push and a pull request both start it"
+    assert website.count('      - "**/exhibit.json"') == 2, "and both build the site for a change to an exhibit's card"
     assert website == read(REPO / ".github" / "workflows" / "knowledge-website.yaml")
     assert "setup-node" not in website and not re.search(r"^\s*(- )?(run: )?(npm|npx) ", website, re.M), "the workflow installs no Node.js and runs no npm itself: build.sh's vendor.sh runs the runner's npm"
     federation = read(TEMPLATES / "github" / "knowledge-federation.yaml")
