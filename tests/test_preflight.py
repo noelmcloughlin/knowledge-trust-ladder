@@ -61,8 +61,8 @@ def test_names_the_repository_s_own_rules_for_a_commit(tmp_path):
     """A session's own tool may add a trailer to each commit, so the preflight names the files that say how a commit is made here, and says to stop where the two disagree."""
 
     def warned(out):
-        # The network line comes from a live request, so it may differ between two runs.
-        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"]) and line.split()[1] != "network"]
+        # The identity and network lines each come from a live request, so either may differ between two runs.
+        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"]) and line.split()[1] not in ("identity", "network")]
 
     write(tmp_path / ".lokf" / "knowledge" / "index.md", "# Acme\n")
     result = preflight(tmp_path)

@@ -1176,7 +1176,9 @@ def test_a_command_stopped_by_a_timeout_takes_every_process_it_started(tmp_path,
         deadline = time.monotonic() + 12
         while alive(pid) and time.monotonic() < deadline:
             time.sleep(0.05)
-        checks.ok(not alive(pid) and time.monotonic() - started < 20, f"the {name} stops the process the command left in the background too")
+        took = time.monotonic() - started
+        checks.ok(not alive(pid) and took < 20, f"the {name} stops the process the command left in the background too",
+                  f"process {pid} {'still runs' if alive(pid) else 'is gone'} after {took:.1f} s: {read(Path(f'/proc/{pid}/stat')) if alive(pid) else ''}")
 
 
 # 7. the manifest
