@@ -37,8 +37,8 @@ Take the newest `lokf` from the index `uv sync` reads, never from GitHub: a floo
 When SKILL.md's step 7 raises the floor, two things change with it. A host with a domain vocabulary refreshes its pinned `lokf.yaml` ([domain-vocabulary.md](domain-vocabulary.md)). The no-Python fallback link in `.lokf/README.md` moves to the commit tagged `v<version>`, never to the tag itself; a sync moves it only to a release's own floor, and only where it is a list item of its own. Either command prints that commit; use the second where a proxy blocks git over HTTPS but lets the API through:
 
 ```bash
-git ls-remote https://github.com/nicholsn/lokf 'refs/tags/v<version>^{}'
+git ls-remote https://github.com/nicholsn/lokf 'refs/tags/v<version>' 'refs/tags/v<version>^{}'
 gh api repos/nicholsn/lokf/commits/refs/tags/v<version> --jq .sha
 ```
 
-Both give the commit an annotated tag points at. Where both fail, leave the link as it is and say so in the hand-off: an older schema still serves a cross-check, and a guessed commit does not.
+The commit is the last line the first command prints, since an annotated tag adds a `^{}` line and a plain tag has only its own, and it is what the second prints. Where both fail, leave the link as it is and say so in the hand-off: an older schema still serves a cross-check, and a guessed commit does not.

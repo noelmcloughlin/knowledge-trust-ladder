@@ -670,8 +670,9 @@ rm -rf "$ds" "$dr"
 #      GitHub. A tag can be moved, so every page that gives the URL names the
 #      same commit. Each page also names the tag of the lokf floor that
 #      templates/pyproject.toml sets, so the floor cannot move without the
-#      pages. `git ls-remote https://github.com/nicholsn/lokf
-#      'refs/tags/v<floor>^{}'` prints the commit a tag names. The README
+#      pages. The last line that `git ls-remote https://github.com/nicholsn/lokf
+#      'refs/tags/v<floor>' 'refs/tags/v<floor>^{}'` prints is the commit a
+#      tag names, whether the tag is annotated or not. The README
 #      template gives the URL on one line, which the sync writes into hosts:
 #      a list item whose one link is the URL, in angle brackets, naming the
 #      floor's tag. A host's apply step takes the line only in that shape.
