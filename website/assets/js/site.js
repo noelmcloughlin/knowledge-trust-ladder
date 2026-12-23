@@ -73,9 +73,13 @@ addEventListener("DOMContentLoaded", () => {
       const url = URL.canParse(place, first) ? new URL(place, first) : null;
       return url?.origin === first.origin && url.pathname.startsWith(first.pathname) ? url.href : null;
     };
+    // A link of this page itself, the skip link's or the menu's, names an element of the page and no page of the exhibit.
     const open = () => {
-      const page = inside(location.hash.slice(1));
-      if (page && page !== frame.contentWindow.location.href) frame.contentWindow.location.replace(page);
+      const place = location.hash.slice(1);
+      const page = document.getElementById(place) ? null : inside(place);
+      if (!page || page === frame.contentWindow.location.href) return false;
+      frame.contentWindow.location.replace(page);
+      return true;
     };
     const keep = () => {
       const page = inside(frame.contentWindow.location.href);
@@ -94,8 +98,7 @@ addEventListener("DOMContentLoaded", () => {
         if (link && !link.target && /^https?:$/.test(link.protocol) && !inside(link.href)) link.target = "_top";
       }, true);
     };
-    if (location.hash) open();
-    else if (frame.contentDocument?.readyState === "complete") follow();
+    if (!(location.hash && open()) && frame.contentDocument?.readyState === "complete") follow();
     frame.addEventListener("load", follow);
     addEventListener("hashchange", open);
   }

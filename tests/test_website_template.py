@@ -994,10 +994,15 @@ const view = { location: { href: first, replace(href) { opened.push(href); this.
   document: { addEventListener: (type, call) => clicks.push(call) } };
 const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
 document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+// The page's own elements are named in plain words, as `nav` and `main` are. No page of the exhibit is an element.
+const named = document.getElementById;
+document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
 (async () => {
   vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
   await tell("window", "DOMContentLoaded");
-  told.load();
+  // A frame that loaded before the script ran tells of no load.
+  if (!process.env.LOADED) told.load();
+  if (process.env.THEN) { location.hash = process.env.THEN; await tell("window", "hashchange"); }
   view.location.href = first + "stops.html#late";
   told.hashchange();
   const link = (href) => { const a = { href, protocol: new URL(href).protocol, target: "" }; clicks.at(-1)({ target: { closest: () => a } }); return a.target; };
@@ -1005,8 +1010,8 @@ document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [fra
 })();
 """
     site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
-    def at(place):
-        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place})
+    def at(place, then="", loaded=""):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place, "THEN": then, "LOADED": loaded})
         assert result, result.out
         return json.loads(result.out)
     pages = "https://example.org/site/exhibit/pages/"
@@ -1014,6 +1019,10 @@ document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [fra
     assert at("#index.html?day=2#plan")["opened"] == [f"{pages}index.html?day=2#plan"]
     for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
         assert at(place)["opened"] == [], f"{place} opened a page outside the exhibit"
+    for own in ("#nav", "#main"):
+        assert at(own)["opened"] == [] and at("", own)["opened"] == [], f"{own} is the menu's link or the skip link, and names no page of the exhibit"
+        assert at("#stops.html", own)["opened"] == [f"{pages}stops.html"], f"{own} leaves the frame on its page"
+    assert at("#nav", loaded="yes")["targets"] == ["", "_top", ""], "a frame that loaded first is listened to where the address opens no page"
 
 
 def check_links(site, address="https://acme.github.io/acme-platform/"):
