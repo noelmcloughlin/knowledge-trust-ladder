@@ -4,10 +4,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-### Fixed
-
-- **`ktl gh` with `--repo` stops when GitHub does not serve one of the workflows, which it read as empty, so `prune` could remove a retired variable or secret that workflow still reads.**
-
 ## [0.78.1] - 2026-12-23
 
 ### Fixed
@@ -28,6 +24,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The exhibit's example card installs before it builds, with `npm ci && npm run build`**, since the workflow's checkout does not hold `node_modules` and the shorter command failed there.
 - **The sync pull request's checklist and the librarian's audit page give a command that prints the commit of a `lokf` tag**, where the old one printed nothing, since lokf's newer tags are not annotated.
 - **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
+- **`ktl gh` with `--repo` stops when GitHub does not serve one of the workflows, which it read as empty, so `prune` could remove a retired variable or secret that workflow still reads.**
 
 ## [0.78.0] - 2026-12-17
 
