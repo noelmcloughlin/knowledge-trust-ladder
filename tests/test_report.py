@@ -2140,6 +2140,32 @@ def test_a_comment_beside_a_quoted_value_is_no_part_of_the_value(tmp_path):
     assert "still a draft" in out and "past its review date (2020-01-01)" in out, f"a quoted review date with a comment beside it was not read: {out}"
 
 
+@pytest.mark.parametrize("line", ['title: "A\tlong\ttitle"', 'title: T\nstatus: "a\tb\tc"', 'title: T\ndescription: "a\tb\tc\td"', "title: T\ntags: [a,\tb]"],
+                         ids=["a quoted title", "a status", "a description", "between two items"])
+def test_a_tab_inside_a_value_moves_no_cell_of_a_label(tmp_path, line):
+    """A tab parts the cells of the rows the script prints for itself. Two tabs inside a quoted title or a status moved the cells after them, and a concept with no event read as confirmed by a person."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "one.md", f"---\ntype: Service\n{line}\n{STAMP}---\n")
+    labels = report(tmp_path, "labels").out.splitlines()
+    assert len(labels) == 1 and labels[0].endswith(" (x/one.md) - nobody has checked this yet") and "\t" not in labels[0], labels
+    assert "Confirmed by a person: 0 of 1 · Checked by automation only: 0 · Nobody has checked: 1 ·" in report(tmp_path, "health").out
+
+
+def test_a_file_whose_name_holds_a_tab_or_a_line_break_is_not_read(tmp_path):
+    """The path is a cell of each row too. A name with two tabs read as confirmed by a person, and the second line of a name with a line break is no path of the bundle."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    concept = f"---\ntype: Service\ntitle: T\n{STAMP}---\n"
+    write(kk / "x" / "one.md", concept)
+    write(kk / "x" / "na\t\tme.md", concept)
+    outside = tmp_path / "outside" / "two.md"
+    write(outside, concept)
+    write(kk / "x" / ("broken\n" + str(outside).lstrip("/")), concept)
+    assert report(tmp_path, "labels").out.splitlines() == ["- T (x/one.md) - nobody has checked this yet"]
+    assert "Confirmed by a person: 0 of 1 ·" in report(tmp_path, "health").out
+
+
 def test_a_comment_line_among_the_events_ends_no_event_block(tmp_path):
     out = labelled(tmp_path, "c", 'verified:\n  - by: process:ktl-librarian\n    at: "2026-11-01T00:00:00Z"\n# a note in the first column\n  - by: human:ada\n    at: "2026-11-12T12:00:00Z"\n')
     assert "confirmed by a person, 2026-11-12" in out, f"the event below a comment line went unread: {out}"

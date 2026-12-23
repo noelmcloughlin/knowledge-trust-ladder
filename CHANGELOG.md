@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tab inside a title, a status or a file's name no longer moves the cells of a concept's label, which let a concept nobody had checked read as confirmed by a person.**
+
 ## [0.78.1] - 2026-12-22
 
 ### Fixed
