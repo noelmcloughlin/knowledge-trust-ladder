@@ -1956,20 +1956,22 @@ SELECT ?g ?c ?title ?label WHERE {
 ORDER BY ?g ?c
 """,
     "moved.rq": """# Members whose concept in the domain bundle was edited after a person last confirmed it:
-# the members that moved since the domain was confirmed.
+# the members that moved since the domain was confirmed. A member is known by its type name, which
+# the graph holds as a class when the domain vocabulary was read and as schema:additionalType when not.
+# HAVING counts the events itself, since the name ?lastConfirmed is not bound until the rows are chosen.
 PREFIX lokf: <https://w3id.org/lokf/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX schema: <http://schema.org/>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT ?member ?title ?edited (MAX(?at) AS ?lastConfirmed) WHERE {
   GRAPH ?g {
-    ?member rdf:type ?t ; schema:name ?title ; prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?edited .
+    ?member rdf:type|schema:additionalType ?t ; schema:name ?title ; prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?edited .
     FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberDomain"))
     OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
   }
 }
 GROUP BY ?member ?title ?edited
-HAVING (!BOUND(?lastConfirmed) || COALESCE(?edited > MAX(?at), STR(?edited) > STR(MAX(?at))))
+HAVING (COUNT(?at) = 0 || COALESCE(?edited > MAX(?at), STR(?edited) > STR(MAX(?at))))
 ORDER BY ?member
 """,
     "unowned.rq": """# Typed-relation targets that lie in no member's namespace: the first half of the gate, as SPARQL over the lock graph's void:uriSpace list.

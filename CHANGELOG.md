@@ -35,6 +35,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The website builds when `tags`, `sources` or `verified` holds one value where a list is usual, and marks only `human:` with an id as a person.**
 - **The pen's `recheck` keeps the keys it does not know in its event, and a quoted string that YAML 1.2 reads as a number, such as `"1e5"`, keeps its quotes.**
 - **The federation's label query shows a line end in a review date as a space, and shows a `status` only when it is one word, so one value cannot start a row of its own or read as a rung.**
+- **The workspace query `moved.rq` lists the members edited since a person last confirmed them.** It did not match a member in a built workspace, and its row filter let through every member it matched.
 
 ## [0.78.1] - 2026-12-23
 
