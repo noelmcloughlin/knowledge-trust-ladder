@@ -516,6 +516,15 @@ def test_without_uv_strict_fails_rather_than_pass_rules_it_did_not_check(good):
     )
 
 
+def test_a_dot_path_is_not_part_of_the_bundle(good):
+    """OKF 0.3 section 3.2 leaves every dot-path out of the bundle, as lokf does: the .trash/ of an Obsidian vault holds deleted notes, not concepts."""
+    write(good / ".trash" / "x" / "a.md", read(good / "x" / "a.md"))
+    (good / ".trash" / "link.md").symlink_to("../x/a.md")
+    write(good / "x" / ".draft.md", "---\ntype: Nonsense\n---\n")
+    result = bash(CONVENTIONS, "--strict", good)
+    assert result, f"conventions script read a dot-path as part of the bundle: {result.out}"
+
+
 def test_a_folder_named_like_a_concept_hides_no_finding(good, tmp_path):
     """mawk stopped at a folder named x.md, and the gate said OK for every rule the shell half reads."""
     write(good / "x" / "dir.md" / "keep", "")

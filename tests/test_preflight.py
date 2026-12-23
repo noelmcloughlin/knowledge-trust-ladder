@@ -437,7 +437,7 @@ OLD_LINK = "- LOKF schema, from the commit tagged `v0.9.0`: <https://github.com/
     (None, LINK, None),
     (None, OLD_LINK, "on a line that does not name v{floor}"),
     (None, "- LOKF schema: <https://github.com/nicholsn/lokf/blob/v{floor}/lokf.yaml>", "at v{floor}, a tag or branch rather than a commit"),
-    ('"lokf>=0.12.0"', LINK, "on a line that does not name v0.12.0"),
+    ('"lokf>=0.13.0"', LINK, "on a line that does not name v0.13.0"),
     ('"lokf>=0.12"', OLD_LINK, None),
 ], ids=["the floor's commit", "an older floor's commit", "the floor's tag", "a floor with no extras", "a floor no tag can name"])
 def test_warns_when_the_readmes_schema_link_is_not_the_floors_commit(tmp_path, lokf, link, why):

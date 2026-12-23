@@ -517,6 +517,8 @@ LAYOUTS = [
     "verified:\n  - by: human:ada\n    at: 2026-01-02T10:00:00+00:00",
     "verified: [ ]",
     'verified:\n  - by: process:ktl-librarian\n    at: "2026-01-01T00:00:00Z"',
+    'verified:\n  - by: team:finance\n    at: "2026-01-01T00:00:00Z"',
+    'verified: [{ by: Human:ada, at: "2026-01-02T10:00:00Z" }]',
     'verified:\n  -\n    by: human:ada\n    at: "2026-01-02T10:00:00Z"\n  -\n    by: process:x\n    at: "2026-01-02T10:00:00Z"',
     'verified: [\n  { at: "2026-01-02T10:00:00Z", by: human:ada }\n]',
     'verified:\n  - # a comment line opens the item\n    by: human:ada\n    at: "2026-01-02T10:00:00Z"',
@@ -1021,13 +1023,14 @@ def test_the_registrar_job_does_not_back_frontmatter_it_cannot_read(parity, tmp_
     assert "verdict=ok" not in output, f"the registrar job backed what it could not read: {output}"
 
 
-def test_the_registrar_job_passes_a_change_with_no_person_in_it(parity, tmp_path):
-    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept_with('verified:\n  - by: process:ktl-librarian\n    at: "2026-01-02T10:00:00Z"'))
+@pytest.mark.parametrize("actor", ["process:ktl-librarian", "team:finance", "acme-agent/2.1"])
+def test_the_registrar_job_passes_a_change_with_no_person_in_it(parity, tmp_path, actor):
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept_with(f'verified:\n  - by: {actor}\n    at: "2026-01-02T10:00:00Z"'))
     git = Git(parity)
     git("add", "-A")
-    git("commit", "-q", "-m", "a process's event")
+    git("commit", "-q", "-m", "an event by no person")
     result, output = registrar_step(parity, tmp_path)
-    assert result.rc == 0 and "verdict=ok" in output, f"the registrar job refused a process's event: {result.out}"
+    assert result.rc == 0 and "verdict=ok" in output, f"the registrar job refused an event by {actor}: {result.out}"
 
 
 # ---- who stands behind an event, and which concept it belongs to ----

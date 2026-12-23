@@ -2268,7 +2268,7 @@ def cited_paths(root: Path) -> set:
     if not knowledge.is_dir():
         return out
     for md in knowledge.rglob("*.md"):
-        if ".obsidian" in md.parts:
+        if any(part.startswith(".") for part in md.relative_to(knowledge).parts):
             continue
         fm = frontmatter_of(md)
         values = [fm.get("resource")]

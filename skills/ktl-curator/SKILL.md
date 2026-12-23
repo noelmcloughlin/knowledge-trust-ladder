@@ -34,7 +34,7 @@ Say these to the human. Do not say RDF, IRI, SPARQL, predicate, or tier. The fie
 | --- | --- |
 | Confirmed by a person | a named person checked it against its source |
 | Checked by automation only | the librarian re-checked that the source still matches; no person has |
-| Nobody has checked this yet | no check of any kind is recorded |
+| Nobody has checked this yet | no check of this text is recorded |
 | Still a draft / Reopened | no person has confirmed it yet / a person has, and a question since waits; the rung stays |
 | Edited since a person last confirmed it | the content changed after the last human check |
 | Past its review date / due soon | the agreed re-check date has passed / falls within 30 days |
@@ -93,7 +93,7 @@ Say "I'll record your answers as `human:<id>` - ok?" before the first write. Nev
 | **Confirm** *(needs an authenticated id)* | add a `verified` event for this person; remove `status: draft`; propose a review date from the curation policy (they accept or edit); clear open questions they say are resolved |
 | **Wrong - send back** *(default)* | `status: draft` and the person's note under `## Open questions`; content untouched; the librarian fixes it on its next run. On text this person wrote, ask whether to release it to the librarian; on a yes, `generated.by: process:ktl-curator` *(needs an authenticated id)* |
 | **Wrong - correct now** *(needs an authenticated id)* | only when the person states the correct fact: the minimal edit to that field or sentence; `generated: { by: human:<id>, at }`; a `verified` event; remove `draft`; clear open questions they say are resolved |
-| **Retire** | `status: deprecated`; `isReplacedBy`: ask what replaced it |
+| **Retire** | `status: deprecated`; `superseded_by`: ask what replaced it |
 | **Later** | keep or set `status: draft`; optional review date; nothing else |
 
 **After the session.** Prepend one `**Curation**` line with the counts, plus one `**Deprecation**` line per retired concept, linking any successor, to `.lokf/knowledge/log.md` under today's date. If the same kind of send-back or correction came up more than once this session, say so in that line. A repeated mistake is a sign ktl-librarian's instructions need fixing, not that each concept needs re-deriving the same wrong way again. Run `just lokf-validate` if `uv` is available; otherwise say so. If `.lokf/` is git-tracked, hand off as a pull request scoped to `.lokf/`, as ktl-librarian does. Commit the verdicts on their own, never amended into the commit that changed the concept ([Handing off](references/review-session.md#handing-off)). If it is gitignored, point at the changed files instead.

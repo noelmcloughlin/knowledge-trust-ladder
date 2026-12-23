@@ -161,13 +161,12 @@ This is the widest verb in the skill, and the only one that writes *content*. Th
 
 ```yaml
 status: deprecated
-isReplacedBy:
-  - <the successor's id>
+superseded_by: /<the successor's path from the bundle's root>
 ```
 
-Ask what replaced it, if anything. When the person names another concept, write that concept's `id` under `isReplacedBy`, in place of any value already there, and link it in the log line below after "replaced by". When nothing replaced it, leave `isReplacedBy` out, remove any value an agent proposed, and say why in the log line in plain words, with no link. `knowledge-report.sh` then labels the retired concept *retired, replaced by* the successor's path, and ktl-docent opens the successor before it falls back to the repository.
+Ask what replaced it, if anything. When the person names another concept, write its path from the bundle's root as `superseded_by`, with a leading `/`, as in `/services/billing.md`, in place of any value already there. Remove any `isReplacedBy`, so that the two cannot name different concepts, and link the successor in the log line below after "replaced by". `superseded_by` is the key OKF 0.3 gives a retired concept, so a reader that knows only OKF follows it, and lokf writes it to the graph as `dcterms:isReplacedBy`. When nothing replaced it, leave `superseded_by` and `isReplacedBy` out, remove any value an agent proposed, and say why in the log line in plain words, with no link. `knowledge-report.sh` then labels the retired concept *retired, replaced by* the successor's path, and ktl-docent opens the successor before it falls back to the repository.
 
-Nothing else changes in the concept. Retired concepts stay for links and history; the librarian leaves them alone, and the pen refuses an agent's change to their `isReplacedBy`.
+Nothing else changes in the concept. Retired concepts stay for links and history; the librarian leaves them alone, and the pen refuses an agent's change to their `superseded_by` or `isReplacedBy`.
 
 ### Later
 
@@ -181,7 +180,7 @@ Prepend under today's `## YYYY-MM-DD` heading in `.lokf/knowledge/log.md` (newes
 ## 2026-09-08
 
 * **Curation**: human:ada-lovelace confirmed 4 concepts, sent 1 back, corrected 1, retired 1.
-* **Deprecation**: [Legacy Orders Sync](../services/legacy-orders-sync.md) retired - replaced by [Orders API](../services/orders-api.md).
+* **Deprecation**: [Legacy Orders Sync](services/legacy-orders-sync.md) retired - replaced by [Orders API](services/orders-api.md).
 ```
 
 Do not write a log line for a session that changed nothing.

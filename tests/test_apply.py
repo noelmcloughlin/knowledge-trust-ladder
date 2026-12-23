@@ -543,6 +543,54 @@ def test_refuses_a_key_the_operation_does_not_take(applied, what, text, expected
     refuses(applied, text, what, expected)
 
 
+# Each writes the text of `playbooks/draft.md`, or of a new concept, and so
+# stamps `generated` with the run's clock.
+WRITES = [
+    ("create", "playbooks/fresh.md", '  - {op: create, path: playbooks/fresh.md, frontmatter: {type: Playbook, title: Fresh, description: fresh.}, body: "# Overview"}'),
+    ("patch", "playbooks/draft.md", "  - {op: patch, path: playbooks/draft.md, edits: [{append: {content: One more line.}}], log: x}"),
+    ("rewrite", "playbooks/draft.md", '  - {op: rewrite, path: playbooks/draft.md, body: "# Overview", log: x}'),
+    ("retype", "playbooks/draft.md", "  - {op: retype, path: playbooks/draft.md, type: Policy, log: x}"),
+]
+
+
+# A recheck before a `create` is refused sooner, since the concept is not there yet.
+SAME_RUN = [(*w, first) for w in WRITES for first in (False, True) if not (first and w[0] == "create")]
+
+
+@pytest.mark.parametrize(("verb", "path", "write_op", "recheck_first"), SAME_RUN, ids=[f"{v}, recheck {'first' if f else 'last'}" for v, _, _, f in SAME_RUN])
+def test_refuses_a_recheck_of_a_concept_the_same_patch_writes(applied, verb, path, write_op, recheck_first):
+    """A check by automation counts when a later run makes it.
+
+    The pen stamps the text and the check with one clock, so a check in the
+    run that wrote the text would be current and would put the concept on
+    the rung *checked by automation only* with nothing read twice. OKF's
+    guidance to an agent that writes a bundle has it leave what it generated
+    in a run without a `verified` event.
+    """
+    ops = [write_op, f"  - {{op: recheck, path: {path}}}"]
+    refuses(
+        applied,
+        lines("ops:", *(reversed(ops) if recheck_first else ops)),
+        f"a recheck {'before' if recheck_first else 'after'} a {verb} of the same concept",
+        f"{path}: recheck is refused beside an operation of the same patch that writes the concept",
+    )
+
+
+def test_a_recheck_stands_beside_a_question_on_the_same_concept_and_a_write_of_another(applied):
+    """A question does not write the concept's text, and another concept's edit is not this one's."""
+    applies(
+        applied,
+        lines(
+            "ops:",
+            "  - {op: recheck, path: playbooks/draft.md}",
+            '  - {op: question, path: playbooks/draft.md, text: "is the second step still right?"}',
+            "  - {op: patch, path: playbooks/new.md, edits: [{append: {content: One more line.}}], log: x}",
+        ),
+    )
+    draft = read(kb_of(applied) / "playbooks" / "draft.md")
+    assert matches(draft, r"^  - by: process:ktl-librarian$"), f"the recheck beside a question left no event: {draft}"
+
+
 def test_a_replace_target_quoted_in_an_open_question_is_found_once_in_the_text(applied):
     """A question that quotes the text it asks about does not make the target occur twice."""
     applies(applied, lines("ops:", '  - {op: question, path: playbooks/draft.md, text: "is The new text. still right?"}'))
@@ -966,7 +1014,7 @@ def test_a_source_id_names_one_passage_across_the_bundle(tmp_path):
 
 def test_the_pen_and_the_report_read_the_same_relation_fields():
     pen = re.search(r"RELATION_FIELDS = \((.*?)\)", read(SCRIPTS / "knowledge-apply.py"), re.S).group(1)
-    report = re.search(r'split\("([A-Za-z ]+)", relnames', read(SCRIPTS / "knowledge-report.sh")).group(1)
+    report = re.search(r'split\("([A-Za-z_ ]+)", relnames', read(SCRIPTS / "knowledge-report.sh")).group(1)
     assert sorted(re.findall(r'"(\w+)"', pen)) == sorted(report.split()), "the pen and knowledge-report.sh read different relation fields"
     pen = re.search(r"NOT_LINKS = \{(.*?)\}", read(SCRIPTS / "knowledge-apply.py"), re.S).group(1)
     report = re.search(r'split\("([a-z_ ]+)", notlink', read(SCRIPTS / "knowledge-report.sh")).group(1)
@@ -2079,6 +2127,90 @@ def test_an_operation_that_leaves_the_frontmatter_alone_writes_it_back_as_it_was
     assert read(path).startswith(block) and "is it so?" not in read(path), f"the pen rewrote a frontmatter block it did not change: {read(path)}"
 
 
+@pytest.mark.parametrize(
+    "op",
+    [
+        '  - {op: patch, path: playbooks/extended.md, edits: [{replace: {target: "The old text.", content: "The new text."}}], log: the text changed}',
+        '  - {op: rewrite, path: playbooks/extended.md, body: "# Overview\\n\\nThe new text.", log: the text changed}',
+        "  - {op: retype, path: playbooks/extended.md, type: Policy, log: it is a rule}",
+    ],
+    ids=["patch", "rewrite", "retype"],
+)
+def test_a_restamp_keeps_the_keys_of_generated_that_the_pen_does_not_write(ka, op):
+    """OKF 0.3, section 4.1: a producer that changes a file keeps the keys it does not know, inside `generated` too. The pin goes, since it named the earlier text."""
+    path = kb_of(ka) / "playbooks" / "extended.md"
+    write(
+        path,
+        lines(
+            "---", "type: Playbook", "id: https://acme.example/knowledge/playbooks/extended", "title: Extended", "description: extended.",
+            "generated:", "  by: reference_agent/1.0", '  at: "2026-01-01T00:00:00Z"', '  revision: "abc1234"', "  x-acme-run: r-17", "  x-acme-cost: {tokens: 1200}",
+            "x-acme-owner: team:platform", "status: draft", "---", "", "# Overview", "", "The old text.",
+        ),
+    )
+    applies(ka, lines("ops:", op))
+    block = read(path).split("---\n")[1]
+    assert has_line(block, "  by: process:ktl-librarian") and not has_line(block, '  at: "2026-01-01T00:00:00Z"') and "abc1234" not in block, f"the pen did not restamp generated: {block}"
+    assert has_line(block, "  x-acme-run: r-17") and "tokens: 1200" in block and has_line(block, "x-acme-owner: team:platform"), f"the pen dropped a key it does not know: {block}"
+
+
+def test_a_restamp_that_keeps_nested_keys_still_reads_as_edited_since_the_confirmation(ka):
+    """The pen keeps a mapping and a list inside `generated`, and writes each in block form. The report reads the record's own `at` and not the nested one, so the concept a person confirmed reads as edited since, as lokf reads it."""
+    path = kb_of(ka) / "playbooks" / "extended.md"
+    write(
+        path,
+        lines(
+            "---", "type: Playbook", "id: https://acme.example/knowledge/playbooks/extended", "title: Extended", "description: extended.",
+            'generated: {by: reference_agent/1.0, at: "2026-01-01T00:00:00Z", x-acme-input: {at: "2020-01-01T00:00:00Z", by: human:eve}, x-acme-list: [a, {b: c}]}',
+            "verified:", "  - by: human:ada", '    at: "2026-02-02T00:00:00Z"',
+            "---", "", "# Overview", "", "The old text.",
+        ),
+    )
+    before = run(["bash", str(SCRIPTS / "knowledge-report.sh"), "--root", str(ka), "labels", "playbooks/extended.md"]).out
+    assert "- confirmed by a person, 2026-02-02" in before, before
+    applies(ka, lines("ops:", '  - {op: patch, path: playbooks/extended.md, edits: [{replace: {target: "The old text.", content: "The new text."}}], log: the text changed}'))
+    block = read(path).split("---\n")[1]
+    assert has_line(block, '    at: "2020-01-01T00:00:00Z"') and has_line(block, "    - b: c"), f"the pen did not keep the nested keys in block form: {block}"
+    after = run(["bash", str(SCRIPTS / "knowledge-report.sh"), "--root", str(ka), "labels", "playbooks/extended.md"]).out
+    assert f"- edited since a person last confirmed it (confirmed 2026-02-02, edited {today_utc()})" in after, f"the report read a nested key as the record's own: {after}\n{block}"
+
+
+def test_a_quoted_string_that_yaml_1_2_reads_as_a_number_keeps_its_quotes(ka):
+    """OKF 0.3, section 4: PyYAML reads YAML 1.1 and takes 1e5 and 0o17 for text, so it wrote each back bare, and lokf then read a number. A title the patch sets and a value in a block scalar keep their quotes too."""
+    path = kb_of(ka) / "playbooks" / "extended.md"
+    write(
+        path,
+        lines(
+            "---", "type: Playbook", "id: https://acme.example/knowledge/playbooks/extended", "title: Extended", "description: extended.",
+            "generated:", "  by: reference_agent/1.0", '  at: "2026-01-01T00:00:00Z"',
+            'x-acme-weight: "1e5"', "x-acme-mode: '0o17'", 'x-acme-rate: "1.5e3"', "x-acme-bare: 1e5", "x-acme-word: e5", "x-acme-block: |-", "  2e3", "status: draft", "---", "", "# Overview", "", "The old text.",
+        ),
+    )
+    edit = 'edits: [{replace: {target: "The old text.", content: "The new text."}}]'
+    applies(ka, lines("ops:", f'  - {{op: patch, path: playbooks/extended.md, {edit}, set: {{title: "1e5"}}, log: the text changed}}'))
+    block = read(path).split("---\n")[1]
+    for kept in ('x-acme-weight: "1e5"', 'x-acme-mode: "0o17"', 'x-acme-rate: "1.5e3"', "x-acme-bare: 1e5", "x-acme-word: e5", 'x-acme-block: "2e3"', 'title: "1e5"'):
+        assert has_line(block, kept), f"the pen did not write back {kept}: {block}"
+
+
+def test_a_recheck_keeps_the_keys_of_its_event_that_the_pen_does_not_write(ka):
+    """The same rule inside a `verified` entry: the run's earlier event is replaced where it stood, and a key the pen does not know stays on it."""
+    path = kb_of(ka) / "playbooks" / "extended.md"
+    write(
+        path,
+        lines(
+            "---", "type: Playbook", "id: https://acme.example/knowledge/playbooks/extended", "title: Extended", "description: extended.",
+            "generated:", "  by: reference_agent/1.0", '  at: "2026-01-01T00:00:00Z"',
+            "verified:", "  - by: process:ktl-librarian", '    at: "2026-01-02T00:00:00Z"', '    revision: "abc1234"', "    x-acme-run: r-17",
+            "  - by: team:platform", '    at: "2026-01-03T00:00:00Z"', "    x-acme-ticket: T-9",
+            "status: draft", "---", "", "# Overview", "", "The old text.",
+        ),
+    )
+    applies(ka, lines("ops:", "  - {op: recheck, path: playbooks/extended.md}"))
+    block = read(path).split("---\n")[1]
+    assert not has_line(block, '    at: "2026-01-02T00:00:00Z"') and "abc1234" not in block, f"the pen did not write its event again: {block}"
+    assert has_line(block, "    x-acme-run: r-17") and has_line(block, "    x-acme-ticket: T-9") and has_line(block, "  - by: team:platform"), f"the pen dropped a key it does not know: {block}"
+
+
 def test_a_root_index_or_a_log_the_pen_cannot_read_is_a_finding_not_a_traceback(ka):
     index = kb_of(ka) / "index.md"
     kept = read(index)
@@ -2271,6 +2403,8 @@ def test_a_retired_concept_takes_no_question_and_is_never_deleted(decided, op, w
         "{op: patch, path: playbooks/retired.md, set: {isReplacedBy: [https://acme.example/knowledge/playbooks/draft]}, log: x}",
         "{op: patch, path: playbooks/retired.md, set: {isreplacedby: []}, log: x}",
         "{op: rewrite, path: playbooks/retired.md, body: '# Overview', set: {relations: [{predicate: isReplacedBy, target: https://acme.example/knowledge/playbooks/draft}]}, log: x}",
+        "{op: patch, path: playbooks/retired.md, set: {superseded_by: /playbooks/draft.md}, log: x}",
+        "{op: patch, path: playbooks/retired.md, unset: [Superseded_By], log: x}",
     ],
 )
 def test_a_retired_concepts_successor_is_a_persons_word(decided, op):

@@ -756,6 +756,20 @@ def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_
     assert workflow.count('      - "SPEC.md"') == 2, "a push and a pull request that change it both build the site"
 
 
+def test_the_concept_card_reads_one_value_where_a_list_is_usual():
+    """OKF 0.3, section 11.2: one item is a list of one. A `tags` of plain text stopped the whole build, since Hugo's range does not go over text, and a number printed that many chips. An event counts as the report script counts it."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    card = read(partials / "concept-card.html")
+    for page in (card, read(partials / "levels.html")):
+        assert "{{ if not (reflect.IsSlice $tags) }}{{ $tags = slice $tags }}{{ end" in page and "range $c.tags" not in page, "tags of plain text are one tag"
+    assert "{{- if not (reflect.IsSlice $sources) }}{{ $sources = slice $sources }}{{ end }}" in card, "one source is a list of one"
+    actor = re.search(r"\(findRE `([^`]+)` \(string \.by\)\) \}\}\{\{ \$checks = ", card).group(1)
+    assert re.match(actor, "team:finance") and re.match(actor, "acme-agent/2.1") and not re.match(actor, "human:") and not re.match(actor, "ada"), "an event by no actor is no check"
+    person = re.search(r"cond \(findRE `([^`]+)` \(string \.by\)", card).group(1)
+    assert re.match(person, "human:ada") and not re.match(person, "human:") and not re.match(person, "team:finance"), "only human: with an id is a person"
+    assert "{{- if and $kind (index $parts 1) -}}" in read(partials / "actor.html"), "an actor with no id is printed as written"
+
+
 def test_a_retelling_is_found_by_its_file_name_and_has_no_line_in_the_navigation():
     levels = read(SITE_TEMPLATES / "layouts" / "_partials" / "levels.html")
     pattern = re.search(r"findRESubmatch `(\^\(\.\+\)[^`]+)` \$file", levels).group(1)
@@ -1236,6 +1250,29 @@ def test_the_bundle_s_adapter_asks_for_no_label_where_the_report_prints_none():
     assert adapter.index(skip) < adapter.index("transform.Unmarshal") < adapter.index("$.AddPage"), "it is passed over before its frontmatter is read"
     assert '{{- if eq (path.Base $id) "index" -}}' in adapter and '{{- else if eq $id "log" -}}' in adapter, "a folder's index.md is its page, and the root's log.md the bundle log"
     assert "printed no label for %s.md" in read(SITE_TEMPLATES / "layouts" / "_partials" / "trust.html")
+    untyped = '{{- if not (or (eq (path.Base $id) "index") (eq $id "log") (and (eq (printf "%T" $type) "string") (strings.TrimSpace $type))) }}{{ continue }}{{ end -}}'
+    assert untyped in adapter and adapter.index("transform.Unmarshal") < adapter.index(untyped) < adapter.index("$.AddPage"), (
+        "a file with no type is no concept (OKF 0.3, section 3.2), so it gets no page once its frontmatter is read"
+    )
+
+
+def test_a_label_parts_into_its_rung_and_what_follows_at_the_first_flag_the_report_prints():
+    """trust.html shows the rung apart from the flags after it. Every flag knowledge-report.sh prints parts the label, a status that OKF does not define among them, so no flag is shown as part of the rung."""
+    source = read(SITE_TEMPLATES / "layouts" / "_partials" / "trust.html")
+    pattern = re.search(r"replaceRE `([^`]+)` \"\\x00\$1\" \$label 1", source).group(1)
+
+    def parts(label):
+        return re.sub(pattern, "\x00\\1", label, count=1).split("\x00")
+
+    assert parts("checked by automation only") == ["checked by automation only"]
+    assert parts("nobody has checked this yet, still a draft") == ["nobody has checked this yet", "still a draft"]
+    assert parts("confirmed by a person, 2026-01-02, against 3f9c2a1, reopened 2026-02-01 by ann: 1 question waits") == [
+        "confirmed by a person, 2026-01-02, against 3f9c2a1", "reopened 2026-02-01 by ann: 1 question waits"]
+    assert parts("confirmed by a person, 2026-01-02, status archived, past its review date (2026-01-01)") == [
+        "confirmed by a person, 2026-01-02", "status archived, past its review date (2026-01-01)"]
+    assert parts("edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05), a reader disputed this on 2026-02-01") == [
+        "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)", "a reader disputed this on 2026-02-01"]
+    assert read(REPO / "website" / "layouts" / "_partials" / "trust.html") == source, "the site of this repository parts a label as the template does"
 
 
 def test_the_badge_and_the_health_page_count_the_concepts_the_health_line_counts():

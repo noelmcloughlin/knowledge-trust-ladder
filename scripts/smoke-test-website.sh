@@ -147,6 +147,12 @@ MD
   # group's own log. Neither is a concept, so the report prints no label for it.
   printf -- '---\ntitle: Diataxis map\n---\n\n# Diataxis map\n\nThe bundle by kind of page.\n' > .lokf/knowledge/diataxis.md
   printf '# Services log\n\n## 2026-01-01\n\n* **Added**: a service.\n' > .lokf/knowledge/services/log.md
+  # A file with no `type`, which OKF 0.3 lets a bundle hold and which is no
+  # concept either: no label, and no page.
+  printf '# About this folder\n\nThe services Acme runs.\n' > .lokf/knowledge/services/README.md
+  # One tag written as plain text. OKF 0.3 reads it as a list of one tag and
+  # the gate passes it, so the build must not stop at it.
+  printf -- '---\ntype: Service\nid: https://acme.example/knowledge/services/one-tag\ntitle: One Tag\ndescription: A concept whose tags are one line of text.\ntags: one, two\n---\n\n# Overview\n\nA page.\n' > .lokf/knowledge/services/one-tag.md
   # A source the ingest mirrored, as its committed lock records it.
   mkdir -p .lokf/mirror/vendor
   printf -- '---\norigin: https://vendor.example/page\n---\n\nThe vendor page.\n' > .lokf/mirror/vendor/page.md
@@ -293,6 +299,10 @@ assert "the repository's own schema is a part of the navigation, and the bundle'
   "grep -q '<details class=\"\\?section\"\\? data-part=\"\\?schema\"\\?' \"$dist/index.html\" && ! grep -q '>Bundle schema</a>' \"$dist/index.html\" && grep -q '<body data-part=\"\\?schema\"\\?>' \"$dist/schema/classes/Service/index.html\""
 assert "the page for a missing address is in no part and names none" "grep -q '<body>' \"$dist/404.html\" && ! grep -q 'class=\"\\?wing' \"$dist/404.html\""
 assert "the header shows the Knowledge Trust Ladder logo" "grep -q 'brand/knowledge-trust-ladder-logo.svg' \"$dist/index.html\""
+assert "a file of the bundle with no type gets no label and no page, and the build does not stop at it" \
+  "! grep -qi 'services/readme' \"$host/website/generated/labels.txt\" && [[ ! -e \"$dist/knowledge/services/readme/index.html\" && ! -e \"$dist/knowledge/services/README/index.html\" ]]"
+assert "a concept whose tags are one line of text shows one tag, and the build does not stop at it" \
+  "grep -q '<span class=\"\\?chip\"\\?>one, two</span>' \"$dist/knowledge/services/one-tag/index.html\""
 assert "a concept page carries its trust label" "grep -qi 'checked' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "a concept page links the graph opened on it" "grep -q 'graph/?concept=services%2fexample-service-a' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "a concept page links its file's history at the built commit" \

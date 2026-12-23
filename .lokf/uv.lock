@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -847,7 +847,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "lokf", extras = ["build", "shacl"], specifier = ">=0.11.0" },
+    { name = "lokf", extras = ["build", "shacl"], specifier = ">=0.12.0" },
     { name = "rust-just", specifier = "==1.47.0" },
 ]
 
@@ -997,32 +997,32 @@ wheels = [
 
 [[package]]
 name = "lokf"
-version = "0.11.0"
+version = "0.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "curies" },
     { name = "jsonschema" },
     { name = "linkml-runtime" },
+    { name = "markdown-it-py" },
     { name = "mcp" },
     { name = "pyoxigraph" },
     { name = "pyyaml" },
     { name = "rdflib" },
     { name = "ruamel-yaml" },
     { name = "typer" },
+    { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/39/9c/fa78b23ecfa91f11c374c99094e76d61f27de3fb00d673cda81484fb547c/lokf-0.11.0.tar.gz", hash = "sha256:fdb033854625336ccf5444f2d4befdf1743a55279521bdf911155630ba4720f7", size = 825591, upload-time = "2026-11-22T18:07:26.229Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5a/8d/84671667a8dfa48f4db20f34ba4f847eda343296236a0915d5b4c2f07a8f/lokf-0.12.0.tar.gz", hash = "sha256:aa2a86ebc2fc344e4cbd873fc4a6e956a239cae862d904c1539e8df443e45b00", size = 878008, upload-time = "2026-12-12T15:13:59.869Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/29/60/dc0f9182d8a738b0033c8271b414a1a57bdcd86c30eb2d5811c76520c76c/lokf-0.11.0-py3-none-any.whl", hash = "sha256:e4ddb1c601a2f8984cc8fac8061386f314d8720a8f1b176844bb48f6fcbe075a", size = 442660, upload-time = "2026-11-22T18:07:24.551Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/ac/0f4527b22e73d13028420766c56e07f8e09162da52eee97c5a92519da9fa/lokf-0.12.0-py3-none-any.whl", hash = "sha256:ef51d97b8faeceebcb67aa2e94bff485d8322762a467b8f1ad48a069805d8904", size = 473117, upload-time = "2026-12-12T15:13:58.436Z" },
 ]
 
 [package.optional-dependencies]
 build = [
     { name = "linkml" },
-    { name = "markdown-it-py" },
 ]
 shacl = [
     { name = "linkml" },
-    { name = "markdown-it-py" },
     { name = "pyshacl" },
 ]
 

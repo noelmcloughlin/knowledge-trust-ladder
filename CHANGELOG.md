@@ -4,6 +4,39 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **A retired concept's `superseded_by`, the successor OKF 0.3 names, comes before its `isReplacedBy` in the label, and the pen refuses an agent's change to it as it refuses one to `isReplacedBy`.**
+- **A concept whose `status` is none of `draft`, `stable` and `deprecated` says so on its label, as *status archived* for a value of one word, since OKF 0.3 reads such a concept as not stable.**
+
+### Changed
+
+- **Only a `verified` event with `by` and `at`, not earlier than the concept's last edit, sets its rung, as OKF 0.3 sets the trust tier, so a concept edited since automation last checked it says so.**
+- **A file or folder whose name starts with a dot, such as an Obsidian vault's `.trash/`, is not part of the bundle for the report, the conventions, the pen or the federation build, as in OKF 0.3.**
+- **An event counts only when its `by` is an actor as OKF writes one, and only `human:` with an id is a person, in the report, the federation build and the curator's queries, as lokf reads it.**
+- **A Markdown file with no `type` is not a concept, as in OKF 0.3: the report lists it apart, the website does not make its page, and the gate still refuses one named `README.md` or without frontmatter.**
+- **The curator's Retire writes the successor as `superseded_by`, the key OKF 0.3 gives a retired concept, in place of `isReplacedBy`, so a reader that knows only OKF finds the replacement.**
+- **The pen refuses a `recheck` of a concept that the same patch writes, so a check by automation is always a later run's, as OKF's guidance to a writing agent has it.**
+- **The report reads a time only in the forms OKF 0.3 allows, as lokf does: an offset with no colon, a time with no seconds and an hour past 23 do not read.**
+- **The provenance gate and the registrar take an event by any actor OKF allows, such as `team:finance`, which they refused as frontmatter they could not read.**
+- **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
+
+### Fixed
+
+- **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
+- **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
+- **The pen keeps the keys it does not know in a concept's `generated` record when it stamps the concept again, as OKF 0.3 requires of a writer.**
+- **The report does not read a file that a symlink takes out of the bundle, and reads a null `status` as an absent one.**
+- **The report reads an event's `by` and `at` only at the event's own level, so a key nested in a value, which OKF 0.3 lets a producer add, does not turn a check by automation into a person's.**
+- **The report reads `by:human:ada`, with no space after its colon, as no event, and a `revised` that does not hold a time of its own as a change of unknown time, as lokf reads both.**
+- **The report reads a flow form on the line below its key, a flow item that runs over lines and a comment inside a flow form as lokf reads each.**
+- **The report script does not write to the repository's git folder, where `git status` saved file times under a lock that a git command run beside it could fail on.**
+- **`knowledge-report.sh changes` counts only concepts, so a `README.md` with no `type` is not a concept added or changed in the librarian's pull request.**
+- **The website builds when `tags`, `sources` or `verified` holds one value where a list is usual, and marks only `human:` with an id as a person.**
+- **The pen's `recheck` keeps the keys it does not know in its event, and a quoted string that YAML 1.2 reads as a number, such as `"1e5"`, keeps its quotes.**
+- **The federation's label query shows a line end in a review date as a space, and shows a `status` only when it is one word, so one value cannot start a row of its own or read as a rung.**
+- **The workspace query `moved.rq` lists the members edited since a person last confirmed them.** It did not match a member in a built workspace, and its row filter let through every member it matched.
+
 ## [0.78.1] - 2026-12-23
 
 ### Fixed

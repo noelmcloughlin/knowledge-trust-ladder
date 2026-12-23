@@ -929,13 +929,14 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
     a = make_bundle(tmp_path / "a", a_iri, "A", {
         "glossary/stale.md": {**base, "title": "Past review", "stale_after": "2026-02-01"},
         "glossary/later.md": {**base, "title": "Review later", "stale_after": "2999-01-01"},
+        "glossary/odd.md": {**base, "title": "Odd review", "stale_after": "next spring"},
         "glossary/retired.md": {**base, "title": "Retired", "status": "deprecated"},
         "glossary/draft.md": {**base, "title": "Draft", "status": "draft", "verified": [{"by": "process:registrar", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/twice.md": {**base, "title": "Twice", "generated": {"by": "process:librarian", "at": "2026-01-03T00:00:00Z"},
@@ -943,6 +944,23 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         "glossary/offset.md": {**base, "title": "Offset", "generated": {"by": "process:librarian", "at": "2026-01-01T23:45:00Z"},
                                "verified": [{"by": "human:ann", "at": "2026-01-02T00:30:00+01:00"}]},
         "glossary/none.md": {k: v for k, v in base.items() if k != "verified"} | {"title": "Unchecked"},
+        "glossary/rechecked.md": {**base, "title": "Checked before", "verified": [{"by": "process:registrar", "at": "2025-12-31T00:00:00Z"}]},
+        "glossary/revised.md": {**base, "title": "Revised", "revised": {"by": "process:librarian", "at": "2026-01-05T00:00:00Z"}},
+        "glossary/untimed.md": {**base, "title": "Untimed edit", "generated": {"by": "process:librarian", "at": "2026-02-30T00:00:00Z"}},
+        "glossary/lower.md": {**base, "title": "Lower case", "verified": [{"by": "human:ann", "at": "2026-01-02t10:00:00z"}]},
+        "glossary/bracket.md": {**base, "title": "Bracket", "stale_after": "soon (glossary/fake.md)"},
+        "glossary/archived.md": {**base, "title": "Archived", "status": "archived"},
+        "glossary/review.md": {**base, "title": "In review", "status": "in review, (glossary/fake.md)", "stale_after": "2026-02-01",
+                               "verified": [{"by": "process:registrar", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/marks.md": {**base, "title": "Marks", "status": "(,)"},
+        "glossary/stable.md": {**base, "title": "Stable", "status": "stable"},
+        "glossary/null.md": {**base, "title": "Null status", "status": None},
+        "glossary/lines.md": {**base, "title": "Lines", "status": "a\nb\tc", "stale_after": "soon\n(glossary/fake.md)"},
+        "glossary/no-id.md": {**base, "title": "No id", "verified": [{"by": "human:", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/spaced.md": {**base, "title": "Spaced", "verified": [{"by": "human:a b", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/no-actor.md": {**base, "title": "No actor", "verified": [{"by": "ann", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/team.md": {**base, "title": "Team", "verified": [{"by": "team:data", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/login.md": {**base, "title": "Login", "verified": [{"by": "acme/ann", "at": "2026-01-02T00:00:00Z"}]},
     })
     a_zip = tmp_path / "a.zip"
     host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
@@ -954,12 +972,55 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
     assert sorted(rows) == sorted([
         ["Past review", "confirmed by a person, 2026-01-02, past its review date (2026-02-01)"],
         ["Review later", "confirmed by a person, 2026-01-02"],
+        ["Odd review", "confirmed by a person, 2026-01-02, past its review date (next spring, which does not read as a date)"],
         ["Retired", "retired"],
         ["Draft", "checked by automation only, still a draft"],
         ["Twice", "confirmed by a person, 2026-01-04"],
         ["Offset", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-01)"],
         ["Unchecked", "nobody has checked this yet"],
+        ["Checked before", "edited since automation last checked it (checked 2025-12-31, edited 2026-01-01)"],
+        ["Revised", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)"],
+        ["Untimed edit", "nobody has checked this yet"],
+        ["Lower case", "confirmed by a person, 2026-01-02"],
+        ["Bracket", "confirmed by a person, 2026-01-02, past its review date (soon glossary/fake.md, which does not read as a date)"],
+        ["Archived", "confirmed by a person, 2026-01-02, status archived"],
+        ["In review", "checked by automation only, status that does not read, past its review date (2026-02-01)"],
+        ["Marks", "confirmed by a person, 2026-01-02, status that does not read"],
+        ["Stable", "confirmed by a person, 2026-01-02"],
+        ["Null status", "confirmed by a person, 2026-01-02"],
+        ["Lines", "confirmed by a person, 2026-01-02, status that does not read, past its review date (soon glossary/fake.md, which does not read as a date)"],
+        ["No id", "nobody has checked this yet"],
+        ["Spaced", "nobody has checked this yet"],
+        ["No actor", "nobody has checked this yet"],
+        ["Team", "checked by automation only"],
+        ["Login", "checked by automation only"],
     ]), r.out
+
+
+def test_a_person_confirmed_a_concept_as_lokf_reads_its_tier(tmp_path):
+    """confirmed_by_person agrees with lokf's trust tier: a person's event counts when its time reads, with an offset and on a day the calendar holds, and is not earlier than the last edit, `revised` included. An edit whose time does not read leaves no event current, and an empty record is no edit. An actor is a person's when the whole of it is human: and an id, so one with no id, with a space or of another letter case is not a person's."""
+    code = (
+        "import datetime as dt, importlib.util\n"
+        "from lokf import trust\n"
+        f"spec = importlib.util.spec_from_file_location('kf', {str(SCRIPT)!r})\n"
+        "kf = importlib.util.module_from_spec(spec); spec.loader.exec_module(kf)\n"
+        "made = {'by': 'process:librarian', 'at': '2026-01-01T00:00:00Z'}\n"
+        "def by_ann(at): return {'generated': made, 'verified': [{'by': 'human:ann', 'at': at}]}\n"
+        "cases = [by_ann('2026-01-02T10:00:00Z'), by_ann('2026-01-02t10:00:00z'), by_ann('2026-01-02'), by_ann(dt.date(2026, 1, 2)),\n"
+        "         by_ann('2026-01-02T10:00:00'), by_ann('2026-02-30T10:00:00Z'), by_ann(dt.datetime(2026, 1, 2, 10)), by_ann('2025-12-31T00:00:00Z'),\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'revised': {'by': 'process:librarian', 'at': '2026-01-03T00:00:00Z'}},\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'revised': []},\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'generated': {'by': 'process:librarian', 'at': 'yesterday'}},\n"
+        "         {**by_ann('2026-01-02T10:00:00Z'), 'generated': {'by': 'process:librarian'}},\n"
+        "         *({'generated': made, 'verified': [{'by': by, 'at': '2026-01-02T10:00:00Z'}]} for by in ('human:', 'human:a b', ' human:ann', 'Human:ann', 7))]\n"
+        "print('OURS', [kf.confirmed_by_person(c) for c in cases])\n"
+        "print('LOKF', [trust.trust_tier(c) == trust.HUMAN_REVIEWED for c in cases])\n"
+    )
+    r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-c", code], cwd=tmp_path)
+    assert r.rc == 0, r.out
+    ours = r.out.split("OURS ", 1)[1].splitlines()[0]
+    assert ours == "[True, True, True, True, False, False, False, False, False, True, False, False, False, False, False, False, False]", r.out
+    assert ours == r.out.split("LOKF ", 1)[1].splitlines()[0], r.out
 
 
 def test_a_build_reads_each_bundle_once_itself(federation, tmp_path):
@@ -1282,6 +1343,19 @@ def test_a_retirement_undone_without_a_confirmation_keeps_the_member_out(federat
     assert federation["a_iri"] not in built_a(host)[0]
 
 
+def test_a_page_with_no_type_at_the_path_ends_the_walk(federation):
+    """The toolkit reads a page with no `type` as no concept, so the member left there, as it does when retired."""
+    host = federation["host"]
+    git = committed(host)
+    write(host / ".lokf" / "knowledge" / "members" / "a.md", "---\ntitle: A\n---\n\nA page for a while.\n")
+    git("commit", "-qam", "a is a page with no type")
+    rewrite(host, "a", a_moved(federation, "v1.0.0", "2026-02-01T00:00:00Z"))
+    git("commit", "-qam", "a brought back by an edit no person confirmed")
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0 and "members/a: left out, because no person has confirmed it;" in r.out, r.out
+    assert federation["a_iri"] not in built_a(host)[0]
+
+
 def test_a_text_that_only_stood_on_a_side_branch_is_not_built(federation):
     """With a merge commit, the walk reads the states the default branch held, not a branch's steps on the way."""
     host = federation["host"]
@@ -1392,6 +1466,27 @@ def test_the_domain_vocabulary_clears_public_or_internal_alone(tmp_path):
         k = make_bundle(tmp_path / word, "https://d.example/federation/", "D", {"domains/top.md": {"type": "Domain", "title": "Top", "description": "The domain.", "resource": "https://example.test/d", "sensitivity": word}})
         r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "validate", "--schema", "domain.yaml", str(k)], cwd=tmp_path)
         assert r.rc == rc, (word, r.out)
+
+
+def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
+    """moved.rq lists a member edited after a person last confirmed it, and no other. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
+    d_iri = "https://d.example/federation/"
+    members = {}
+    for slug, edited, by in (("still", "2026-01-01T00:00:00Z", "human:noel"), ("moved", "2026-01-03T00:00:00Z", "human:noel"),
+                             ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b")):
+        iri = f"https://{slug}.example/knowledge/"
+        k = make_bundle(tmp_path / slug, iri, slug, {"glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/t"}})
+        zip_path = tmp_path / f"{slug}.zip"
+        members[slug] = member(slug, iri, zip_path, zip_bundle(k, zip_path), d_iri + "domains/federation") | {
+            "generated": {"by": "process:librarian", "at": edited}, "verified": [{"by": by, "at": "2026-01-02T00:00:00Z"}]}
+    host = make_domain(tmp_path / "host", d_iri, members)
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0, r.out
+    r = federate(host, "query", "moved.rq")
+    assert r.rc == 0, r.out
+    rows = {line.split("\t")[0].rsplit("/", 1)[-1].rstrip(">"): line.split("\t")[3:] for line in r.out.splitlines() if "/members/" in line}
+    assert set(rows) == {"moved", "no-id", "spaced"}, r.out
+    assert rows["moved"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
 
 
 def test_a_domain_and_a_member_domain_keep_lokfs_shapes(tmp_path):

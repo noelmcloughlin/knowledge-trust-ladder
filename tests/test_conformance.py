@@ -27,8 +27,10 @@ PHRASES = [
     ("confirmed by a person", "confirmed"),
     ("checked by automation only", "automation-only"),
     ("nobody has checked this yet", "unchecked"),
+    ("edited since automation last checked it", "unchecked"),
     ("still a draft", "draft"),
     ("reopened ", "reopened"),
+    (", status ", "other-status"),
     ("edited since a person last confirmed it", "edited-since"),
     ("past its review date", "past-review"),
     ("a reader disputed this", "disputed"),
@@ -97,6 +99,10 @@ def test_each_concept_carries_its_labels_and_no_other(whole, expected):
     assert found == expected["labels"]
 
 
+def test_a_markdown_file_with_no_type_is_no_concept(whole, expected):
+    assert section(whole, "Markdown files with no type, which are not concepts") == expected["not_concepts"]
+
+
 def test_a_retired_concept_names_its_successor(whole, expected):
     found = {}
     for path, (_, text) in concepts(whole).items():
@@ -136,10 +142,10 @@ def test_the_queue_is_in_the_order_section_8_2_gives(whole, expected):
     assert queue == expected["queue"]
 
 
-def test_every_concept_of_the_bundle_is_expected(expected):
+def test_every_file_of_the_bundle_is_expected(expected):
     paths = sorted(
         str(path.relative_to(READER / ".lokf" / "knowledge"))
         for path in (READER / ".lokf" / "knowledge").rglob("*.md")
         if path.name not in ("index.md", "log.md")
     )
-    assert paths == sorted(expected["labels"])
+    assert paths == sorted([*expected["labels"], *expected["not_concepts"]])

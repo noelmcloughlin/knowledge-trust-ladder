@@ -354,7 +354,7 @@ END { print "Z" }
 '
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-find "$bundle/" -name '*.md' -not -path '*/.obsidian/*' -type l > "$tmp/links"
+find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' -type l -print > "$tmp/links"
 # The awk below reads files and links only: a folder whose name ends in .md
 # is no concept. Its last line is Z. An awk can stop early, as mawk does on
 # a file it cannot read, so the script exits 2 when that line is missing.
@@ -385,7 +385,7 @@ while IFS=$'\t' read -r kind n f val res; do
       ;;
     Z) read_all=1 ;;
   esac
-done < <(find "$bundle/" -name '*.md' -not -path '*/.obsidian/*' \( -type f -o -type l \) | sort \
+done < <(find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' \( -type f -o -type l \) -print | sort \
   | KC_BUNDLE="$bundle" KC_ROOT="$root" KC_PREFIX="$kpfx" KC_LINKS="$tmp/links" KC_ATS="$tmp/ats" LC_ALL=C awk "$fields")
 if [ "$read_all" != 1 ]; then
   echo "the bundle could not be read to its end, so rules 5, 6, 8 and 11 were not checked - the error above names the file" >&2

@@ -116,6 +116,11 @@ def reserved(path: Path, bundle: Path) -> bool:
     return path.name in RESERVED or (path.name in ROOT_ONLY and path.parent.resolve() == bundle.resolve())
 
 
+def hidden(path: Path, bundle: Path) -> bool:
+    """Whether a name on the path below the bundle starts with a dot: OKF 0.3 leaves it out of the bundle."""
+    return any(part.startswith(".") for part in path.relative_to(bundle).parts)
+
+
 def plain_spellings(fm_text: str) -> list[str]:
     """Rule 10: what a line reader could not read the way a parser does.
 
@@ -989,13 +994,13 @@ def main(argv: list[str]) -> int:
     # 9. the toolkit reads a link as the file it points at, and the gates read
     #    it as the path it names, so its events would go unseen.
     for path in sorted(bundle.rglob("*")):
-        if path.is_symlink() and (path.suffix == ".md" or ".obsidian" not in path.parts):
+        if path.is_symlink() and not hidden(path, bundle):
             findings.append(f"{path}: is a symbolic link - a concept is a file of its own, which the gates can read")
     # A folder whose name ends in .md is no concept, and is not read.
     for path in sorted(bundle.rglob("*.md")):
         if path.is_symlink() or not path.is_file():
             continue
-        if ".obsidian" in path.parts or reserved(path, bundle):
+        if hidden(path, bundle) or reserved(path, bundle):
             continue
         findings.extend(check_file(path, bundle, ids, entries, titles, source_ids, source_quotes))
 

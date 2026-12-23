@@ -28,23 +28,41 @@ WHERE { ?s a schema:WebAPI ; schema:name ?title .
         OPTIONAL { ?s schema:url ?endpoint } }
 ORDER BY ?title
 
-### 3. Not yet confirmed by a person (no human verification recorded)
+### 3. Not confirmed by a person as it stands (no human verification at or after its last change)
+### A time counts only when it reads as OKF section 5 writes one, and a change
+### whose time does not read leaves no verification current.
 POST {{base}}/sparql
 Content-Type: application/sparql-query
 
 SELECT ?title
-WHERE { ?s schema:name ?title .
-        FILTER NOT EXISTS { ?s lokf:verified ?v . ?v prov:wasAssociatedWith ?by .
-                            FILTER(STRSTARTS(STR(?by), "human:")) } }
+WHERE { ?s schema:name ?title . FILTER(isIRI(?s))
+        OPTIONAL { SELECT ?s (MAX(?t) AS ?changed) (MAX(?bad) AS ?untimed)
+                   WHERE { { ?s prov:wasGeneratedBy ?e } UNION { ?s lokf:revised ?e } OPTIONAL { ?e prov:endedAtTime ?at }
+                           BIND(UCASE(STR(?at)) AS ?u)
+                           BIND(IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?u, "T00:00:00Z")),
+                                IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                                   xsd:dateTime(?u), ?none)) AS ?t)
+                           BIND(IF(BOUND(?t), 0, 1) AS ?bad) } GROUP BY ?s }
+        OPTIONAL { SELECT ?s (MAX(?t) AS ?confirmed)
+                   WHERE { ?s lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
+                           FILTER(REGEX(STR(?by), "^human:\\S+$"))
+                           BIND(UCASE(STR(?at)) AS ?u)
+                           BIND(IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?u, "T00:00:00Z")),
+                                IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                                   xsd:dateTime(?u), ?none)) AS ?t) } GROUP BY ?s }
+        FILTER(!COALESCE(BOUND(?confirmed) && !COALESCE(?untimed = 1, false) && (!BOUND(?changed) || ?confirmed >= ?changed), false)) }
 ORDER BY ?title
 
-### 4. Past review date (stale_after has passed)
+### 4. Past review date (stale_after has passed, or does not read as a date)
 POST {{base}}/sparql
 Content-Type: application/sparql-query
 
 SELECT ?title ?due
 WHERE { ?s schema:name ?title ; schema:expires ?due .
-        FILTER(SUBSTR(STR(?due), 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
+        BIND(UCASE(STR(?due)) AS ?u)
+        BIND(COALESCE(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
+                      && STR(xsd:date(SUBSTR(?u, 1, 10))) != "", false) AS ?dated)
+        FILTER(!?dated || SUBSTR(?u, 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
 ORDER BY ?due
 
 ### Bonus: whole graph as Turtle (CONSTRUCT -> text/turtle)
