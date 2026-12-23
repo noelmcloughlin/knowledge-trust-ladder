@@ -7,6 +7,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Fixed
 
 - **A tab inside a title, a status or a file's name no longer moves the cells of a concept's label, which let a concept nobody had checked read as confirmed by a person.**
+- **The federation's `query` prints a tab or a line end inside a value as a space, so a member's title cannot move a label into another cell.**
 
 ## [0.78.1] - 2026-12-22
 

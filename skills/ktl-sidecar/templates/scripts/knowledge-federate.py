@@ -3695,7 +3695,9 @@ def query(args) -> int:
     cols = list(rows[0].keys())
     print("\t".join(cols))
     for row in rows:
-        print("\t".join(str(row.get(c, "")) for c in cols))
+        # A tab or a line end inside a value shows as a space: it would move
+        # the cells after it, a concept's label among them, or begin a row.
+        print("\t".join(re.sub(r"[\t\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]", " ", str(row.get(c, ""))) for c in cols))
     return 0
 
 
