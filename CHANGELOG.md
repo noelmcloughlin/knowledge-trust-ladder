@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-12-23
+
 ### Added
 
 - **A retired concept's `superseded_by`, the successor OKF 0.3 names, comes before its `isReplacedBy` in the label, and the pen refuses an agent's change to it as it refuses one to `isReplacedBy`.**
@@ -20,24 +22,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The report reads a time only in the forms OKF 0.3 allows, as lokf does: an offset with no colon, a time with no seconds and an hour past 23 do not read.**
 - **The provenance gate and the registrar take an event by any actor OKF allows, such as `team:finance`, which they refused as frontmatter they could not read.**
 - **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
-
-### Fixed
-
-- **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
-- **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
-- **The pen keeps the keys it does not know in a concept's `generated` record when it stamps the concept again, as OKF 0.3 requires of a writer.**
-- **The report does not read a file that a symlink takes out of the bundle, and reads a null `status` as an absent one.**
-- **The report reads an event's `by` and `at` only at the event's own level, so a key nested in a value, which OKF 0.3 lets a producer add, does not turn a check by automation into a person's.**
-- **The report reads `by:human:ada`, with no space after its colon, as no event, and a `revised` that does not hold a time of its own as a change of unknown time, as lokf reads both.**
-- **The report reads a flow form on the line below its key, a flow item that runs over lines and a comment inside a flow form as lokf reads each.**
-- **The report script does not write to the repository's git folder, where `git status` saved file times under a lock that a git command run beside it could fail on.**
-- **`knowledge-report.sh changes` counts only concepts, so a `README.md` with no `type` is not a concept added or changed in the librarian's pull request.**
-- **The website builds when `tags`, `sources` or `verified` holds one value where a list is usual, and marks only `human:` with an id as a person.**
-- **The pen's `recheck` keeps the keys it does not know in its event, and a quoted string that YAML 1.2 reads as a number, such as `"1e5"`, keeps its quotes.**
-- **The federation's label query shows a line end in a review date as a space, and shows a `status` only when it is one word, so one value cannot start a row of its own or read as a rung.**
-- **The workspace query `moved.rq` lists the members edited since a person last confirmed them.** It did not match a member in a built workspace, and its row filter let through every member it matched.
-
-## [0.78.1] - 2026-12-23
 
 ### Fixed
 
@@ -58,6 +42,19 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync pull request's checklist and the librarian's audit page give a command that prints the commit of a `lokf` tag**, where the old one printed nothing, since lokf's newer tags are not annotated.
 - **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
 - **`ktl gh` with `--repo` stops when GitHub does not serve one of the workflows, which it read as empty, so `prune` could remove a retired variable or secret that workflow still reads.**
+- **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
+- **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
+- **The pen keeps the keys it does not know in a concept's `generated` record when it stamps the concept again, as OKF 0.3 requires of a writer.**
+- **The report does not read a file that a symlink takes out of the bundle, and reads a null `status` as an absent one.**
+- **The report reads an event's `by` and `at` only at the event's own level, so a key nested in a value, which OKF 0.3 lets a producer add, does not turn a check by automation into a person's.**
+- **The report reads `by:human:ada`, with no space after its colon, as no event, and a `revised` that does not hold a time of its own as a change of unknown time, as lokf reads both.**
+- **The report reads a flow form on the line below its key, a flow item that runs over lines and a comment inside a flow form as lokf reads each.**
+- **The report script does not write to the repository's git folder, where `git status` saved file times under a lock that a git command run beside it could fail on.**
+- **`knowledge-report.sh changes` counts only concepts, so a `README.md` with no `type` is not a concept added or changed in the librarian's pull request.**
+- **The website builds when `tags`, `sources` or `verified` holds one value where a list is usual, and marks only `human:` with an id as a person.**
+- **The pen's `recheck` keeps the keys it does not know in its event, and a quoted string that YAML 1.2 reads as a number, such as `"1e5"`, keeps its quotes.**
+- **The federation's label query shows a line end in a review date as a space, and shows a `status` only when it is one word, so one value cannot start a row of its own or read as a rung.**
+- **The workspace query `moved.rq` lists the members edited since a person last confirmed them.** It did not match a member in a built workspace, and its row filter let through every member it matched.
 
 ## [0.78.0] - 2026-12-17
 
