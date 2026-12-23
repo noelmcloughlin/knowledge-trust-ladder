@@ -1090,13 +1090,17 @@ LABEL_VALUES = [
     ("a status on the line below its key", "status:\n  deprecated\n"),
     ("a status spanning lines", "status: 'depre\n  cated'\n"),
     ("an escape in status", 'status: "depre\\x63ated"\n'),
-    ("a comment beside status", 'status: "deprecated" # retired in May\n'),
     ("a block scalar for stale_after", "stale_after: >-\n  2020-01-01\n"),
     ("a stale_after on the line below its key", 'stale_after:\n  "2020-01-01"\n'),
+    ("a collection where status should be one scalar", "status:\n  - deprecated\n"),
+    ("a collection where status should be one scalar", "status:\n  is: deprecated\n"),
+    ("a collection where status should be one scalar", "status: [deprecated]\n"),
+    ("a collection where stale_after should be one scalar", 'stale_after:\n  - "2020-01-01"\n'),
+    ("a collection where stale_after should be one scalar", 'stale_after: {on: "2020-01-01"}\n'),
 ]
 
 
-@pytest.mark.parametrize(("what", "spelling"), LABEL_VALUES, ids=[w for w, _ in LABEL_VALUES])
+@pytest.mark.parametrize(("what", "spelling"), LABEL_VALUES, ids=[s for _, s in LABEL_VALUES])
 def test_rule_10_holds_the_value_of_a_label_field_to_its_keys_line(tmp_path, what, spelling):
     k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_ADA}{spelling}---\n"})
     result = bash(CONVENTIONS, k)
@@ -1107,6 +1111,20 @@ def test_rule_10_holds_the_type_to_its_keys_line(tmp_path):
     k = bundle_of(tmp_path, {"a.md": f"---\ntype:\n  Service\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n{STAMP}---\n"})
     result = bash(CONVENTIONS, k)
     assert result.rc == 1 and "frontmatter uses a type on the line below its key at line 3" in result.out, result.out
+
+
+def test_rule_10_refuses_a_list_as_the_type(tmp_path):
+    k = bundle_of(tmp_path, {"a.md": f"---\ntype:\n  - Service\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n{STAMP}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and "frontmatter uses a collection where type should be one scalar at line 3" in result.out, result.out
+
+
+def test_rule_10_lets_a_comment_stand_beside_a_label_field(tmp_path):
+    """The report script cuts a comment from `type`, `status` and `stale_after`, quoted or not, as lokf does."""
+    fm = f"---\ntype: Service  # a class\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n{STAMP}{BY_ADA}"
+    k = bundle_of(tmp_path, {"a.md": f'{fm}status: "draft" # for now\nstale_after: 2999-01-01 # next review\n---\n'})
+    result = bash(CONVENTIONS, k)
+    assert result, f"rule 10 refused a comment beside a label field: {result.out}"
 
 
 # A line inside a value that the report script takes for a `resource`, which

@@ -218,13 +218,14 @@ def plain_spellings(fm_text: str) -> list[str]:
                     findings.append(f"a {field} on the line below its key at {at(ev)}")
                 elif (ev.style == '"' and "\\" in source) or (ev.style == "'" and "''" in source[1:-1]):
                     findings.append(f"an escape in {field} at {at(ev)}")
-                elif field != "resource" and comment_after(ev):
+                elif field in GATE_FIELDS - {"resource"} and comment_after(ev):
+                    # The report script cuts a comment from a label field, as every line reader cuts one from a resource.
                     findings.append(f"a comment beside {field} at {at(ev)}")
         if isinstance(ev, (yaml.MappingStartEvent, yaml.SequenceStartEvent)):
             # lokf reads `generated` and `revised` as one mapping each, and the report script reads a list of them.
             if isinstance(ev, yaml.SequenceStartEvent) and field in ("generated", "revised") and len(stack) == 1:
                 findings.append(f"a list where {field} should be one mapping at {at(ev)}")
-            if field in GATE_FIELDS:
+            if field in GATE_FIELDS or (field in LABEL_FIELDS and len(stack) == 1):
                 findings.append(f"a collection where {field} should be one scalar at {at(ev)}")
             if (
                 ev.flow_style
