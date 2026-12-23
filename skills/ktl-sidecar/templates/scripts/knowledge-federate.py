@@ -1905,8 +1905,9 @@ QUERIES = {
 # gives one, and is a person's when that actor is human: and an id. A time counts only when it reads as OKF section 5 writes
 # one. When the time of a change does not read, no event is current. The latest
 # confirmation by a person counts, a retired concept reads as retired, and a draft says
-# so. A status that OKF does not define is shown as written, since OKF 0.3 reads its
-# concept as not stable. A review date of today or earlier is named, as is one that does
+# so. A status that OKF does not define is flagged, since OKF 0.3 reads its concept as
+# not stable, and is shown when it is one word of at most 40 letters, digits, dots,
+# underscores and hyphens. A review date of today or earlier is named, as is one that does
 # not read as a date, which OKF 0.3 never reads as fresh. One row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
@@ -1933,7 +1934,7 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(UCASE(STR(?raw)) AS ?r)
   BIND(COALESCE(REGEX(?r, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
                 && STR(xsd:date(SUBSTR(?r, 1, 10))) != "", false) AS ?dated)
-  BIND(REPLACE(REPLACE(STR(?raw), "[\\t()]", " "), " {2,}", " ") AS ?shown)
+  BIND(REPLACE(REPLACE(STR(?raw), "[\\\\s()]", " "), " {2,}", " ") AS ?shown)
   BIND(IF(?dated, SUBSTR(?r, 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
   OPTIONAL { SELECT ?g ?c (SAMPLE(STR(?s)) AS ?status) WHERE { GRAPH ?g { ?c schema:creativeWorkStatus ?s . } } GROUP BY ?g ?c }
   BIND(COALESCE(?untimed = 1, false) AS ?unknown)
@@ -1941,7 +1942,7 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(COALESCE(?person && BOUND(?edited) && ?edited > ?confirmed, false) AS ?changed)
   BIND(COALESCE(!?unknown && BOUND(?checkedAt) && (!BOUND(?edited) || ?checkedAt >= ?edited), false) AS ?checked)
   BIND(COALESCE(?status, "") AS ?state)
-  BIND(REPLACE(REPLACE(REPLACE(?state, "[\\t(),]", " "), " {2,}", " "), "^ | $", "") AS ?named)
+  BIND(IF(STRLEN(?state) <= 40 && !REGEX(?state, "[^A-Za-z0-9._-]"), ?state, "that does not read") AS ?named)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
          IF(?changed, CONCAT("edited since a person last confirmed it (confirmed ", SUBSTR(STR(?confirmed), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
          IF(?person, CONCAT("confirmed by a person, ", SUBSTR(STR(?confirmed), 1, 10)),
@@ -1949,7 +1950,7 @@ SELECT ?g ?c ?title ?label WHERE {
          IF(!?unknown && BOUND(?checkedAt) && BOUND(?edited), CONCAT("edited since automation last checked it (checked ", SUBSTR(STR(?checkedAt), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
          "nobody has checked this yet")))),
          IF(?state = "draft", IF(?person, ", reopened", ", still a draft"),
-         IF(?state = "" || ?state = "stable", "", CONCAT(", status ", IF(?named = "", "that does not read", ?named)))),
+         IF(?state = "" || ?state = "stable", "", CONCAT(", status ", ?named))),
          IF(BOUND(?raw) && (!?dated || ?review <= SUBSTR(STR(NOW()), 1, 10)), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
 }
 ORDER BY ?g ?c

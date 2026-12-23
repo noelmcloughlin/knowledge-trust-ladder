@@ -756,6 +756,20 @@ def test_a_root_spec_md_is_a_page_of_the_guide_and_nothing_names_it_where_it_is_
     assert workflow.count('      - "SPEC.md"') == 2, "a push and a pull request that change it both build the site"
 
 
+def test_the_concept_card_reads_one_value_where_a_list_is_usual():
+    """OKF 0.3, section 11.2: one item is a list of one. A `tags` of plain text stopped the whole build, since Hugo's range does not go over text, and a number printed that many chips. An event counts as the report script counts it."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    card = read(partials / "concept-card.html")
+    for page in (card, read(partials / "levels.html")):
+        assert "{{ if not (reflect.IsSlice $tags) }}{{ $tags = slice $tags }}{{ end" in page and "range $c.tags" not in page, "tags of plain text are one tag"
+    assert "{{- if not (reflect.IsSlice $sources) }}{{ $sources = slice $sources }}{{ end }}" in card, "one source is a list of one"
+    actor = re.search(r"\(findRE `([^`]+)` \(string \.by\)\) \}\}\{\{ \$checks = ", card).group(1)
+    assert re.match(actor, "team:finance") and re.match(actor, "acme-agent/2.1") and not re.match(actor, "human:") and not re.match(actor, "ada"), "an event by no actor is no check"
+    person = re.search(r"cond \(findRE `([^`]+)` \(string \.by\)", card).group(1)
+    assert re.match(person, "human:ada") and not re.match(person, "human:") and not re.match(person, "team:finance"), "only human: with an id is a person"
+    assert "{{- if and $kind (index $parts 1) -}}" in read(partials / "actor.html"), "an actor with no id is printed as written"
+
+
 def test_a_retelling_is_found_by_its_file_name_and_has_no_line_in_the_navigation():
     levels = read(SITE_TEMPLATES / "layouts" / "_partials" / "levels.html")
     pattern = re.search(r"findRESubmatch `(\^\(\.\+\)[^`]+)` \$file", levels).group(1)

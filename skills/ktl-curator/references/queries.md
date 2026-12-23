@@ -13,7 +13,7 @@ Only a current event sets the rung: one not earlier than the last edit, the late
 
 ## The rung of each concept
 
-One query gives every concept's rung and draft state, by the rules of the report, with the times they rest on. Where a `status` is none of `draft`, `stable` and `deprecated`, the `?draft` column gives it as written, as *status archived*. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
+One query gives every concept's rung and draft state, by the rules of the report, with the times they rest on. Where a `status` is none of `draft`, `stable` and `deprecated`, the `?draft` column names it as the label does, as *status archived* for a value of one word. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
 
 ```sparql
 SELECT ?c ?title ?rung ?draft ?lastConfirmed ?lastChecked ?edited
@@ -54,7 +54,8 @@ WHERE {
        IF(!?unknown && BOUND(?lastChecked), "edited since automation last checked it",
           "nobody has checked this yet"))))) AS ?rung)
   BIND(IF(COALESCE(STR(?status), "") = "draft", IF(?person, "reopened", "still a draft"),
-       IF(COALESCE(STR(?status), "stable") IN ("stable", "deprecated", ""), "", CONCAT("status ", STR(?status)))) AS ?draft)
+       IF(COALESCE(STR(?status), "stable") IN ("stable", "deprecated", ""), "",
+          CONCAT("status ", IF(STRLEN(STR(?status)) <= 40 && !REGEX(STR(?status), "[^A-Za-z0-9._-]"), STR(?status), "that does not read")))) AS ?draft)
   # FILTER(?rung = "nobody has checked this yet" || ?rung = "edited since automation last checked it")
   # FILTER(?draft = "reopened")
 }

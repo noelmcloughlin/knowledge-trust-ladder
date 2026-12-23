@@ -297,6 +297,9 @@ def test_changes_counts_the_working_tree_against_head_and_names_the_confirmed_co
     # moved to an Obsidian vault's .trash/ is not a concept added.
     write(kk / ".trash" / "x" / "gone.md", "---\ntype: Service\ntitle: Gone\n---\n")
     write(kk / "x" / ".draft.md", "---\ntype: Service\ntitle: Hidden\n---\n")
+    # Nor is a Markdown file with no `type` a concept, whatever else it holds.
+    write(kk / "x" / "README.md", "# Notes on this folder\n")
+    write(kk / "x" / "notes.md", "---\ntitle: Notes\nresource: src/a.md\n---\n")
     result = report(moved, "changes")
     assert (
         result
@@ -331,6 +334,34 @@ def changed(moved):
 def test_changes_says_what_a_change_does_to_each_confirmed_concepts_label(changed, want):
     out = report(changed, "changes").out
     assert has_line(out, want), f"report script's changes lacks '{want}': {out}"
+
+
+def test_changes_counts_a_file_that_loses_or_gains_its_type_as_a_concept_removed_or_added(moved):
+    kk = moved / ".lokf" / "knowledge"
+    write(kk / "x" / "README.md", "# Notes on this folder\n")
+    git = Git(moved)
+    git("add", "-A")
+    git("commit", "-q", "-m", "a file that is no concept")
+    append(kk / "x" / "README.md", "\nmore\n")
+    assert has_line(report(moved, "changes").out, "Concepts added: 0 · changed: 0 · removed: 0"), "an edit to a file with no type was counted"
+    write(kk / "x" / "README.md", "---\ntype: Service\ntitle: Readme\n---\n")
+    replace_in(kk / "x" / "confirmed.md", "type: Service\n", "")
+    out = report(moved, "changes").out
+    assert (
+        has_line(out, "Concepts added: 1 · changed: 0 · removed: 1")
+        and has_line(out, "Confirmed by a person, and changed or removed here: 1")
+        and has_line(out, "- x/confirmed.md: its confirmation is gone")
+    ), f"report script's changes misread a file that gained or lost its type: {out}"
+
+
+def test_the_report_does_not_write_to_the_git_folder(moved):
+    """`git status` saves the file times it refreshed unless it is told not to take the lock, and a report is a reader."""
+    index = moved / ".git" / "index"
+    os.utime(moved / ".lokf" / "knowledge" / "x" / "confirmed.md")
+    before = (index.read_bytes(), index.stat().st_mtime_ns)
+    for command in ("report", "changes", "labels"):
+        assert report(moved, command).rc == 0, command
+    assert (index.read_bytes(), index.stat().st_mtime_ns) == before, "the report script wrote the index"
 
 
 def test_an_item_whose_dash_stands_alone_is_an_event_of_its_own(tmp_path):
@@ -372,6 +403,9 @@ def test_changes_reads_a_sidecar_in_a_subfolder_from_the_top(tmp_path):
         and has_line(result.out, "- x/sub.md: reads as edited since that confirmation")
         and "Reader feedback waiting: 2 (was 1)" in result.out
     ), f"report script's changes misread a sidecar in a subfolder: {result.out}"
+    write(pkg / ".lokf" / "knowledge" / "x" / "new.md", "---\ntype: Service\ntitle: New\n---\n")
+    out = report(pkg, "changes").out
+    assert has_line(out, "Concepts added: 1 · changed: 1 · removed: 0"), f"a new concept git does not track yet was not counted in a subfolder: {out}"
 
 
 @pytest.fixture
@@ -849,6 +883,116 @@ def test_a_markdown_file_with_no_type_is_no_concept(tmp_path):
     assert "Vocabulary fit: fine" in whole, whole
 
 
+@pytest.mark.parametrize(
+    ("value", "concept"),
+    [
+        ("5", False), ("-3", False), ("+5", False), ("017", False), ("0o17", False), ("0x1F", False), ("1.5", False), ("1.", False), (".5", False), ("1e5", False),
+        ("-.Inf", False), (".nan", False), ("true", False), ("True", False), ("FALSE", False), ("5  # five", False),
+        ('"5"', True), ("'true'", True), ("3DModel", True), ("yes", True), ("1_000", True), ("0b11", True), ("2026-01-01", True), ("Truely", True),
+    ],
+)
+def test_a_type_that_yaml_reads_as_a_number_or_a_boolean_is_no_text(tmp_path, value, concept):
+    """OKF 0.3 section 3.2 asks for a `type` that is text, and section 4 reads YAML by the 1.2 core rules: a number or a boolean with no quotes is no text, so lokf skips the file, and the report does too. The same value in quotes is text."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "odd.md", f"---\ntype: {value}\ntitle: Odd\n---\n")
+    labels = report(tmp_path, "labels").out.splitlines()
+    assert labels == (["- Odd (x/odd.md) - nobody has checked this yet"] if concept else []), f"the report read the type {value} as {'no text' if concept else 'text'}: {labels}"
+    assert ("Markdown files with no type, which are not concepts: 1" in report(tmp_path).out) != concept, report(tmp_path).out
+
+
+def test_an_event_by_no_actor_is_no_check_and_a_person_needs_an_id_in_every_form(tmp_path):
+    """An event whose `by` is a bare name is no check, so an edit after it leaves the concept unchecked. A `human:` actor with a space in its id, or with no id, is no person: the evidence table gives such an event no check, and the sample does not name it."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    made = 'generated:\n  by: process:kt\n  at: "{}"\n'
+    write(kk / "x" / "bare.md", "---\ntype: Service\ntitle: Bare\n" + made.format("2026-02-01T00:00:00Z") + 'verified:\n  - by: ada\n    at: "2026-01-06T00:00:00Z"\n---\n')
+    write(
+        kk / "x" / "spaced.md",
+        "---\ntype: Service\ntitle: Spaced\n" + made.format("2026-03-01T00:00:00Z")
+        + 'verified:\n  - by: "human:ada lovelace"\n    at: "2026-01-06T00:00:00Z"\n  - by: process:kt\n    at: "2026-02-01T00:00:00Z"\n---\n',
+    )
+    write(
+        kk / "x" / "noid.md",
+        "---\ntype: Service\ntitle: Noid\n" + made.format("2026-01-01T00:00:00Z")
+        + 'verified:\n  - by: "human:"\n    at: "2026-01-06T00:00:00Z"\n  - by: "human:ada lovelace"\n    at: "2026-01-06T12:00:00Z"\n  - by: human:bo\n    at: "2026-01-07T00:00:00Z"\n---\n',
+    )
+    assert report(tmp_path, "labels").out.splitlines() == [
+        "- Bare (x/bare.md) - nobody has checked this yet",
+        "- Noid (x/noid.md) - confirmed by a person, 2026-01-07",
+        "- Spaced (x/spaced.md) - edited since automation last checked it (checked 2026-02-01, edited 2026-03-01)",
+    ]
+    checks = {tuple(row.split("\t")[6:8]): row.split("\t")[9] for row in report(tmp_path, "evidence").out.splitlines() if "\tverified\t" in row}
+    assert checks[("human:bo", "2026-01-07T00:00:00Z")] == "first" and [v for k, v in checks.items() if k[0] != "human:bo"] == [""] * 5, checks
+    sample = report(tmp_path, "sample", "--seed", "s", "--independent", "5").out
+    assert has_line(sample, "- Noid (x/noid.md) - no source recorded - confirmed by bo"), sample
+
+
+@pytest.mark.parametrize(
+    ("events", "label"),
+    [
+        (
+            'verified:\n  - by: human:ada\n    at: "2026-01-02T00:00:00Z"\nrevised: { by: process:kt, at: "2026-01-01T00:00:00Z", note: the team\'s wording }\n'
+            'generated:\n  by: process:kt\n  at: "2026-06-01T00:00:00Z"\nstatus: deprecated\n',
+            "retired",
+        ),
+        (
+            'verified:\n  - by: human:ada\n    at: "2026-01-02T00:00:00Z"\nrevised: { by: process:kt, at: "2026-01-01T00:00:00Z", note: 5" disk }\n'
+            'generated:\n  by: process:kt\n  at: "2026-06-01T00:00:00Z"\n',
+            "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-06-01)",
+        ),
+        ('generated: {by: process:kt, at: "2026-01-01T00:00:00Z"}\nverified: [{by: human:o\'brien, at: "2026-01-02T00:00:00Z"}]\n', "confirmed by a person, 2026-01-02"),
+        ('generated: {by: process:kt, at: "2026-01-01T00:00:00Z", note: \'a, b: c}\'}\nverified: [{by: human:ada, at: "2026-01-02T00:00:00Z"}]\n', "confirmed by a person, 2026-01-02"),
+        ('generated:\n  by: process:kt\n  at: "2026-01-01T00:00:00Z"\nverified: [{by: human:ada, at: "2026-01-02T00:00:00Z"}\nstatus: stable\n', "nobody has checked this yet"),
+    ],
+    ids=["apostrophe", "double quote", "quote in an actor", "quoted value", "never closed"],
+)
+def test_a_quote_inside_a_plain_value_of_a_flow_form_opens_no_quoted_value(tmp_path, events, label):
+    """YAML opens a quoted value only where a value starts, so `the team's wording` is plain text. The reader once took its quote for an opening one, found no end, and read every later line of the block as part of the flow form. A flow form that never closes leaves no event current."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "odd.md", f"---\ntype: Service\ntitle: Odd\n{events}---\n")
+    assert report(tmp_path, "labels").out.splitlines() == [f"- Odd (x/odd.md) - {label}"]
+
+
+GEN = 'generated:\n  by: process:kt\n  at: "2026-01-01T00:00:00Z"\n'
+BY_ADA = 'verified:\n  - by: human:ada\n    at: "2026-01-02T00:00:00Z"\n'
+AS_LOKF = [
+    ("two quotes inside a quoted value", GEN + "verified: [{ by: process:kt, at: \"2026-01-02T00:00:00Z\", note: 'it''s fine, by: human:ada' }]\n", "checked by automation only"),
+    ("a quoted value after a quoted key", 'generated: { by: process:kt, at: "2026-06-01T00:00:00Z", "note":"moved, at: 2025-01-01T00:00:00Z" }\n' + BY_ADA,
+     "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-06-01)"),
+    ("two quotes and a bracket", GEN + BY_ADA + "revised: { by: process:kt, at: \"2026-01-01T00:00:00Z\", note: 'a''{' }\nstatus: deprecated\n", "retired"),
+    ("no space after the colons, in a list", GEN + "verified:\n  - by:human:ada\n    at:2026-01-02T00:00:00Z\n", "nobody has checked this yet"),
+    ("no space after the colons, in a flow form", GEN + "verified: [{ by:process:kt, at:2026-01-02T00:00:00Z }]\n", "nobody has checked this yet"),
+    ("a revised that is a time", GEN + BY_ADA + 'revised: "2025-06-01T00:00:00Z"\n', "nobody has checked this yet"),
+    ("a revised that is a list", GEN + BY_ADA + 'revised:\n  - by: process:kt\n    at: "2025-06-01T00:00:00Z"\n', "nobody has checked this yet"),
+    ("a revised with no time of its own", GEN + BY_ADA + "revised:\n  x-acme-run: r-17\n", "nobody has checked this yet"),
+    ("a revised that is null", GEN + BY_ADA + "revised: null\n", "confirmed by a person, 2026-01-02"),
+    ("a revised that is an empty list", GEN + BY_ADA + "revised: []\n", "confirmed by a person, 2026-01-02"),
+    ("a revised before the confirmation", GEN + BY_ADA + 'revised:\n  at: "2025-06-01T00:00:00Z"\n', "confirmed by a person, 2026-01-02"),
+    ("a flow item that runs over lines", GEN + 'verified:\n  - { by: process:kt, at: "2026-01-02T00:00:00Z", x-acme-seen: [\n    by: human:ada,\n    at: "2026-01-03T00:00:00Z"\n    ] }\n',
+     "checked by automation only"),
+    ("a generated in a flow form below its key", 'generated:\n  { by: process:kt, at: "2026-06-01T00:00:00Z" }\n' + BY_ADA,
+     "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-06-01)"),
+    ("a verified in a flow list below its key", GEN + 'verified:\n  [ { by: human:ada, at: "2026-01-02T00:00:00Z" } ]\n', "confirmed by a person, 2026-01-02"),
+    ("a comment inside a flow form over lines", GEN + 'verified: [\n  { by: process:kt, at: "2026-01-02T00:00:00Z" }, # then { by: human:ada, at: "2026-01-03T00:00:00Z" },\n]\n',
+     "checked by automation only"),
+    ("a bracket inside a comment of a flow form", GEN + 'verified: [\n  { by: human:ada, at: "2026-01-02T00:00:00Z" }, # was {\n]\nstatus: deprecated\n', "retired"),
+    ("the year 0000", 'generated:\n  by: process:kt\n  at: "0000-01-01T00:00:00Z"\n' + BY_ADA, "nobody has checked this yet"),
+    ("a year before 1 in UTC", 'generated:\n  by: process:kt\n  at: "0001-01-01T00:00:00+01:00"\n' + BY_ADA, "nobody has checked this yet"),
+    ("a year past 9999 in UTC", 'generated:\n  by: process:kt\n  at: "9999-12-31T23:59:59-01:00"\n' + BY_ADA, "nobody has checked this yet"),
+]
+
+
+@pytest.mark.parametrize(("what", "events", "label"), AS_LOKF, ids=[w for w, _, _ in AS_LOKF])
+def test_the_report_reads_an_odd_event_as_lokf_reads_it(tmp_path, what, events, label):
+    """Each spelling is one lokf 0.12.0 reads this way and the report once read toward more trust: `''` is a quote inside a single-quoted value, a value may follow the colon of a quoted key, `by:human:ada` is one word, the lines after a flow item that does not close are part of it, a flow form may start on the line below its key, a `#` after a space starts a comment in a flow form, a `revised` that holds no time of its own is a change of unknown time, and a time outside the years 1 to 9999 does not read."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "odd.md", f"---\ntype: Service\ntitle: Odd\n{events}---\n")
+    assert report(tmp_path, "labels").out.splitlines() == [f"- Odd (x/odd.md) - {label}"]
+
+
 def test_a_bundle_whose_files_all_carry_a_type_names_no_file_as_no_concept(kr):
     assert "which are not concepts" not in report(kr).out
 
@@ -940,7 +1084,12 @@ def test_a_review_date_that_does_not_read_is_never_fresh(tmp_path, value, words)
     [
         ("archived", ", status archived"),
         ("Deprecated", ", status Deprecated"),
-        ('"in review, (x/fake.md)"', ", status in review x/fake.md"),
+        ("in-review_2.0", ", status in-review_2.0"),
+        ("a" * 40, ", status " + "a" * 40),
+        ("a" * 41, ", status that does not read"),
+        ("in review", ", status that does not read"),
+        ("stable - confirmed by a person 2026-12-01", ", status that does not read"),
+        ('"in review, (x/fake.md)"', ", status that does not read"),
         ('"(,)"', ", status that does not read"),
         ('"null"', ", status null"),
         ("stable", None),
@@ -950,8 +1099,8 @@ def test_a_review_date_that_does_not_read_is_never_fresh(tmp_path, value, words)
         ("[]", None),
     ],
 )
-def test_a_status_okf_does_not_define_follows_the_rung_as_written(tmp_path, value, words):
-    """OKF 0.3 section 5.4: a status other than draft, stable and deprecated is not stable, and a reader shows the value. The label carries it after the rung, with a tab, a round bracket or a comma as a space, so that it does not part a label and cannot pass for a concept's path. The rung and the counts stay. A null, empty or empty-list status is an absent one (11.2), and a quoted "null" is text."""
+def test_a_status_okf_does_not_define_follows_the_rung(tmp_path, value, words):
+    """OKF 0.3 section 5.4: a status other than draft, stable and deprecated is not stable. The label flags it after the rung, and shows a value of one word of at most 40 letters, digits, dots, underscores and hyphens. Another value reads "status that does not read", so that an author's words cannot part a label, pass for a concept's path or read as a rung. The rung and the counts stay. A null, empty or empty-list status is an absent one (11.2), and a quoted "null" is text."""
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
     events = "generated:\n  by: process:kt\n  at: 2026-01-01T00:00:00Z\nverified:\n  - by: human:ann\n    at: 2026-01-02T00:00:00Z\n"
@@ -2414,11 +2563,35 @@ def labelled(tmp_path, name, frontmatter):
 CONFIRMED_AT_NOON = 'verified:\n  - by: human:ada\n    at: "2026-11-12T12:00:00Z"\n'
 
 
-@pytest.mark.parametrize("edited", ["2026-11-12T10:00:00-0500", "2026-11-12T10:00:00-05:00", "2026-11-12T16:00:00+0100"])
-def test_a_compact_offset_is_read_as_the_offset_it_is(tmp_path, edited):
-    """`date +%z` writes -0500. Read as UTC, an edit at 15:00Z hid behind a confirmation at noon."""
+@pytest.mark.parametrize("edited", ["2026-11-12T10:00:00-05:00", "2026-11-12T16:00:00+01:00", "2026-11-12t15:00:00.250z"])
+def test_an_offset_is_read_as_the_offset_it_is(tmp_path, edited):
+    """Read as UTC, an edit at 10:00 with an offset of five hours behind hid behind a confirmation at noon."""
     out = labelled(tmp_path, "m", f'generated:\n  by: process:ktl-librarian\n  at: "{edited}"\n{CONFIRMED_AT_NOON}')
     assert "edited since a person last confirmed it (confirmed 2026-11-12T12:00:00Z, edited 2026-11-12T15:00:00Z)" in out, out
+
+
+# The forms OKF 0.3 section 5 does not allow, which lokf does not read: an
+# offset with no colon, as `date +%z` writes one, a time with no seconds, an
+# hour, a minute or a second the clock lacks, and a time with no offset.
+NOT_A_TIME = ["2026-11-12T10:00:00-0500", "2026-11-12T15:00Z", "2026-11-12T25:00:00Z", "2026-11-12T15:61:00Z", "2026-11-12T15:00:60Z", "2026-11-12T15:00:00+24:00", "2026-11-12T15:00:00"]
+
+
+@pytest.mark.parametrize("edited", NOT_A_TIME)
+def test_an_edit_at_a_time_okf_does_not_allow_leaves_no_event_current(tmp_path, edited):
+    """The time of the edit does not read, so the confirmation at noon cannot be told to follow it."""
+    out = labelled(tmp_path, "m", f'generated:\n  by: process:ktl-librarian\n  at: "{edited}"\n{CONFIRMED_AT_NOON}')
+    assert "nobody has checked this yet" in out and "confirmed by a person" not in out, out
+
+
+@pytest.mark.parametrize("checked", NOT_A_TIME)
+def test_an_event_at_a_time_okf_does_not_allow_is_no_event(tmp_path, checked):
+    out = labelled(tmp_path, "m", f'generated:\n  by: process:ktl-librarian\n  at: "2026-11-11T09:00:00Z"\nverified:\n  - by: human:ada\n    at: "{checked}"\n')
+    assert "nobody has checked this yet" in out and "confirmed by a person" not in out, out
+
+
+def test_a_review_date_in_a_form_okf_does_not_allow_is_never_fresh(tmp_path):
+    out = labelled(tmp_path, "m", f'generated:\n  by: process:ktl-librarian\n  at: "2026-11-11T09:00:00Z"\n{CONFIRMED_AT_NOON}stale_after: "2099-01-01T10:00Z"\n')
+    assert "confirmed by a person, 2026-11-12" in out and "past its review date" in out, out
 
 
 def test_a_comment_beside_a_quoted_value_is_no_part_of_the_value(tmp_path):

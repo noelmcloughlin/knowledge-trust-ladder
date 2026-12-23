@@ -929,7 +929,7 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung as written, and a null one is absent. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
@@ -955,6 +955,7 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         "glossary/marks.md": {**base, "title": "Marks", "status": "(,)"},
         "glossary/stable.md": {**base, "title": "Stable", "status": "stable"},
         "glossary/null.md": {**base, "title": "Null status", "status": None},
+        "glossary/lines.md": {**base, "title": "Lines", "status": "a\nb\tc", "stale_after": "soon\n(glossary/fake.md)"},
         "glossary/no-id.md": {**base, "title": "No id", "verified": [{"by": "human:", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/spaced.md": {**base, "title": "Spaced", "verified": [{"by": "human:a b", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/no-actor.md": {**base, "title": "No actor", "verified": [{"by": "ann", "at": "2026-01-02T00:00:00Z"}]},
@@ -983,10 +984,11 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["Lower case", "confirmed by a person, 2026-01-02"],
         ["Bracket", "confirmed by a person, 2026-01-02, past its review date (soon glossary/fake.md, which does not read as a date)"],
         ["Archived", "confirmed by a person, 2026-01-02, status archived"],
-        ["In review", "checked by automation only, status in review glossary/fake.md, past its review date (2026-02-01)"],
+        ["In review", "checked by automation only, status that does not read, past its review date (2026-02-01)"],
         ["Marks", "confirmed by a person, 2026-01-02, status that does not read"],
         ["Stable", "confirmed by a person, 2026-01-02"],
         ["Null status", "confirmed by a person, 2026-01-02"],
+        ["Lines", "confirmed by a person, 2026-01-02, status that does not read, past its review date (soon glossary/fake.md, which does not read as a date)"],
         ["No id", "nobody has checked this yet"],
         ["Spaced", "nobody has checked this yet"],
         ["No actor", "nobody has checked this yet"],

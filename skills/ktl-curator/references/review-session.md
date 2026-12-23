@@ -180,7 +180,7 @@ Prepend under today's `## YYYY-MM-DD` heading in `.lokf/knowledge/log.md` (newes
 ## 2026-09-08
 
 * **Curation**: human:ada-lovelace confirmed 4 concepts, sent 1 back, corrected 1, retired 1.
-* **Deprecation**: [Legacy Orders Sync](../services/legacy-orders-sync.md) retired - replaced by [Orders API](../services/orders-api.md).
+* **Deprecation**: [Legacy Orders Sync](services/legacy-orders-sync.md) retired - replaced by [Orders API](services/orders-api.md).
 ```
 
 Do not write a log line for a session that changed nothing.

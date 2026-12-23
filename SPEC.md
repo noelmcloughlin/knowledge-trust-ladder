@@ -78,7 +78,7 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `index.md`, `log.md` | reserved in every folder of the bundle: the table of contents and the change history. Neither is a concept. A program reads the change history only from the root `log.md` |
 | `diataxis.md` | reserved only at the bundle's root. In any other folder a file of that name is a concept |
 | `.obsidian/`, `.trash/` | folders that an editor keeps in the bundle. A file or folder whose name starts with a dot is not part of the bundle, as OKF 0.3 says, and a program does not read it as part of the bundle |
-| a `.md` file with no `type` | not a concept, as OKF 0.3 says: a folder's `README.md` for one. A program that reports trust lists it apart and does not label it |
+| a `.md` file with no `type` | not a concept, as OKF 0.3 says: a folder's `README.md` for one. A program that reports trust lists it apart and does not label it. The gate holds each Markdown file to the conventions as a concept (section 6), so it does not pass a `README.md` (convention 8) or a file with no frontmatter (convention 9) |
 | `policies/knowledge-curation.md` | the curation policy, a concept. A line `Independent re-check: <n>` or `Automation re-check: <n>` in its body sets the size of a sample |
 | `.lokf/patch.yaml` | an agent's operations for one run. The pen deletes it once applied, and git never holds it |
 | `.lokf/feedback.md` | what readers missed or disputed. It is input for the librarian, not part of the bundle |
@@ -116,7 +116,7 @@ An actor is an OKF section 7 string, kept as a literal.
 
 - `<producer>/<version>` names another tool, as OKF allows on an event. A note under `## Open questions` takes a `human:` or a `process:` actor only (convention 4).
 
-- Any other `<scheme>:<id>` names an actor that is not a person, as OKF has a reader take it. `team:finance` is a group, and an event by it sets the rung *checked by automation only*, because it does not name the person who checked. A `by` of neither form, such as a bare name or `human:` with no id, is not an actor, and its event does not count.
+- Any other `<scheme>:<id>` names an actor that is not a person, as OKF has a reader take it. `team:finance` is a group, and an event by it sets the rung *checked by automation only*, because it does not name the person who checked. A `by` that is neither `<scheme>:<id>` nor `<producer>/<version>`, such as a bare name or `human:` with no id, is not an actor, and its event does not count.
 
 ### 5.2 The pen's operations
 
@@ -142,7 +142,7 @@ Each operation takes `op`, `path` and the keys below, and the pen refuses any ot
 
 - `recheck` and `reindex`: no other key
 
-The pen stamps `generated: { by, at }` from the clock on each concept that a `create`, a `patch`, a `rewrite` or a `retype` writes. It refuses a `recheck` of a concept that the same patch writes, so a check by automation is always made by a later run than the one that wrote the text. `retype` changes a concept's `type` and keeps its `id`, and `unset` removes frontmatter keys, never `title`, `description` or a key that `set` must not carry.
+The pen stamps `generated: { by, at }` from the clock on each concept that a `create`, a `patch`, a `rewrite` or a `retype` writes. A key of `generated` that the pen does not write stays, as OKF 0.3 requires of a writer, and so does one in the run's own event on a `recheck`. LOKF's schema does not admit such a key, so a bundle that the gate passes does not hold one. It refuses a `recheck` of a concept that the same patch writes, so a check by automation is always made by a later run than the one that wrote the text. `retype` changes a concept's `type` and keeps its `id`, and `unset` removes frontmatter keys, never `title`, `description` or a key that `set` must not carry.
 
 `repin` writes another `revision` on the events that carry the patch's own actor. It changes no other field of them, no text and no event of a person, so the concept keeps its label. The pen writes the pin only where convention 6 would pass it: a commit is in the history of `HEAD` and holds the concept's `resource`, and a `sha256:` digest is that of the file as `HEAD` holds it. Where the clone holds the earlier commit, the pen refuses a `repin` across a change to the `resource`. `create` and `question` set `status: draft`, and the other operations do not change `status`. The pen writes only if every operation passes.
 
@@ -184,7 +184,7 @@ A person's note is cleared only on that person's word. A session that changed so
 ## 2026-09-08
 
 * **Curation**: human:ada-lovelace confirmed 4 concepts, sent 1 back, corrected 1, retired 1.
-* **Deprecation**: [Legacy Orders Sync](../services/legacy-orders-sync.md) retired - replaced by [Orders API](../services/orders-api.md).
+* **Deprecation**: [Legacy Orders Sync](services/legacy-orders-sync.md) retired - replaced by [Orders API](services/orders-api.md).
 ```
 
 A program reads a retired concept's successor only from its `isReplacedBy`: the first target, in the field or under `relations`, that names a concept of the bundle. The `**Deprecation**` line is history, and a program does not read a successor from it. Only the curator writes these two lines and a retired concept's `isReplacedBy`. The pen refuses a log line that starts with either label, and a `set` that touches the field on a retired concept.
@@ -332,7 +332,7 @@ A program reports the labels below. It computes each one on every read and does 
 | Still a draft | `status: draft`, and no `human:` `verified` event | `status`, `verified` | `schema:creativeWorkStatus` |
 | Reopened | `status: draft` on a concept with a `human:` `verified` event: the pen's `question` and the curator's *send back* set it. The label gives the earliest open question asked on or after the confirmation's day, or else the earliest of all, with its asker and how many wait in all. The confirmation still counts as one, so the rung stays | `status`, `verified`, `## Open questions` | same |
 | Retired | `status: deprecated`; names its successor when its `superseded_by`, or else its `isReplacedBy`, names one | `status`, `superseded_by`, `isReplacedBy` | same, and `dcterms:isReplacedBy` |
-| Status *value* | a `status` other than `draft`, `stable` and `deprecated`, shown as written but for a tab, a round bracket or a comma, each a space. OKF 0.3 reads the concept as not stable. The rung stays | `status` | `schema:creativeWorkStatus` |
+| Status *value* | a `status` other than `draft`, `stable` and `deprecated`. A value of one word, of at most 40 letters, digits, `.`, `_` and `-`, is shown, and another reads *status that does not read*. OKF 0.3 reads the concept as not stable. The rung stays | `status` | `schema:creativeWorkStatus` |
 | Edited since a person last confirmed it | `generated.at`, or a later `revised.at`, later than the latest `human:` `verified[].at` | `generated`, `revised`, `verified` | `prov:wasGeneratedBy` -> `prov:endedAtTime` |
 | A source moved since the confirmation | the source's last commit comes after the commit that recorded the latest `human:` event. The concept's `resource` is compared with the commit that event's `revision` names instead, when this history holds it, or with the `sha256:` digest that `revision` gives. A source that is gone has moved, and so has one with an uncommitted edit the concept does not share. The concept's own body counts too, as *its own body*, when it says something other than the commit of that event held. A concept edited since its confirmation is not listed, and a URL is never compared | `resource`, `sources[].resource` + git history | - |
 | Past its review date | `stale_after` <= today, the date in UTC, or a `stale_after` that does not read as a date, which is shown as written | `stale_after` | `schema:expires` |
@@ -345,7 +345,7 @@ A program reports the labels below. It computes each one on every read and does 
 
 Every concept is counted under exactly one of *confirmed by a person*, *edited since a person last confirmed it*, *checked by automation only*, *nobody has checked this yet* and *retired*, so those five add up to the number of concepts. The other labels overlap them: a concept can be confirmed by a person and past its review date. A retired concept does not carry any other label.
 
-The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. A `verified` event counts when it gives both `by` and an `at` that reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current, and none counts as a person's, so the concept reads *nobody has checked this yet*. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
+The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. A `verified` event counts when its `by` is an actor (section 5.1) and its `at` reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current, and none counts as a person's, so the concept reads *nobody has checked this yet*. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
 
 The parsing notes in [trust-fields.md](skills/ktl-curator/references/trust-fields.md#parsing-notes) decide each edge case, and are part of this section. They say how a relation target is resolved, which fields are relation fields and which classes the vocabulary holds.
 

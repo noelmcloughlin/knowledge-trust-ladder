@@ -290,7 +290,7 @@ jobs:
             function kv(l,  k) { k = l; sub(/:.*/, "", k); sub(/^[[:space:]]+/, "", k); strange = 0
               if (k == "by") by = val(l); else if (k == "at") at = val(l); else if (k == "revision") rev = val(l); else odd = 1
               if (strange) odd = 1 }
-            function actor(a) { return a !~ /\\/ && (a ~ /^(human|process):[^[:space:]]+$/ || a ~ "^[^[:space:]/]+/[^[:space:]/]+$") }
+            function actor(a) { return a !~ /\\/ && (a ~ /^[^[:space:]:\/]+:[^[:space:]]+$/ || a ~ "^[^[:space:]/]+/[^[:space:]/]+$") }
             # Two revisions of a file must differ here whenever they differ in what a
             # parser could read, or an edit inside an unreadable block passes unseen.
             # So a file holds one unreadable line, and that line carries everything up

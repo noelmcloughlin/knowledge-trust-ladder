@@ -392,6 +392,18 @@ def keep_text(loader, node):
 for _kind in ("int", "float", "bool", "timestamp", "null"):
     KeepLoader.add_constructor("tag:yaml.org,2002:" + _kind, keep_text)
 
+# A number as YAML 1.2 writes one. PyYAML reads YAML 1.1, which takes 1e5,
+# 1.5e3 and 0o17 for text, so it would write each back with no quotes.
+YAML12_NUMBER = re.compile(r"[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+")
+
+
+def keep_quotes(loader, node):
+    """A quoted string that a YAML 1.2 reader would take for a number without its quotes stays quoted (OKF 0.3, section 4), so a value this script was not asked to change keeps its type for lokf. One in a block scalar goes back quoted on one line."""
+    return Quoted(node.value) if node.style in ('"', "'", "|", ">") and YAML12_NUMBER.fullmatch(node.value.strip()) else loader.construct_scalar(node)
+
+
+KeepLoader.add_constructor("tag:yaml.org,2002:str", keep_quotes)
+
 
 def read_yaml(text: str):
     """What `yaml.safe_load` returns for one document, with KeepLoader's text in place of each number, boolean and time."""
@@ -455,7 +467,8 @@ def dump(fm: dict, body: str) -> str:
 def one_line(value, what: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise Refused(f"{what} must be a non-empty string")
-    return " ".join(value.split())
+    text = " ".join(value.split())
+    return Quoted(text) if isinstance(value, Quoted) else text
 
 
 def shown(text: str) -> str:
@@ -1153,13 +1166,14 @@ class Bundle:
         self.log(op, None, None, label="Resolved")
 
     def recheck(self, op: dict) -> None:
-        """This run's own event replaces its previous one where it stood, so a person's events keep their place."""
+        """This run's own event replaces its previous one where it stood, so a person's events keep their place. A key of that event which this script does not write stays, as in `stamp`."""
         c = self.concept(op["path"], must_exist=True)
         self.rechecked.add(op["path"])
         events = c.events()
         mine = [k for k, e in enumerate(events) if e.get("by") == self.by]
         event = {"by": self.by, "at": self.now}
         if mine:
+            event.update((k, v) for k, v in events[mine[0]].items() if k not in ("by", "at", "revision"))
             events[mine[0]] = event
             for k in reversed(mine[1:]):
                 del events[k]

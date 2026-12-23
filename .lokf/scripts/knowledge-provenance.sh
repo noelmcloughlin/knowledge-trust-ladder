@@ -210,7 +210,7 @@ human_events() {  # path -> events, reading the concept on stdin
   function kv(l,  k) { k = l; sub(/:.*/, "", k); sub(/^[[:space:]]+/, "", k); strange = 0
     if (k == "by") by = val(l); else if (k == "at") at = val(l); else if (k == "revision") rev = val(l); else odd = 1
     if (strange) odd = 1 }
-  function actor(a) { return a !~ /\\/ && (a ~ /^(human|process):[^[:space:]]+$/ || a ~ "^[^[:space:]/]+/[^[:space:]/]+$") }
+  function actor(a) { return a !~ /\\/ && (a ~ /^[^[:space:]:\/]+:[^[:space:]]+$/ || a ~ "^[^[:space:]/]+/[^[:space:]/]+$") }
   # Any edit a parser could read must change the output, so an unreadable
   # file gives one line that holds everything up to the closing delimiter,
   # with control bytes YAML forbids in place of its tabs and line ends.
