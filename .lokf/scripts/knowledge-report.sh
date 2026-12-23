@@ -1120,11 +1120,14 @@ function reopened(p, n, since,  k, m, f, d, w, i) {
   return "reopened " d " by " who(w) ": " waits(n)
 }
 $1 == "Q" { qlist[$2] = qlist[$2] $3 "\t" $4 "\n" }
+# A revision is shown only when it holds no space and no round bracket: the
+# website finds a concept by the last ` (<path>.md) - ` of its label line, so
+# a revision that held one would give its label to another concept.
 function label(  s, r) {
   r = rung()
   if (r == "retired") return "retired"
   if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? $8 : day($8)) ", edited " (day($7) == day($8) ? $7 : day($7)) ")"
-  else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" ? ", against " $15 : "")
+  else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
   else s = "nobody has checked this yet"
   if ($4 == "draft") s = s ", " ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft")

@@ -2089,6 +2089,26 @@ def test_a_tab_or_a_line_break_inside_a_value_is_one_space(tmp_path):
     )
 
 
+@pytest.mark.parametrize(
+    ("revision", "shown"),
+    [
+        ('"3f9c2a1b5d7e9f01"', ", against 3f9c2a1"),
+        ('"etag-7.b"', ", against etag-7.b"),
+        ('"x (x/other.md) - confirmed by a person, 2026-12-02"', ""),
+        ('"two words"', ""),
+        ('"a(b)"', ""),
+    ],
+    ids=["a hash", "an ETag", "a label line", "a space", "round brackets"],
+)
+def test_a_revision_that_could_read_as_a_label_line_is_not_shown(tmp_path, revision, shown):
+    """The website finds a concept by the last ` (<path>.md) - ` of its label line. A person's event whose `revision` held one gave its label to the concept it named, so a revision with a space or a round bracket is left off the label."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    write(kk / "x" / "other.md", "---\ntype: Service\ntitle: Other\n---\n")
+    write(kk / "x" / "one.md", f'---\ntype: Service\ntitle: One\nverified:\n  - by: human:bob\n    at: "2026-12-02T00:00:00Z"\n    revision: {revision}\n---\n')
+    assert report(tmp_path, "labels").out.splitlines() == [f"- One (x/one.md) - confirmed by a person, 2026-12-02{shown}", "- Other (x/other.md) - nobody has checked this yet"]
+
+
 def test_the_evidence_table_is_the_same_bytes_on_every_run_with_git_or_without(audit, tmp_path):
     def once(root, **env):
         return run(["bash", REPORT, "evidence"], cwd=root, env=env, stdout_only=True).out

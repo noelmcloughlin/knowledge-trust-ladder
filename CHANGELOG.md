@@ -10,6 +10,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The federation's `query` prints a tab or a line end inside a value as a space, so a member's title cannot move a label into another cell.**
 - **The provenance gate and the registrar refuse a tab inside an `id`, a `revision` or a time, which moved the actor out of the cell they check, so an unsigned confirmation by a person passed both.**
 - **The federation's workspace index and release notes write a member's version, title and fetch error as one plain line, so text nobody confirmed cannot add lines to what the MCP server gives as its instructions.**
+- **A label leaves out a confirmation's `revision` that holds a space or a round bracket, so a revision cannot read as the label line of another concept on the website.**
 
 ## [0.78.1] - 2026-12-22
 
