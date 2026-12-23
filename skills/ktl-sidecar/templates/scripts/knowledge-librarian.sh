@@ -32,8 +32,9 @@
 #   - It exits 0 on success, whether or not it changed anything: the workflow
 #     diffs the working tree to decide on a pull request. When the caller
 #     allows a skip, a run that knowledge-report.sh finds quiet exits 0
-#     before the agent is called, and one in which work waited but the
-#     agent wrote no patch file exits 0 with a warning annotation.
+#     before the agent is called. A run in which work waited, by that check
+#     or by KNOWLEDGE_WAITING, and the agent did not write a patch file
+#     exits 0 with a warning annotation.
 #   - An agent that exits with an error fails the run with that status, and
 #     nothing it wrote is applied. The status goes to the file
 #     KNOWLEDGE_AGENT_STATUS_OUT names, for the run record.
@@ -49,6 +50,9 @@
 #   KNOWLEDGE_SKIP_QUIET optional: "true" skips the agent when
 #                       knowledge-report.sh finds nothing waiting for it; set
 #                       on a scheduled run only
+#   KNOWLEDGE_WAITING   optional: "true" when the caller has asked
+#                       knowledge-report.sh itself and found work waiting,
+#                       as the workflow does in a step of its own
 #   KNOWLEDGE_DECLINED  optional: a file naming the changes a person declined
 #                       by closing a pull request of the workflow's unmerged.
 #                       knowledge-report.sh leaves them out of the quiet check
@@ -442,6 +446,11 @@ main() {
       1) echo "knowledge-librarian: $verdict"; waiting="$verdict" ;;
       *) echo "knowledge-librarian: knowledge-report.sh could not say whether this run is quiet, so the agent runs" ;;
     esac
+  fi
+  # A caller that made the quiet check itself says here that work waited, so
+  # the warning below does not depend on who asked.
+  if [ -z "$waiting" ] && [ "${KNOWLEDGE_WAITING:-}" = true ]; then
+    waiting="as the step before the agent found"
   fi
 
   # The checks below are only as good as the `git status` they read. An

@@ -17,6 +17,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The exhibit's page keeps its frame on its page when a reader follows Skip to content, Menu or Close the menu, each of which loaded a missing page into the frame.**
 - **A scheduled librarian run takes its weekday from the cron line that started it, so a run that starts a day late, or that a person runs again later, still goes ahead for its own repository.**
 - **The librarian script refuses a run whose agent adds a file to a folder git does not track**, which it missed when the folder already held an untracked file.
+- **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
 
 ## [0.78.1] - 2026-12-22
 

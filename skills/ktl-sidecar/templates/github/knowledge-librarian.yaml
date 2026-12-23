@@ -425,7 +425,9 @@ jobs:
       #
       # This step decides, before the agent runs, and the run record reads
       # the same decision. It also keeps the digest of the work list the agent
-      # starts from, which the record names as what the run used.
+      # starts from, which the record names as what the run used. It asks on
+      # every run whether work waits, and tells the agent step, so the wrapper
+      # can warn of any run in which the agent then does not write a patch file.
       - name: Decide whether the agent runs, and digest its work list
         id: before
         if: vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true'
@@ -436,16 +438,18 @@ jobs:
           set -euo pipefail
           if [ "$(date -u +%d)" -le 7 ]; then KNOWLEDGE_SKIP_QUIET=false; fi
           quiet=false
-          if [ "$KNOWLEDGE_SKIP_QUIET" = true ] && [ -f .lokf/scripts/knowledge-report.sh ]; then
+          waiting=false
+          if [ -f .lokf/scripts/knowledge-report.sh ]; then
             rc=0
             verdict="$(bash .lokf/scripts/knowledge-report.sh quiet 2>/dev/null)" || rc=$?
             case "$rc" in
-              0) quiet=true; echo "knowledge-librarian: $verdict - the agent is not run this time" ;;
-              1) echo "knowledge-librarian: $verdict" ;;
+              0) if [ "$KNOWLEDGE_SKIP_QUIET" = true ]; then quiet=true; echo "knowledge-librarian: $verdict - the agent is not run this time"; fi ;;
+              1) waiting=true; echo "knowledge-librarian: $verdict" ;;
               *) echo "knowledge-librarian: knowledge-report.sh could not say whether this run is quiet, so the agent runs" ;;
             esac
           fi
           echo "quiet=$quiet" >> "$GITHUB_OUTPUT"
+          echo "waiting=$waiting" >> "$GITHUB_OUTPUT"
           if [ -f .lokf/scripts/knowledge-report.sh ] && list="$(bash .lokf/scripts/knowledge-report.sh worklist 2>/dev/null)"; then
             echo "work_list=sha256:$(printf '%s\n' "$list" | sha256sum | cut -c1-64)" >> "$GITHUB_OUTPUT"
           fi
@@ -457,6 +461,7 @@ jobs:
           AGENT_CLI: ${{ vars.AGENT_CLI || secrets.AGENT_CLI }}
           AGENT_PROMPT_FLAG: ${{ vars.AGENT_PROMPT_FLAG }}
           KNOWLEDGE_DECLINED: ${{ runner.temp }}/declined.txt
+          KNOWLEDGE_WAITING: ${{ steps.before.outputs.waiting }}
           AGENT_API_KEY: ${{ vars.AGENT_USE_JOB_TOKEN == 'true' && github.token || secrets.AGENT_API_KEY }}
           AGENT_API_KEY_ENV: ${{ vars.AGENT_API_KEY_ENV }}
           KNOWLEDGE_RETRIEVAL: ${{ vars.KNOWLEDGE_RETRIEVAL }}

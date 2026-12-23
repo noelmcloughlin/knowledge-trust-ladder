@@ -86,6 +86,7 @@ INHERITED = (
     "KNOWLEDGE_PATCH_OUT",
     "KNOWLEDGE_AGENT_STATUS_OUT",
     "KNOWLEDGE_SKIP_QUIET",
+    "KNOWLEDGE_WAITING",
     "KNOWLEDGE_DECLINED",
     "MEDDLE",
     "PLANT",
@@ -674,15 +675,18 @@ def wrapper_said(host, env):
 
 
 def test_a_run_in_which_work_waited_but_the_agent_wrote_nothing_carries_a_warning(host, agents, tmp_path):
-    """The agent ran because work waited, the host's one concept carrying no stamp, and wrote no patch file: the run exits 0 as before, with a warning annotation, since a denied file write ends a run this way. A run started with no quiet check gets none."""
+    """The agent ran because work waited, the host's one concept carrying no stamp, and wrote no patch file: the run exits 0 as before, with a warning annotation, since a denied file write ends a run this way. The workflow makes the quiet check in a step of its own and says so with KNOWLEDGE_WAITING, which once left the wrapper with nothing to warn by. A run started with no quiet check gets none."""
     out = tmp_path / "env.out"
     said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, "KNOWLEDGE_SKIP_QUIET": "true"})
     assert said.rc == 0 and out.exists(), f"the agent did not run (exit {said.rc}): {said.out}"
     assert (
         "::warning::knowledge-librarian: the agent wrote no .lokf/patch.yaml although work waited (Work waits: " in said.out
     ), said.out
-    said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out})
-    assert said.rc == 0 and "wrote no .lokf/patch.yaml" in said.out and "::warning::" not in said.out, said.out
+    said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, "KNOWLEDGE_WAITING": "true"})
+    assert said.rc == 0 and "although work waited (as the step before the agent found)." in said.out, said.out
+    for env in ({}, {"KNOWLEDGE_WAITING": "false"}, {"KNOWLEDGE_WAITING": ""}):
+        said = wrapper_said(host, {"AGENT_CLI": agents["env"], "ENV_OUT": out, **env})
+        assert said.rc == 0 and "wrote no .lokf/patch.yaml" in said.out and "::warning::" not in said.out, said.out
 
 
 def bundle_holds(host, text):
@@ -860,6 +864,16 @@ LIBRARIAN_LINES = [
             "KNOWLEDGE_SKIP_QUIET: ${{ github.event_name == 'schedule' }}",
             'if [ "$(date -u +%d)" -le 7 ]; then KNOWLEDGE_SKIP_QUIET=false; fi',
             "if: vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true' && steps.before.outputs.quiet != 'true'",
+        ],
+    ),
+    (
+        "template asks on every run whether work waits and tells the wrapper, so the wrapper's warning can show on a run a person starts too",
+        [
+            "if [ -f .lokf/scripts/knowledge-report.sh ]; then\n            rc=0",
+            '0) if [ "$KNOWLEDGE_SKIP_QUIET" = true ]; then quiet=true;',
+            '1) waiting=true; echo "knowledge-librarian: $verdict" ;;',
+            'echo "waiting=$waiting" >> "$GITHUB_OUTPUT"',
+            "KNOWLEDGE_WAITING: ${{ steps.before.outputs.waiting }}",
         ],
     ),
     (

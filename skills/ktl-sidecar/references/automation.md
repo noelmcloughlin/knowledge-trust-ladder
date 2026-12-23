@@ -233,7 +233,7 @@ gh api -X PUT repos/<owner>/<repo>/actions/permissions/workflow -f default_workf
 
 The same setting lets a workflow approve a pull request. None of the workflows that the sidecar installs does, and the registrar's gate counts an approval only from the person a confirmation names, so a workflow's approval never stands in for one.
 
-Whichever agent, set the switch, then run the workflow once by hand from the Actions tab before its first scheduled run, and read the agent's log for denied tool calls. `ktl gh enable librarian --run` does both. A run that ends with *the agent wrote no `.lokf/patch.yaml`* on a bundle with work waiting usually means a denied write, and a scheduled run then carries a warning annotation: look for the agent's file tool in the log, and anchor or widen the approval to the patch file.
+Whichever agent, set the switch, then run the workflow once by hand from the Actions tab before its first scheduled run, and read the agent's log for denied tool calls. `ktl gh enable librarian --run` does both. A run that ends with *the agent wrote no `.lokf/patch.yaml`* on a bundle with work waiting usually means a denied write, and the run then carries a warning annotation: look for the agent's file tool in the log, and anchor or widen the approval to the patch file.
 
 ## `knowledge-librarian.sh`: the agent wrapper
 
@@ -247,7 +247,7 @@ The workflow relies on this contract:
 - the agent command's exit status reaches the file `KNOWLEDGE_AGENT_STATUS_OUT` names once the agent returns, for the run record. An agent that exits with an error fails the run with that status, and nothing it wrote is applied;
 - a run in which the agent changed any other path, or whose result touches a person's record, is refused;
 - it never commits, pushes or opens pull requests;
-- it exits 0 whether or not anything changed. The workflow diffs the tree to decide about a pull request. With `KNOWLEDGE_SKIP_QUIET` set to `true`, a bundle `knowledge-report.sh quiet` finds quiet ends the run before the agent is called. The workflow makes that decision in a step of its own, so that its run record reads it, and does not call the wrapper on a quiet week;
+- it exits 0 whether or not anything changed. The workflow diffs the tree to decide about a pull request. With `KNOWLEDGE_SKIP_QUIET` set to `true`, a bundle `knowledge-report.sh quiet` finds quiet ends the run before the agent is called. The workflow makes that decision in a step of its own, so that its run record reads it, and does not call the wrapper on a quiet week. That step asks on every run whether work waits. When it does, the step sets `KNOWLEDGE_WAITING` to `true` for the wrapper, which then warns of a run whose agent does not write a patch file;
 - `KNOWLEDGE_DECLINED`, which the workflow sets on a scheduled run, names the record of what a person declined. The wrapper passes it on untouched, and `knowledge-report.sh` reads it for the quiet check and for the agent's work list.
 
 ## `knowledge-release.yaml`: the bundle as a release asset
