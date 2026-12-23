@@ -142,7 +142,7 @@ Each operation takes `op`, `path` and the keys below, and the pen refuses any ot
 
 - `recheck` and `reindex`: no other key
 
-The pen stamps `generated: { by, at }` from the clock on each concept that a `create`, a `patch`, a `rewrite` or a `retype` writes. `retype` changes a concept's `type` and keeps its `id`, and `unset` removes frontmatter keys, never `title`, `description` or a key that `set` must not carry.
+The pen stamps `generated: { by, at }` from the clock on each concept that a `create`, a `patch`, a `rewrite` or a `retype` writes. It refuses a `recheck` of a concept that the same patch writes, so a check by automation is always made by a later run than the one that wrote the text. `retype` changes a concept's `type` and keeps its `id`, and `unset` removes frontmatter keys, never `title`, `description` or a key that `set` must not carry.
 
 `repin` writes another `revision` on the events that carry the patch's own actor. It changes no other field of them, no text and no event of a person, so the concept keeps its label. The pen writes the pin only where convention 6 would pass it: a commit is in the history of `HEAD` and holds the concept's `resource`, and a `sha256:` digest is that of the file as `HEAD` holds it. Where the clone holds the earlier commit, the pen refuses a `repin` across a change to the `resource`. `create` and `question` set `status: draft`, and the other operations do not change `status`. The pen writes only if every operation passes.
 

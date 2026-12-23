@@ -543,6 +543,54 @@ def test_refuses_a_key_the_operation_does_not_take(applied, what, text, expected
     refuses(applied, text, what, expected)
 
 
+# Each writes the text of `playbooks/draft.md`, or of a new concept, and so
+# stamps `generated` with the run's clock.
+WRITES = [
+    ("create", "playbooks/fresh.md", '  - {op: create, path: playbooks/fresh.md, frontmatter: {type: Playbook, title: Fresh, description: fresh.}, body: "# Overview"}'),
+    ("patch", "playbooks/draft.md", "  - {op: patch, path: playbooks/draft.md, edits: [{append: {content: One more line.}}], log: x}"),
+    ("rewrite", "playbooks/draft.md", '  - {op: rewrite, path: playbooks/draft.md, body: "# Overview", log: x}'),
+    ("retype", "playbooks/draft.md", "  - {op: retype, path: playbooks/draft.md, type: Policy, log: x}"),
+]
+
+
+# A recheck before a `create` is refused sooner, since the concept is not there yet.
+SAME_RUN = [(*w, first) for w in WRITES for first in (False, True) if not (first and w[0] == "create")]
+
+
+@pytest.mark.parametrize(("verb", "path", "write_op", "recheck_first"), SAME_RUN, ids=[f"{v}, recheck {'first' if f else 'last'}" for v, _, _, f in SAME_RUN])
+def test_refuses_a_recheck_of_a_concept_the_same_patch_writes(applied, verb, path, write_op, recheck_first):
+    """A check by automation counts when a later run makes it.
+
+    The pen stamps the text and the check with one clock, so a check in the
+    run that wrote the text would be current and would put the concept on
+    the rung *checked by automation only* with nothing read twice. OKF's
+    guidance to an agent that writes a bundle has it leave what it generated
+    in a run without a `verified` event.
+    """
+    ops = [write_op, f"  - {{op: recheck, path: {path}}}"]
+    refuses(
+        applied,
+        lines("ops:", *(reversed(ops) if recheck_first else ops)),
+        f"a recheck {'before' if recheck_first else 'after'} a {verb} of the same concept",
+        f"{path}: recheck is refused beside an operation of the same patch that writes the concept",
+    )
+
+
+def test_a_recheck_stands_beside_a_question_on_the_same_concept_and_a_write_of_another(applied):
+    """A question does not write the concept's text, and another concept's edit is not this one's."""
+    applies(
+        applied,
+        lines(
+            "ops:",
+            "  - {op: recheck, path: playbooks/draft.md}",
+            '  - {op: question, path: playbooks/draft.md, text: "is the second step still right?"}',
+            "  - {op: patch, path: playbooks/new.md, edits: [{append: {content: One more line.}}], log: x}",
+        ),
+    )
+    draft = read(kb_of(applied) / "playbooks" / "draft.md")
+    assert matches(draft, r"^  - by: process:ktl-librarian$"), f"the recheck beside a question left no event: {draft}"
+
+
 def test_a_replace_target_quoted_in_an_open_question_is_found_once_in_the_text(applied):
     """A question that quotes the text it asks about does not make the target occur twice."""
     applies(applied, lines("ops:", '  - {op: question, path: playbooks/draft.md, text: "is The new text. still right?"}'))

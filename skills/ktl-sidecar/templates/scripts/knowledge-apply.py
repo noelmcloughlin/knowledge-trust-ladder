@@ -734,6 +734,8 @@ class Bundle:
         self.uncompared: list[str] = []  # repins whose old revision this clone no longer holds
         self.domain: dict | None = None  # the domain vocabulary's classes and their slots, read on first need
         self.shared_confirmed: list[str] = []  # those of them the patch's own log line speaks for
+        self.stamped: set[str] = set()  # concepts whose text this patch writes
+        self.rechecked: set[str] = set()  # concepts this patch records its check of
         self.base_iri = self.read_base_iri()
 
     def read_base_iri(self) -> str:
@@ -825,6 +827,7 @@ class Bundle:
     def stamp(self, op: dict, was=None) -> dict:
         """The `generated` this operation writes. A key of the earlier `generated` that this script does not write stays, after the three it does: OKF 0.3 section 4.1 has a producer keep the keys it does not know, inside `generated` too."""
         g = {"by": self.by, "at": self.now}
+        self.stamped.add(op["path"])
         rev = op.get("revision")
         if rev is not None:
             g["revision"] = one_line(rev, f"{op['path']}: revision")
@@ -1152,6 +1155,7 @@ class Bundle:
     def recheck(self, op: dict) -> None:
         """This run's own event replaces its previous one where it stood, so a person's events keep their place."""
         c = self.concept(op["path"], must_exist=True)
+        self.rechecked.add(op["path"])
         events = c.events()
         mine = [k for k, e in enumerate(events) if e.get("by") == self.by]
         event = {"by": self.by, "at": self.now}
@@ -1880,6 +1884,12 @@ def main(argv: list[str]) -> int:
                 findings.append(f"op {n}: {exc}")
             except (OSError, UnicodeDecodeError) as exc:
                 findings.append(f"op {n}: {exc}")
+        # A check counts when a later run makes it. One made in the run that
+        # wrote the text would put a concept on the rung "checked by
+        # automation only" with nothing read twice, and OKF's own guidance has
+        # an agent leave what it generated in a run without a `verified` event.
+        for path in sorted(bundle.stamped & bundle.rechecked):
+            findings.append(f"{path}: recheck is refused beside an operation of the same patch that writes the concept; a later run checks what this one wrote")
         # Each refusal above guards one way in. This compares a person's
         # record in each concept before and after, so it also refuses a body
         # that brings its own `## Open questions` section, a note spelt with

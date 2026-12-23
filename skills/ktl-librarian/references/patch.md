@@ -136,6 +136,7 @@ Any one of these refuses the whole file, and nothing is written:
 - a key given twice in one mapping, in the patch file or in a concept's frontmatter, since YAML would keep the last and say nothing;
 - a key the operation does not take, such as `edits` on a `rewrite` or `log` on a `recheck`;
 - `create` on a path that exists, or any other operation on one that does not, a `delete` of a concept the same patch creates among them;
+- `recheck` of a concept that the same patch creates, patches, rewrites or retypes: a check counts when a later run makes it;
 - `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`, since `retype` changes a type; an `id` that is not `base_iri` plus the path. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person;
 - `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
 - `delete` on a concept with a `human:` event under `verified`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);

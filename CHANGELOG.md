@@ -16,6 +16,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **An event counts only when its `by` is an actor as OKF writes one, and only `human:` with an id is a person, in the report, the federation build and the curator's queries, as lokf reads it.**
 - **A Markdown file with no `type`, such as a folder's `README.md`, is not a concept, as in OKF 0.3: the report lists it apart, and the website does not make a page for it.**
 - **The curator's Retire writes the successor as `superseded_by`, the key OKF 0.3 gives a retired concept, in place of `isReplacedBy`, so a reader that knows only OKF finds the replacement.**
+- **The pen refuses a `recheck` of a concept that the same patch writes, so a check by automation is always a later run's, as OKF's guidance to a writing agent has it.**
 - **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
 
 ### Fixed
