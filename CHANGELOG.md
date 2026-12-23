@@ -15,6 +15,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **Conventions rule 10 refuses a tab anywhere in a frontmatter block, since the line readers cut their rows at tabs and a tab inside a value moved the cells a gate or a label is read from.**
 - **Conventions rule 10 refuses a value that spans lines inside `verified`, `generated` or `revised`, a plain value where an event belongs and a list for `generated` or `revised`, each of which the report read as more than lokf does.**
 - **The exhibit's page keeps its frame on its page when a reader follows Skip to content, Menu or Close the menu, each of which loaded a missing page into the frame.**
+- **A scheduled librarian run takes its weekday from the cron line that started it, so a run that starts a day late, or that a person runs again later, still goes ahead for its own repository.**
 
 ## [0.78.1] - 2026-12-22
 

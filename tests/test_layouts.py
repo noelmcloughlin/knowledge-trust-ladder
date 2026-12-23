@@ -981,19 +981,18 @@ def test_a_scheduled_refresh_waits_while_an_earlier_pull_request_is_open():
     ), "knowledge-librarian.yaml no longer holds a scheduled refresh back while an earlier pull request is open"
 
 
-def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101"):
-    """The step that decides whether today is the repository's day, extracted from the template, with `date` stubbed to say which weekday five hours ago was."""
+def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101", schedule=None):
+    """The step that decides whether a run is on the repository's day, extracted from the template. `today` is the weekday, 1 for Monday to 7, of the cron line that started the run. The step must not read the clock, so `date` fails."""
     step = write(tmp_path / "turn.sh", step_body(LIBRARIAN_YAML, "Decide whether today is this repository's day", r"^      # The run record"))
-    executable(
-        tmp_path / "stub" / "date",
-        '#!/usr/bin/env bash\n[ "$*" = "-u -d 5 hours ago +%u" ] || { echo "unexpected date call: $*" >&2; exit 2; }\necho "$STUB_TODAY"\n',
-    )
+    executable(tmp_path / "stub" / "date", '#!/usr/bin/env bash\necho "unexpected date call: $*" >&2\nexit 2\n')
     out = write(tmp_path / "turn.out", "")
+    if schedule is None:
+        schedule = f"0 5 * * {int(today) % 7}" if event == "schedule" else ""
     result = run(
         ["bash", step],
         env={
             "PATH": f"{tmp_path / 'stub'}:{os.environ['PATH']}",
-            "STUB_TODAY": today,
+            "SCHEDULE": schedule,
             "EVENT": event,
             "DAY": day,
             "GITHUB_REPOSITORY_ID": repository_id,
@@ -1014,6 +1013,23 @@ def test_a_run_a_person_starts_goes_ahead_on_any_day(tmp_path):
     assert turn_run(tmp_path, "4", event="workflow_dispatch")[:2] == (0, "due=true\n")
 
 
+def test_the_day_is_the_one_the_cron_line_that_fired_names(tmp_path):
+    """GitHub may start a run a day late, and a person may run it again later. Read from the clock, such a run did nothing, or ran in place of the next day's repository."""
+    text = read(LIBRARIAN_YAML)
+    lines = re.findall(r'^    - cron: "(0 5 \* \* [0-6])"$', text, flags=re.M)
+    assert sorted(line[-1] for line in lines) == list("0123456") and text.count("- cron:") == 7, "the schedule no longer has one line for each weekday"
+    assert has_line(text, "          SCHEDULE: ${{ github.event.schedule }}"), "the step no longer reads the line that fired"
+    # 1105 is 6 modulo 7: the seventh weekday, Sunday, which cron writes as 0.
+    assert turn_run(tmp_path, "7", repository_id="1105", schedule="0 5 * * 0")[:2] == (0, "due=true\n")
+    assert turn_run(tmp_path, "7", repository_id="1101", schedule="0 5 * * 0")[:2] == (0, "due=false\n")
+
+
+@pytest.mark.parametrize("schedule", ["0 5 * * *", "0 5 * * 1-5", ""])
+def test_a_cron_line_that_names_no_one_weekday_fails_the_run(tmp_path, schedule):
+    rc, out, said = turn_run(tmp_path, "3", schedule=schedule)
+    assert rc == 1 and out == "" and "names no one weekday" in said, said
+
+
 @pytest.mark.parametrize("day", ["Friday", "fri", "FRIDAY", "5"])
 def test_the_day_variable_names_the_weekday_in_words_or_a_number(tmp_path, day):
     assert turn_run(tmp_path, "5", day=day)[:2] == (0, "due=true\n")
@@ -1029,7 +1045,7 @@ def test_only_the_repository_s_day_reads_the_pull_requests_runs_the_agent_and_le
     text = read(LIBRARIAN_YAML)
     earlier = section(text, r"^  earlier:", r"^  refresh:")
     record = section(text, r"^  record:", r"^    steps:")
-    assert has_line(text, '    - cron: "0 5 * * *" # daily at 05:00 UTC; `earlier` lets one weekday\'s run go ahead'), "the schedule no longer fires daily"
+    assert has_line(text, '    - cron: "0 5 * * 1"') and has_line(text, '    - cron: "0 5 * * 0"'), "the schedule no longer fires daily"
     assert has_line(earlier, "      due: ${{ steps.turn.outputs.due }}") and has_line(
         section(earlier, r"- name: Read the pull requests this workflow opened", r"^        env:"),
         "        if: steps.turn.outputs.due == 'true'",
