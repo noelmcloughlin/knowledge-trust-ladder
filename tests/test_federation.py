@@ -1185,6 +1185,17 @@ def test_a_retired_member_is_left_out_of_the_workspace(federation):
     assert federation["a_iri"] not in graphs_in(host / "snapshot" / "graph.nq") and not (host / "snapshot" / "bundles" / "a").exists()
 
 
+def test_a_member_whose_status_okf_does_not_define_is_left_out(federation):
+    """OKF 0.3 reads a status outside draft, stable and deprecated as not stable, and a reader of current knowledge leaves such a concept out."""
+    host = federation["host"]
+    concept = host / ".lokf" / "knowledge" / "members" / "a.md"
+    concept.write_text(concept.read_text(encoding="utf-8").replace("type: MemberBundle\n", "type: MemberBundle\nstatus: archived\n"), encoding="utf-8")
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0 and "members/a: status 'archived' is none of draft, stable and deprecated" in r.out, r.out
+    lock = yaml.safe_load((host / "snapshot" / "workspace.lock.yaml").read_text(encoding="utf-8"))
+    assert [m["base_iri"] for m in lock["members"]] == [federation["b_iri"]], "the archived member is not in the lock"
+
+
 def test_text_nobody_confirmed_adds_no_line_to_the_workspace_index(federation):
     """The index is what the MCP server gives a reader as its instructions. The `version` of a member that waits for a person is text nobody confirmed, so it goes in as one plain line, and cannot add a paragraph or a bullet of its own."""
     host = federation["host"]

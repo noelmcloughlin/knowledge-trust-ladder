@@ -391,7 +391,7 @@ class Member:
 
 
 def read_domain(knowledge: pathlib.Path):
-    """The Domain concepts and the member concepts (MemberBundle or MemberDomain) of one bundle folder, each one a curator retired left out."""
+    """The Domain concepts and the member concepts (MemberBundle or MemberDomain) of one bundle folder, each one that is not current left out."""
     from lokf.model import load_bundle
 
     bundle = load_bundle(knowledge)
@@ -399,11 +399,18 @@ def read_domain(knowledge: pathlib.Path):
     for c in bundle.concepts:
         if c.type not in ("Domain", "MemberBundle", "MemberDomain"):
             continue
-        if str(c.data.get("status") or "") == "deprecated":
+        status = str(c.data.get("status") or "")
+        if status == "deprecated":
             # A retired concept stays for links and history and takes no
             # part: a renamed domain's old concept is no second top, and a
             # retired member is neither built nor moved.
             say(f"{bundle.iri(c)}: retired (status: deprecated), left out")
+            continue
+        if status not in ("", "draft", "stable"):
+            # OKF 0.3 (5.4) reads a status outside its list as not stable,
+            # and a consumer that keeps to current knowledge leaves the
+            # concept out, as a retired one is.
+            say(f"{bundle.iri(c)}: status {' '.join(status.split())!r} is none of draft, stable and deprecated, so it is not current; left out")
             continue
         (domains if c.type == "Domain" else members).append(c)
     return bundle, domains, members
