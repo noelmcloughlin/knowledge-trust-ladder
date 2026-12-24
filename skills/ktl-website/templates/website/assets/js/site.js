@@ -151,9 +151,13 @@ addEventListener("DOMContentLoaded", () => {
   const links = [...document.querySelectorAll("#nav a")].filter((a) => !a.hash);
   const here = [location.pathname, new URL(document.getElementById("main").dataset.retells ?? "", location).pathname];
   const current = here.find((path) => links.some((link) => link.pathname === path));
+  // The navigation scrolls to the line by itself: scrollIntoView would move the browser's starting point for Tab to that line, so
+  // the first Tab stop would be the line after it and not Skip to content.
+  const nav = document.getElementById("nav");
   for (const a of links.filter((a) => a.pathname === current)) {
     a.setAttribute("aria-current", current === location.pathname ? "page" : "true");
-    a.scrollIntoView({ block: "nearest" });
+    const [line, box] = [a.getBoundingClientRect(), nav.getBoundingClientRect()];
+    nav.scrollTop += Math.max(0, line.bottom - box.bottom) - Math.max(0, box.top - line.top);
   }
 
   // A table wider than its page scrolls sideways. While it does, it takes the keyboard's focus, so the arrow keys scroll it.

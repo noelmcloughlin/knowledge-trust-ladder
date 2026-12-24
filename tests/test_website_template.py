@@ -1646,23 +1646,27 @@ const click = (onLink) => ({ target: { closest: (selector) => (selector === "a" 
 def test_a_page_with_no_line_of_its_own_marks_the_line_it_belongs_to_as_the_current_item():
     """A retelling, or a page of the schema the bundle is written in, marks the line data-retells names: the current item, not the current page."""
     script = BROWSER + r"""
-const link = (pathname) => element({ pathname, hash: "", scrollIntoView() {} });
-const lines = [link("/acme-platform/graph/"), link("/acme-platform/schema/")];
+// Two lines of a navigation that shows 100 pixels: the first in view, the second below it.
+const link = (pathname, top) => element({ pathname, hash: "", getBoundingClientRect: () => ({ top, bottom: top + 20 }) });
+const lines = [link("/acme-platform/graph/", 10), link("/acme-platform/schema/", 150)];
 document.querySelectorAll = (selector) => (selector === "#nav a" ? lines : []);
 globalThis.location = new URL("https://acme.example" + process.env.HERE);
 ids.main = element({ dataset: process.env.RETELLS ? { retells: process.env.RETELLS } : {} });
+ids.nav = element({ scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 100 }) });
 (async () => {
   vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
   await tell("window", "DOMContentLoaded");
   await settle();
-  console.log(JSON.stringify(lines.map((a) => a.attributes["aria-current"] ?? null)));
+  console.log(JSON.stringify([...lines.map((a) => a.attributes["aria-current"] ?? null), ids.nav.scrollTop]));
 })();
 """
     site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
     own = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/graph/"})
-    assert own and json.loads(own.out) == ["page", None], own.out
+    assert own and json.loads(own.out) == ["page", None, 0], own.out
     element = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/schema/classes/Concept/", "RETELLS": "/acme-platform/schema/"})
-    assert element and json.loads(element.out) == [None, "true"], element.out
+    assert element and json.loads(element.out) == [None, "true", 70], f"the navigation scrolls the line into view: {element.out}"
+    # scrollIntoView moves the browser's starting point for Tab to the line, so the first Tab stop would be the line after it.
+    assert "scrollIntoView" not in read(SITE_TEMPLATES / "assets" / "js" / "site.js").replace("scrollIntoView would move", "")
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")

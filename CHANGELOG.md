@@ -40,6 +40,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A move out of the exhibit that is not a plain link, such as a link in an SVG drawing, one with `target="_self"` or a script's, takes the whole window**, where it left the frame blocked and the page's script failing on each later move.
 - **A link to one page of an exhibit, such as `exhibit/#stops.html`, loads that page alone**, where the frame first loaded the exhibit's first page and started the tool there.
 - **The Display menu's Light or Dark reaches a page of an exhibit that offers both schemes, as its `color-scheme`**, so a dark site no longer frames such a page in light; a page that offers one scheme, or does not say, is left as it is.
+- **Skip to content is the first Tab stop on every page again**, where the navigation's scroll to the current page's line had moved the browser's starting point for Tab to that line.
 
 ### Security
 
