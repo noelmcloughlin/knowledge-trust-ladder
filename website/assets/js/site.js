@@ -73,26 +73,36 @@ addEventListener("DOMContentLoaded", () => {
       const url = URL.canParse(place, first) ? new URL(place, first) : null;
       return url?.origin === first.origin && url.pathname.startsWith(first.pathname) ? url.href : null;
     };
+    // The browser's own page for an address the frame is refused belongs to no origin, and reading its address throws.
+    const at = () => { try { return frame.contentWindow.location.href; } catch { return "about:blank"; } };
     // A link of this page itself, the skip link's or the menu's, names an element of the page and no page of the exhibit.
     const open = () => {
       const place = location.hash.slice(1);
       const page = document.getElementById(place) ? null : inside(place);
-      if (!page || page === frame.contentWindow.location.href) return false;
+      if (!page || page === at()) return false;
       frame.contentWindow.location.replace(page);
       return true;
     };
     const keep = () => {
-      const page = inside(frame.contentWindow.location.href);
+      const page = inside(at());
       if (!page) return;
       const place = page.slice(first.href.length);
       if (place !== location.hash.slice(1)) history.replaceState(null, "", place ? `#${place}` : location.pathname + location.search);
       document.querySelector(".exhibit__bar a").href = page;
     };
-    // Each page the frame loads is a new window to listen to. An app moves with no load, and a link that leaves the exhibit takes the whole window.
+    // Each page the frame loads is a new window to listen to. An app moves with no load. A move that leaves the exhibit, by a link
+    // or by a script, takes the whole window, since the frame may show the exhibit's pages alone: the Navigation API's navigate event
+    // catches each, and a link's target does so where a browser has no such API. A form sent to another site and a download are left
+    // to the browser.
     const follow = () => {
       const view = frame.contentWindow;
+      if (!inside(at())) return;
       keep();
       (view.navigation ?? view).addEventListener(view.navigation ? "currententrychange" : "hashchange", keep);
+      view.navigation?.addEventListener("navigate", (event) => {
+        const to = event.destination.url;
+        if (event.cancelable && !event.formData && event.downloadRequest == null && /^https?:/.test(to) && !inside(to)) (event.preventDefault(), (location.href = to));
+      });
       view.document.addEventListener("click", (event) => {
         const link = event.target.closest?.("a[href]");
         if (link && !link.target && /^https?:$/.test(link.protocol) && !inside(link.href)) link.target = "_top";

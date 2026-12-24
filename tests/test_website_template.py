@@ -1144,6 +1144,44 @@ document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
     assert at("#nav", loaded="yes")["targets"] == ["", "_top", ""], "a frame that loaded first is listened to where the address opens no page"
 
 
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_move_that_leaves_the_exhibit_takes_the_whole_window_and_a_refused_frame_throws_nothing():
+    script = BROWSER + r"""
+const first = "https://example.org/site/exhibit/pages/";
+const told = {}, moves = {}, opened = [];
+globalThis.location = new URL("https://example.org/site/exhibit/");
+globalThis.history = { replaceState() {} };
+const view = { location: { href: first, replace(href) { opened.push(href); } }, addEventListener() {},
+  navigation: { addEventListener: (type, call) => (moves[type] = call) }, document: { addEventListener() {} } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+const named = document.getElementById;
+document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  const go = (url, extra = {}) => {
+    let stopped = false;
+    moves.navigate({ cancelable: true, destination: { url }, formData: null, downloadRequest: null, preventDefault: () => (stopped = true), ...extra });
+    return stopped;
+  };
+  const stopped = [go(first + "stops.html"), go("https://example.com/"), go("mailto:a@example.org"), go("https://example.com/send", { formData: {} }),
+    go("https://example.com/file.zip", { downloadRequest: "" }), go("https://example.com/", { cancelable: false })];
+  const top = location.href;
+  // The browser's own page for an address the frame is refused: its address cannot be read, though the frame can still be sent elsewhere.
+  view.location = { get href() { throw new Error("SecurityError"); }, replace(href) { opened.push(href); } };
+  told.load();
+  location.hash = "#stops.html";
+  await tell("window", "hashchange");
+  console.log(JSON.stringify({ stopped, top, opened }));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": str(SITE_TEMPLATES / "assets" / "js" / "site.js")})
+    assert result, result.out
+    assert json.loads(result.out) == {"stopped": [False, True, False, False, False, False], "top": "https://example.com/",
+                                      "opened": ["https://example.org/site/exhibit/pages/stops.html"]}, result.out
+
+
 def check_links(site, address="https://acme.github.io/acme-platform/"):
     return run([sys.executable, str(SITE_TEMPLATES / "scripts" / "check-links.py"), str(site), address])
 
