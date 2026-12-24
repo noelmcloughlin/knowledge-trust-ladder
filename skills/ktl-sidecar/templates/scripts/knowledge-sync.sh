@@ -924,10 +924,11 @@ held_section() {
 # token without saying why: <token>. Stop when GitHub refuses the token,
 # with 401, or the token cannot see the repository, with 403 or 404; leave
 # any other answer to the push. For a personal access token, set
-# token_expiry and token_days from the expiry GitHub sends.
+# token_expiry to the day GitHub says it expires, and token_soon to 1 when
+# that day is two weeks away or less.
 token_check() {
-  local out status when secs
-  token_expiry="" token_days=""
+  local out status when soon
+  token_expiry="" token_soon=0
   out="$(GH_TOKEN="$1" gh api "repos/${GITHUB_REPOSITORY}" --include --jq .full_name 2>/dev/null | tr -d '\r')" || true
   status="$(printf '%s\n' "$out" | sed -n '1s|^HTTP/[0-9.]* \([0-9]*\).*|\1|p')"
   case "$status" in
@@ -940,10 +941,13 @@ token_check() {
   esac
   [[ "$1" == github_pat_* || "$1" == ghp_* ]] || return 0
   when="$(printf '%s\n' "$out" | sed -n 's/^[Gg]it[Hh]ub-[Aa]uthentication-[Tt]oken-[Ee]xpiration: *//p')"
-  [[ -n "$when" ]] || return 0
-  secs="$(date -u -d "$when" +%s 2>/dev/null)" || return 0
-  token_expiry="$(date -u -d "@$secs" +%Y-%m-%d)"
-  token_days=$(( (secs - $(date -u +%s)) / 86400 ))
+  when="${when%% *}"
+  [[ "$when" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 0
+  token_expiry="$when"
+  # The date two weeks from now, by BSD date, as on macOS, or by GNU date.
+  soon="$(date -u -v+14d +%F 2>/dev/null || date -u -d '+14 days' +%F 2>/dev/null)" || return 0
+  [[ "$soon" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 0
+  (( 10#${when//-/} > 10#${soon//-/} )) || token_soon=1
 }
 
 # The `publish` job, with the token: commit the staged change, push the
@@ -952,7 +956,7 @@ token_check() {
 # `sync` job. Without the token the run succeeds with the patches attached.
 workflow_publish() {
   local tag="$1" token="${SYNC_TOKEN:-}" from="${SYNC_FROM:-}" open="${SYNC_OPEN_PR:-}" open_tag="${SYNC_OPEN_TAG:-}"
-  local declined="${SYNC_DECLINED_PR:-}" lease="${SYNC_LEASE:-}" token_expiry="" token_days="" expiry_line=""
+  local declined="${SYNC_DECLINED_PR:-}" lease="${SYNC_LEASE:-}" token_expiry="" token_soon=0 expiry_line=""
   local held="$RUNNER_TEMP/workflows.patch" heldmd="$RUNNER_TEMP/held.md" body="$RUNNER_TEMP/body.md"
   local subject="chore(sidecar): sync copies and skills pin from $tag"
   local bt='`' staged=1 link copies added url base changelog removed
@@ -979,7 +983,7 @@ workflow_publish() {
   token_check "$token" || return 1
   if [[ -n "$token_expiry" ]]; then
     expiry_line="${bt}KNOWLEDGE_SYNC_TOKEN${bt} expires on $token_expiry."
-    if [[ "$token_days" -le 14 ]]; then
+    if [[ "$token_soon" -eq 1 ]]; then
       expiry_line="**$expiry_line** Make a new one before then, as the sidecar's references/automation.md says."
       echo "::warning::KNOWLEDGE_SYNC_TOKEN expires on $token_expiry; make a new one before then."
     fi

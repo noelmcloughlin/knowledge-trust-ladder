@@ -2215,9 +2215,21 @@ def test_the_publish_step_names_a_token_that_can_read_and_not_push(tmp_path, ski
     checks.ok("pr create" not in job.calls, "and opens nothing", job.calls)
 
 
+# date as macOS has it: -v moves the date, and -d is not an option.
+BSD_DATE = r"""#!/bin/sh
+for a in "$@"; do case "$a" in -d*) echo "date: illegal option -- d" >&2; exit 1 ;; esac; done
+case "$*" in *-v+14d*) exec {python} -c 'import datetime; print((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=14)).strftime("%Y-%m-%d"))' ;; esac
+exec {date} "$@"
+"""
+
+
 @needs_jq
-@pytest.mark.parametrize(("token", "days"), [("github_pat_x", 5), ("github_pat_x", 90), ("ghs_x", 5)], ids=["two weeks away or less", "further", "an app token"])
-def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skills, checks, token, days):
+@pytest.mark.parametrize(
+    ("token", "days", "bsd"),
+    [("github_pat_x", 5, False), ("github_pat_x", 90, False), ("ghs_x", 5, False), ("github_pat_x", 5, True), ("github_pat_x", 90, True)],
+    ids=["two weeks away or less", "further", "an app token", "two weeks away with the date macOS has", "further with the date macOS has"],
+)
+def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skills, checks, token, days, bsd):
     when = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)
     host = make_host(tmp_path, skills)
     job = Runner(tmp_path, skills, host)
@@ -2225,7 +2237,11 @@ def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skil
     assert job.step("apply", "v1.1.0").rc == 0
     job.answers = {"acme/host": {"default_branch": "main", "__headers__": {"Github-Authentication-Token-Expiration": when.strftime("%Y-%m-%d %H:%M:%S UTC")}}}
     push = f"https://x-access-token:{token}@github.test/acme/host.git"
-    result = job.step("publish", "v1.1.0", SYNC_TOKEN=token, SYNC_FROM="v1.0.0", GIT_CONFIG_VALUE_0=push)
+    env = {}
+    if bsd:
+        write(tmp_path / "bsdbin" / "date", BSD_DATE.replace("{python}", sys.executable).replace("{date}", shutil.which("date"))).chmod(0o755)
+        env["PATH"] = f"{tmp_path / 'bsdbin'}{os.pathsep}{job.env['PATH']}"
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN=token, SYNC_FROM="v1.0.0", GIT_CONFIG_VALUE_0=push, **env)
     checks.ok(result.rc == 0 and has_line(result.out, "Opened https://github.test/acme/host/pull/7"), "exit 0, with the pull request opened", result.out)
     body = read(job.temp / "body.md")
     named = token.startswith("github_pat_")
