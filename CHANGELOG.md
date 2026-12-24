@@ -29,6 +29,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Security
 
 - **The pen, the conventions check and the ingest run PyYAML 6.0.5, which limits the digits of a base-60 number (CVE-2026-142207), and the ingest reads PDF files with pypdf 7.4.2, which limits the memory its filters take.**
+- **The sync's privileged job refuses a patch that takes out a changelog line no sync wrote, so the pull request no longer vouches for a person's deleted line as the sync's.**
 
 ## [0.79.0] - 2026-12-23
 

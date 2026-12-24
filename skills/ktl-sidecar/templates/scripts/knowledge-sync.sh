@@ -546,10 +546,40 @@ plain_path='^[]A-Za-z0-9._/@+[-]+$'
 # starts like a diff's header still counts: <file>.
 staged_lines() { git diff --cached -U0 -- "$1" | awk 'body && /^[-+]/ { print; next } /^@@/ { body = 1 }'; }
 
+# The lines a staged change takes out of the changelog, one a line: "own"
+# for an entry an earlier sync wrote, as mark_own finds them in the
+# committed file, or else "other", then a tab, the line's number there, a
+# tab and the line: <changelog>. A last line that only gains the newline
+# it lacked is not taken out.
+removed_lines() {
+  local old own
+  old="$(mktemp)"
+  git show "HEAD:$1" > "$old" 2>/dev/null || true
+  own=" $(OWN="$own_entry_re" awk "$own_awk"'
+    { key[NR] = $0; sub(/\r$/, "", key[NR]) }
+    END { mark_own(); for (i = 1; i <= NR; i++) if (own[i]) printf "%d ", i }' "$old")"
+  rm -f "$old"
+  git diff --cached -U0 --no-color --no-ext-diff --no-textconv -- "$1" | AT="$own" awk '
+    /^@@ / { n = substr($2, 2); sub(/,.*/, "", n); n += 0; body = 1; was = ""; next }
+    !body { next }
+    /^-/ { k++; text[k] = substr($0, 2); at[k] = n++; was = "-"; next }
+    /^\\/ { if (was == "-") last = k; was = "\\"; next }
+    /^\+/ { if (last && !got) { got = 1; if (substr($0, 2) == text[last]) kept = last } was = "+"; next }
+    { n++; was = " " }
+    END {
+      for (i = 1; i <= k; i++) {
+        if (i == kept) continue
+        t = text[i]; sub(/\r$/, "", t)
+        print (index(ENVIRON["AT"], " " at[i] " ") ? "own" : "other") "\t" at[i] "\t" t
+      }
+    }'
+}
+
 # --apply, for knowledge-sync.yaml's privileged job, which trusts nothing the
 # patch's maker decided. The patch may edit and add plain files on the paths
-# above and the changelog this checkout's own site.toml names, and move the
-# pin line to <tag>'s version. `uv lock`, run here from the checkout's lock,
+# above and the changelog this checkout's own site.toml names, taking out of
+# that changelog only entries earlier syncs wrote, and move the pin line to
+# <tag>'s version. `uv lock`, run here from the checkout's lock,
 # must write the patch's lock, so its hashes are the index's
 # (`uv lock --locked` does not compare hashes). A workflow pushed with a
 # token runs on that push with the repository's secrets, so every workflow
@@ -632,6 +662,16 @@ apply_patch() {
        || ! floored_line "$(printf '%s\n' "$lines" | sed -n 's/^+//p')" "$(lokf_floor "$pyproject")"; then
       git reset --quiet --hard
       die "the patch changes $readme other than the floored rule does: one list item linking LOKF's schema alone, in place of another, at a commit, naming the lokf floor"
+    fi
+  fi
+  # The changelog: the entry, in place of what earlier syncs wrote under
+  # Unreleased, which the pull request then says it replaces.
+  if ! git diff --cached --quiet -- "$changelog"; then
+    lines="$(removed_lines "$changelog" | awk -F'\t' '$1 != "own" { print "   refused  line " $2 ": " $3 }')"
+    if [[ -n "$lines" ]]; then
+      printf '%s\n' "$lines" >&2
+      git reset --quiet --hard
+      die "the patch takes lines out of $changelog that no sync wrote, and a sync takes out only its own earlier entries under the Unreleased heading"
     fi
   fi
   if ! git diff --cached --quiet -- "$pyproject" "$lock"; then
@@ -898,7 +938,7 @@ workflow_publish() {
   local declined="${SYNC_DECLINED_PR:-}" lease="${SYNC_LEASE:-}" token_expiry="" token_days="" expiry_line=""
   local held="$RUNNER_TEMP/workflows.patch" heldmd="$RUNNER_TEMP/held.md" body="$RUNNER_TEMP/body.md"
   local subject="chore(sidecar): sync copies and skills pin from $tag"
-  local bt='`' staged=1 link copies added url base changelog
+  local bt='`' staged=1 link copies added url base changelog removed
   changelog="$(changelog_of .)"
   ! git diff --cached --quiet || staged=0
   : > "$heldmd"
@@ -974,10 +1014,15 @@ workflow_publish() {
       echo "There is no $changelog here, so no entry was written."
     elif git diff --cached --quiet -- "$changelog"; then
       echo "$changelog is unchanged: it has the entry already, or it has no Unreleased heading, in which case add the entry by hand."
-    elif [[ "$(staged_lines "$changelog" | grep -c '^-' || true)" != 0 ]]; then
-      echo "$changelog has the entry under its Unreleased heading, where it replaces what earlier syncs wrote."
     else
-      echo "$changelog has the entry under its Unreleased heading and Changed."
+      # The apply step ran the default branch's copy of this script, which
+      # may be an older one that took out a line no sync wrote.
+      removed=" $(removed_lines "$changelog" | cut -f1 | sort -u | tr '\n' ' ')"
+      case "$removed" in
+        *" other "*) echo "$changelog has the entry under its Unreleased heading. **The patch also takes lines out of $changelog that no sync wrote, so read that file's diff before you merge.**" ;;
+        *" own "*) echo "$changelog has the entry under its Unreleased heading, where it replaces what earlier syncs wrote." ;;
+        *) echo "$changelog has the entry under its Unreleased heading and Changed." ;;
+      esac
     fi
     if [[ -n "$expiry_line" ]]; then
       echo

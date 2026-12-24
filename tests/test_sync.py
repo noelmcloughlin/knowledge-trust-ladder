@@ -1814,6 +1814,50 @@ def test_apply_takes_the_changelog_the_checkouts_site_shows_and_no_other(tmp_pat
     checks.ok(result.rc == 2 and "paths a sync may not" in result.out, "a folder's changelog is refused where the site does not name one", result.out)
 
 
+# An entry an earlier sync wrote, and the one a sync to v1.1.0 writes in its place.
+EARLIER = sync_entry("v1.0.0", "v0.9.0")
+NEW_ENTRY = sync_entry("v1.1.0", "v0.9.0")
+
+
+def log_with(unreleased, released="### Added\n\n- The thing.\n"):
+    """A changelog with <unreleased> under its Unreleased heading and <released> under its one release."""
+    return f"# Changelog\n\n## [Unreleased]\n\n{unreleased}\n## [1.0.0] - 2026-01-01\n\n{released}"
+
+
+@pytest.mark.parametrize(
+    "before, after, line",
+    [
+        (log_with(f"### Changed\n\n- Our own change.\n{EARLIER}\n"), log_with(f"### Changed\n\n{NEW_ENTRY}\n"), "- Our own change."),
+        (log_with("### Added\n\n- Something.\n", f"### Changed\n\n{EARLIER}\n- The thing.\n"),
+         log_with(f"### Added\n\n- Something.\n\n### Changed\n\n{NEW_ENTRY}\n", "### Changed\n\n- The thing.\n"), EARLIER),
+        (log_with(f"### Changed\n\n{EARLIER}\n\n  Our own words on it.\n"), log_with(f"### Changed\n\n{NEW_ENTRY}\n\n  Our own words on it.\n"), EARLIER),
+    ],
+    ids=["a line of a person's beside the sync's entry", "an entry under a release", "an entry a person carried on after a blank line"],
+)
+def test_apply_takes_out_of_the_changelog_only_what_earlier_syncs_wrote(tmp_path, skills, checks, before, after, line):
+    """The pull request says the entry replaces what earlier syncs wrote, so the privileged job refuses a patch that takes out any other line."""
+    host = make_host(tmp_path, skills, changelog=before)
+    patch = tmp_path / "changelog.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / "CHANGELOG.md", after)))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 2 and "takes lines out of CHANGELOG.md that no sync wrote" in result.out, "the patch is refused", result.out)
+    checks.ok(matches(result.out, rf"^   refused  line [0-9]+: {re.escape(line)}$"), "and the line is named", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
+
+
+@pytest.mark.parametrize("end", [True, False], ids=["a final newline", "no final newline"])
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+def test_apply_takes_the_entry_a_sync_writes_in_place_of_earlier_ones(tmp_path, skills, checks, eol, end):
+    """A line that only gains the newline it lacked is not taken out, so the patch a sync makes always goes on."""
+    lines = ["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change.", EARLIER, "", "## [1.0.0] - 2026-01-01", "", "### Added", "", "- The thing."]
+    host = make_host(tmp_path, skills, changelog=eol.join(lines) + (eol if end else ""))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
+    checks.ok(EARLIER not in read(host / "CHANGELOG.md") and "- Our own change." in read(host / "CHANGELOG.md"), "with the entry in place of the earlier one", read(host / "CHANGELOG.md"))
+
+
 def test_apply_allows_a_script_made_executable_and_refuses_a_dirty_checkout(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     (host / ".lokf" / "scripts" / "knowledge-report.sh").chmod(0o644)
@@ -2194,6 +2238,34 @@ def test_the_publish_step_says_the_entry_replaces_what_earlier_syncs_wrote(tmp_p
     origin = Git(Git(host)("remote", "get-url", "origin"))
     checks.ok(has_line(origin("show", "knowledge-sync:CHANGELOG.md"), sync_entry("v1.1.0", "v0.9.0")) and earlier not in origin("show", "knowledge-sync:CHANGELOG.md"),
               "and the branch carries the one entry", origin("show", "knowledge-sync:CHANGELOG.md"))
+
+
+@needs_jq
+def test_the_publish_step_does_not_count_a_last_line_that_gains_its_newline_as_replaced(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills, changelog=CHANGELOG.rstrip("\n"))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    body = read(job.temp / "body.md")
+    checks.ok("CHANGELOG.md has the entry under its Unreleased heading and Changed." in body and "replaces what earlier syncs wrote" not in body, "the body does not say the entry replaces anything", body)
+
+
+@needs_jq
+def test_the_publish_step_warns_of_a_changelog_line_no_sync_wrote(tmp_path, skills, checks):
+    """A host one release behind applies the patch with its older copy of the script, which may take such a line, so the pull request names it."""
+    host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n- Our own change.\n{EARLIER}\n"))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    write(host / "CHANGELOG.md", read(host / "CHANGELOG.md").replace("- Our own change.\n", ""))
+    Git(host)("add", "CHANGELOG.md")
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    body = read(job.temp / "body.md")
+    checks.ok("**The patch also takes lines out of CHANGELOG.md that no sync wrote, so read that file's diff before you merge.**" in body, "the body warns the reviewer", body)
+    checks.ok("replaces what earlier syncs wrote" not in body, "and does not vouch for the line", body)
 
 
 def test_the_publish_step_opens_nothing_without_the_token_or_with_workflow_changes_alone(tmp_path, skills, checks):
