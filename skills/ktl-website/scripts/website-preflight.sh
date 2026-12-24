@@ -407,6 +407,21 @@ if [ -z "$named" ]; then
   else
     cards="$( (cd "$root" && find . -name exhibit.json -not -path '*/.*' -not -path '*/node_modules/*' -not -path "./${site:-website}/*" 2>/dev/null) | sed 's#^\./##' | sort)"
   fi
+  # As the build's search: a file of that name that is no JSON object giving
+  # a title, a lead, pages or a build, such as a test's data, is no card.
+  if [ -n "$py" ] && [ -n "$cards" ]; then
+    cards="$(printf '%s\n' "$cards" | "$py" -I -c '
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for name in sys.stdin.read().splitlines():
+    try:
+        card = json.loads((root / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        continue
+    if isinstance(card, dict) and {"title", "lead", "pages", "build"} & card.keys():
+        print(name)
+' "$root" 2>/dev/null)"
+  fi
 fi
 count="$(printf '%s' "$cards" | grep -c . || true)"
 leads=0

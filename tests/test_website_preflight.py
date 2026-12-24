@@ -299,7 +299,8 @@ def test_names_the_exhibit_the_home_page_leads_with_and_says_it_takes_the_schema
     assert result and matches(result.out, r"^info    exhibit +no exhibit\.json - the home page leads with no tool"), result.out
     for ignored in ("website/exhibit.json", "node_modules/x/exhibit.json", ".cache/exhibit.json"):
         write(tmp_path / ignored, "{}")
-    write(tmp_path / "timetable" / "exhibit.json", "{}")
+    write(tmp_path / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus."}')
+    write(tmp_path / "data" / "exhibit.json", "{}")  # a test's data, which the build's search passes over
     write(tmp_path / "src" / "platform" / "schema" / "platform.yaml", "id: https://acme.example/platform\nname: platform\n")
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it$"), result.out
@@ -311,7 +312,7 @@ def test_names_the_exhibit_the_home_page_leads_with_and_says_it_takes_the_schema
     write(tmp_path / "timetable" / "dist" / "index.html", "<title>Made</title>")
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, .*, and the home page leads with it$"), result.out
-    write(tmp_path / "tides" / "exhibit.json", "{}")
+    write(tmp_path / "tides" / "exhibit.json", '{"title": "Tides", "lead": "The next tide."}')
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^warn    exhibit +tides/exhibit\.json, timetable/exhibit\.json are each the card of an exhibit - the home page leads with none until site\.toml's exhibit names one$"), result.out
     assert matches(result.out, r"^ok      schema +.*, and the home page leads with it$"), result.out
