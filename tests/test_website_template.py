@@ -935,6 +935,20 @@ def test_the_search_passes_over_a_file_of_the_card_s_name_that_is_no_card(tmp_pa
         assert f"prepare.sh: {name} {why}" in out and "name it as exhibit in site.toml to have the build check it" in out, f"{name}: {out}"
 
 
+def test_the_build_names_each_page_of_the_exhibit_that_loads_code_from_another_site(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    write(host / "timetable" / "dist" / "index.html", '<script src="app.js"></script><script src=" https://cdn.example.net/lib.js"></script>'
+          '<link rel="stylesheet" href="//fonts.example.com/a.css"><link rel="icon" href="https://example.org/icon.png">'
+          '<style>@import url("https://fonts.example.com/b.css");</style><script src="\\\\cdn.example.net/c.js"></script>')
+    write(host / "timetable" / "dist" / "app.css", "@import 'local.css';\n@import url(https://fonts.example.com/d.css);\n")
+    out, card = exhibit(host, tmp_path)
+    assert card and "the exhibit's pages load code from another site, which then learns the address of each reader who opens them" in out and "No module named 'lokf'" in out, out
+    found = [line.strip() for line in out.splitlines() if " loads " in line]
+    assert found == ["app.css loads https://fonts.example.com/d.css", "index.html loads https://cdn.example.net/lib.js", "index.html loads //fonts.example.com/a.css",
+                     "index.html loads https://fonts.example.com/b.css", "index.html loads \\\\cdn.example.net/c.js"], out
+
+
 def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     """Pages a repository commits may hold the card their build wrote."""
     host = tmp_path / "host"

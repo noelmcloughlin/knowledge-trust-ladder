@@ -28,14 +28,60 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
 import unicodedata
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 NAME = "exhibit.json"
+IMPORT = re.compile(r"""@import\s+(?:url\(\s*)?["']?([^"')\s;]+)""")
+
+
+class Loads(HTMLParser):
+    """The addresses a page loads code from: its scripts, its stylesheets, the files it preloads and what its style elements import."""
+
+    def __init__(self):
+        super().__init__()
+        self.found, self.style = [], False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        rel = set((attrs.get("rel") or "").lower().split())
+        if tag == "script" and attrs.get("src"):
+            self.found.append(attrs["src"])
+        elif tag == "link" and attrs.get("href") and rel & {"stylesheet", "modulepreload", "preload"}:
+            self.found.append(attrs["href"])
+        self.style = tag == "style"
+
+    def handle_endtag(self, tag):
+        self.style = False
+
+    def handle_data(self, data):
+        if self.style:
+            self.found += IMPORT.findall(data)
+
+
+def elsewhere(pages: Path, files: list[Path]) -> list[str]:
+    """Each page and the address of another site it loads code from. A script may load more, so the pages are still reviewed as code."""
+    found = []
+    for path in files:
+        kind = path.suffix.lower()
+        if kind not in (".html", ".htm", ".css"):
+            continue
+        text = path.read_bytes().decode("utf-8", "replace")
+        page = Loads()
+        if kind == ".css":
+            page.found = IMPORT.findall(text)
+        else:
+            page.feed(text)
+        # A browser reads a backslash in a web address as a slash.
+        addresses = dict.fromkeys(address.strip() for address in page.found)
+        found += [f"{path.relative_to(pages)} loads {address}" for address in addresses if urlsplit(address.replace("\\", "/")).netloc]
+    return found
 
 
 def stop(card, why: str):
@@ -189,7 +235,9 @@ def copy(root: Path, name: str, out: Path) -> None:
     # The files to serve, found before any is read. A symbolic link among them stops the build.
     files = []
     for folder, folders, names in os.walk(pages):
-        for part in sorted(folders + names):
+        folders.sort()
+        names.sort()
+        for part in folders + names:
             path = Path(folder, part)
             if part.startswith(".") or part == "node_modules" or (held is not None and path.is_file() and path not in held):
                 (folders if part in folders else names).remove(part)
@@ -207,6 +255,14 @@ def copy(root: Path, name: str, out: Path) -> None:
         "counts": entries(card, shown, "counts", pages),
         "links": entries(card, shown, "links", pages),
     }
+    # The site's own pages load nothing from another site, and the reader's browser would tell that site of each visit.
+    foreign = elsewhere(pages, files)
+    if foreign:
+        print("prepare.sh: the exhibit's pages load code from another site, which then learns the address of each reader who opens them; serve the files with the pages instead:", file=sys.stderr)
+        for line in foreign[:10]:
+            print(f"  {line}", file=sys.stderr)
+        if len(foreign) > 10:
+            print(f"  and {len(foreign) - 10} more", file=sys.stderr)
     for path in files:
         (out / "exhibit" / path.relative_to(pages)).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, out / "exhibit" / path.relative_to(pages))
