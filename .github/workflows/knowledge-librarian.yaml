@@ -40,15 +40,17 @@ name: Knowledge Librarian
 # else.
 on:
   schedule:
-    # Daily at 05:00 UTC, with one line for each weekday. `earlier` lets one
-    # weekday's run go ahead, and reads the day from the line that fired.
-    - cron: "0 5 * * 1"
-    - cron: "0 5 * * 2"
-    - cron: "0 5 * * 3"
-    - cron: "0 5 * * 4"
-    - cron: "0 5 * * 5"
-    - cron: "0 5 * * 6"
-    - cron: "0 5 * * 0"
+    # Daily at 05:17 UTC, with one line for each weekday. GitHub delays
+    # scheduled runs most at the start of an hour, and may drop some then.
+    # `earlier` lets one weekday's run go ahead, and reads the day from the
+    # line that fired. Its `if:` names each line again.
+    - cron: "17 5 * * 1"
+    - cron: "17 5 * * 2"
+    - cron: "17 5 * * 3"
+    - cron: "17 5 * * 4"
+    - cron: "17 5 * * 5"
+    - cron: "17 5 * * 6"
+    - cron: "17 5 * * 0"
   workflow_dispatch:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
@@ -61,8 +63,22 @@ jobs:
   earlier:
     name: Read what became of the earlier pull requests (read-only, no agent)
     # A librarian that is not switched on runs nothing at all: `refresh` and
-    # `publish` need this job, so they are skipped with it.
-    if: vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true'
+    # `publish` need this job, so they are skipped with it. So is a scheduled
+    # run on another weekday than the one KNOWLEDGE_LIBRARIAN_DAY names, and
+    # the run then reads as skipped and does not start a runner. A job's
+    # `if:` cannot take the repository's ID modulo seven, so where the
+    # variable is unset or does not name a weekday, or a cron line not
+    # listed here fired, the job runs and its first step decides.
+    if: >-
+      vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true' && (github.event_name != 'schedule'
+      || !contains(fromJSON('["1","2","3","4","5","6","7","mon","tue","wed","thu","fri","sat","sun","monday","tuesday","wednesday","thursday","friday","saturday","sunday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY)
+      || ((github.event.schedule != '17 5 * * 1' || contains(fromJSON('["1","mon","monday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))
+      && (github.event.schedule != '17 5 * * 2' || contains(fromJSON('["2","tue","tuesday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))
+      && (github.event.schedule != '17 5 * * 3' || contains(fromJSON('["3","wed","wednesday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))
+      && (github.event.schedule != '17 5 * * 4' || contains(fromJSON('["4","thu","thursday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))
+      && (github.event.schedule != '17 5 * * 5' || contains(fromJSON('["5","fri","friday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))
+      && (github.event.schedule != '17 5 * * 6' || contains(fromJSON('["6","sat","saturday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))
+      && (github.event.schedule != '17 5 * * 0' || contains(fromJSON('["7","sun","sunday"]'), vars.KNOWLEDGE_LIBRARIAN_DAY))))
     runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
@@ -85,7 +101,8 @@ jobs:
       # seven, which a rename or a transfer keeps. GitHub may start a
       # scheduled run a day late, and a person may run one again on a later
       # day, so the day is the one that the cron line which started the run
-      # names, and never the day the clock shows.
+      # names, and never the day the clock shows. The job's `if:` makes the
+      # same decision where it can, and this step makes every other.
       - name: Decide whether today is this repository's day
         id: turn
         env:

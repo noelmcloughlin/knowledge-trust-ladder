@@ -163,6 +163,7 @@
       "name": "KNOWLEDGE_LIBRARIAN_DAY",
       "workflows": ["knowledge-librarian.yaml"],
       "level": "optional",
+      "job_level": true,
       "pattern": "(?i:[1-7]|mon(day)?|tue(sday)?|wed(nesday)?|thu(rsday)?|fri(day)?|sat(urday)?|sun(day)?)",
       "why": "The weekday a scheduled librarian run goes ahead. Unset, the repository's ID picks one, so repositories that share an agent account run on different days.",
       "docs": "automation.md#knowledge-librarianyaml-the-scheduled-refresh-loop"

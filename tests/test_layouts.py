@@ -923,7 +923,7 @@ def test_the_librarian_template_still_holds(what, needles):
 def test_a_librarian_that_is_not_switched_on_runs_no_job():
     """The first job carries the switch, and every other job needs it, so a disabled librarian checks nothing out and installs nothing each week."""
     jobs = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]
-    assert jobs["earlier"]["if"] == "vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true'", jobs["earlier"].get("if")
+    assert jobs["earlier"]["if"].startswith("vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true' && ("), jobs["earlier"].get("if")
     for name, job in jobs.items():
         if name == "earlier":
             continue
@@ -1009,7 +1009,7 @@ def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101", sc
     executable(tmp_path / "stub" / "date", '#!/usr/bin/env bash\necho "unexpected date call: $*" >&2\nexit 2\n')
     out = write(tmp_path / "turn.out", "")
     if schedule is None:
-        schedule = f"0 5 * * {int(today) % 7}" if event == "schedule" else ""
+        schedule = f"17 5 * * {int(today) % 7}" if event == "schedule" else ""
     result = run(
         ["bash", step],
         env={
@@ -1038,12 +1038,12 @@ def test_a_run_a_person_starts_goes_ahead_on_any_day(tmp_path):
 def test_the_day_is_the_one_the_cron_line_that_fired_names(tmp_path):
     """GitHub may start a run a day late, and a person may run it again later. Read from the clock, such a run did nothing, or ran in place of the next day's repository."""
     text = read(LIBRARIAN_YAML)
-    lines = re.findall(r'^    - cron: "(0 5 \* \* [0-6])"$', text, flags=re.M)
+    lines = re.findall(r'^    - cron: "(17 5 \* \* [0-6])"$', text, flags=re.M)
     assert sorted(line[-1] for line in lines) == list("0123456") and text.count("- cron:") == 7, "the schedule no longer has one line for each weekday"
     assert has_line(text, "          SCHEDULE: ${{ github.event.schedule }}"), "the step no longer reads the line that fired"
     # 1105 is 6 modulo 7: the seventh weekday, Sunday, which cron writes as 0.
-    assert turn_run(tmp_path, "7", repository_id="1105", schedule="0 5 * * 0")[:2] == (0, "due=true\n")
-    assert turn_run(tmp_path, "7", repository_id="1101", schedule="0 5 * * 0")[:2] == (0, "due=false\n")
+    assert turn_run(tmp_path, "7", repository_id="1105", schedule="17 5 * * 0")[:2] == (0, "due=true\n")
+    assert turn_run(tmp_path, "7", repository_id="1101", schedule="17 5 * * 0")[:2] == (0, "due=false\n")
 
 
 @pytest.mark.parametrize("schedule", ["0 5 * * *", "0 5 * * 1-5", ""])
@@ -1063,11 +1063,55 @@ def test_a_day_variable_that_names_no_weekday_fails_the_run(tmp_path):
     assert rc == 1 and out == "" and "KNOWLEDGE_LIBRARIAN_DAY names no weekday" in said and "Fryday" not in said, said
 
 
+def github_if(expression, values):
+    """A job's `if:` as GitHub reads it, for the part of the expression language the earlier job uses. GitHub compares strings, and contains() matches, ignoring case."""
+    literals = []
+
+    def literal(match):
+        literals.append(match.group(1).replace("''", "'").lower())
+        return f"_s[{len(literals) - 1}]"
+
+    code = re.sub(r"'((?:[^']|'')*)'", literal, expression)
+    code = code.replace("&&", " and ").replace("||", " or ").replace("!=", " <> ").replace("!", " not ").replace(" <> ", " != ")
+    code = re.sub(r"\b(?:vars|github)(?:\.[A-Za-z_]+)+", lambda m: f"_v.get({m.group(0)!r}, '')", code)
+    code = code.replace("contains(", "_contains(").replace("fromJSON(", "_json(")
+    names = {
+        "_s": literals,
+        "_v": {k: v.lower() for k, v in values.items()},
+        "_contains": lambda search, item: str(item).lower() in [str(x).lower() for x in search],
+        "_json": json.loads,
+    }
+    return bool(eval(code, {"__builtins__": {}}, names))
+
+
+DAY_SPELLINGS = ["1", "2", "3", "4", "5", "6", "7", "mon", "tue", "wed", "thu", "fri", "sat", "sun",
+                 "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def test_a_scheduled_run_on_another_day_than_the_variable_names_is_skipped(tmp_path):
+    """The earlier job's `if:` skips a scheduled run only where its first step would find another weekday, so that run reads as skipped. Every other run reaches the step, which decides by the repository's ID or fails."""
+    text = read(LIBRARIAN_YAML)
+    expression = yaml.safe_load(text)["jobs"]["earlier"]["if"]
+    lines = re.findall(r'^    - cron: "([^"]+)"$', text, flags=re.M)
+    assert len(lines) == 7 and all(line.startswith("17 5 ") for line in lines), lines
+    for schedule in [*lines, "17 5 * * *"]:
+        for day in [*DAY_SPELLINGS, "Monday", "SUN", "", "Fryday", " monday", "8"]:
+            values = {"vars.KNOWLEDGE_LIBRARIAN_ENABLED": "true", "vars.KNOWLEDGE_LIBRARIAN_DAY": day,
+                      "github.event_name": "schedule", "github.event.schedule": schedule}
+            runs = github_if(expression, values)
+            rc, out, _ = turn_run(tmp_path, schedule[-1], day=day, schedule=schedule)
+            decided = day.lower() in DAY_SPELLINGS and schedule in lines
+            assert runs == (out == "due=true\n" if decided else True), (schedule, day, runs, rc, out)
+    for event in ("workflow_dispatch", "schedule"):
+        assert github_if(expression, {"vars.KNOWLEDGE_LIBRARIAN_DAY": "1", "github.event_name": event, "github.event.schedule": lines[0]}) is False
+    assert github_if(expression, {"vars.KNOWLEDGE_LIBRARIAN_ENABLED": "true", "vars.KNOWLEDGE_LIBRARIAN_DAY": "1", "github.event_name": "workflow_dispatch"})
+
+
 def test_only_the_repository_s_day_reads_the_pull_requests_runs_the_agent_and_leaves_a_record():
     text = read(LIBRARIAN_YAML)
     earlier = section(text, r"^  earlier:", r"^  refresh:")
     record = section(text, r"^  record:", r"^    steps:")
-    assert has_line(text, '    - cron: "0 5 * * 1"') and has_line(text, '    - cron: "0 5 * * 0"'), "the schedule no longer fires daily"
+    assert has_line(text, '    - cron: "17 5 * * 1"') and has_line(text, '    - cron: "17 5 * * 0"'), "the schedule no longer fires daily"
     assert has_line(earlier, "      due: ${{ steps.turn.outputs.due }}") and has_line(
         section(earlier, r"- name: Read the pull requests this workflow opened", r"^        env:"),
         "        if: steps.turn.outputs.due == 'true'",
