@@ -616,6 +616,12 @@ def test_the_agent_presets_are_the_commands_automation_md_gives():
     assert f"Set `AGENT_CLI` to `{presets['members']['variables']['AGENT_CLI']}`" in text
 
 
+def test_the_claude_code_preset_anchors_its_edit_rule_at_the_checkout_root():
+    """Claude Code reads a bare path against the shell's current directory, which moves when the agent runs `cd .lokf`, and the write of the patch file is then denied."""
+    command = load(CATALOGUES["ktl-sidecar"])["presets"]["claude-code"]["variables"]["AGENT_CLI"]
+    assert re.findall(r"\bEdit\(([^)]*)\)", command) == ["/.lokf/patch.yaml"], command
+
+
 def test_each_switch_that_offers_a_run_names_a_workflow_that_can_be_started_by_hand():
     for entry in [e for n in CATALOGUES for e in load(CATALOGUES[n])["settings"] if e.get("switch", {}).get("run")]:
         assert "workflow_dispatch:" in TEMPLATES[entry["switch"]["run"]].read_text(encoding="utf-8"), entry["name"]
