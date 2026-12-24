@@ -299,6 +299,12 @@ def names_environment(text: str, name: str) -> bool:
     return any(name in re.findall(r"'([^']*)'", v) for v in environment_values(text) if "${{" in v)
 
 
+def names_ruleset(text: str, name: str) -> bool:
+    """Whether a workflow names a ruleset it relies on: a line that holds the
+    word ruleset and the ruleset's name, as a template's comment does."""
+    return any("ruleset" in line and name in line for line in text.splitlines())
+
+
 def same(a: str, b: str) -> bool:
     """Whether two values compare equal in a workflow expression, which
     ignores case when it compares strings."""
@@ -837,6 +843,10 @@ class Planner:
             if entry.get("named_by"):
                 return any(("variable", entry["named_by"]) in names_read(text) for text in texts)
             return any(names_environment(text, entry["name"]) for text in texts)
+        if kind == "ruleset":
+            # A copy from before the ruleset may move the ref in a way the
+            # ruleset refuses, so the ruleset follows a copy that names it.
+            return any(names_ruleset(text, entry["name"]) for text in texts)
         return True
 
     def entries_of(self, kind: str) -> list:

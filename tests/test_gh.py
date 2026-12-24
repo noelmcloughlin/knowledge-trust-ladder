@@ -102,6 +102,9 @@ class FakeGitHub:
             {"id": 2, "name": "release tags", "target": "tag", "source_type": "Repository", "enforcement": "active",
              "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
              "rules": [{"type": "update"}, {"type": "deletion"}], "bypass_actors": []},
+            {"id": 3, "name": "run records", "target": "branch", "source_type": "Repository", "enforcement": "active",
+             "conditions": {"ref_name": {"include": ["refs/heads/knowledge-run-records"], "exclude": []}},
+             "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}], "bypass_actors": []},
         ]
         self.contents = {}
         # A path whose contents GitHub answers with this status instead.
@@ -550,6 +553,8 @@ def test_every_entry_is_read_by_a_workflow_it_names(name):
         elif entry["kind"] == "environment":
             word = entry.get("named_by")
             assert any((("variable", word) in gh.names_read(t)) if word else gh.names_environment(t, entry["name"]) for t in texts_), entry["name"]
+        elif entry["kind"] == "ruleset":
+            assert any(gh.names_ruleset(t, entry["name"]) for t in texts_), entry["name"]
 
 
 def table_names(page: Path, heading: str) -> set:
@@ -979,6 +984,27 @@ def test_a_ruleset_that_covers_the_branch_counts_and_one_of_the_same_name_is_ext
     fake.rulesets[0]["enforcement"] = "disabled"
     result = planned(fake)
     assert any("is disabled, so it blocks nothing" in t for t in texts(result, "person"))
+
+
+def test_the_records_branch_gets_its_ruleset_where_the_librarian_names_it(tmp_path, at):
+    """Neither rule refuses the commit keep adds for each record. A copy of the librarian that does not name the ruleset gets none, since an older copy moved the branch back by force."""
+    entry = next(e for e in load(CATALOGUES["ktl-sidecar"])["settings"] if e["kind"] == "ruleset" and e["name"] == "run records")
+    assert entry["include"] == ["refs/heads/knowledge-run-records"] and sorted(entry["rules"]) == ["deletion", "non_fast_forward"], entry
+    root = at(host(tmp_path, *BUNDLE))
+    fake = FakeGitHub()
+    fake.rulesets = [r for r in fake.rulesets if r["name"] != "run records"]
+    wanted = "Ruleset run records: create it for refs/heads/knowledge-run-records, blocking deletion, non_fast_forward"
+    assert [f["level"] for f in planned(fake)["findings"] if f["text"] == wanted] == ["required"]
+    assert ktl(fake, "apply", "--yes") == 0
+    made = [r for r in fake.rulesets if r["name"] == "run records"]
+    assert len(made) == 1 and made[0]["enforcement"] == "active" and made[0]["bypass_actors"] == [], made
+    assert made[0]["conditions"]["ref_name"]["include"] == ["refs/heads/knowledge-run-records"]
+    assert sorted(r["type"] for r in made[0]["rules"]) == ["deletion", "non_fast_forward"]
+    assert wanted not in texts(planned(fake))
+    older = TEMPLATES["knowledge-librarian.yaml"].read_text(encoding="utf-8").replace('ruleset "run records"', "record")
+    (root / ".github" / "workflows" / "knowledge-librarian.yaml").write_text(older)
+    fake.rulesets = [r for r in fake.rulesets if r["name"] != "run records"]
+    assert not [t for t in texts(planned(fake)) if "run records" in t]
 
 
 def test_requiring_pinned_actions_waits_until_every_action_is_pinned(tmp_path, at):

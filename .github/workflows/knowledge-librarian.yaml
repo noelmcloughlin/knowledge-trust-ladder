@@ -1052,7 +1052,9 @@ jobs:
   # and runs no repository code: it reads the one file `record` uploaded,
   # checks its name and size, and writes it through the API. The first
   # record starts the branch from the default branch, and a later run does
-  # not reset it, so each record adds a commit to the ones before.
+  # not reset it, so each record adds a commit to the ones before. The
+  # ruleset "run records", which `ktl gh apply` creates, refuses the
+  # branch's deletion and a force push, and lets this job add a commit.
   keep:
     name: Add the run record to its branch (privileged, no agent)
     needs: [earlier, record]

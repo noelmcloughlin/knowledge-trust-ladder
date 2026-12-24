@@ -7,6 +7,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Added
 
 - **The workspace's MCP tools say they only read, so an MCP client can run each without asking, and `read_document` says it may reach a concept's source outside the workspace.**
+- **`ktl gh apply` gives the branch `knowledge-run-records` a ruleset that refuses its deletion and a force push, on a host whose librarian workflow keeps its run records there.**
 
 ### Changed
 

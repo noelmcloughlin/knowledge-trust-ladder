@@ -461,6 +461,16 @@
       "docs": "repository-settings.md#hardening"
     },
     {
+      "kind": "ruleset",
+      "name": "run records",
+      "target": "branch",
+      "include": ["refs/heads/knowledge-run-records"],
+      "rules": ["deletion", "non_fast_forward"],
+      "workflows": ["knowledge-librarian.yaml"],
+      "why": "The branch holds the librarian's run records, which do not reach the default branch, so nobody can delete it or rewrite its history. The librarian's job still adds each record as a commit.",
+      "docs": "automation.md#the-run-record"
+    },
+    {
       "kind": "workflow",
       "name": "OpenSSF Scorecard",
       "uses": "ossf/scorecard-action",
