@@ -40,6 +40,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The pen, the conventions check and the ingest run PyYAML 6.0.5, which limits the digits of a base-60 number (CVE-2026-142207), and the ingest reads PDF files with pypdf 7.4.2, which limits the memory its filters take.**
 - **The sync's privileged job refuses a patch that takes out a changelog line that no sync wrote, so the pull request no longer vouches for a person's deleted line as the sync's.**
 - **The site's build stops when an exhibit's build writes into `docs/`, `.assets/` or the bundle, and its SVG check reads the files that build wrote**, since the site published both unchecked.
+- **An exhibit's pages are served without `node_modules` and, where git holds them, without the files git ignores among them, such as a local setting**, and a symbolic link in a folder the site does not serve no longer stops the build.
 
 ## [0.79.0] - 2026-12-23
 

@@ -926,6 +926,33 @@ def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     assert card and card["title"] == "Bus timetable" and card["lead"] == "Written by the build." and "each the card" not in out, out
 
 
+def served(host):
+    folder = host / "website" / "generated" / "exhibit"
+    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
+
+
+def test_of_pages_git_holds_the_site_serves_none_that_git_ignores_and_no_node_modules(tmp_path):
+    """A card may lie among committed pages, and the build never runs then, so a file git ignores there is no page."""
+    host = tmp_path / "host"
+    write(host / "planner" / "exhibit.json", json.dumps({"title": "Planner", "lead": "Plan an upgrade."}))
+    for page in ("index.html", "steps.html", "package.json"):
+        write(host / "planner" / page, "<title>Planner</title>")
+    write(host / "planner" / "config.local.json", "{}")
+    write(host / "planner" / "node_modules" / "pkg" / "test.html", "<script>alert(1)</script>")
+    (host / "planner" / "node_modules" / "pkg" / "self").symlink_to(host / "planner")
+    write(host / "planner" / ".cache" / "kept", "x")
+    (host / "planner" / ".cache" / "link").symlink_to(tmp_path)
+    write(host / ".gitignore", "config.local.json\nnode_modules/\n")
+    assert run(["git", "init", "-q", str(host)]) and run(["git", "-C", str(host), "add", "planner", ".gitignore"])
+    out, card = exhibit(host, tmp_path)
+    assert card and served(host) == ["exhibit.json", "index.html", "package.json", "steps.html"], out
+    timetable(host, "tides")
+    write(host / "tides" / "dist" / "node_modules" / "pkg" / "test.html", "<script>alert(1)</script>")
+    write(host / ".gitignore", "config.local.json\nnode_modules/\ndist/\n")
+    out, card = exhibit(host, tmp_path, "tides/exhibit.json")
+    assert card and served(host) == ["index.html", "stops.html"], f"pages a build writes, which git ignores, are served but for node_modules: {out}"
+
+
 def test_a_card_s_build_writes_the_pages_and_may_write_fresher_values(tmp_path):
     host = tmp_path / "host"
     write(host / "timetable" / "exhibit.json", json.dumps({"pages": "dist", "build": "bash make.sh"}))

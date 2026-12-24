@@ -11,7 +11,10 @@ and none named it says so and prints nothing.
 
 `copy` writes the pages to <out>/exhibit and the checked card to
 <out>/exhibit.json. An exhibit.json the build wrote among the pages gives
-fresher values for every field but `pages` and `build`.
+fresher values for every field but `pages` and `build`. It leaves out dot
+files and node_modules. Where git tracks the pages' index.html, the build
+never runs, so a file git ignores among them, such as a local setting, is
+no page, and is left out too.
 
 The pages run their own scripts at the site's address, so the card names
 only what the repository holds: a path that leads out of it, the whole
@@ -46,6 +49,12 @@ def escaped(path: str) -> str:
     return "".join(repr(char)[1:-1] if not_text(char) else char for char in path)
 
 
+def listed(root: Path, *args: str) -> list[str] | None:
+    """The paths `git ls-files` lists from the root, or None outside git."""
+    done = subprocess.run(["git", "-C", str(root), "ls-files", "-z", *args], capture_output=True)
+    return [os.fsdecode(path) for path in done.stdout.split(b"\0") if path] if done.returncode == 0 else None
+
+
 def cards(root: Path, site: str) -> list[str]:
     """Each card of the repository, less those in a folder whose name starts with a dot, in node_modules and in the site's own folder.
 
@@ -53,10 +62,8 @@ def cards(root: Path, site: str) -> list[str]:
     UTF-8. A card's path goes to prepare.sh as one line of text, so a card
     whose path holds a line break or such a byte is left out.
     """
-    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True)
-    if listed.returncode == 0:
-        paths = [os.fsdecode(path) for path in listed.stdout.split(b"\0") if path]
-    else:
+    paths = listed(root, "--cached", "--others", "--exclude-standard")
+    if paths is None:
         paths = [(Path(folder) / NAME).relative_to(root).as_posix() for folder, _, files in os.walk(root) if NAME in files]
     found = set()
     for path in paths:
@@ -147,9 +154,19 @@ def copy(root: Path, name: str, out: Path) -> None:
     pages = folder_of(root, name, card)
     if not (pages / "index.html").is_file():
         stop(name, f"has no index.html in {pages.relative_to(root)}: name the folder of the finished pages in pages, and in build the command that writes them")
-    for path in pages.rglob("*"):
-        if path.is_symlink():
-            stop(name, f"has a symbolic link among its pages, {path.relative_to(root)}: put the file itself there")
+    held = None
+    if listed(root, "--", str(pages / "index.html")):
+        held = {root / path for path in listed(root, "--cached", "--others", "--exclude-standard", "--", str(pages)) or []}
+    # The files to serve, found before any is read. A symbolic link among them stops the build.
+    files = []
+    for folder, folders, names in os.walk(pages):
+        for part in sorted(folders + names):
+            path = Path(folder, part)
+            if part.startswith(".") or part == "node_modules" or (held is not None and path.is_file() and path not in held):
+                (folders if part in folders else names).remove(part)
+            elif path.is_symlink():
+                stop(name, f"has a symbolic link among its pages, {path.relative_to(root)}: put the file itself there")
+        files += [Path(folder, part) for part in names]
     shown = name
     if (pages / NAME).is_file() and pages / NAME != (root / name).resolve():
         shown = (pages / NAME).relative_to(root)
@@ -161,7 +178,9 @@ def copy(root: Path, name: str, out: Path) -> None:
         "counts": entries(card, shown, "counts", pages),
         "links": entries(card, shown, "links", pages),
     }
-    shutil.copytree(pages, out / "exhibit", ignore=shutil.ignore_patterns(".*"))
+    for path in files:
+        (out / "exhibit" / path.relative_to(pages)).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, out / "exhibit" / path.relative_to(pages))
     (out / NAME).write_text(json.dumps(checked) + "\n", encoding="utf-8")
 
 
