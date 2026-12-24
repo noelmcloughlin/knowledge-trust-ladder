@@ -39,7 +39,8 @@ on:
       - "knowledge_bundle/**" # the bundle's second name: a link by default, a real folder on a host rearranged by hand
       - ".github/workflows/knowledge-registrar.yaml"
   schedule:
-    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+    # Away from the start of the hour, when GitHub delays scheduled runs most.
+    - cron: "17 6 * * 1" # Mondays at 06:17 UTC
   workflow_dispatch:
 
 # Least-privilege default: no token scope unless a job opts in, the
