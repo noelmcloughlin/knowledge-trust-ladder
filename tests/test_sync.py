@@ -1735,8 +1735,10 @@ def test_a_readme_with_no_final_newline_keeps_its_end_and_the_apply_step_takes_t
     checks.ok(raw == before.replace(OLD_LINK, LINK).encode(), "and the file ends as it did, with no newline", repr(raw[-60:]))
 
 
-# A README line that reads as a diff's header once the diff marks it.
+# A README line that reads as a diff's header once the diff marks it, and the
+# host's README with that line last.
 SIGNED = "-- the Acme team\n"
+SIGNED_README = readme_with(OLD_LINK) + SIGNED
 
 
 def with_floor(host, skills):
@@ -1745,28 +1747,28 @@ def with_floor(host, skills):
 
 
 @pytest.mark.parametrize(
-    "after, taken",
+    "before, after, taken",
     [
-        (readme_with(LINK) + SIGNED, True),
-        (readme_with(LINK).replace("Our own words", "Other words") + SIGNED, False),
-        (readme_with(OLD_LINK).replace("Our own words", "Other words") + SIGNED, False),
-        (readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
-        (readme_with(LINK), False),
-        (readme_with(f"{LINK} <https://acme.example/schema>") + SIGNED, False),
-        (readme_with(LINK.replace(f"v{FLOOR}", "v0.9.0")) + SIGNED, False),
-        (readme_with(LINK[2:]) + SIGNED, False),
-        (f"{LINK}\n" + readme_with(OLD_LINK).replace(f"{OLD_LINK}\n", "") + SIGNED, False),
+        (SIGNED_README, readme_with(LINK) + SIGNED, True),
+        (SIGNED_README, readme_with(LINK).replace("Our own words", "Other words") + SIGNED, False),
+        (SIGNED_README, readme_with(OLD_LINK).replace("Our own words", "Other words") + SIGNED, False),
+        (SIGNED_README, readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
+        (readme_with(f"{OLD_LINK}\n{SIGNED}".rstrip("\n")), readme_with(LINK), False),
+        (SIGNED_README, readme_with(f"{LINK} <https://acme.example/schema>") + SIGNED, False),
+        (SIGNED_README, readme_with(LINK.replace(f"v{FLOOR}", "v0.9.0")) + SIGNED, False),
+        (SIGNED_README, readme_with(LINK[2:]) + SIGNED, False),
+        (SIGNED_README, f"{LINK}\n" + readme_with(OLD_LINK).replace(f"{OLD_LINK}\n", "") + SIGNED, False),
     ],
     ids=[
         "the link alone", "the link and a line of the host's", "a line of the host's", "a link to a tag", "the link and a line that reads as a header",
         "a second web address", "another release named", "a line that is not a list item", "the link on another line",
     ],
 )
-def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, after, taken):
+def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, before, after, taken):
     """The privileged job takes one change to the host's README: a list item whose one link is LOKF's schema, at a commit, naming the lokf floor, in place of another."""
     host = make_host(tmp_path, skills)
     with_floor(host, skills)
-    with_readme(host, readme_with(OLD_LINK) + SIGNED)
+    with_readme(host, before)
     patch = tmp_path / "readme.patch"
     patch.write_text(hand_patch(host, lambda h, g: write(h / README, after)))
     result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
