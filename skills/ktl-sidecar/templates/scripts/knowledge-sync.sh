@@ -1039,7 +1039,7 @@ workflow_publish() {
       echo "$changelog is unchanged: it has the entry already, or it has no Unreleased heading, in which case add the entry by hand."
     else
       # The apply step ran the default branch's copy of this script, which
-      # may be an older one that took out a line no sync wrote.
+      # may be an older one that took out a line that no sync wrote.
       removed=" $(removed_lines "$changelog" | cut -f1 | sort -u | tr '\n' ' ')"
       case "$removed" in
         *" other "*) echo "$changelog has the entry under its Unreleased heading. **The patch also takes lines out of $changelog that no sync wrote, so read that file's diff before you merge.**" ;;
