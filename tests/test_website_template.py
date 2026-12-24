@@ -882,7 +882,8 @@ def test_the_home_page_leads_with_the_one_exhibit_the_repository_holds(tmp_path)
     served = host / "website" / "generated" / "exhibit"
     assert sorted(p.name for p in served.iterdir()) == ["index.html", "stops.html"], "the pages are served, and no dot file"
     home = read(SITE_TEMPLATES / "layouts" / "home.html")
-    assert home.index('{{- with os.FileExists "generated/exhibit.json" }}') < home.index('{{- else with and (not (resources.Get "gendoc/core.txt")) (site.GetPage "/schema") }}'), "the schema leads where there is no exhibit"
+    assert home.index('{{- with site.GetPage "/exhibit" }}') < home.index('{{- else with and (not (resources.Get "gendoc/core.txt")) (site.GetPage "/schema") }}'), "the schema leads where there is no exhibit"
+    assert "generated/exhibit.json" not in home, "the home page reads the card from the exhibit's page, which the adapter makes of it"
 
 
 def test_a_repository_with_no_exhibit_or_with_exhibit_none_leads_as_before(tmp_path):
@@ -1089,7 +1090,8 @@ def test_the_exhibit_has_a_page_a_line_of_the_navigation_and_a_button_in_the_hea
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     assert "  .top__exhibit { display: none; }" in css[css.index("@media (max-width: 56rem)"):], "on a narrow screen the menu alone has it"
     home = read(layouts / "home.html")
-    assert '<a href="{{ "exhibit/" | relURL }}">{{ $card.title }}</a>' in home and '<a href="{{ printf "exhibit/#%s" .page | relURL }}">' in home, "the home page's links open the exhibit in the site's frame"
+    assert '<a href="{{ .RelPermalink }}">{{ .Title }}</a>' in home and '<a href="{{ printf "exhibit/#%s" .page | relURL }}">' in home, "the home page's links open the exhibit in the site's frame"
+    assert '"params" (dict "description" $card.lead "kind" $card.kind "counts" $card.counts "links" $card.links)' in adapter, "the page carries the card's values"
 
 
 def test_the_exhibit_s_page_alone_may_hold_a_frame_and_of_the_exhibit_s_pages_alone():
