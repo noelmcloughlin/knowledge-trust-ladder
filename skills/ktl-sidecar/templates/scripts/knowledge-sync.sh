@@ -149,7 +149,7 @@ lock_pin() {
   [[ "$wait" =~ ^[0-9]+$ ]] || { echo "KNOWLEDGE_SYNC_INDEX_WAIT is '$wait', not a number of seconds"; return 2; }
   while :; do
     if said="$(cd "$dir" && uv lock --quiet --refresh-package ktl "$@" 2>&1)"; then return 0; fi
-    if (( waited < wait )) && printf '%s' "$said" | grep -qF "no version of ktl=="; then
+    if (( waited < wait )) && grep -qF "no version of ktl==" <<< "$said"; then
       step=$(( wait - waited < 30 ? wait - waited : 30 ))
       echo "   waiting  the index does not show the release yet; asking again in $step s" >&2
       sleep "$step"; waited=$(( waited + step ))
@@ -203,7 +203,7 @@ write_diff() {
     else
       diff -u -L /dev/null -L "b/$f" /dev/null "$now" > "$tmp" || true
     fi
-    if [[ "$f" != "$lock" ]] && ! head -n 1 "$tmp" | grep -q '^Binary files '; then
+    if [[ "$f" != "$lock" ]] && ! grep -q '^Binary files ' < <(head -n 1 "$tmp"); then
       cat "$tmp" >> "$out"
     elif [[ "$side" != host ]]; then
       :
@@ -625,11 +625,11 @@ apply_patch() {
   # fixed by name; the versions are resolved again from the index below.
   if ! git diff --cached --quiet -- "$pyproject"; then
     lines="$(staged_lines "$pyproject")"
-    if printf '%s\n' "$lines" | sed 's/^[-+]//' | grep -vqE "$pin_re|$floor_re|$lokf_re|$just_re"; then
+    if grep -vqE "$pin_re|$floor_re|$lokf_re|$just_re" < <(printf '%s\n' "$lines" | sed 's/^[-+]//'); then
       git reset --quiet --hard
       die "the patch changes $pyproject on a line other than the ktl pin, requires-python, or the lokf and rust-just dependencies"
     fi
-    if printf '%s\n' "$lines" | sed 's/^[-+]//' | grep -qE "$pin_re" && [[ "$(printf '%s\n' "$lines" | grep '^+' | sed 's/^+//' | sed -nE "s/$pin_re/\\1/p")" != "${tag#v}" ]]; then
+    if grep -qE "$pin_re" < <(printf '%s\n' "$lines" | sed 's/^[-+]//') && [[ "$(printf '%s\n' "$lines" | grep '^+' | sed 's/^+//' | sed -nE "s/$pin_re/\\1/p")" != "${tag#v}" ]]; then
       git reset --quiet --hard
       die "the patch pins another ktl release than $tag, which this run syncs to, or removes the pin"
     fi
@@ -1403,9 +1403,9 @@ main() {
   fi
   echo "   locking  ktl==$version"
   if ! said="$(lock_pin "$proj" ${from[@]+"${from[@]}"})"; then
-    if printf '%s' "$said" | grep -qF "no version of ktl=="; then
+    if grep -qF "no version of ktl==" <<< "$said"; then
       die "no release $tag of ktl on the index: publish the release first, then sync (that order is the point)"
-    elif printf '%s' "$said" | grep -qF "ktl was not found"; then
+    elif grep -qF "ktl was not found" <<< "$said"; then
       die "the index this host's uv settings name has no ktl package, or could not be read; name an index that mirrors PyPI in .lokf/pyproject.toml or uv.toml"
     fi
     die "uv could not lock ktl==$version ($(printf '%s' "$said" | tr '\n' ' ' | cut -c1-300)). A private index needs its credential in UV_INDEX_KNOWLEDGE_USERNAME and UV_INDEX_KNOWLEDGE_PASSWORD"
