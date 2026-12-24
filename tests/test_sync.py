@@ -1370,24 +1370,33 @@ def test_a_readme_with_two_links_or_a_link_in_its_place_is_left_and_reported(tmp
     checks.ok(read(linked / "docs" / "knowledge.md") == readme_with(OLD_LINK), "and the file it points at is as it was")
 
 
+# Why the floored rule leaves a line that links LOKF's schema, as it says.
+NOT_A_DASH_ITEM = "the line that links LOKF's schema does not start with \"- \", and the sync writes over only such a line"
+NOT_IN_BRACKETS = "the line that links LOKF's schema does not give it as an https address in angle brackets, and the sync writes over only such a line"
+ANOTHER_LINK = "the line that links LOKF's schema holds another link or an email address too, which the sync's line would drop"
+
+
 @pytest.mark.parametrize(
-    "link",
+    "link, fault",
     [
-        "[schema]: https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml",
-        "| LOKF schema | <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml> |",
-        "- Schemas:\n  - LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>",
-        "- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ours: <https://acme.example/lokf.yaml>",
+        ("[schema]: https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml", NOT_A_DASH_ITEM),
+        ("| LOKF schema | <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml> |", NOT_A_DASH_ITEM),
+        ("- Schemas:\n  - LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>", NOT_A_DASH_ITEM),
+        ("* LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>", NOT_A_DASH_ITEM),
+        ("- [LOKF schema](https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml)", NOT_IN_BRACKETS),
+        ("- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ours: <https://acme.example/lokf.yaml>", ANOTHER_LINK),
+        ("- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ask data@acme.example", ANOTHER_LINK),
     ],
-    ids=["a reference definition", "a table row", "a nested item", "an item with a link of the host's"],
+    ids=["a reference definition", "a table row", "a nested item", "an item that starts with *", "a link in square brackets", "an item with a link of the host's", "an item with an email address"],
 )
-def test_a_link_that_is_not_a_list_item_of_its_own_is_left_and_reported(tmp_path, skills, checks, link):
-    """The template's line is a list item. Written over any other line, it would change the file's shape or drop the host's own link."""
+def test_a_link_that_is_not_a_list_item_of_its_own_is_left_and_reported(tmp_path, skills, checks, link, fault):
+    """The template's line is a list item. Written over any other line, it would change the file's shape or drop a link or an email address of the host's."""
     host = make_host(tmp_path, skills)
     with_readme(host, readme_with(link))
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(read(host / README) == readme_with(link), "the README is as it was", read(host / README))
-    said = f"its link to LOKF's schema is not a list item of its own, the one line the sync writes over, so move the link to the commit tagged v{FLOOR}, as ktl-librarian's references/audit.md shows"
+    said = f"{fault}, so move the link to the commit tagged v{FLOOR}, as ktl-librarian's references/audit.md shows"
     checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}"), "the run says so", result.out)
 
 
@@ -1755,13 +1764,14 @@ def with_floor(host, skills):
         (SIGNED_README, readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
         (readme_with(f"{OLD_LINK}\n{SIGNED}".rstrip("\n")), readme_with(LINK), False),
         (SIGNED_README, readme_with(f"{LINK} <https://acme.example/schema>") + SIGNED, False),
+        (SIGNED_README, readme_with(f"{LINK} Ask data@acme.example.") + SIGNED, False),
         (SIGNED_README, readme_with(LINK.replace(f"v{FLOOR}", "v0.9.0")) + SIGNED, False),
         (SIGNED_README, readme_with(LINK[2:]) + SIGNED, False),
         (SIGNED_README, f"{LINK}\n" + readme_with(OLD_LINK).replace(f"{OLD_LINK}\n", "") + SIGNED, False),
     ],
     ids=[
         "the link alone", "the link and a line of the host's", "a line of the host's", "a link to a tag", "the link and a line that reads as a header",
-        "a second web address", "another release named", "a line that is not a list item", "the link on another line",
+        "a second web address", "an email address", "another release named", "a line that is not a list item", "the link on another line",
     ],
 )
 def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, before, after, taken):

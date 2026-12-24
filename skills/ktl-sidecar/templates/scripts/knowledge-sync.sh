@@ -289,13 +289,21 @@ names_release() { local re="v${2//./[.]}([^0-9]|\$)"; [[ -n "$2" && "$1" =~ $re 
 # The commit, tag or branch a line's link to LOKF's schema names: <line>.
 link_ref() { if [[ "$1" =~ $schema_link_re ]]; then printf '%s\n' "${BASH_REMATCH[2]}"; fi; }
 # Whether a line is a list item whose one link is LOKF's schema, in angle
-# brackets: <line>. GitHub also makes a link of a web address without them,
-# of a word that starts www., and of text in square brackets, so the rest of
-# the line holds none of these.
-link_item() {
-  local re="<https://$schema_link_re>" other='[][<>]|://|www\.'
-  [[ "$1" == "- "* && "$1" =~ $re ]] || return 1
-  [[ ! "${1/"${BASH_REMATCH[0]}"/}" =~ $other ]]
+# brackets: <line>.
+link_item() { [[ -z "$(link_fault "$1")" ]]; }
+# What keeps a line from being such an item, in words, or nothing: <line>.
+# GitHub also makes a link of a web address without angle brackets, of a
+# word that starts www., of an email address and of text in square
+# brackets, so the rest of the line holds none of these.
+link_fault() {
+  local re="<https://$schema_link_re>" other='[][<>]|://|www\.|[[:alnum:]._+-]@[[:alnum:]_-]+\.[[:alnum:]]'
+  if [[ "$1" != "- "* ]]; then
+    echo "the line that links LOKF's schema does not start with \"- \", and the sync writes over only such a line"
+  elif [[ ! "$1" =~ $re ]]; then
+    echo "the line that links LOKF's schema does not give it as an https address in angle brackets, and the sync writes over only such a line"
+  elif [[ "${1/"${BASH_REMATCH[0]}"/}" =~ $other ]]; then
+    echo "the line that links LOKF's schema holds another link or an email address too, which the sync's line would drop"
+  fi
 }
 # Whether a line is the one the floored rule writes for lokf floor <floor>:
 # such an item, linking a commit, that names the floor's release: <line>
@@ -1670,7 +1678,7 @@ main() {
   # own, as the template's is. Only a person can look up the commit for
   # another floor, so a link that does not name that floor's commit is
   # reported.
-  local linked=() link_left=() t_floor h_floor t_line hits at h_line h_ref nl
+  local linked=() link_left=() t_floor h_floor t_line hits at h_line h_ref nl fault
   h_floor="$(lokf_floor "$proj/pyproject.toml")"
   for pair in ${floored_pairs[@]+"${floored_pairs[@]}"}; do
     src="${pair%%:*}"; dst="${pair##*:}"
@@ -1700,8 +1708,9 @@ main() {
       continue
     fi
     if [[ "$h_ref" == "$(link_ref "$t_line")" ]] && names_release "$h_line" "$t_floor"; then continue; fi
-    if ! link_item "$h_line"; then
-      link_left+=("$dst: its link to LOKF's schema is not a list item of its own, the one line the sync writes over, so move the link to the commit tagged v$t_floor, as ktl-librarian's references/audit.md shows")
+    fault="$(link_fault "$h_line")"
+    if [[ -n "$fault" ]]; then
+      link_left+=("$dst: $fault, so move the link to the commit tagged v$t_floor, as ktl-librarian's references/audit.md shows")
       continue
     fi
     nl=1; [[ -z "$(tail -c 1 "$host/$dst")" ]] || nl=0

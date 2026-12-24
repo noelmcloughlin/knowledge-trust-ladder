@@ -28,6 +28,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync's privileged job refuses a patch that leaves the `ktl` pin at another release than the run's, since the pull request says the pin moves to it.**
 - **With `--in-place`, the sync prints `git add -p` for a README that holds uncommitted edits, so the commit takes the link alone and not a person's edits.**
 - **A sync whose push GitHub refuses while the branch is where the run read it says the token most likely lacks write access, which the check before the push cannot see on a public repository.**
+- **The sync no longer drops an email address from the README line that links LOKF's schema, and says plainly why it leaves such a line, such as a list item marked with `*`.**
 
 ### Security
 

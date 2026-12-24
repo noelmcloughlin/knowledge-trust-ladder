@@ -704,7 +704,7 @@ else
     ok "every page that gives the no-Python schema URL pins commit ${schema_refs[0]} (${#schema_pages[@]} pages)"
   fi
   readme_line="$(grep -E "$schema_url_re" "$templates/README.md" || true)"
-  readme_link="<https://$schema_url_re>" readme_url="" readme_other='[][<>]|://|www\.'
+  readme_link="<https://$schema_url_re>" readme_url="" readme_other='[][<>]|://|www\.|[[:alnum:]._+-]@[[:alnum:]_-]+\.[[:alnum:]]'
   if [[ "$readme_line" =~ $readme_link ]]; then readme_url="${BASH_REMATCH[0]}"; fi
   readme_rest="${readme_line/"$readme_url"/}" readme_tag="v${lokf_floor//./[.]}([^0-9]|\$)"
   if [[ -z "$readme_line" || "$readme_line" == *$'\n'* ]]; then
