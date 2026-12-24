@@ -62,7 +62,8 @@ WHERE { ?s schema:name ?title ; schema:expires ?due .
         BIND(UCASE(STR(?due)) AS ?u)
         BIND(COALESCE(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
                       && STR(xsd:date(SUBSTR(?u, 1, 10))) != "", false) AS ?dated)
-        FILTER(!?dated || SUBSTR(?u, 1, 10) <= SUBSTR(STR(NOW()), 1, 10)) }
+        BIND(IF(STRLEN(?u) = 10, CONCAT(?u, "T00:00:00Z"), ?u) AS ?when)
+        FILTER(!?dated || COALESCE(xsd:dateTime(?when) <= xsd:dateTime(CONCAT(SUBSTR(STR(NOW()), 1, 10), "T23:59:59.999999Z")), true)) }
 ORDER BY ?due
 
 ### Bonus: whole graph as Turtle (CONSTRUCT -> text/turtle)
