@@ -3,12 +3,11 @@
 # sidecar's dummy skeleton, as the skill's Steps 1 to 4 would. It builds
 # the site four times: once with a README, docs pages, a changelog,
 # a root SPEC.md, figures, a LinkML schema, retellings, the federation
-# workflow, a mirrored
-# source and data, once with none of them, once with a domain
-# vocabulary alone, and once more with an exhibit's card and its pages. No setting names any of those: the site must find each,
-# and show none of what is not there. This repository's own
-# site proves a fuller site.toml, and this test proves a bundle that is not
-# this repository's.
+# workflow, a mirrored source and data, once with none of them, once with
+# a domain vocabulary alone, and once with an exhibit's card and its pages.
+# No setting names any of those: the site must find each, and show none of
+# what is not there. This repository's own site proves a fuller site.toml,
+# and this test proves a bundle that is not this repository's.
 #
 # Usage: scripts/smoke-test-website.sh [--keep]   (--keep leaves the host behind)
 # Needs: uv, npm, git and python3, and the network for `uv lock`, for Hugo
