@@ -7,7 +7,8 @@ An exhibit is a folder of finished pages, and its card is a file named
 exhibit.json that git tracks, or would track. `find` prints `card=` with the
 one card the repository holds, or the one site.toml names, and `build=` with
 the card's command when its pages are not there yet. With more than one card
-and none named it says so and prints nothing.
+and none named it says so and prints nothing. A file of that name the search
+finds that is no JSON object with a card's fields is passed over.
 
 `copy` writes the pages to <out>/exhibit and the checked card to
 <out>/exhibit.json. An exhibit.json the build wrote among the pages gives
@@ -128,13 +129,35 @@ def entries(card: dict, shown, field: str, pages: Path) -> list[dict]:
     return kept
 
 
+def meant(root: Path, name: str) -> bool:
+    """Whether a file the search found is meant as a card: a JSON object that gives a title, a lead, pages or a build, inside the repository.
+
+    A repository may hold a file of that name that means something else,
+    such as a test's data, so another is passed over with a note. A card
+    site.toml names is held to the card's rules alone.
+    """
+    why = ""
+    if not (root / name).resolve().is_relative_to(root):
+        why = "is a symbolic link that leads out of the repository"
+    else:
+        try:
+            card = json.loads((root / name).read_text(encoding="utf-8"))
+            if not isinstance(card, dict) or not {"title", "lead", "pages", "build"} & card.keys():
+                why = "is no JSON object that gives a title, a lead, pages or a build"
+        except (OSError, ValueError) as error:
+            why = f"cannot be read as JSON: {error}"
+    if why:
+        print(f"prepare.sh: {name} {why}, so the site does not read it as an exhibit's card; name it as exhibit in site.toml to have the build check it", file=sys.stderr)
+    return not why
+
+
 def find(root: Path, site: str, named: str) -> None:
     if named:
         if not (root / named).resolve().is_relative_to(root) or not (root / named).is_file():
             sys.exit(f"prepare.sh: site.toml's exhibit names {named}, which is no file of the repository")
         found = [named]
     else:
-        found = cards(root, site)
+        found = [name for name in cards(root, site) if meant(root, name)]
     if len(found) > 1:
         # A card among another card's pages is the one that card's build wrote, not a second exhibit.
         pages = {name: folder_of(root, name, load(root / name, name)) for name in found}

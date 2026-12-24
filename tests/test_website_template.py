@@ -917,6 +917,22 @@ def test_the_search_reads_any_file_name_and_passes_over_a_card_whose_path_is_not
     assert "prepare.sh: time\\ntable/exhibit.json holds a line break or a byte that is not text in its path" in out, out
 
 
+def test_the_search_passes_over_a_file_of_the_card_s_name_that_is_no_card(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    write(host / "data" / "exhibit.json", "[]")
+    write(host / "tests" / "data" / "exhibit.json", json.dumps({"name": "a record"}))
+    write(host / "fixtures" / "exhibit.json", "{")
+    write(tmp_path / "outside" / "exhibit.json", json.dumps({"title": "Outside", "lead": "Not the repository's."}))
+    (host / "linked").mkdir()
+    (host / "linked" / "exhibit.json").symlink_to(tmp_path / "outside" / "exhibit.json")
+    out, card = exhibit(host, tmp_path)
+    assert card and card["title"] == "Bus timetable" and "each the card" not in out, out
+    for name, why in (("data/exhibit.json", "is no JSON object that gives a title, a lead, pages or a build"), ("tests/data/exhibit.json", "is no JSON object that gives"),
+                      ("fixtures/exhibit.json", "cannot be read as JSON"), ("linked/exhibit.json", "is a symbolic link that leads out of the repository")):
+        assert f"prepare.sh: {name} {why}" in out and "name it as exhibit in site.toml to have the build check it" in out, f"{name}: {out}"
+
+
 def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     """Pages a repository commits may hold the card their build wrote."""
     host = tmp_path / "host"
@@ -1021,7 +1037,8 @@ def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(t
         out, shown = exhibit(host, tmp_path)
         assert shown is None and f"prepare.sh: the exhibit's card timetable/exhibit.json " in out and why in out and "lokf-export.py" not in out, f"{card}: {out}"
     write(host / "timetable" / "exhibit.json", "{")
-    assert "cannot be read as JSON" in exhibit(host, tmp_path)[0]
+    out, shown = exhibit(host, tmp_path, "timetable/exhibit.json")
+    assert shown is None and "the exhibit's card timetable/exhibit.json cannot be read as JSON" in out and "lokf-export.py" not in out, out
     timetable(host)
     (host / "timetable" / "dist" / "more").symlink_to(tmp_path / "outside")
     assert "has a symbolic link among its pages, timetable/dist/more" in exhibit(host, tmp_path)[0]
