@@ -1681,7 +1681,8 @@ main() {
   # host's, line endings too. The line goes only over a list item of its
   # own, as the template's is. Only a person can look up the commit for
   # another floor, so a link that does not name that floor's commit is
-  # reported.
+  # reported, and so is a link beside a lokf line the floor cannot be read
+  # from.
   local linked=() link_left=() t_floor h_floor t_line hits at h_line h_ref nl fault
   h_floor="$(lokf_floor "$proj/pyproject.toml")"
   for pair in ${floored_pairs[@]+"${floored_pairs[@]}"}; do
@@ -1706,7 +1707,9 @@ main() {
     if [[ "$h_floor" != "$t_floor" ]]; then
       # The host's own floor, above the release's, or a lokf line the pinned
       # rule left alone and reported.
-      if [[ -n "$h_floor" ]] && ! { [[ "$h_ref" =~ ^[0-9a-f]{40}$ ]] && names_release "$h_line" "$h_floor"; }; then
+      if [[ -z "$h_floor" ]]; then
+        link_left+=("$dst: the sync cannot read the lokf floor from $pyproject, whose lokf line is not written as the template writes it, so check that the link names the commit tagged with the floor, as ktl-librarian's references/audit.md shows")
+      elif ! { [[ "$h_ref" =~ ^[0-9a-f]{40}$ ]] && names_release "$h_line" "$h_floor"; }; then
         link_left+=("$dst: the lokf floor here is $h_floor and the release's is $t_floor, so move the link to the commit tagged v$h_floor, as ktl-librarian's references/audit.md shows")
       fi
       continue

@@ -1353,6 +1353,20 @@ def test_a_link_under_a_floor_of_the_hosts_own_is_left_and_reported(tmp_path, sk
     checks.ok((f"- `{README}`: left as it is, since {said}" in read(report)) == reported, "and so does the report", read(report))
 
 
+def test_a_link_beside_a_lokf_line_the_sync_cannot_read_is_left_and_reported(tmp_path, skills, checks):
+    """The sync reads the lokf floor only from a line written as the template writes it, so beside any other line it cannot tell which commit the link should name."""
+    host = make_host(tmp_path, skills)
+    with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', '    "ktl==1.0.0",\n    "lokf>=0.10",\n'))
+    with_readme(host, readme_with(OLD_LINK))
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / README) == readme_with(OLD_LINK), "the README is as it was", read(host / README))
+    said = f"the sync cannot read the lokf floor from {PYPROJECT}, whose lokf line is not written as the template writes it, so check that the link names the commit tagged with the floor, as ktl-librarian's references/audit.md shows"
+    checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}"), "the run reports the link", result.out)
+    checks.ok(f"- `{README}`: left as it is, since {said}" in read(report), "and so does the report", read(report))
+
+
 def test_a_readme_with_two_links_or_a_link_in_its_place_is_left_and_reported(tmp_path, skills, checks):
     twice = make_host(tmp_path, skills, name="twice")
     with_readme(twice, readme_with(f"{OLD_LINK}\n{OLD_LINK}"))
