@@ -184,6 +184,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import datetime as dt
 import hashlib
 import json
 import os
@@ -929,10 +930,13 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. A review date is past from its instant, so a time written with an offset counts on its day in UTC, and shows as written. A confirmation or a check and an edit on one day show their times. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
+    # A time one minute after midnight today in UTC, written on tomorrow's date with an offset of almost a day.
+    today = today_utc()
+    tomorrow = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()
     a = make_bundle(tmp_path / "a", a_iri, "A", {
         "glossary/stale.md": {**base, "title": "Past review", "stale_after": "2026-02-01"},
         "glossary/later.md": {**base, "title": "Review later", "stale_after": "2999-01-01"},
@@ -961,6 +965,12 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         "glossary/no-actor.md": {**base, "title": "No actor", "verified": [{"by": "ann", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/team.md": {**base, "title": "Team", "verified": [{"by": "team:data", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/login.md": {**base, "title": "Login", "verified": [{"by": "acme/ann", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/one-day.md": {**base, "title": "One day", "generated": {"by": "process:librarian", "at": "2026-01-03T15:00:00Z"},
+                                "verified": [{"by": "human:ann", "at": "2026-01-03T10:00:00Z"}]},
+        "glossary/one-day-check.md": {**base, "title": "One day check", "generated": {"by": "process:librarian", "at": "2026-01-03T15:00:00Z"},
+                                      "verified": [{"by": "process:registrar", "at": "2026-01-03T10:00:00Z"}]},
+        "glossary/east.md": {**base, "title": "East", "stale_after": f"{tomorrow}T00:10:00+23:59"},
+        "glossary/utc.md": {**base, "title": "UTC review", "stale_after": f"{today}T10:00:00Z"},
     })
     a_zip = tmp_path / "a.zip"
     host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
@@ -994,6 +1004,10 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["No actor", "nobody has checked this yet"],
         ["Team", "checked by automation only"],
         ["Login", "checked by automation only"],
+        ["One day", "edited since a person last confirmed it (confirmed 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
+        ["One day check", "edited since automation last checked it (checked 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
+        ["East", f"confirmed by a person, 2026-01-02, past its review date ({tomorrow}T00:10:00+23:59)"],
+        ["UTC review", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
     ]), r.out
 
 
@@ -1469,24 +1483,26 @@ def test_the_domain_vocabulary_clears_public_or_internal_alone(tmp_path):
 
 
 def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
-    """moved.rq lists a member edited after a person last confirmed it, and no other. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
+    """moved.rq lists a member edited after a person last confirmed it, and no other, the edit being the later of generated and revised. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
     d_iri = "https://d.example/federation/"
     members = {}
     for slug, edited, by in (("still", "2026-01-01T00:00:00Z", "human:noel"), ("moved", "2026-01-03T00:00:00Z", "human:noel"),
-                             ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b")):
+                             ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b"),
+                             ("revised", "2026-01-01T00:00:00Z", "human:noel")):
         iri = f"https://{slug}.example/knowledge/"
         k = make_bundle(tmp_path / slug, iri, slug, {"glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/t"}})
         zip_path = tmp_path / f"{slug}.zip"
         members[slug] = member(slug, iri, zip_path, zip_bundle(k, zip_path), d_iri + "domains/federation") | {
             "generated": {"by": "process:librarian", "at": edited}, "verified": [{"by": by, "at": "2026-01-02T00:00:00Z"}]}
+    members["revised"]["revised"] = {"by": "process:librarian", "at": "2026-01-04T00:00:00Z"}
     host = make_domain(tmp_path / "host", d_iri, members)
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0, r.out
     r = federate(host, "query", "moved.rq")
     assert r.rc == 0, r.out
     rows = {line.split("\t")[0].rsplit("/", 1)[-1].rstrip(">"): line.split("\t")[3:] for line in r.out.splitlines() if "/members/" in line}
-    assert set(rows) == {"moved", "no-id", "spaced"}, r.out
-    assert rows["moved"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
+    assert set(rows) == {"moved", "no-id", "spaced", "revised"}, r.out
+    assert rows["moved"] == rows["revised"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
 
 
 def test_a_domain_and_a_member_domain_keep_lokfs_shapes(tmp_path):

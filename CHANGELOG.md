@@ -8,6 +8,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The report compares two times by their fraction of a second too, as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
 - **The report reads a relation target's `..`, letter case, percent-encoding and query as OKF 0.3 reads a link, so a retired concept names its successor where it named none.**
+- **The workspace query `labels.rq` reads a review date by the instant it names and shows the times of a confirmation and an edit on one day, and `moved.rq` counts a `revised` edit, as the report does.**
 
 ## [0.79.0] - 2026-12-23
 

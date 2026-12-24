@@ -1907,8 +1907,11 @@ QUERIES = {
 # confirmation by a person counts, a retired concept reads as retired, and a draft says
 # so. A status that OKF does not define is flagged, since OKF 0.3 reads its concept as
 # not stable, and is shown when it is one word of at most 40 letters, digits, dots,
-# underscores and hyphens. A review date of today or earlier is named, as is one that does
-# not read as a date, which OKF 0.3 never reads as fresh. One row per concept.
+# underscores and hyphens. A review date whose instant falls on today in UTC or earlier is
+# named, as is one that does not read as a date, which OKF 0.3 never reads as fresh. Such a
+# date shows by its day when it is in UTC and as written otherwise. A confirmation, or a
+# check, and an edit on one day show their times, as knowledge-report.sh shows them. One
+# row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
 PREFIX lokf: <https://w3id.org/lokf/>
@@ -1935,7 +1938,13 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(COALESCE(REGEX(?r, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
                 && STR(xsd:date(SUBSTR(?r, 1, 10))) != "", false) AS ?dated)
   BIND(REPLACE(REPLACE(STR(?raw), "[\\\\s()]", " "), " {2,}", " ") AS ?shown)
-  BIND(IF(?dated, SUBSTR(?r, 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
+  BIND(?dated && REGEX(?r, "^.{10}(T[^Z+-]*(Z|[+-]00:00))?$") AS ?utc)
+  BIND(IF(?dated, xsd:dateTime(IF(STRLEN(?r) = 10, CONCAT(?r, "T00:00:00Z"), ?r)), ?none) AS ?dueAt)
+  BIND(IF(?utc, SUBSTR(?r, 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
+  BIND(COALESCE(?dueAt <= xsd:dateTime(CONCAT(SUBSTR(STR(NOW()), 1, 10), "T23:59:59.999999Z")), true) AS ?due)
+  BIND(REPLACE(REPLACE(REPLACE(STR(?confirmed), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?confirmedAt)
+  BIND(REPLACE(REPLACE(REPLACE(STR(?edited), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?editedAt)
+  BIND(REPLACE(REPLACE(REPLACE(STR(?checkedAt), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?checkedText)
   OPTIONAL { SELECT ?g ?c (SAMPLE(STR(?s)) AS ?status) WHERE { GRAPH ?g { ?c schema:creativeWorkStatus ?s . } } GROUP BY ?g ?c }
   BIND(COALESCE(?untimed = 1, false) AS ?unknown)
   BIND(BOUND(?confirmed) && !?unknown AS ?person)
@@ -1944,34 +1953,42 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(COALESCE(?status, "") AS ?state)
   BIND(IF(STRLEN(?state) <= 40 && !REGEX(?state, "[^A-Za-z0-9._-]"), ?state, "that does not read") AS ?named)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
-         IF(?changed, CONCAT("edited since a person last confirmed it (confirmed ", SUBSTR(STR(?confirmed), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
+         IF(?changed, IF(SUBSTR(?confirmedAt, 1, 10) = SUBSTR(?editedAt, 1, 10),
+                         CONCAT("edited since a person last confirmed it (confirmed ", ?confirmedAt, ", edited ", ?editedAt, ")"),
+                         CONCAT("edited since a person last confirmed it (confirmed ", SUBSTR(?confirmedAt, 1, 10), ", edited ", SUBSTR(?editedAt, 1, 10), ")")),
          IF(?person, CONCAT("confirmed by a person, ", SUBSTR(STR(?confirmed), 1, 10)),
          IF(?checked, "checked by automation only",
-         IF(!?unknown && BOUND(?checkedAt) && BOUND(?edited), CONCAT("edited since automation last checked it (checked ", SUBSTR(STR(?checkedAt), 1, 10), ", edited ", SUBSTR(STR(?edited), 1, 10), ")"),
+         IF(!?unknown && BOUND(?checkedAt) && BOUND(?edited), IF(SUBSTR(?checkedText, 1, 10) = SUBSTR(?editedAt, 1, 10),
+                         CONCAT("edited since automation last checked it (checked ", ?checkedText, ", edited ", ?editedAt, ")"),
+                         CONCAT("edited since automation last checked it (checked ", SUBSTR(?checkedText, 1, 10), ", edited ", SUBSTR(?editedAt, 1, 10), ")")),
          "nobody has checked this yet")))),
          IF(?state = "draft", IF(?person, ", reopened", ", still a draft"),
          IF(?state = "" || ?state = "stable", "", CONCAT(", status ", ?named))),
-         IF(BOUND(?raw) && (!?dated || ?review <= SUBSTR(STR(NOW()), 1, 10)), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
+         IF(BOUND(?raw) && (!?dated || ?due), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
 }
 ORDER BY ?g ?c
 """,
     "moved.rq": """# Members whose concept in the domain bundle was edited after a person last confirmed it:
-# the members that moved since the domain was confirmed. A member is known by its type name, which
-# the graph holds as a class when the domain vocabulary was read and as schema:additionalType when not.
-# HAVING counts the events itself, since the name ?lastConfirmed is not bound until the rows are chosen.
+# the members that moved since the domain was confirmed. The edit is the later of generated and
+# revised. A member is known by its type name, which the graph holds as a class when the domain
+# vocabulary was read and as schema:additionalType when not. HAVING counts the events itself,
+# since the names ?edited and ?lastConfirmed are not bound until the rows are chosen.
 PREFIX lokf: <https://w3id.org/lokf/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX schema: <http://schema.org/>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-SELECT ?member ?title ?edited (MAX(?at) AS ?lastConfirmed) WHERE {
+SELECT ?member ?title (MAX(?e) AS ?edited) (MAX(?at) AS ?lastConfirmed) WHERE {
   GRAPH ?g {
-    ?member rdf:type|schema:additionalType ?t ; schema:name ?title ; prov:wasGeneratedBy ?gen . ?gen prov:endedAtTime ?edited .
+    ?member rdf:type|schema:additionalType ?t ; schema:name ?title .
     FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberDomain"))
+    { ?member prov:wasGeneratedBy ?gen . } UNION { ?member lokf:revised ?gen . }
+    ?gen prov:endedAtTime ?e .
     OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
   }
 }
-GROUP BY ?member ?title ?edited
-HAVING (COUNT(?at) = 0 || COALESCE(?edited > MAX(?at), STR(?edited) > STR(MAX(?at))))
+GROUP BY ?member ?title
+HAVING (COUNT(?at) = 0 || COALESCE(MAX(?e) > MAX(?at), STR(MAX(?e)) > STR(MAX(?at))))
+
 ORDER BY ?member
 """,
     "unowned.rq": """# Typed-relation targets that lie in no member's namespace: the first half of the gate, as SPARQL over the lock graph's void:uriSpace list.
