@@ -168,7 +168,7 @@ jobs:
               *.sh | *.bash | *.ksh | *.shlib) files+=("$f") ;;
               *.*) ;;
               *)
-                if [[ -x $f ]] && head -n1 "$f" | grep -Eq '^#! */[^ ]*/(env *)?[abk]*sh'; then
+                if [[ -x $f ]] && grep -Eq '^#! */[^ ]*/(env *)?[abk]*sh' < <(head -n1 "$f"); then
                   files+=("$f")
                 fi
                 ;;

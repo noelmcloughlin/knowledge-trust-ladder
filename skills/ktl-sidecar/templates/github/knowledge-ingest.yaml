@@ -165,7 +165,7 @@ jobs:
           fi
           args=(--visibility "$visibility" --summary "$RUNNER_TEMP/summary.md")
           if [ -n "$ONLY" ]; then
-            if ! printf '%s\n' "$ONLY" | grep -qE '^[a-z0-9][a-z0-9-]*$'; then
+            if ! grep -qE '^[a-z0-9][a-z0-9-]*$' <<< "$ONLY"; then
               echo "::error::'$ONLY' is not an entry id."
               exit 1
             fi
@@ -301,7 +301,7 @@ jobs:
           # exist yet.
           if [ -z "$open" ]; then
             tip="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/$branch" --jq .object.sha 2>/dev/null || true)"
-            if printf '%s' "$tip" | grep -qE '^[0-9a-f]{40}$'; then
+            if grep -qE '^[0-9a-f]{40}$' <<< "$tip"; then
               base="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)"
               others="$(gh api "repos/${GITHUB_REPOSITORY}/compare/$base...$tip" --jq '[.commits[] | select(.commit.committer.name != "knowledge-ingest[bot]")] | length')"
               if [ "$others" != 0 ]; then
