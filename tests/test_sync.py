@@ -1893,6 +1893,26 @@ def test_apply_takes_out_of_the_changelog_only_what_earlier_syncs_wrote(tmp_path
     checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
 
 
+@pytest.mark.parametrize(
+    "after, line",
+    [
+        (log_with(f"### Changed\n\n{NEW_ENTRY}\n- A line the sync did not write.\n"), "- A line the sync did not write."),
+        (log_with(f"### Changed\n\n{NEW_ENTRY}\n{NEW_ENTRY}\n"), NEW_ENTRY),
+        (log_with(f"### Changed\n\n{NEW_ENTRY}\n\n### Security\n"), "### Security"),
+    ],
+    ids=["a line beside the entry", "the entry twice", "another heading"],
+)
+def test_apply_adds_to_the_changelog_only_what_a_sync_writes(tmp_path, skills, checks, after, line):
+    """The pull request vouches for the entry alone, so the privileged job refuses a patch that adds any other line: a sync adds its one entry, a "### Changed" heading and blank lines."""
+    host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n{EARLIER}\n"))
+    patch = tmp_path / "changelog.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / "CHANGELOG.md", after)))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 2 and "adds lines to CHANGELOG.md that a sync does not write" in result.out, "the patch is refused", result.out)
+    checks.ok(matches(result.out, rf"^   refused  {re.escape(line)}$"), "and the line is named", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
+
+
 @pytest.mark.parametrize("end", [True, False], ids=["a final newline", "no final newline"])
 @pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
 def test_apply_takes_the_entry_a_sync_writes_in_place_of_earlier_ones(tmp_path, skills, checks, eol, end):

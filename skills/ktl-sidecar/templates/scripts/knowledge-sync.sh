@@ -585,6 +585,19 @@ removed_lines() {
     }'
 }
 
+# The lines a staged change adds to the changelog, one a line, without
+# their CR: <changelog>. A last line that only gains the newline it lacked
+# is not added.
+added_lines() {
+  git diff --cached -U0 --no-color --no-ext-diff --no-textconv -- "$1" | awk '
+    /^@@ / { body = 1; was = ""; next }
+    !body { next }
+    /^-/ { last = substr($0, 2); was = "-"; next }
+    /^\\/ { if (was == "-") { gained = last; has = 1 } was = "\\"; next }
+    /^\+/ { t = substr($0, 2); was = "+"; if (has && !got) { got = 1; if (t == gained) next } sub(/\r$/, "", t); print t; next }
+    { was = " " }'
+}
+
 # --apply, for knowledge-sync.yaml's privileged job, which trusts nothing the
 # patch's maker decided. The patch may edit and add plain files on the paths
 # above and the changelog this checkout's own site.toml names, taking out of
@@ -675,13 +688,24 @@ apply_patch() {
     fi
   fi
   # The changelog: the entry, in place of what earlier syncs wrote under
-  # Unreleased, which the pull request then says it replaces.
+  # Unreleased, which the pull request then says it replaces. The patch adds
+  # that entry once, the "### Changed" heading where Unreleased lacked it,
+  # and blank lines; the pull request vouches for no other added line.
   if ! git diff --cached --quiet -- "$changelog"; then
     lines="$(removed_lines "$changelog" | awk -F'\t' '$1 != "own" { print "   refused  line " $2 ": " $3 }')"
     if [[ -n "$lines" ]]; then
       printf '%s\n' "$lines" >&2
       git reset --quiet --hard
       die "the patch takes lines out of $changelog that no sync wrote, and a sync takes out only its own earlier entries under the Unreleased heading"
+    fi
+    lines="$(added_lines "$changelog" | OWN="$own_entry_re" awk '
+      $0 ~ ENVIRON["OWN"] { if (entries++) print "   refused  " $0; next }
+      $0 == "### Changed" || $0 ~ /^[ \t]*$/ { next }
+      { print "   refused  " $0 }')"
+    if [[ -n "$lines" ]]; then
+      printf '%s\n' "$lines" >&2
+      git reset --quiet --hard
+      die "the patch adds lines to $changelog that a sync does not write: a sync adds its one entry, a \"### Changed\" heading and blank lines alone"
     fi
   fi
   # The pull request says the pin moves to <tag>, so the pin is there once
