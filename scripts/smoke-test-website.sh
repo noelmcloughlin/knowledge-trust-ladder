@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Copies the ktl-website templates into a throwaway host built from the
 # sidecar's dummy skeleton, as the skill's Steps 1 to 4 would. It builds
-# the site three times: once with a README, docs pages, a changelog,
+# the site four times: once with a README, docs pages, a changelog,
 # a root SPEC.md, figures, a LinkML schema, retellings, the federation
 # workflow, a mirrored
-# source and data, once with none of them, and once with a domain
-# vocabulary alone. No setting names any of those: the site must find each,
+# source and data, once with none of them, once with a domain
+# vocabulary alone, and once more with an exhibit's card and its pages. No setting names any of those: the site must find each,
 # and show none of what is not there. This repository's own
 # site proves a fuller site.toml, and this test proves a bundle that is not
 # this repository's.
@@ -452,6 +452,38 @@ assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_
 assert "the schema pages show the domain vocabulary from .lokf/schema/, served beside them, and say it adds to LOKF core" \
   "grep -q 'Domain vocabulary' \"$dist/schema/index.html\" && grep -q 'the domain vocabulary its knowledge bundle is written in, which adds to LOKF' \"$dist/schema/index.html\" && grep -q 'blob/[^ >]*/\\.lokf/schema/domain\\.yaml' \"$dist/schema/index.html\" && [[ -f \"$dist/schema/domain.yaml\" && -f \"$dist/schema/lokf.yaml\" && -f \"$dist/schema/classes/MemberBundle/index.html\" ]]"
 assert "the home page does not lead with it, it is a line of the bundle's part, and its elements have no old addresses" "! grep -q 'On exhibit' \"$dist/index.html\" && ! grep -q '<details class=\"\\?section\"\\? data-part=\"\\?schema\"\\?' \"$dist/index.html\" && grep -q '>Bundle schema</a>' \"$dist/index.html\" && [[ ! -d \"$dist/elements\" ]]"
+
+echo ""
+echo "Step 4 a fourth time: an exhibit, a tool of the host's own whose card's build writes its two pages"
+(
+  cd "$host"
+  mkdir -p timetable
+  cat > timetable/exhibit.json <<'JSON'
+{"kind": "Timetable", "title": "Bus timetable", "lead": "The next bus from each stop.", "pages": "dist", "build": "bash make.sh",
+ "counts": [{"number": 12, "label": "stops", "page": "stops.html"}]}
+JSON
+  cat > timetable/make.sh <<'SH'
+mkdir -p dist
+printf '<!doctype html><title>Timetable</title><a href="stops.html">Stops</a>\n' > dist/index.html
+printf '<!doctype html><title>Stops</title>\n' > dist/stops.html
+SH
+  printf 'timetable/dist/\n' >> .gitignore
+  git add -A
+  git commit -q -m "an exhibit"
+)
+build
+assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_root/build.log\""
+assert "the card's build ran, and both pages are served under exhibit/pages/" \
+  "grep -q 'building the exhibit of timetable/exhibit.json with' \"$test_root/build.log\" && [[ -f \"$dist/exhibit/pages/index.html\" && -f \"$dist/exhibit/pages/stops.html\" ]]"
+assert "the home page leads with the card: its kind, its title linking the exhibit's page, and its count linking a page of the exhibit" \
+  "grep -q 'On exhibit · Timetable' \"$dist/index.html\" && grep -q '<a href=\"\\?/acme-platform/exhibit/\"\\?>Bus timetable</a>' \"$dist/index.html\" && grep -q '<a href=\"\\?/acme-platform/exhibit/#stops.html\"\\?><b>12</b> <span>stops</span></a>' \"$dist/index.html\""
+assert "the navigation and the header name the exhibit by its kind" \
+  "grep -qz 'class=\"section--link section--exhibit\" href=\"\\?/acme-platform/exhibit/\"\\?><svg[^<]*<path[^<]*</svg>[[:space:]]*Timetable</a>' \"$dist/index.html\" && grep -qz 'class=\"top__button top__exhibit\" href=\"\\?/acme-platform/exhibit/\"\\?><svg[^<]*<path[^<]*</svg>[[:space:]]*<span>Timetable</span></a>' \"$dist/index.html\""
+assert "the exhibit's page frames the exhibit's first page" \
+  "grep -q '<iframe class=\"\\?exhibit__frame\"\\? src=\"\\?/acme-platform/exhibit/pages/\"\\?' \"$dist/exhibit/index.html\""
+assert "the exhibit's page alone may hold a frame, and of the exhibit's pages alone" \
+  "[[ \"\$(grep -rl --include='*.html' 'frame-src https://' \"$dist\")\" == \"$dist/exhibit/index.html\" ]] && grep -q 'frame-src https://acme.github.io/acme-platform/exhibit/pages/;' \"$dist/exhibit/index.html\" && grep -q \"frame-src 'none'\" \"$dist/index.html\""
+assert "nothing of the build is left to commit" "[[ -z \$(git -C \"$host\" status --porcelain) ]]"
 
 echo ""
 if [[ "$fail" -eq 0 ]]; then
