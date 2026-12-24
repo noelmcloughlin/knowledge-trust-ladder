@@ -963,10 +963,10 @@ def test_a_librarian_that_is_not_switched_on_runs_no_job():
 
 @pytest.mark.parametrize("path", [LIBRARIAN_YAML, SCRIPTS / "knowledge-sync.sh"], ids=["librarian", "sync"])
 def test_each_push_goes_to_the_server_the_workflow_runs_on(path):
-    """A push address that names github.com fails on GitHub Enterprise Server. The sync workflow's push is in its script."""
-    pushes = [line for line in read(path).split("\n") if "git push" in line and "x-access-token" in line]
-    assert pushes, f"{path.name} has no push with a token"
-    for line in pushes:
+    """A push address that names github.com fails on GitHub Enterprise Server. The sync workflow's push is in its script, which names the address once for the push and for its check of the branch after a refusal."""
+    addresses = [line for line in read(path).split("\n") if "x-access-token:" in line]
+    assert addresses, f"{path.name} has no push address with a token"
+    for line in addresses:
         assert "@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" in line and "github.com" not in line, line
     url = run(
         ["bash", "-c", 'echo "https://x-access-token:${PUSH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git"'],
