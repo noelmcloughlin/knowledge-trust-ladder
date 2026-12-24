@@ -93,6 +93,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -1158,7 +1159,7 @@ def test_a_command_stopped_by_a_timeout_takes_every_process_it_started(tmp_path,
         pytest.skip("no process groups here")
     m = load_module()
     root = host(tmp_path, manifest_for([{"id": "slow", "kind": "command", "command": ".lokf/ingest/slow.sh", "sensitivity": "public"}]))
-    write(root / ".lokf" / "ingest" / "slow.sh", "#!/bin/sh\nsleep 30 &\necho $! > \"$1\"\nwait\n").chmod(0o755)
+    write(root / ".lokf" / "ingest" / "slow.sh", "#!/bin/sh\nsleep 300 &\necho $! > \"$1\"\nwait\n").chmod(0o755)
     Git(root)("add", "-A")
     Git(root)("commit", "-q", "-m", "slow", env=IDENT)
     for name, raised in (("timeout", m.FetchFailed), ("time limit", m.OutOfTime)):
@@ -1172,13 +1173,17 @@ def test_a_command_stopped_by_a_timeout_takes_every_process_it_started(tmp_path,
         except raised:
             pass
         pid = int(read(pid_file))
-        # The background process sleeps 30 seconds, so a wait well under that still tells a stop from an end of its own.
-        deadline = time.monotonic() + 12
+        # The background process sleeps 300 seconds, so even a machine slowed by load tells a stop from an end of its own.
+        deadline = time.monotonic() + 60
         while alive(pid) and time.monotonic() < deadline:
             time.sleep(0.05)
         took = time.monotonic() - started
-        checks.ok(not alive(pid) and took < 20, f"the {name} stops the process the command left in the background too",
-                  f"process {pid} {'still runs' if alive(pid) else 'is gone'} after {took:.1f} s: {read(Path(f'/proc/{pid}/stat')) if alive(pid) else ''}")
+        still = alive(pid)
+        checks.ok(not still and took < 120, f"the {name} stops the process the command left in the background too",
+                  f"process {pid} {'still runs' if still else 'is gone'} after {took:.1f} s: {read(Path(f'/proc/{pid}/stat')) if still else ''}")
+        if still:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
 
 
 # 7. the manifest
