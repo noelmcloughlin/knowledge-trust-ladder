@@ -15,6 +15,10 @@ run under sh stops on one line that names bash.
 
 The rows the sidecar's prerequisites page must carry for each preflight line
 stay in the contract script: that is a fact about this repository's own pages.
+
+Stand-ins for gh and curl come first on the PATH of every test here, so a
+run asks no forge and no index: gh is logged in as test-person, and every
+address answers.
 """
 
 from __future__ import annotations
@@ -28,6 +32,17 @@ import pytest
 from conftest import REPO, SCRIPTS, TEMPLATES, WORKFLOWS, Git, bash, matches, mirror_uv, run, write
 
 PREFLIGHT = SCRIPTS / "knowledge-preflight.sh"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def no_network(tmp_path_factory):
+    stubs = tmp_path_factory.mktemp("stubs")
+    write(stubs / "gh", '#!/bin/sh\ncase "$1 $2" in\n  "auth status") exit 0 ;;\n  "api user") echo test-person ;;\n  *) exit 1 ;;\nesac\n').chmod(0o755)
+    write(stubs / "curl", "#!/bin/sh\nexit 0\n").chmod(0o755)
+    was = os.environ["PATH"]
+    os.environ["PATH"] = f"{stubs}{os.pathsep}{was}"
+    yield
+    os.environ["PATH"] = was
 
 
 def preflight(*args, cwd=None, env=None):
@@ -61,8 +76,7 @@ def test_names_the_repository_s_own_rules_for_a_commit(tmp_path):
     """A session's own tool may add a trailer to each commit, so the preflight names the files that say how a commit is made here, and says to stop where the two disagree."""
 
     def warned(out):
-        # The identity and network lines each come from a live request, so either may differ between two runs.
-        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"]) and line.split()[1] not in ("identity", "network")]
+        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"])]
 
     write(tmp_path / ".lokf" / "knowledge" / "index.md", "# Acme\n")
     result = preflight(tmp_path)
