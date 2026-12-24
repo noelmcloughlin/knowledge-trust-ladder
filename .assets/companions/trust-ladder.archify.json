@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "locale": "en",
     "translations": {
-      "diagram.description.lifecycle": "Three rungs, left to right: nobody has checked this yet; checked by automation only; confirmed by a person, once a person's confirmation appends a human: event. A person can confirm from either lower rung. An edit after the confirmation drops the rung until a person confirms again. A question reopens the concept, and the rung stays."
+      "diagram.description.lifecycle": "Three rungs, left to right: nobody has checked this yet; checked by automation only; confirmed by a person, once a person's confirmation appends a human: event. A person can confirm from either lower rung. An edit after a check by automation drops the concept to the first rung, and one after a confirmation drops it until a person confirms again. A question reopens the concept, and the rung stays."
     },
     "repository": {
       "url": "https://github.com/noelmcloughlin/knowledge-trust-ladder.git",
@@ -139,6 +139,13 @@
       "from": "unchecked",
       "to": "automation",
       "label": "a check by automation"
+    },
+    {
+      "id": "automation-unchecked",
+      "from": "automation",
+      "to": "unchecked",
+      "label": "an edit after it",
+      "variant": "dashed"
     },
     {
       "id": "automation-confirmed",
