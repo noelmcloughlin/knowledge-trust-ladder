@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyyaml==6.0.3"]
+# dependencies = ["pyyaml==6.0.5"]
 # ///
 # The pen, the librarian's only way to write the bundle. ktl-librarian
 # describes each change as an operation in .lokf/patch.yaml, and this script,

@@ -12,6 +12,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The curator's review-date query and `queries.http` compare a review date by the instant it names, so a time written with an offset counts on its day in UTC.**
 - **The federation build leaves out a member or domain concept whose `status` is none of draft, stable and deprecated, such as `archived`, since OKF 0.3 does not read it as current.**
 
+### Security
+
+- **The pen, the conventions check and the ingest run PyYAML 6.0.5, which limits the digits of a base-60 number (CVE-2026-142207), and the ingest reads PDF files with pypdf 7.4.2, which limits the memory its filters take.**
+
 ## [0.79.0] - 2026-12-23
 
 ### Added
