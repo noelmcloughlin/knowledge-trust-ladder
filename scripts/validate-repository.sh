@@ -586,16 +586,24 @@ for f in "${host_owned[@]}"; do
   [[ -f "$wtemplates/website/$f" ]] || err "$wtemplates/website/$f is missing - a host-owned file still needs its template"
 done
 
-# The two Python halves install PyYAML through `uv run`, from a dependency
-# block that names one release, so a gate never runs a parser nobody
-# reviewed. Both must name the same release.
-pyyaml_pins="$(grep -hE '^# dependencies = \["pyyaml==[0-9]+(\.[0-9]+)+"\]$' \
-                 "$templates/scripts/knowledge-apply.py" "$templates/scripts/knowledge-conventions.py" | sort | uniq -c | awk '{ print $1 }' | tr '\n' ' ')"
-if [[ "$pyyaml_pins" == "2 " ]]; then
-  ok "knowledge-apply.py and knowledge-conventions.py pin the same PyYAML release"
-else
-  err "knowledge-apply.py and knowledge-conventions.py must each carry 'dependencies = [\"pyyaml==<version>\"]', the same in both - one is missing, unpinned or different"
-fi
+# The Python halves install their packages through `uv run`, from a
+# dependency block that names one release of each, so a gate never runs a
+# parser nobody reviewed. Each release is the one tests/requirements.in pins,
+# since Dependabot updates that file and never a script header.
+header_pins=0; pins_bad=0
+for f in "$templates"/scripts/*.py skills/ktl-prose/scripts/*.py; do
+  grep -q '^# /// script$' "$f" || continue
+  for pin in $(sed -n 's/^# dependencies = \[\(.*\)\]$/\1/p' "$f" | tr -d '" ' | tr ',' ' '); do
+    header_pins=$((header_pins + 1))
+    grep -qixF "$pin" tests/requirements.in \
+      || { pins_bad=1; err "$f pins $pin, which is not the release tests/requirements.in pins - copy the version Dependabot raised there into the header, or add the package to tests/requirements.in"; }
+  done
+done
+for f in knowledge-apply.py knowledge-conventions.py; do
+  grep -qE '^# dependencies = \[.*"pyyaml==[0-9]+(\.[0-9]+)+"' "$templates/scripts/$f" \
+    || { pins_bad=1; err "$templates/scripts/$f must pin PyYAML in its dependency block, as 'dependencies = [\"pyyaml==<version>\"]'"; }
+done
+[[ "$pins_bad" == 1 ]] || ok "the $header_pins pins in the script headers name the releases tests/requirements.in pins"
 # The three shell halves that run a Python half through uv carry one
 # uv_ready function, which knowledge-apply.sh explains, and the preflight
 # carries it too to ask whether they can. A fix to one copy must reach the
