@@ -18,6 +18,10 @@
 {{- if reflect.IsMap $listed }}{{ $listed = slice $listed }}{{ end -}}
 {{- $checks := slice -}}
 {{- if reflect.IsSlice $listed }}{{ range $listed }}{{ if and (reflect.IsMap .) .at (findRE `^([^\s:/]+:\S+|[^\s/]+/[^\s/]+)$` (string .by)) }}{{ $checks = $checks | append . }}{{ end }}{{ end }}{{ end -}}
+{{- /* The last check is the one with the latest time, the first in the file where two share it, as the report script takes it. */ -}}
+{{- $latest := dict -}}
+{{- $when := "" -}}
+{{- range $checks }}{{ $time := partial "event-time.html" .at }}{{ if gt $time $when }}{{ $when = $time }}{{ $latest = . }}{{ end }}{{ end -}}
 <section class="card card--{{ $t.tone }}" aria-label="The concept's record">
   {{- /* A genre that only repeats the type is filed for search and not shown twice. */}}
   {{- $same := and $c.genre (eq (lower $c.genre) (lower $type)) }}
@@ -36,7 +40,7 @@
     {{- with $t.also }}<p class="card__also">{{ . }}</p>{{ end }}
     <p class="muted">
       {{- with $c.generated }}{{ if and (reflect.IsMap .) .by .at }}Written {{ substr .at 0 10 }} by {{ partial "actor.html" .by }}. {{ end }}{{ end }}
-      {{- with last 1 $checks }}{{ with index . 0 }}Last checked {{ substr .at 0 10 }} by {{ partial "actor.html" .by }}.{{ end }}{{ end -}}
+      {{- with $latest }}Last checked {{ substr .at 0 10 }} by {{ partial "actor.html" .by }}.{{ end -}}
     </p>
   </div>
   {{- with $c.definition }}

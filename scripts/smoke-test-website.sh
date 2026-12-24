@@ -153,6 +153,26 @@ MD
   # One tag written as plain text. OKF 0.3 reads it as a list of one tag and
   # the gate passes it, so the build must not stop at it.
   printf -- '---\ntype: Service\nid: https://acme.example/knowledge/services/one-tag\ntitle: One Tag\ndescription: A concept whose tags are one line of text.\ntags: one, two\n---\n\n# Overview\n\nA page.\n' > .lokf/knowledge/services/one-tag.md
+  # Three checks: the latest first in the file, and the last one with a time that does not read.
+  cat > .lokf/knowledge/services/two-checks.md <<'MD'
+---
+type: Service
+id: https://acme.example/knowledge/services/two-checks
+title: Two Checks
+description: A concept checked twice, the later check first in the file.
+verified:
+- by: human:ada
+  at: "2026-03-01T09:00:00+01:00"
+- by: process:librarian/1
+  at: "2026-01-15T10:00:00Z"
+- by: human:bob
+  at: next spring
+---
+
+# Overview
+
+A page.
+MD
   # A source the ingest mirrored, as its committed lock records it.
   mkdir -p .lokf/mirror/vendor
   printf -- '---\norigin: https://vendor.example/page\n---\n\nThe vendor page.\n' > .lokf/mirror/vendor/page.md
@@ -304,6 +324,8 @@ assert "a file of the bundle with no type gets no label and no page, and the bui
 assert "a concept whose tags are one line of text shows one tag, and the build does not stop at it" \
   "grep -q '<span class=\"\\?chip\"\\?>one, two</span>' \"$dist/knowledge/services/one-tag/index.html\""
 assert "a concept page carries its trust label" "grep -qi 'checked' \"$dist/knowledge/services/example-service-a/index.html\""
+assert "a concept's card names its latest check, as the report reads it, and not the last in the file" \
+  "grep -q 'Last checked 2026-03-01 by <code>ada</code>' \"$dist/knowledge/services/two-checks/index.html\" && grep -q 'Two Checks (services/two-checks.md) - confirmed by a person, 2026-03-01' \"$host/website/generated/labels.txt\""
 assert "a concept page links the graph opened on it" "grep -q 'graph/?concept=services%2fexample-service-a' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "a concept page links its file's history at the built commit" \
   "grep -q 'https://github.com/acme/acme-platform/commits/[0-9a-f]\\{40\\}/.lokf/knowledge/services/example-service-a.md' \"$dist/knowledge/services/example-service-a/index.html\""
