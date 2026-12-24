@@ -395,8 +395,37 @@ for f in "$root"/src/*/schema/*.yaml "$root"/.linkml/src/*/schema/*.yaml; do
   [ "$(basename "${f%/schema/*}")" = "$name" ] || continue
   schema="${f#"$root"/}"; break
 done
+# The exhibit, as the site's scripts/exhibit.py finds it: the card site.toml's
+# exhibit names, or else each exhibit.json that git lists, or that the folder
+# holds outside git, but in the site's folder, node_modules and a folder whose
+# name starts with a dot. With one card the home page leads with the exhibit.
+named="$(sed -n 's/^exhibit = "\(.*\)"$/\1/p' "$root/$site/site.toml" 2>/dev/null || true)"
+cards=""
+if [ -z "$named" ]; then
+  if [ "$ingit" = 1 ]; then
+    cards="$(git -C "$root" ls-files --cached --others --exclude-standard 2>/dev/null | grep -E '(^|/)exhibit\.json$' | grep -vE "^${site:-website}/|(^|/)\.|(^|/)node_modules/" || true)"
+  else
+    cards="$( (cd "$root" && find . -name exhibit.json -not -path '*/.*' -not -path '*/node_modules/*' -not -path "./${site:-website}/*" 2>/dev/null) | sed 's#^\./##' | sort)"
+  fi
+fi
+count="$(printf '%s' "$cards" | grep -c . || true)"
+leads=0
+if [ "$named" = none ]; then
+  info exhibit "site.toml's exhibit is none - the home page leads with no exhibit"
+elif [ -n "$named" ] && [ -f "$root/$named" ]; then
+  leads=1; ok exhibit "$named, which site.toml's exhibit names: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+elif [ -n "$named" ]; then
+  warn exhibit "site.toml's exhibit names $named, which is no file of the repository - the build stops on it"
+elif [ "$count" = 1 ]; then
+  leads=1; ok exhibit "$cards: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+elif [ "$count" -gt 1 ]; then
+  warn exhibit "$(printf '%s\n' "$cards" | sed '$!s/$/,/' | paste -sd ' ' -) are each the card of an exhibit - the home page leads with none until site.toml's exhibit names one"
+else
+  info exhibit "no exhibit.json - the home page leads with no tool of the repository's own (references/inputs.md)"
+fi
 if [ -n "$schema" ]; then
-  ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and the home page leads with it"
+  if [ "$leads" = 1 ]; then lead="the exhibit leads the home page in its place"; else lead="the home page leads with it"; fi
+  ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and $lead"
 elif [ -f "$root/.lokf/schema/domain.yaml" ]; then
   info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/domain.yaml, the domain vocabulary the bundle is written in, and the home page does not lead with it"
 else

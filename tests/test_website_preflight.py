@@ -291,6 +291,31 @@ def test_names_the_schema_site_toml_sets_and_else_the_domain_vocabulary(tmp_path
     assert result and matches(result.out, r"^ok      schema +pkg:acme/schema/acme\.yaml: the Schema part"), f"preflight passed over site.toml's schema: {result.out}"
 
 
+def test_names_the_exhibit_the_home_page_leads_with_and_says_it_takes_the_schema_s_place(tmp_path):
+    skeleton(tmp_path)
+    write(tmp_path / "website" / "hugo.toml", "")
+    write(tmp_path / "website" / "site.toml", "")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^info    exhibit +no exhibit\.json - the home page leads with no tool"), result.out
+    for ignored in ("website/exhibit.json", "node_modules/x/exhibit.json", ".cache/exhibit.json"):
+        write(tmp_path / ignored, "{}")
+    write(tmp_path / "timetable" / "exhibit.json", "{}")
+    write(tmp_path / "src" / "platform" / "schema" / "platform.yaml", "id: https://acme.example/platform\nname: platform\n")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it$"), result.out
+    assert matches(result.out, r"^ok      schema +src/platform/schema/platform\.yaml: .*, and the exhibit leads the home page in its place$"), result.out
+    write(tmp_path / "tides" / "exhibit.json", "{}")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    exhibit +tides/exhibit\.json, timetable/exhibit\.json are each the card of an exhibit - the home page leads with none until site\.toml's exhibit names one$"), result.out
+    assert matches(result.out, r"^ok      schema +.*, and the home page leads with it$"), result.out
+    for setting, line in (("tides/exhibit.json", r"^ok      exhibit +tides/exhibit\.json, which site\.toml's exhibit names"),
+                          ("gone/exhibit.json", r"^warn    exhibit +site\.toml's exhibit names gone/exhibit\.json, which is no file of the repository - the build stops on it$"),
+                          ("none", r"^info    exhibit +site\.toml's exhibit is none")):
+        write(tmp_path / "website" / "site.toml", f'exhibit = "{setting}"\n')
+        result = preflight(tmp_path)
+        assert result and matches(result.out, line), f"{setting}: {result.out}"
+
+
 def test_names_a_domain_host_by_its_federation_workflow(tmp_path):
     skeleton(tmp_path)
     result = preflight(tmp_path)
