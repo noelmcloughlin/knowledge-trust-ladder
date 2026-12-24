@@ -23,9 +23,9 @@
 #   - points the no-Python link to LOKF's schema in .lokf/README.md at the
 #     commit tagged with the lokf floor (the manifest's `floored` rule);
 #   - reports local edits it overwrote, and host files no manifest line names;
-#   - writes the changelog entry under "## [Unreleased]", "### Changed", in
-#     the changelog the host's site shows: one sentence naming the release,
-#     which replaces what earlier syncs wrote there;
+#   - writes the changelog entry, which names the release in one bold
+#     sentence, under "## [Unreleased]", "### Changed", in the changelog the
+#     host's site shows, replacing what earlier syncs wrote there;
 #   - runs the sidecar's checks on the result.
 # It starts from a clean tree, on the current branch or a new one from
 # origin's default branch, and leaves the diff for git to show. Where git
@@ -1895,7 +1895,7 @@ main() {
   else
     link="$repo_url/blob/$tag/CHANGELOG.md"
   fi
-  # The changelog entry is one sentence that names the release; the report
+  # The changelog entry names the release in one bold sentence; the report
   # and the pull request list the files. It replaces what earlier syncs
   # wrote under Unreleased, and its link starts where the first of those
   # did, so the host's next release carries one entry for every release

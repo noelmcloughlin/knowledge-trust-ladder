@@ -11,8 +11,8 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    and "### Changed";
 2. a host at the release has nothing to sync, and the entry is written once;
 3. the entry joins a Changed section the changelog already has, at its end,
-   and a section is added last when there is none. It is one sentence that
-   names the release, and replaces what earlier syncs wrote under
+   and a section is added last when there is none. It names the release in
+   one bold sentence, and replaces what earlier syncs wrote under
    Unreleased, linking from the first one's start; a line a person reworded
    or added to stays;
 4. the host's justfile keeps its own first line and `schema :=` line;
