@@ -26,6 +26,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A scheduled librarian run on a weekday that `KNOWLEDGE_LIBRARIAN_DAY` does not name is skipped and does not start a runner, where it ended green with nothing done.** The schedule fires at 05:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.
 - **A sync no longer replaces its changelog entry when a person wrote a paragraph under it after a blank line, which moved that paragraph under the next release's entry.**
 - **The sync's privileged job refuses a patch that leaves the `ktl` pin at another release than the run's, since the pull request says the pin moves to it.**
+- **With `--in-place`, the sync prints `git add -p` for a README that holds uncommitted edits, so the commit takes the link alone and not a person's edits.**
 
 ### Security
 

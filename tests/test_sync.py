@@ -1391,17 +1391,20 @@ def test_a_link_that_is_not_a_list_item_of_its_own_is_left_and_reported(tmp_path
     checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}"), "the run says so", result.out)
 
 
-def test_in_place_takes_the_readmes_link_beside_edits_of_the_hosts_own(tmp_path, skills, checks):
-    """The README is the host's but for one line, and the diff is taken from the file as it stands, so an edit not yet committed stays out of it."""
+@pytest.mark.parametrize("edited", [True, False], ids=["an edit not yet committed", "no other edit"])
+def test_in_place_takes_the_readmes_link_beside_edits_of_the_hosts_own(tmp_path, skills, checks, edited):
+    """The README is the host's but for one line, and the diff is taken from the file as it stands, so an edit not yet committed stays out of it, and out of what the printed commands stage."""
     host = make_host(tmp_path, skills)
     with_readme(host, readme_with(OLD_LINK))
-    edited = readme_with(OLD_LINK).replace("Our own words", "Our own words, edited")
-    write(host / README, edited)
+    text = readme_with(OLD_LINK).replace("Our own words", "Our own words, edited") if edited else readme_with(OLD_LINK)
+    write(host / README, text)
     diff = tmp_path / "sync.diff"
     result = sync(host, skills, "--in-place", "--diff", diff)
     checks.ok(result.rc == 0 and has_line(result.out, LINKED), "the sync writes the link", result.out)
-    checks.ok(read(host / README) == edited.replace(OLD_LINK, LINK), "and keeps the edit", read(host / README))
+    checks.ok(read(host / README) == text.replace(OLD_LINK, LINK), "and keeps the edit", read(host / README))
     checks.ok(f"-{OLD_LINK}\n+{LINK}\n" in read(diff) and not matches(read(diff), r"^[-+]Our own words"), "the diff holds the link alone", read(diff))
+    whole = matches(result.out, rf"^ +(git add )?{re.escape(README)}( \\)?$")
+    checks.ok(has_line(result.out, f"   git add -p {README}") == edited and whole != edited, "an edited README is staged with git add -p, and a README with no other edit with the rest", result.out)
 
 
 def test_a_template_whose_link_is_not_the_rules_line_is_not_written(tmp_path, skills, checks):

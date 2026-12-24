@@ -1246,8 +1246,9 @@ main() {
   # plain push goes to a branch of the same name. In place, only the sync's
   # own files need to be as committed, so the diff is the sync's alone. The
   # README is the host's but for one line, and the diff is taken from the
-  # file as it stands, so it may hold changes of its own.
-  local dirty
+  # file as it stands, so it may hold changes of its own. The commands
+  # printed for the commit then stage its link alone.
+  local dirty readme_edited=0
   if [[ "$dry" -eq 1 ]]; then
     :
   elif [[ "$in_place" -eq 0 ]]; then
@@ -1271,6 +1272,7 @@ main() {
       printf '%s\n' "$dirty" | sed 's/^/      /' >&2
       return 1
     fi
+    if grep -qxF -- "$readme" <<< "$status_lines"; then readme_edited=1; fi
   fi
   local branch="sync-$tag" base="" previous=""
   if [[ "$branch_mode" -eq 1 ]]; then
@@ -2087,17 +2089,24 @@ main() {
       echo "   The files are synced where they are. Read the diff above; the report names what changed."
     fi
     if [[ "$has_git" -eq 1 && ${#staged[@]} -gt 0 ]]; then
-      local where="the current branch"; [[ "$branch_mode" -eq 0 ]] || where="$branch"
+      local where="the current branch" whole=() part=""
+      [[ "$branch_mode" -eq 0 ]] || where="$branch"
+      for f in "${staged[@]}"; do
+        if [[ "$readme_edited" -eq 1 && "$f" == "$readme" ]]; then part="$f"; else whole+=("$f"); fi
+      done
       if [[ "$ignored" -eq 1 ]]; then
         echo "   The sync also wrote files outside .lokf/, which git shows. Commit them, from $host, on $where:"
+      elif [[ -n "$part" ]]; then
+        echo "   Then commit, from $host, on $where. $part already held uncommitted edits, so take only the hunk with its link to LOKF's schema when git add -p asks:"
       else
         echo "   Then commit, from $host, on $where:"
       fi
       echo ""
-      for i in "${!staged[@]}"; do
-        local line="     ${staged[$i]}"; [[ "$i" -eq 0 ]] && line="   git add ${staged[$i]}"
-        if [[ "$i" -lt $((${#staged[@]} - 1)) ]]; then echo "$line \\"; else echo "$line"; fi
+      for i in ${whole[@]+"${!whole[@]}"}; do
+        local line="     ${whole[$i]}"; [[ "$i" -eq 0 ]] && line="   git add ${whole[$i]}"
+        if [[ "$i" -lt $((${#whole[@]} - 1)) ]]; then echo "$line \\"; else echo "$line"; fi
       done
+      [[ -z "$part" ]] || echo "   git add -p $part"
       echo "   git commit -m \"$subject\""
     fi
   fi
