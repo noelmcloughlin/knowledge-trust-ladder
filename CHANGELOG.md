@@ -54,6 +54,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Security
 
 - **The pen, the conventions check and the ingest run PyYAML 6.0.5, which limits the digits of a base-60 number (CVE-2026-142207), and the ingest reads PDF files with pypdf 7.4.2, which limits the memory its filters take.**
+- **The sync workflow's step that holds `KNOWLEDGE_SYNC_TOKEN` runs the default branch's copy of the sync script, where it ran the copy the patch brought, so no code of a release runs with that token before a person merges it.** A host has this once it merges the sync that brings this script.
 - **The sync's privileged job refuses a patch that takes out a changelog line that no sync wrote, so the pull request no longer vouches for a person's deleted line as the sync's.**
 - **The sync's privileged job refuses a patch that adds a changelog line a sync does not write, where it took any added line, so the pull request vouches for the sync's one entry alone.**
 - **The site's build stops when an exhibit's build writes into `docs/`, `.assets/` or the bundle, and its SVG check reads the files that build wrote**, since the site published both unchecked.

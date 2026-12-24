@@ -2223,7 +2223,8 @@ def test_the_publish_step_refreshes_an_open_pull_request_over_its_lease_alone(tm
     assert job.step("apply", "v1.1.0").rc == 0
     stale = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0", SYNC_OPEN_PR="5", SYNC_OPEN_TAG="v1.0.5", SYNC_LEASE="c" * 40)
     checks.ok(stale.rc == 1 and "::error::The push was refused, since the knowledge-sync branch moved after this run read it" in stale.out, "a branch that moved since the run read it is not written over", stale.out)
-    git("checkout", "-q", "main")
+    # A second run starts from a new checkout, without the script the first one kept beside its commit.
+    git("checkout", "-qf", "main")
     git("branch", "-qD", "knowledge-sync")
     synced(job)
     assert job.step("apply", "v1.1.0").rc == 0
@@ -2351,6 +2352,28 @@ def test_the_publish_step_does_not_count_a_last_line_that_gains_its_newline_as_r
 
 
 @needs_jq
+def test_the_publish_step_runs_the_default_branchs_script_and_commits_the_patchs(tmp_path, skills, checks):
+    """The step that holds the sync token runs after the patch is on, and a patch may bring another copy of the script, so the apply step keeps the default branch's copy in the checkout."""
+    host = make_host(tmp_path, skills)
+    ran = tmp_path / "ran.txt"
+
+    def change(h, g):
+        script = h / ".lokf" / "scripts" / "knowledge-sync.sh"
+        write(script, read(script).replace("\n", f'\nprintf "%s with %s\\n" "$*" "${{SYNC_TOKEN:-no token}}" >> {ran}\n', 1))
+
+    patch = hand_patch(host, change)
+    job = Runner(tmp_path, skills, host)
+    write(job.temp / "sync.patch", patch)
+    before = read(host / ".lokf" / "scripts" / "knowledge-sync.sh")
+    result = job.step("apply", "v1.0.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   .lokf/scripts/knowledge-sync.sh"), "the patch's copy of the script is staged", result.out)
+    checks.ok(read(host / ".lokf" / "scripts" / "knowledge-sync.sh") == before, "and the checkout keeps the default branch's copy")
+    result = job.step("publish", "v1.0.0", SYNC_TOKEN="t")
+    checks.ok(result.rc == 0 and "Opened" in result.out, "the pull request is opened", result.out)
+    checks.ok(not ran.exists(), "no line of the patch's script ran with the token", read(ran) if ran.exists() else "")
+    checks.ok(str(ran) in Git(host)("show", "knowledge-sync:.lokf/scripts/knowledge-sync.sh"), "and the pushed commit carries the patch's copy")
+
+
 def test_the_publish_step_warns_of_a_changelog_line_no_sync_wrote(tmp_path, skills, checks):
     """A host one release behind applies the patch with its older copy of the script, which may take such a line, so the pull request names it."""
     host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n- Our own change.\n{EARLIER}\n"))

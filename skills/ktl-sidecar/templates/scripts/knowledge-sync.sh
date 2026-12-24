@@ -889,8 +889,17 @@ workflow_sync() {
 # The `publish` job, without the token: check and apply the patch, and hold
 # the workflow changes: <tag>.
 workflow_apply() {
-  local held="$RUNNER_TEMP/workflows.patch"
+  local held="$RUNNER_TEMP/workflows.patch" self=".lokf/scripts/knowledge-sync.sh"
   apply_patch "$RUNNER_TEMP/sync.patch" "$held" "$1"
+  # The job's next step runs this script with the sync token, and the patch
+  # may bring another copy of it. So the checkout keeps the default branch's
+  # copy, and the index, which the commit is made from, keeps the patch's:
+  # no code the patch wrote runs with that token. The copy is moved into
+  # place, so the file this step is read from is not written to.
+  if ! git diff --quiet HEAD -- "$self"; then
+    git show "HEAD:$self" > "$RUNNER_TEMP/knowledge-sync.sh"
+    mv -f "$RUNNER_TEMP/knowledge-sync.sh" "$self"
+  fi
   if [[ -s "$held" ]]; then output held true; else output held false; fi
 }
 
@@ -1063,8 +1072,9 @@ workflow_publish() {
     elif git diff --cached --quiet -- "$changelog"; then
       echo "$changelog is unchanged: it has the entry already, or it has no Unreleased heading, in which case add the entry by hand."
     else
-      # The apply step ran the default branch's copy of this script, which
-      # may be an older one that took out a line that no sync wrote.
+      # An apply step from before this copy leaves the patch's copy of the
+      # script in the checkout, so this code may follow an apply step that
+      # took out a line that no sync wrote.
       removed=" $(removed_lines "$changelog" | cut -f1 | sort -u | tr '\n' ' ')"
       case "$removed" in
         *" other "*) echo "$changelog has the entry under its Unreleased heading. **The patch also takes lines out of $changelog that no sync wrote, so read that file's diff before you merge.**" ;;

@@ -308,7 +308,9 @@ jobs:
 
       # The push is leased to the commit the `earlier` job read, so a commit
       # added since is never lost. Without the token the run ends here,
-      # green, with the patches attached and the summary written.
+      # green, with the patches attached and the summary written. The apply
+      # step keeps the default branch's copy of the script in the checkout
+      # and commits the patch's, so this step runs no code the patch wrote.
       - name: Commit, push and open or refresh the pull request
         env:
           TAG: ${{ needs.earlier.outputs.tag }}
