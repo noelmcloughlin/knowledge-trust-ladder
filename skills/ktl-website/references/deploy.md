@@ -72,7 +72,7 @@ The workflow builds from the checkout, which lacks a gitignored bundle. Build th
 
 ## Another forge
 
-The workflow is GitHub Actions. On GitLab, Codeberg, Forgejo, Gitea or another forge, run the same command in that forge's CI, `bash website/scripts/build.sh`, on an image with bash, git and uv, and publish `website/dist` as its pages artifact. GitLab, for example, takes a `public/` folder from a job named `pages`. Links to repository files are built from `params.repo` in GitHub's form, `<repo>/blob/<commit>/<path>`. A forge that spells them another way needs a change to `layouts/_partials/route.html`.
+The workflow is GitHub Actions. On GitLab, Codeberg, Forgejo, Gitea or another forge, run the same command in that forge's CI, `bash website/scripts/build.sh`, on an image with bash, git, uv and npm, and publish `website/dist` as its pages artifact. npm fetches the libraries the pages run, as [Behind a proxy](#behind-a-proxy) says. GitLab, for example, takes a `public/` folder from a job named `pages`. Links to repository files are built from `params.repo` in GitHub's form, `<repo>/blob/<commit>/<path>`. A forge that spells them another way needs a change to `layouts/_partials/route.html`.
 
 ## Behind a proxy
 

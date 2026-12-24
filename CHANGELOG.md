@@ -43,6 +43,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **Skip to content is the first Tab stop on every page again**, where the navigation's scroll to the current page's line had moved the browser's starting point for Tab to that line.
 - **The website preflight names the exhibit the home page leads with, or the cards that leave it none**, and no longer says the schema leads where an exhibit does.
 - **A concept's card names its latest check as Last checked, as the report script reads events**, where it named the last one in the file, which a `recheck` can leave a person's older check.
+- **The deploy page names npm among the tools another forge's CI needs**, since the build fetches the libraries the pages run with it.
 
 ### Security
 
