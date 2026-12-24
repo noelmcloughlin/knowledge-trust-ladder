@@ -2162,7 +2162,7 @@ def test_the_publish_step_refreshes_an_open_pull_request_over_its_lease_alone(tm
     synced(job)
     assert job.step("apply", "v1.1.0").rc == 0
     stale = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0", SYNC_OPEN_PR="5", SYNC_OPEN_TAG="v1.0.5", SYNC_LEASE="c" * 40)
-    checks.ok(stale.rc == 1 and "::error::The push was refused" in stale.out, "a branch that moved since the run read it is not written over", stale.out)
+    checks.ok(stale.rc == 1 and "::error::The push was refused, since the knowledge-sync branch moved after this run read it" in stale.out, "a branch that moved since the run read it is not written over", stale.out)
     git("checkout", "-q", "main")
     git("branch", "-qD", "knowledge-sync")
     synced(job)
@@ -2187,6 +2187,20 @@ def test_the_publish_step_names_a_token_github_refuses_and_pushes_nothing(tmp_pa
     checks.ok("The push was refused" not in result.out, "not a refused push", result.out)
     origin = Git(Git(host)("remote", "get-url", "origin"))
     checks.ok("knowledge-sync" not in origin("branch", "--list") and "pr create" not in job.calls, "nothing is pushed or opened", job.calls)
+
+
+@needs_jq
+def test_the_publish_step_names_a_token_that_can_read_and_not_push(tmp_path, skills, checks):
+    """A public repository answers a read with any valid token, so such a token passes the check before the push, and GitHub refuses the push itself."""
+    host = make_host(tmp_path, skills)
+    hook = write(tmp_path / "host-origin.git" / "hooks" / "pre-receive", "#!/bin/sh\necho 'Permission to acme/host.git denied.' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 1 and "::error::KNOWLEDGE_SYNC_TOKEN most likely lacks write access to acme/host" in result.out, "the run names the token's write access", result.out)
+    checks.ok("pr create" not in job.calls, "and opens nothing", job.calls)
 
 
 @needs_jq

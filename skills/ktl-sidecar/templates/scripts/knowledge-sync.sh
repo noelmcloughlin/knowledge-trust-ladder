@@ -1053,8 +1053,17 @@ workflow_publish() {
     git commit --quiet -m "$subject"
   # A refresh writes over the last run's commits. An empty lease means the
   # branch must not exist yet. GitHub masks the token in the push address.
-  if ! git push --quiet --force-with-lease="refs/heads/$sync_branch:$lease" "https://x-access-token:${token}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$sync_branch"; then
-    echo "::error::The push was refused. Either the branch moved since this run read it, or KNOWLEDGE_SYNC_TOKEN lacks Contents set to read and write on this repository."
+  local address="https://x-access-token:${token}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" tip
+  if ! git push --quiet --force-with-lease="refs/heads/$sync_branch:$lease" "$address" "HEAD:refs/heads/$sync_branch"; then
+    # The lease refuses a push only when the branch moved, so a branch still
+    # at the commit this run read means GitHub refused the push itself.
+    if ! tip="$(git ls-remote "$address" "refs/heads/$sync_branch")"; then
+      echo "::error::The push was refused. Either the branch moved since this run read it, or KNOWLEDGE_SYNC_TOKEN lacks Contents set to read and write on this repository."
+    elif [[ "${tip%%[[:space:]]*}" == "$lease" ]]; then
+      echo "::error::KNOWLEDGE_SYNC_TOKEN most likely lacks write access to ${GITHUB_REPOSITORY}: GitHub refused the push, and the $sync_branch branch has not moved since this run read it. Give the token this repository, with Contents, Pull requests and Workflows set to read and write. GitHub's own reason is above."
+    else
+      echo "::error::The push was refused, since the $sync_branch branch moved after this run read it, and the lease keeps what was pushed there. The next run reads the branch again."
+    fi
     return 1
   fi
   if [[ -n "$open" ]]; then

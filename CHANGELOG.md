@@ -27,6 +27,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A sync no longer replaces its changelog entry when a person wrote a paragraph under it after a blank line, which moved that paragraph under the next release's entry.**
 - **The sync's privileged job refuses a patch that leaves the `ktl` pin at another release than the run's, since the pull request says the pin moves to it.**
 - **With `--in-place`, the sync prints `git add -p` for a README that holds uncommitted edits, so the commit takes the link alone and not a person's edits.**
+- **A sync whose push GitHub refuses while the branch is where the run read it says the token most likely lacks write access, which the check before the push cannot see on a public repository.**
 
 ### Security
 

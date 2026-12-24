@@ -372,7 +372,7 @@ The checks of a pull request opened with the job's own `GITHUB_TOKEN` wait for a
 | --- | --- |
 | `KNOWLEDGE_SYNC_TOKEN` | a fine-grained personal access token (Settings, Developer settings, Personal access tokens, Fine-grained tokens) for this repository alone, with the repository permissions Contents, Pull requests and Workflows set to read and write, and an expiry you will renew. A GitHub App's installation token, made in a step of your own before `publish` pushes, serves the same |
 
-Workflows is needed although the branch has no workflow change of its own: refreshing an open pull request moves the branch across any workflow change merged since, and GitHub refuses that push without it. Each pull request names the date a personal access token expires, in bold from two weeks before. A run whose token GitHub refuses stops before the push and names the cause.
+Workflows is needed although the branch has no workflow change of its own: refreshing an open pull request moves the branch across any workflow change merged since, and GitHub refuses that push without it. Each pull request names the date a personal access token expires, in bold from two weeks before. A run whose token GitHub refuses stops before the push and names the cause. A token that can read this repository and not write to it passes that check, and the refused push then names the token's write access.
 
 Without the secret the workflow still runs: `sync` attaches the change to the run as `sync.patch` and writes the summary, and `publish` says so and opens nothing. A pull request opened with the token is opened under the token's owner and starts this repository's checks at once, where the checks of one opened with `GITHUB_TOKEN` wait for a person to approve them.
 
