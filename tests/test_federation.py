@@ -1853,7 +1853,9 @@ async def main():
         async with ClientSession(r, w) as s:
             init = await s.initialize()
             out["server"], out["instructions"] = init.server_info.name, init.instructions
-            out["tools"] = [t.name for t in (await s.list_tools()).tools]
+            tools = (await s.list_tools()).tools
+            out["tools"] = [t.name for t in tools]
+            out["annotations"] = {t.name: t.annotations.model_dump(by_alias=True, exclude_none=True) if t.annotations else None for t in tools}
             for name, args in json.loads(calls):
                 out["calls"].append(json.loads(text(await s.call_tool(name, args))))
                 if errpath:
@@ -1881,6 +1883,8 @@ def test_mcp_serves_the_index_first_and_each_tool_bounded(federation, tmp_path):
     assert r.rc == 0, r.out
     out = json.loads(r.out)
     assert out["server"] == "lokf-registry" and out["tools"] == ["resolve_iri", "neighbors", "subgraph", "federated_sparql", "read_document"]
+    reads = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
+    assert out["annotations"] == {**{t: reads for t in out["tools"]}, "read_document": {**reads, "openWorldHint": True}}, "every tool says it only reads"
     assert out["instructions"].startswith("The workspace of a LOKF federation") and "# D: the workspace" in out["instructions"], "the index is the server's instructions"
     index, resolved, near, sub, labels, service, doc, traversal, outside, cut, constructed, selected = out["calls"]
     assert index["path"] == "index.md" and index["markdown"].startswith("# D: the workspace")

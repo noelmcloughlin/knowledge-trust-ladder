@@ -4012,6 +4012,13 @@ def mcp_server(args) -> int:
         from mcp.server.mcpserver import MCPServer
     except ImportError:  # the SDK before 2.0 named it FastMCP
         from mcp.server.fastmcp import FastMCP as MCPServer
+    from mcp.types import ToolAnnotations
+
+    # Every tool reads and none writes, so a client can run each without
+    # asking. read_document may fetch a concept's source, so it alone reaches
+    # outside the workspace.
+    reads = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
+    fetches = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=True)
 
     ws = Workspace(open_snapshot(args), lazy=True, scope=args.member)
     domain = str(ws.lock.get("domain") or "")
@@ -4071,7 +4078,7 @@ def mcp_server(args) -> int:
     def graph_of(q) -> str | None:
         return q.graph_name.value if isinstance(q.graph_name, ox.NamedNode) else None
 
-    @server.tool()
+    @server.tool(annotations=reads)
     def resolve_iri(iri: str) -> dict:
         """Which bundle owns an IRI, and what it names: {iri, owner: {slug, base_iri, version, title, repository, source_base}, concept: {path, type, title, description, trust, source_url}}. owner is null for an IRI outside every member's namespace; concept is null for a namespace or a bundle's index."""
         owner = ws.owner(iri)
@@ -4090,14 +4097,14 @@ def mcp_server(args) -> int:
                               "description": data.get("description"), "trust": summary, "source_url": found[2]}
         return out
 
-    @server.tool()
+    @server.tool(annotations=reads)
     def neighbors(iri: str, depth: int = 1, limit: int = LIMIT_DEFAULT) -> dict:
         """The triples around an IRI, in and out, across every bundle's graph, loading a bundle's graph when the walk first reaches it, with the graph that asserted each: {iri, triples: [{graph, subject, predicate, object: {value, kind}}], count, truncated}. depth is at most 3 hops and limit at most 2000 triples; truncated says when the limit cut the answer."""
         quads, truncated = around([iri], depth, limit)
         return {"iri": iri, "count": len(quads), "truncated": truncated,
                 "triples": [{"graph": graph_of(q), "subject": term(q.subject)["value"], "predicate": q.predicate.value, "object": term(q.object)} for q in quads]}
 
-    @server.tool()
+    @server.tool(annotations=reads)
     def subgraph(iris: list[str], depth: int = 1, limit: int = LIMIT_DEFAULT, format: str = "trig") -> dict:
         """The neighbourhood of one or more IRIs as RDF: {format, rdf, count, truncated}. trig and nquads keep each triple's graph, turtle flattens them. Bounded as neighbors is."""
         formats = {"trig": ox.RdfFormat.TRIG, "nquads": ox.RdfFormat.N_QUADS, "turtle": ox.RdfFormat.TURTLE}
@@ -4113,7 +4120,7 @@ def mcp_server(args) -> int:
             data = ox.serialize(ds, format=formats[format], prefixes=ws.store.prefixes)
         return {"format": format, "count": len(quads), "truncated": truncated, "rdf": data.decode("utf-8")}
 
-    @server.tool()
+    @server.tool(annotations=reads)
     def federated_sparql(query: str, limit: int = ROWS_MAX) -> dict:
         """SPARQL over the union of every bundle's graph, the schema prefixes preset, which loads every graph on the first call; GRAPH ?g binds the asserting bundle's base_iri. query may name a stored query (labels.rq, moved.rq, unowned.rq, links.rq, members.rq). SELECT gives {columns, rows, truncated} with at most limit rows (1000 at most); ASK {boolean}; CONSTRUCT or DESCRIBE {turtle, count, truncated} with at most 2000 triples. SERVICE is refused, as the toolkit refuses it."""
         text = query.strip()
@@ -4144,7 +4151,7 @@ def mcp_server(args) -> int:
         except Exception as exc:  # noqa: BLE001 - the engine's message is the answer
             return {"error": f"query failed: {exc}"}
 
-    @server.tool()
+    @server.tool(annotations=fetches)
     def read_document(iri: str = "") -> dict:
         """A document by IRI, as released: the workspace index with no IRI (read it first), a bundle's own index for its base_iri, else the concept's Markdown with its trust summary and the bundle that holds it: {iri, bundle, path, source_url, read_from, markdown, trust}. read_from says where the text came from: the workspace's copy of the release, its concepts.jsonld, or the source, live."""
         if not iri:
