@@ -855,15 +855,16 @@ def timetable(host, folder="timetable", pages="dist", **card):
     write(host / folder / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus from each stop.", "pages": pages, **card}))
 
 
-def exhibit(host, tmp_path, setting=""):
-    """prepare.sh as far as `lokf export`, which it reaches once the exhibit is settled: its output, and the card the home page reads."""
+def exhibit(host, tmp_path, setting=None):
+    """prepare.sh as far as `lokf export`, which it reaches once the exhibit is settled: its output, and the card the home page reads. A setting names the card in site.toml, and "" takes the line out."""
     if not (host / "website").exists():
         write(host / ".lokf" / "knowledge" / "index.md", "---\nbase_iri: https://example.org/knowledge/\n---\n\n# Example\n")
         write(host / ".lokf" / "uv.lock", "version = 1\n")
         lay_down(host)
     site = host / "website"
-    if setting:
-        write(site / "site.toml", re.sub(r"(?m)^exhibit = .*\n", "", read(site / "site.toml")).replace("[params]\n", f"[params]\nexhibit = {json.dumps(setting)}\n", 1))
+    if setting is not None:
+        text = re.sub(r"(?m)^exhibit = .*\n", "", read(site / "site.toml"))
+        write(site / "site.toml", text.replace("[params]\n", f"[params]\nexhibit = {json.dumps(setting)}\n", 1) if setting else text)
     result = prepare(host, tmp_path)
     card = site / "generated" / "exhibit.json"
     return result.out, json.loads(read(card)) if card.is_file() else None
@@ -987,6 +988,7 @@ def test_of_pages_git_holds_the_site_serves_none_that_git_ignores_and_no_node_mo
 
 
 def test_a_card_s_build_writes_the_pages_and_may_write_fresher_values(tmp_path):
+    """The build runs for the card site.toml names alone: a card the search found could sit in a vendored folder, and its command would run on the runner."""
     host = tmp_path / "host"
     write(host / "timetable" / "exhibit.json", json.dumps({"pages": "dist", "build": "bash make.sh"}))
     write(host / "timetable" / "make.sh", """mkdir -p dist && echo made >> ../runs && echo '<title>Made</title>' > dist/index.html
@@ -995,10 +997,16 @@ echo '{"title": "Made", "lead": "By its build.", "pages": "/etc", "counts": [{"n
     write(host / ".gitignore", "dist/\n")
     assert run(["git", "init", "-q", str(host)])
     out, card = exhibit(host, tmp_path)
+    assert card is None and not (host / "runs").exists(), f"a found card's build ran: {out}"
+    assert ('prepare.sh: the exhibit\'s card timetable/exhibit.json gives a build command, which the site runs for the card site.toml names alone: '
+            'add exhibit = "timetable/exhibit.json" under [params] in website/site.toml to build and show it, or exhibit = "none" to leave the exhibit out') in out, out
+    out, card = exhibit(host, tmp_path, "timetable/exhibit.json")
     assert "building the exhibit of timetable/exhibit.json with `bash make.sh`" in out, out
     assert card == {"title": "Made", "lead": "By its build.", "kind": "", "counts": [{"label": "trips", "page": "./", "number": "1,200"}], "links": []}, out
-    out, card = exhibit(host, tmp_path)
-    assert card and read(host / "runs") == "made\n", "pages that are there are not built again, and the ignored copy of the card is no second signal"
+    out, card = exhibit(host, tmp_path, "timetable/exhibit.json")
+    assert card and read(host / "runs") == "made\n", "pages that are there are not built again"
+    out, card = exhibit(host, tmp_path, "")
+    assert card and read(host / "runs") == "made\n", "a found card whose pages are there is shown without a build, and the ignored copy of the card is no second signal"
 
 
 def demo(host):
@@ -1015,7 +1023,7 @@ def test_an_exhibit_s_build_that_writes_into_a_folder_the_site_serves_stops_the_
     write(host / ".gitignore", "node_modules/\ndemo-site/\n")
     assert run(["git", "init", "-q", str(host)])
     write(host / "docs" / "draft.md", "# A page nobody has committed yet\n")
-    out, card = exhibit(host, tmp_path)
+    out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
     assert card is None and "the exhibit's build for docs/demo/exhibit.json wrote into a folder the site serves from the disk" in out, out
     assert "  docs/demo/node_modules/pkg/README.md\n  docs/demo/node_modules/pkg/x.svg\n" in out and "draft.md" not in out and "lokf-export.py" not in out, out
     assert "have the build write outside docs/, .assets/ and .lokf/knowledge/, or commit what it writes there" in out, out
@@ -1044,7 +1052,7 @@ def test_the_svg_check_reads_what_an_exhibit_s_build_wrote(tmp_path):
     """Without git the build cannot tell what the command wrote, and the SVG check, which runs after it, still stops on a script."""
     host = tmp_path / "host"
     demo(host)
-    out, card = exhibit(host, tmp_path)
+    out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
     assert card is None and "building the exhibit of docs/demo/exhibit.json" in out and f"  {host / 'docs' / 'demo' / 'node_modules' / 'pkg' / 'x.svg'}: holds a script element" in out, out
     assert "lokf-export.py" not in out, out
 

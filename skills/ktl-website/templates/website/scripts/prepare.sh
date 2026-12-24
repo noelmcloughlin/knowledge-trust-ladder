@@ -59,11 +59,13 @@ mkdir -p "$out/knowledge"
 
 # The exhibit the home page leads with: finished pages of the repository's
 # own, found by their card, a file named exhibit.json. site.toml's exhibit
-# names the card where there are several, and "none" leaves it out. The card's
-# build command runs in the card's folder when its pages are not there, before
-# the SVG check, which then reads what it wrote. The build stops when the
-# command changes what git sees in a served folder, since the site would
-# publish what it wrote there.
+# names the card where there are several, and "none" leaves it out. The build
+# command of the card site.toml names runs in the card's folder when its
+# pages are not there, before the SVG check, which then reads what it wrote.
+# exhibit.py stops on a found card that needs one, since a card in a vendored
+# folder could run any command. The build stops when the command changes
+# what git sees in a served folder, since the site would publish what it
+# wrote there.
 exhibit=$(value exhibit)
 card=
 if [ "$exhibit" != none ]; then

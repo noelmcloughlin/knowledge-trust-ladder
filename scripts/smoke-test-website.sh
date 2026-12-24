@@ -467,6 +467,8 @@ printf '<!doctype html><title>Timetable</title><a href="stops.html">Stops</a>\n'
 printf '<!doctype html><title>Stops</title>\n' > dist/stops.html
 SH
   printf 'timetable/dist/\n' >> .gitignore
+  # The site builds the card site.toml names alone.
+  sed -i '/^\[params\]$/a exhibit = "timetable/exhibit.json"' website/site.toml
   git add -A
   git commit -q -m "an exhibit"
 )

@@ -6,7 +6,10 @@
 An exhibit is a folder of finished pages, and its card is a file named
 exhibit.json that git tracks, or would track. `find` prints `card=` with the
 one card the repository holds, or the one site.toml names, and `build=` with
-the card's command when its pages are not there yet. With more than one card
+the card's command when its pages are not there yet. It prints `build=` for
+the card site.toml names alone: a card the search found that gives a build
+and has no pages stops the build, since a card in a vendored folder could
+run any command, and says which line names it. With more than one card
 and none named it says so and prints nothing. A file of that name the search
 finds that is no JSON object with a card's fields is passed over.
 
@@ -221,7 +224,10 @@ def find(root: Path, site: str, named: str) -> None:
     card = load(root / found[0], found[0])
     print(f"card={found[0]}")
     if not (folder_of(root, found[0], card) / "index.html").is_file():
-        print(f"build={words(card, found[0], 'build')}")
+        build = words(card, found[0], "build")
+        if build and not named:
+            stop(found[0], f'gives a build command, which the site runs for the card site.toml names alone: add exhibit = "{found[0]}" under [params] in {site}/site.toml to build and show it, or exhibit = "none" to leave the exhibit out')
+        print(f"build={build}")
 
 
 def copy(root: Path, name: str, out: Path) -> None:

@@ -304,6 +304,13 @@ def test_names_the_exhibit_the_home_page_leads_with_and_says_it_takes_the_schema
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it$"), result.out
     assert matches(result.out, r"^ok      schema +src/platform/schema/platform\.yaml: .*, and the exhibit leads the home page in its place$"), result.out
+    write(tmp_path / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", "build": "bash make.sh"}')
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    exhibit +timetable/exhibit\.json gives a build command and its pages are not built - the build stops on it until site\.toml's exhibit names it, since the site builds the card it names alone$"), result.out
+    assert matches(result.out, r"^ok      schema +.*, and the home page leads with it$"), result.out
+    write(tmp_path / "timetable" / "dist" / "index.html", "<title>Made</title>")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, .*, and the home page leads with it$"), result.out
     write(tmp_path / "tides" / "exhibit.json", "{}")
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^warn    exhibit +tides/exhibit\.json, timetable/exhibit\.json are each the card of an exhibit - the home page leads with none until site\.toml's exhibit names one$"), result.out

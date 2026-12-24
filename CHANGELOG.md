@@ -56,6 +56,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **An exhibit's pages are served without `node_modules` and, where git holds them, without the files git ignores among them, such as a local setting**, and a symbolic link in a folder the site does not serve no longer stops the build.
 - **The site's build names each page of an exhibit that loads a script or a stylesheet from another site**, which would learn the address of each reader who opens it.
 - **The exhibit's page may frame the exhibit's own pages alone**, where its policy allowed any page of the origin that every project site of the owner shares.
+- **The site's build runs an exhibit card's `build` command for the card `site.toml`'s `exhibit` names alone, and stops on a card it found by itself that needs one, since a card in a vendored folder could run any command.** The preflight warns on such a card.
 
 ## [0.79.0] - 2026-12-23
 

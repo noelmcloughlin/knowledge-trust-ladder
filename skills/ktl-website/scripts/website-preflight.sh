@@ -416,6 +416,16 @@ elif [ -n "$named" ] && [ -f "$root/$named" ]; then
   leads=1; ok exhibit "$named, which site.toml's exhibit names: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
 elif [ -n "$named" ]; then
   warn exhibit "site.toml's exhibit names $named, which is no file of the repository - the build stops on it"
+elif [ "$count" = 1 ] && [ -n "$py" ] && "$py" -I - "$root" "$cards" 2>/dev/null <<'PY'
+import json, pathlib, sys
+root, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+card = json.load(open(root / name, encoding="utf-8"))
+pages = ((root / name).parent / (card.get("pages") or ".")).resolve()
+sys.exit(0 if isinstance(card.get("build"), str) and card["build"].strip() and not (pages / "index.html").is_file() else 1)
+PY
+then
+  # The site builds the card site.toml names alone, since a card in a vendored folder could run any command.
+  warn exhibit "$cards gives a build command and its pages are not built - the build stops on it until site.toml's exhibit names it, since the site builds the card it names alone"
 elif [ "$count" = 1 ]; then
   leads=1; ok exhibit "$cards: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
 elif [ "$count" -gt 1 ]; then
