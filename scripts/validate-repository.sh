@@ -319,7 +319,7 @@ for entry in "${inbound_paths[@]}"; do
   p="${entry%%#*}"
   if [[ ! -e "$p" ]]; then
     err "linked path is gone: $p - another repository links to it by URL; restore it, or update that repository's links in the same change"
-  elif [[ "$entry" == *#* ]] && ! heading_anchors "$p" | grep -qxF "${entry#*#}"; then
+  elif [[ "$entry" == *#* ]] && ! grep -qxF "${entry#*#}" < <(heading_anchors "$p"); then
     err "linked heading is gone: $entry - another repository links to it by URL; restore the heading, or update that repository's links in the same change"
   else
     ok "linked path exists: $entry"
@@ -370,7 +370,7 @@ else
     done
     if [[ "$found" -eq 0 ]]; then
       lp="${l%%#*}"
-      if [[ ! -e "$lp" ]] || { [[ "$l" == *#* ]] && ! heading_anchors "$lp" | grep -qxF "${l#*#}"; }; then
+      if [[ ! -e "$lp" ]] || { [[ "$l" == *#* ]] && ! grep -qxF "${l#*#}" < <(heading_anchors "$lp"); }; then
         err "a cloned repository links to '$l', which this repository no longer has - update that link"
       else
         err "a cloned repository links to '$l', which check 9's list does not record - add it there"
@@ -884,7 +884,7 @@ if [[ -z "$pin" ]]; then
   err "no \"ktl==X.Y.Z\" pin in $pin_file - a host scaffolded from it has no librarian to install"
 elif [[ "${#recent[@]}" -eq 0 ]]; then
   err "CHANGELOG.md has no released version heading, so check 15 cannot tell whether $pin is current"
-elif printf '%s\n' "${recent[@]}" | grep -qxF -- "$pin"; then
+elif grep -qxF -- "$pin" < <(printf '%s\n' "${recent[@]}"); then
   ok "$pin_file pins ktl at $pin, one of this repository's two newest releases"
 else
   err "$pin_file pins ktl at $pin but this repository's two newest releases are ${recent[*]} - a host scaffolded from it installs a librarian that old; the release step moves the pin"
@@ -1044,7 +1044,7 @@ m365_build() { SOURCE_DATE_EPOCH="$m365_epoch" bash "$m365/knowledge-m365.sh" --
 # folder is checked here either way and the zip only where zip is installed.
 if build_log="$(m365_build "$m365_out/a")" \
    && [[ -f "$m365_out/a/ktl-docent-m365/SKILL.md" && -f "$m365_out/a/ktl-docent-m365/SNAPSHOT.md" && -f "$m365_out/a/ktl-docent-m365/knowledge/index.md" ]]; then
-  ok "knowledge-m365.sh builds ktl-docent-m365 from this repository's bundle ($(printf '%s\n' "$build_log" | grep -m1 '^built' | sed 's/.*: //'))"
+  ok "knowledge-m365.sh builds ktl-docent-m365 from this repository's bundle ($(grep -m1 '^built' <<< "$build_log" | sed 's/.*: //'))"
 else
   err "knowledge-m365.sh failed on this repository's bundle: $build_log"
 fi
