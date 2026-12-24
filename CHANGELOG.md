@@ -33,6 +33,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync reports the README's link to LOKF's schema where the `lokf` line is not written as the template writes it, as the manifest says, since it cannot tell which commit the link should name.**
 - **The sidecar's pages say the sync's changelog entry names the release in one bold sentence, which holds on an Obsidian plugin too, where "No plugin change." follows it.**
 - **With `--in-place`, the sync names a file a person staged before it, which the printed `git commit` would carry into the sync's commit.**
+- **A file whose name is not UTF-8, anywhere in the repository, no longer stops the site's build**, and the exhibit's search passes over a card whose path holds a line break, with a note.
 
 ### Security
 

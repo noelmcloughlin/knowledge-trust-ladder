@@ -37,18 +37,36 @@ def stop(card, why: str):
     sys.exit(f"prepare.sh: the exhibit's card {card} {why}")
 
 
+def not_text(char: str) -> bool:
+    """A control character, or a byte of a file name that is not UTF-8, which Python holds as a surrogate."""
+    return unicodedata.category(char) in ("Cc", "Cs")
+
+
+def escaped(path: str) -> str:
+    return "".join(repr(char)[1:-1] if not_text(char) else char for char in path)
+
+
 def cards(root: Path, site: str) -> list[str]:
-    """Each card of the repository, less those in a folder whose name starts with a dot and in the site's own folder."""
-    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True, text=True)
+    """Each card of the repository, less those in a folder whose name starts with a dot, in node_modules and in the site's own folder.
+
+    git prints each name as the file system holds it, which need not be
+    UTF-8. A card's path goes to prepare.sh as one line of text, so a card
+    whose path holds a line break or such a byte is left out.
+    """
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True)
     if listed.returncode == 0:
-        paths = listed.stdout.split("\0")
+        paths = [os.fsdecode(path) for path in listed.stdout.split(b"\0") if path]
     else:
         paths = [(Path(folder) / NAME).relative_to(root).as_posix() for folder, _, files in os.walk(root) if NAME in files]
     found = set()
     for path in paths:
         parts = path.split("/")
-        if parts[-1] == NAME and parts[0] != site and "node_modules" not in parts and not any(part.startswith(".") for part in parts) and (root / path).is_file():
-            found.add(path)
+        if parts[-1] != NAME or parts[0] == site or "node_modules" in parts or any(part.startswith(".") for part in parts) or not (root / path).is_file():
+            continue
+        if any(map(not_text, path)):
+            print(f"prepare.sh: {escaped(path)} holds a line break or a byte that is not text in its path, so the site does not read it as an exhibit's card; rename its folder", file=sys.stderr)
+            continue
+        found.add(path)
     return sorted(found)
 
 

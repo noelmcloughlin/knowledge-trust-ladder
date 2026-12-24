@@ -905,6 +905,18 @@ def test_with_two_cards_the_home_page_leads_with_the_one_site_toml_names(tmp_pat
     assert card is None and "names gone/exhibit.json, which is no file of the repository" in out and "lokf-export.py" not in out, out
 
 
+def test_the_search_reads_any_file_name_and_passes_over_a_card_whose_path_is_not_one_line(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    timetable(host, "time\ntable")
+    write(host / "docs" / "guide.md", "# Guide\n")
+    open(os.path.join(os.fsencode(host / "docs"), b"caf\xe9.txt"), "wb").close()
+    assert run(["git", "init", "-q", str(host)])
+    out, card = exhibit(host, tmp_path)
+    assert card and card["title"] == "Bus timetable" and "UnicodeDecodeError" not in out, out
+    assert "prepare.sh: time\\ntable/exhibit.json holds a line break or a byte that is not text in its path" in out, out
+
+
 def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     """Pages a repository commits may hold the card their build wrote."""
     host = tmp_path / "host"
