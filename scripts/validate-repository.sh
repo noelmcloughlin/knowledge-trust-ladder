@@ -496,7 +496,7 @@ say "Checking the sidecar templates are the copies CI lints..."
 # its template only where it exists: actionlint reads the templates, and
 # tests/test_federation.py, tests/test_sync.py and tests/test_ingest.py run
 # the scripts from them. Every other copy must be here.
-optional_here=" github/knowledge-federation.yaml scripts/knowledge-federate.py domain.yaml github/knowledge-sync.yaml github/knowledge-sync-pull-request.md scripts/knowledge-sync.sh github/knowledge-ingest.yaml github/knowledge-ingest-pull-request.md scripts/knowledge-ingest.sh scripts/knowledge-ingest.py "
+optional_here=" github/knowledge-federation.yaml scripts/knowledge-federate.py catalogue.yaml github/knowledge-sync.yaml github/knowledge-sync-pull-request.md scripts/knowledge-sync.sh github/knowledge-ingest.yaml github/knowledge-ingest-pull-request.md scripts/knowledge-ingest.sh scripts/knowledge-ingest.py "
 while read -r rule template copy _; do
   src="$templates/$template"; dst="$copy"
   case "$rule" in

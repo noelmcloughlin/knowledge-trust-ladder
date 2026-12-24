@@ -287,7 +287,7 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok(has_line(out, "   copied   .lokf/scripts/knowledge-sync.sh"), "the sync script's own copy is copied", out)
     checks.ok(matches(out, r"^   added    \.github/workflows/knowledge-sync\.yaml \(\.github/workflows/knowledge-librarian\.yaml installs the skill from the ktl pin"), "the sync workflow is added beside the librarian", out)
     checks.ok(matches(out, r"^   added    \.github/PULL_REQUEST_TEMPLATE/knowledge-sync\.md \(\.github/workflows/knowledge-sync\.yaml opens"), "the pull request template is added beside the workflow", out)
-    checks.ok(matches(out, r"^   absent   \.lokf/schema/domain\.yaml \(never installed here"), "a domain host's file is reported, not added", out)
+    checks.ok(matches(out, r"^   absent   \.lokf/schema/catalogue\.yaml \(never installed here"), "a domain host's file is reported, not added", out)
     checks.ok(matches(out, r"^   unknown  mirror docs/example\.md: a manifest rule this copy of knowledge-sync\.sh does not know"), "a rule the script does not know is reported", out)
     checks.ok(not (host / ".lokf" / "example.md").exists(), "and nothing is done for it")
     checks.ok(has_line(out, "   same     .github/workflows/knowledge-registrar.yaml"), "an unchanged copy is left alone", out)
@@ -1695,11 +1695,11 @@ def test_apply_refuses_what_a_sync_never_does(tmp_path, skills, checks, change, 
 
 
 def _domain_in_folder(host, git):
-    write(host / ".lokf" / "schema" / "domain.yaml", "id: https://w3id.org/ktl/domain\n")
+    write(host / ".lokf" / "schema" / "catalogue.yaml", "id: https://w3id.org/ktl/domain\n")
 
 
 def _domain_at_root(host, git):
-    write(host / ".lokf" / "domain.yaml", "id: https://w3id.org/ktl/domain\n")
+    write(host / ".lokf" / "catalogue.yaml", "id: https://w3id.org/ktl/domain\n")
 
 
 def _other_schema(host, git):
@@ -1708,11 +1708,11 @@ def _other_schema(host, git):
 
 @pytest.mark.parametrize(
     "change, path",
-    [(_domain_in_folder, ".lokf/schema/domain.yaml"), (_domain_at_root, ".lokf/domain.yaml"), (_other_schema, None)],
+    [(_domain_in_folder, ".lokf/schema/catalogue.yaml"), (_domain_at_root, ".lokf/catalogue.yaml"), (_other_schema, None)],
     ids=["the schema folder", "the root of .lokf", "a host's own schema"],
 )
 def test_apply_takes_the_domain_vocabulary_in_either_place_and_no_other(tmp_path, skills, checks, change, path):
-    """The sync keeps domain.yaml in .lokf/schema/, and a host's script from before the folder keeps it at the root. A schema the host wrote is its own."""
+    """The sync keeps catalogue.yaml in .lokf/schema/, and a host's script from before the folder keeps it at the root. A schema the host wrote is its own."""
     host = make_host(tmp_path, skills)
     patch = tmp_path / "domain.patch"
     patch.write_text(hand_patch(host, change))

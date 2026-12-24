@@ -24,7 +24,7 @@ Nothing sets what the site shows: the build looks for each of these and shows wh
 | `docs/<page>.<language>-simple.md` | a retelling, which `docs/<page>.md` offers above its title |
 | a docs page or a heading named *Quick start* | the Guide part's Quick start line |
 | `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`, or the file `site.toml`'s `schema` names | the Schema part, written by LinkML's `gen-doc`, and the home page leads with the schema |
-| `.lokf/schema/domain.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, a *Bundle schema* line in the bundle's part for its domain vocabulary or LOKF core, with no Schema part |
+| `.lokf/schema/catalogue.yaml`, else LOKF core: `.lokf/schema/lokf.yaml` or the `lokf` package's copy | with no schema of the repository's own, a *Bundle schema* line in the bundle's part for its domain vocabulary or LOKF core, with no Schema part |
 | an `exhibit.json` card | the home page leads with the pages it names |
 | `CHANGELOG.md` | a page per release |
 | `.assets/` | the figures |

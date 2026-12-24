@@ -280,9 +280,9 @@ def test_finds_a_schema_at_the_root_first_then_in_the_linkml_sidecar(tmp_path):
 
 def test_names_the_schema_site_toml_sets_and_else_the_domain_vocabulary(tmp_path):
     skeleton(tmp_path)
-    write(tmp_path / ".lokf" / "schema" / "domain.yaml", read(TEMPLATES / "domain.yaml"))
+    write(tmp_path / ".lokf" / "schema" / "catalogue.yaml", read(TEMPLATES / "catalogue.yaml"))
     result = preflight(tmp_path)
-    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* a Bundle schema line for \.lokf/schema/domain\.yaml, the domain vocabulary"), (
+    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* a Bundle schema line for \.lokf/schema/catalogue\.yaml, the domain vocabulary"), (
         f"preflight did not offer a domain host's vocabulary: {result.out}"
     )
     write(tmp_path / "website" / "hugo.toml", "")

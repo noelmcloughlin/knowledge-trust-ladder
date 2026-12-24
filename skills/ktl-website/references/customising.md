@@ -37,7 +37,7 @@ These are found, never set. To change one, change the repository:
 
 - **The home page** is the README. The guide's part of the navigation gains a Quick start line with a docs page or a heading of that name, and a Specification line with a root `SPEC.md`.
 - **A retelling** is a docs file named `<page>.<language>-simple.md` beside `<page>.md`. A sentence in it such as "This page is for readers aged 13 to 18." words its button.
-- **The schema** is `src/<name>/schema/<name>.yaml`, at the root first, then under `.linkml/`. With none, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary, `.lokf/schema/domain.yaml`, or else LOKF core. `linkml` and `schema` above are for a schema kept somewhere else.
+- **The schema** is `src/<name>/schema/<name>.yaml`, at the root first, then under `.linkml/`. With none, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary, `.lokf/schema/catalogue.yaml`, or else LOKF core. `linkml` and `schema` above are for a schema kept somewhere else.
 - **The workspace** appears on the graph page of a repository that has `.github/workflows/knowledge-federation.yaml`.
 
 ## The look

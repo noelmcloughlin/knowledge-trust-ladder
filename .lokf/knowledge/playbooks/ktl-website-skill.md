@@ -37,7 +37,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T01:21:08Z"
+  at: "2026-12-24T02:45:45Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -60,7 +60,7 @@ No setting names what the site shows. `site.toml`'s `source` can move where the 
 - `docs/**.md`: the Guide part, a page per file, each also served as Markdown at `/docs/<name>.md` with every address made full.
 - `docs/<page>.<language>-simple.md`: a retelling, which `docs/<page>.md` offers above its title. A concept that names its readers in `audience` or in a tag such as `audience-13-18` retells the one concept it is `derivedFrom`.
 - `src/<name>/schema/<name>.yaml`, at the root or under `.linkml/`: the Schema part, written by LinkML's `gen-doc` with the LinkML that `.lokf/uv.lock` already pins. Each element also answers at `/elements/<Name>/`, the address mkdocs gave it and the one a schema's w3id rules point at, and the home page leads with the schema.
-- `.lokf/schema/domain.yaml`, else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package: with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary or LOKF core. There is no Schema part, and the home page does not lead with it.
+- `.lokf/schema/catalogue.yaml`, else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package: with no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the bundle's domain vocabulary or LOKF core. There is no Schema part, and the home page does not lead with it.
 - An `exhibit.json` card: the finished pages of a tool of the repository's own, such as an upgrade planner. The site shows them in a frame at `/exhibit/`. The navigation has a line for them below the guide, the header a button, and the home page leads with them in place of the schema. With more than one card, the home page leads with none until `exhibit` in `site.toml` names one, and `exhibit = "none"` leaves the exhibit out.
 - `CHANGELOG.md`: a page per release.
 - `.assets/`: the figures.

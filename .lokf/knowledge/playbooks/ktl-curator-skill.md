@@ -43,6 +43,7 @@ verified:
     at: "2026-11-18T10:17:07Z"
     revision: "3ffcd780058ef0921d22eb0d11f76b6f09360f1d"
 stale_after: 2027-11-13
+status: draft
 ---
 
 # Overview
@@ -136,3 +137,4 @@ Accepting a member's move to a new release is the same confirm again. When the n
 
 - 2026-11-18, process:ktl-librarian: the report's second item says the queue ranks within a group by reliance through the fourteen relation fields and `relations[].target`. `skills/ktl-curator/references/trust-fields.md` also counts a domain vocabulary's own slots, and orders a group by reliance, then the newest `generated.at`, then the path. Should the item name them?
 - 2026-11-18, process:ktl-librarian: the Retire item says the `**Deprecation**` line in `log.md` links the successor. `skills/ktl-curator/references/review-session.md` now also writes the successor's `id` under the retired concept's `isReplacedBy`, which the report reads first, and the pen refuses an agent's change to that field. Should the item name the field?
+- 2026-12-24, process:ktl-librarian: this text names `domain.yaml`, `Domain` and `MemberDomain`, which ktl-sidecar's templates now call `catalogue.yaml`, `Catalogue` and `MemberCatalogue`; a person wrote it, so should it say the new names?

@@ -7,7 +7,7 @@ genre: how-to
 resource: skills/ktl-docent/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-11-19T22:04:36Z"
+  at: "2026-12-24T02:45:45Z"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
 about:
@@ -68,7 +68,7 @@ The docent never states a bundle claim as plain fact when its label is anything 
 
 **A younger reader.** When the asker says an answer is for a younger reader, the docent uses the band of age they name: 8 to 12, or 13 to 18. It never asks a reader's age, and never guesses it. It prefers a retelling: a concept under `young-readers/` whose `tags` carry that band. It weighs the retelling by its own label and gives the label of the adult concept the retelling names under `derivedFrom` too. With no retelling, it answers from the adult concept in shorter sentences and plainer words. It keeps every fact, number and name exact, keeps the labels word for word, says what a label means, and writes nothing to the bundle.
 
-**A domain host.** A host whose bundle names other bundles, in concepts of type `MemberBundle` or `MemberDomain`, has a workspace built from their releases: under `snapshot/` after a local build, and under `/workspace/` on its site. The docent reads `snapshot/index.md` first and answers from a member's concepts as from the host's own. It labels each concept with its bundle as well as its trust, because the bundles were confirmed by different people at different times. A question the workspace cannot answer is a miss for the member's librarian, and the entry says which bundle it belongs to.
+**A domain host.** A host whose bundle names other bundles, in concepts of type `MemberBundle` or `MemberCatalogue`, has a workspace built from their releases: under `snapshot/` after a local build, and under `/workspace/` on its site. The docent reads `snapshot/index.md` first and answers from a member's concepts as from the host's own. It labels each concept with its bundle as well as its trust, because the bundles were confirmed by different people at different times. A question the workspace cannot answer is a miss for the member's librarian, and the entry says which bundle it belongs to.
 
 **Obsidian.** Asked how to open the bundle in Obsidian, the docent answers from `references/obsidian.md`, because the answer is the same on every host. The person opens `knowledge_bundle` as a vault of its own, and nothing moves into the vault they already have. A missing `knowledge_bundle` link is not a knowledge gap, so the docent gives the command to make it and records nothing.
 

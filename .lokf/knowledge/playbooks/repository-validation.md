@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T01:21:08Z"
+  at: "2026-12-24T02:45:45Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -120,9 +120,9 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 - `test_docent_holdout.py`: the docent holdout in `tests/docent-holdout.yaml`, with no model call.[^changelog-docent-holdout] It checks that each concept the holdout expects is still a file in the bundle, and that `evals/` has one case per question, each asking the same question. The holdout sits outside `.lokf/`, so the docent never reads a question beside its answer.[^test_docent_holdout.py]
 - `test_federation.py`: `knowledge-federate.py` on two fixture bundles and a domain that names them. It checks the lock, one named graph per bundle, and the same bytes from two builds. It also covers the checks that stop a build and keep the previous snapshot, and the gate on a target no member owns. It covers a member that is itself a domain, the diamond rule, the depth a build follows, a schema released beside a member's zip, the `mcp` server, `--verify-only` and `members`.
 
-  It also covers which members join: a member is built as a person last confirmed it, a member no person confirmed waits outside the workspace, and a retired member or `Domain` concept is left out. The build runs lokf in its own process, and a test checks that a failing lokf command fails there as a separate process would and that the build's working directory is put back.
+  It also covers which members join: a member is built as a person last confirmed it, a member no person confirmed waits outside the workspace, and a retired member or `Catalogue` concept is left out. The build runs lokf in its own process, and a test checks that a failing lokf command fails there as a separate process would and that the build's working directory is put back.
 
-  It also checks that a build reaches a member at a local path only with `--allow-local`, and at a private address only as a person confirmed on the Domain concept. A zip holding a `.git` folder or any file but Markdown and images stops the build. So does a distribution name that is not one plain file name or does not end as its file does, and so does a member's schema that imports anything but `lokf` and `linkml:` names. The report on a member reads no git configuration from it.
+  It also checks that a build reaches a member at a local path only with `--allow-local`, and at a private address only as a person confirmed on the Catalogue concept. A zip holding a `.git` folder or any file but Markdown and images stops the build. So does a distribution name that is not one plain file name or does not end as its file does, and so does a member's schema that imports anything but `lokf` and `linkml:` names. The report on a member reads no git configuration from it.
 
   It checks that a name which turns private after the check is refused at the connection. It also checks that a member's move to another namespace waits under the namespace it is built at, and that a move the build would refuse leaves the member as it is.
 

@@ -11,7 +11,7 @@ sources:
     excerpt: "four non-negotiable properties: heterogeneous source ingestion, on-demand surfacing, cross-source conflict resolution, and per-query permission enforcement"
   - resource: docs/federation.md
     id: federation-max-depth
-    excerpt: "`max_depth` on its `Domain` concept is how many tiers the build follows, 3 unless set."
+    excerpt: "`max_depth` on its `Catalogue` concept is how many tiers the build follows, 3 unless set."
   - resource: docs/federation.md
     id: federation-private-member-fetch
     excerpt: Section 11.5 leaves fetching a member from a private repository to a later version, since credentials never enter the manifest. Here a member concept names only the release address, and `gh` fetches the release of a private or internal GitHub repository with a credential the host holds ... A private bundle on another forge joins from a local path, in a build a person runs with `--allow-local`.
@@ -32,7 +32,7 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T01:21:08Z"
+  at: "2026-12-24T02:45:45Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -53,7 +53,7 @@ A table on the page sets those properties against a bundle. The librarian derive
 
 OKF says nothing about one bundle naming another, a catalogue of bundles, or what a reader may see across a trust boundary, and its trackers ask for all three. Section 11 of the LOKF specification answers with a registry of bundles keyed by `base_iri`, through which any IRI resolves to the bundle that owns it by the longest match. The toolkit's `lokf registry` commands keep the registry offline, and the sidecar's `knowledge-federate.py` supplies the federated store of section 11.4. KTL adds who answers for the set:
 
-- **A domain catalogue** is a thin LOKF bundle in a repository of its own, whose concepts are the member bundles that a domain, a subject area with one accountable owner, admits. Each member names one release by its zip and checksum, or by the `concepts.jsonld` its site serves. A one-file domain vocabulary defines `Domain`, `MemberBundle` and `MemberDomain`. Nothing is copied upward, and a person's confirmation of a member attests that it belongs and that the catalogue's claims across bundles hold.
+- **A domain catalogue** is a thin LOKF bundle in a repository of its own, whose concepts are the member bundles that a domain, a subject area with one accountable owner, admits. Each member names one release by its zip and checksum, or by the `concepts.jsonld` its site serves. A one-file domain vocabulary defines `Catalogue`, `MemberBundle` and `MemberCatalogue`. Nothing is copied upward, and a person's confirmation of a member attests that it belongs and that the catalogue's claims across bundles hold.
 - **Tiers.** A member that is itself a domain catalogue is followed into the same workspace. Every catalogue bounds a workspace of its own, and confirming a catalogue member attests the delegation, not what its members say. Under the diamond rule, a bundle that two catalogues name at one release joins once, and at different releases the build stops. `max_depth` on the top catalogue sets how many tiers the build follows, 3 unless set.[^federation-max-depth]
 - **The workspace** is a materialised view of the top catalogue, rebuilt on each release by `knowledge-federate.py build`, and no agent runs. The build locks each release and fetches it over http or https from a public address. It checks each zip against its checksum and, on GitHub, against an attestation signed by the member's own release workflow, and refuses a zip holding a link, a hidden file or any file but Markdown and images. It stops on a member's schema that imports anything but `lokf` and `linkml:` names. It then loads one named graph per bundle, and gates every link between bundles against the registry. It writes the new workspace beside the old, then moves the old aside and renames the new into its place. These are two renames, not one atomic step, so a reader that opens the workspace between them finds none and must try again. A build that stops short of the swap leaves the old workspace in place. A member whose file cannot be fetched is held at its last good state. A reader opens the index first and traverses on demand over the `lokf-registry` MCP server or a SPARQL endpoint, and trust labels are computed when the query runs.
 

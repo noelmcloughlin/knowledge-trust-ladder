@@ -20,7 +20,7 @@
     {{- if ne $rel $name }}{{ (. | resources.Copy (printf "schema/%s" $rel)).Publish }}{{ end -}}
   {{- end -}}
   {{- with resources.Get (printf "gendoc/%s" $name) -}}
-    {{- $out = dict "file" (. | resources.Copy (printf "schema/%s" $name)) "path" $path "package" $package "core" $core "domain" (eq $path ".lokf/schema/domain.yaml") -}}
+    {{- $out = dict "file" (. | resources.Copy (printf "schema/%s" $name)) "path" $path "package" $package "core" $core "domain" (eq $path ".lokf/schema/catalogue.yaml") -}}
   {{- end -}}
 {{- end -}}
 {{- return $out -}}

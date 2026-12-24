@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Changed**: the federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, as ktl-sidecar's templates, `docs/federation.md` and the curator's `domain-bundle.md` now say. `explanation/domain-schemas.md`, `policies/threat-model.md`, `playbooks/knowledge-sources.md`, `playbooks/ktl-sidecar-skill.md`, `playbooks/ktl-docent-skill.md` and `playbooks/website.md` were edited since a person confirmed them; each label says so until the curator looks again.
 * **Changed**: concepts now say what the follow-up fixes changed: domain catalogues, run records with no pull request, no federation nudge, the lokf 0.12.0 floor, Retire's `superseded_by`, the test pins and the fourth site build. `playbooks/ktl-sidecar-skill.md`, `playbooks/ktl-librarian-skill.md`, `explanation/skillwiki.md` and `playbooks/website.md` were edited since a person confirmed them; each label says so until the curator looks again.
 
 ## 2026-12-17

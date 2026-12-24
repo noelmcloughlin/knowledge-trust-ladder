@@ -436,8 +436,8 @@ fi
 if [ -n "$schema" ]; then
   if [ "$leads" = 1 ]; then lead="the exhibit leads the home page in its place"; else lead="the home page leads with it"; fi
   ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and $lead"
-elif [ -f "$root/.lokf/schema/domain.yaml" ]; then
-  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/domain.yaml, the domain vocabulary the bundle is written in, and the home page does not lead with it"
+elif [ -f "$root/.lokf/schema/catalogue.yaml" ]; then
+  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/catalogue.yaml, the domain vocabulary the bundle is written in, and the home page does not lead with it"
 else
   info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for LOKF core, the schema the bundle is written in, and the home page does not lead with it"
 fi

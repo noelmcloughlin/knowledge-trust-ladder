@@ -2068,7 +2068,7 @@ def test_the_release_packs_the_domain_vocabulary_the_justfile_names(tmp_path):
     def attempt(line, files=()):
         host = tmp_path / f"host{len(list(tmp_path.iterdir()))}"
         write(host / ".lokf" / "justfile", f'set shell := ["bash", "-cu"]\n{line}\n')
-        write(host / ".lokf" / "domain.yaml", "id: https://x.example/schema\nname: x\nimports:\n  - linkml:types\n  - lokf\n")
+        write(host / ".lokf" / "catalogue.yaml", "id: https://x.example/schema\nname: x\nimports:\n  - linkml:types\n  - lokf\n")
         write(host / ".lokf" / "lokf.yaml", "id: https://w3id.org/lokf\n")
         write(host / ".lokf" / ".venv" / "bin" / "python", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n').chmod(0o755)
         for rel, text in files:
@@ -2076,7 +2076,7 @@ def test_the_release_packs_the_domain_vocabulary_the_justfile_names(tmp_path):
         (host / "temp" / "release").mkdir(parents=True)
         return run(["bash", script], cwd=host, env={"RUNNER_TEMP": host / "temp", "TAG": "v1.2.3", "NAME": "host"}), host / "temp" / "release"
 
-    r, out = attempt('schema := "domain.yaml"')
+    r, out = attempt('schema := "catalogue.yaml"')
     assert r.rc == 0 and read(out / "schema-v1.2.3-host.yaml") == "id: https://x.example/schema\nname: x\nimports:\n  - linkml:types\n  - lokf\n", r.out
     assert run(["sha256sum", "-c", "schema-v1.2.3-host.yaml.sha256"], cwd=out).rc == 0
     r, out = attempt('schema := ""')

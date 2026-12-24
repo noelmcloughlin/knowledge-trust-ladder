@@ -13,7 +13,7 @@ sources:
     excerpt: 'In the sidecar''s `justfile`, set the one variable: `schema := "schema/<slug>.yaml"`. The `lokf-validate`, `lokf-check-refs`, `lokf-convert` and `lokf-serve` recipes pass it as `--schema`'
   - resource: skills/ktl-curator/references/domain-vocabularies.md
     id: curator-sidecar-domain-yaml
-    excerpt: "The sidecar includes one domain vocabulary: `domain.yaml`, for a bundle that federates other bundles"
+    excerpt: "The sidecar includes one domain vocabulary: `catalogue.yaml`, for a bundle that federates other bundles"
   - resource: docs/how-it-works.md
     id: how-it-works-vocabulary-stops-fitting
     excerpt: typically in a deep or safety-critical domain such as medicine, law, finance or safety engineering
@@ -26,7 +26,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/lokf
 generated:
   by: process:ktl-librarian
-  at: "2026-12-08T22:44:46Z"
+  at: "2026-12-24T02:45:45Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -41,7 +41,7 @@ It sits in `.lokf/schema/`, beside a pinned copy of LOKF's `lokf.yaml`. The `sch
 
 A domain vocabulary is not a [domain schema](domain-schema.md), which models a domain in a LinkML project and never imports LOKF. `lokf adapt` reads a published release of a domain schema and writes a domain vocabulary from it, and the librarian writes one by hand when only the bundle needs it.
 
-One domain vocabulary is released with the sidecar: `domain.yaml`, for a bundle that federates other bundles, as the curator's `domain-vocabularies.md` says.[^curator-sidecar-domain-yaml] When bundles are federated, each domain vocabulary is released with its bundle.
+One domain vocabulary is released with the sidecar: `catalogue.yaml`, for a bundle that federates other bundles, as the curator's `domain-vocabularies.md` says.[^curator-sidecar-domain-yaml] When bundles are federated, each domain vocabulary is released with its bundle.
 
 [^how-it-works-vocabulary-stops-fitting]: docs/how-it-works.md, the first paragraph under "When the vocabulary stops fitting"
 [^domain-vocabulary-schema-line]: skills/ktl-librarian/references/domain-vocabulary.md, step 4, "Name the domain vocabulary"

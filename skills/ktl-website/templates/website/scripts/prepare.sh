@@ -211,14 +211,14 @@ for model in ${linkml:+"$root/$linkml"/src/*/schema/*.yaml} "$root"/src/*/schema
 done
 
 # With no schema of its own, the repository still has the one its bundle is
-# written in: the domain vocabulary in .lokf/schema/domain.yaml, on a host
+# written in: the domain vocabulary in .lokf/schema/catalogue.yaml, on a host
 # whose bundle federates others, or else LOKF core, the copy in .lokf/schema/
 # that a domain vocabulary imports, or else the one in the lokf package the
 # sidecar installs. core.txt holds LOKF core's version, and source.txt the
 # path of the file shown, when the repository has it.
 if [ ! -d "$out/schema" ]; then
   core="$root/.lokf/schema/lokf.yaml"
-  for model in "$root/.lokf/schema/domain.yaml" "$core"; do
+  for model in "$root/.lokf/schema/catalogue.yaml" "$core"; do
     [ -f "$model" ] || continue
     gendoc "$model"
     echo "${model#"$root/"}" >"$out/schema/source.txt"

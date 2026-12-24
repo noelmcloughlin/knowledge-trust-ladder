@@ -533,8 +533,8 @@ SCHEMA_FILE = "id: https://acme.example/schema/{0}\nname: {0}\nimports:\n  - lin
 @pytest.mark.parametrize("files, line, want", [
     ({".lokf/acme.yaml": "acme", ".lokf/lokf.yaml": "lokf"}, "acme.yaml", r"^info    schema +schema files at the root of \.lokf/: acme\.yaml lokf\.yaml - git mv them into \.lokf/schema/"),
     ({".lokf/schema/acme.yaml": "acme", ".lokf/schema/lokf.yaml": "lokf"}, "schema/acme.yaml", None),
-    ({".lokf/schema/domain.yaml": "domain", ".lokf/domain.yaml": "domain"}, "domain.yaml", r"^warn    schema +both \.lokf/ and \.lokf/schema/ hold domain\.yaml - keep the copy in schema/, git rm the other"),
-    ({".lokf/schema/domain.yaml": "domain", ".lokf/domain.yaml": "domain", ".lokf/acme.yaml": "acme"}, "schema/domain.yaml", r"^info    schema +schema files at the root of \.lokf/: acme\.yaml - git mv"),
+    ({".lokf/schema/catalogue.yaml": "domain", ".lokf/catalogue.yaml": "domain"}, "catalogue.yaml", r"^warn    schema +both \.lokf/ and \.lokf/schema/ hold catalogue\.yaml - keep the copy in schema/, git rm the other"),
+    ({".lokf/schema/catalogue.yaml": "domain", ".lokf/catalogue.yaml": "domain", ".lokf/acme.yaml": "acme"}, "schema/catalogue.yaml", r"^info    schema +schema files at the root of \.lokf/: acme\.yaml - git mv"),
     ({".lokf/lokf.yaml": "lokf"}, "../.linkml/src/acme/schema/acme.yaml", None),
     ({".lokf/lokf.yaml": "lokf", ".lokf/schema/lokf.yaml": "lokf"}, "../.linkml/src/acme/schema/acme.yaml", None),
 ], ids=["at the root", "in the folder", "a copy left behind", "a stray file beside a copy left behind", "a linkml-sidecar schema", "a linkml-sidecar schema beside a copy in the folder"])

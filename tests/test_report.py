@@ -2837,12 +2837,12 @@ def test_without_a_verdict_on_the_excerpts_the_work_list_says_none_holds(quoting
 
 
 def test_the_toolkit_checks_excerpts_with_the_domain_vocabulary_the_justfile_names(quoting):
-    write(quoting / ".lokf" / "justfile", 'bundle := "knowledge"\nschema := "schema/domain.yaml"\n')
-    write(quoting / ".lokf" / "schema" / "domain.yaml", "id: https://acme.example/schema\n")
+    write(quoting / ".lokf" / "justfile", 'bundle := "knowledge"\nschema := "schema/catalogue.yaml"\n')
+    write(quoting / ".lokf" / "schema" / "catalogue.yaml", "id: https://acme.example/schema\n")
     calls = toolkit(quoting, HOLDS, 0)
     report(quoting, "worklist")
     folder, _, args = read(calls).strip().partition(" ")
-    assert folder == str((quoting / ".lokf" / "schema").resolve()) and args.startswith("validate --schema domain.yaml --check-excerpts "), (
+    assert folder == str((quoting / ".lokf" / "schema").resolve()) and args.startswith("validate --schema catalogue.yaml --check-excerpts "), (
         f"the toolkit was not run from the schema's folder with --schema: {read(calls)}"
     )
 

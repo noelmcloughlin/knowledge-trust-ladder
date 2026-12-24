@@ -67,7 +67,7 @@ on:
     paths:
       - ".lokf/knowledge/**"
       - ".lokf/schema/**"
-      - ".lokf/domain.yaml"
+      - ".lokf/catalogue.yaml"
       - ".lokf/lokf.yaml"
       - ".lokf/justfile"
       - ".lokf/pyproject.toml"
@@ -400,7 +400,7 @@ jobs:
       # the release of a member in a private or internal repository, which
       # the job's own token cannot read. Everything the build downloads is
       # a file a member concept names, checked against the checksum a
-      # person confirmed, or a zip that a member domain's released lock
+      # person confirmed, or a zip that a member catalogue's released lock
       # names, checked against the checksum in that lock. The build checks
       # the previous workspace's attestation before it holds a member from
       # it.

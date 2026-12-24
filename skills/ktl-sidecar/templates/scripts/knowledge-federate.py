@@ -2,19 +2,21 @@
 # The federation build of a domain host. It builds the workspace from the
 # domain bundle, proposes moving the domain's members to newer releases, and
 # reads the workspace. A domain is a thin LOKF bundle whose concepts are
-# other bundles. Each is a `MemberBundle`, or a `MemberDomain` when that
+# other bundles. Each is a `MemberBundle`, or a `MemberCatalogue` when that
 # bundle is a domain in turn, and names one released zip and its checksum.
 # For a bundle that releases no zip, the concept names the concepts.jsonld
 # that the bundle's site serves, with that file's checksum. The schema is
-# .lokf/schema/domain.yaml, and the design is at
-# https://w3id.org/ktl/docs/federation/.
+# .lokf/schema/catalogue.yaml, and the design is at
+# https://w3id.org/ktl/docs/federation/. A bundle released before the
+# schema took that name types its concepts `Domain` and `MemberDomain`, and
+# the build reads those names as it reads the new ones.
 #
 # The build resolves the members into a lock, and fetches and verifies each
 # file. It registers and exports each bundle with the lokf toolkit, loads one
 # named graph per bundle, gates the links between bundles, and swaps the new
-# workspace for the old. It takes each member, and the top Domain concept's
+# workspace for the old. It takes each member, and the top Catalogue concept's
 # settings, as a person last confirmed them. It follows a member that is a
-# domain in turn as deep as the top Domain concept's `max_depth` allows. It
+# domain in turn as deep as the top Catalogue concept's `max_depth` allows. It
 # runs no agent, and it never writes to the bundle.
 #
 # Run it from the host's sidecar environment, so it uses the lokf and
@@ -145,11 +147,11 @@ JOB_TOKEN = os.environ.pop("KNOWLEDGE_FEDERATE_TOKEN", "")
 # Where a member may be fetched from: by default only http and https to a
 # public address, since a check fetches the address a pull request proposes
 # before any person has read it. --allow-local adds local paths and private
-# addresses, and a confirmed `private_addresses: allow` on the top Domain
+# addresses, and a confirmed `private_addresses: allow` on the top Catalogue
 # concept adds private addresses.
 ALLOW_LOCAL = False
 ALLOW_PRIVATE = False
-# How many tiers of members a build follows unless the top Domain concept's
+# How many tiers of members a build follows unless the top Catalogue concept's
 # `max_depth` says otherwise; the domain's own members are tier 1.
 DEFAULT_MAX_DEPTH = 3
 # A bundle's sensitivity, lowest first: the words knowledge-ingest.py uses
@@ -187,7 +189,7 @@ def named_digest(checksum) -> str:
     """The sha256 digest a distribution's checksum names, lowercase, or "" when it names none.
 
     LOKF writes a checksum as {algorithm: sha256, checksum_value: <hex>}.
-    A member domain's older release may name the string sha256:<hex> in its
+    A member catalogue's older release may name the string sha256:<hex> in its
     member concepts, so the build reads both forms.
     """
     if isinstance(checksum, dict):
@@ -253,7 +255,7 @@ def read_frontmatter(path: pathlib.Path) -> dict:
 
 
 class Member:
-    """One MemberBundle or MemberDomain concept, resolved: where its zip is and what it must be."""
+    """One MemberBundle or MemberCatalogue concept, resolved: where its zip is and what it must be."""
 
     def __init__(self, concept_path: pathlib.Path, data: dict, parent_iri: str, tier: int, ancestors: tuple[str, ...] = (), concept_iri: str = ""):
         self.concept_path = concept_path
@@ -268,9 +270,9 @@ class Member:
         self.concepts = [concept_iri] if concept_iri else []
         self.ancestors = tuple(ancestors)
         self.tier = tier
-        # A MemberDomain says the zip is a domain. A MemberBundle whose zip
+        # A MemberCatalogue says the zip is a domain. A MemberBundle whose zip
         # holds one is followed too, and is_domain then says so in the lock.
-        self.declared_domain = str(data.get("type") or "") == "MemberDomain"
+        self.declared_domain = str(data.get("type") or "") in MEMBER_CATALOGUE_TYPES
         self.is_domain = self.declared_domain
         self.base_iri = str(data.get("base_iri") or "")
         self.version = str(data.get("version") or "")
@@ -318,7 +320,7 @@ class Member:
         # A further distribution ending .yaml is the bundle's schema, which
         # knowledge-release.yaml attaches beside the zip. The build validates
         # the bundle against it instead of LOKF core alone. One named
-        # workspace-*.zip is the workspace a member domain built for that
+        # workspace-*.zip is the workspace a member catalogue built for that
         # release, whose lock says which release of each member it took.
         self.schema_url = self.schema_name = self.schema_sha256 = ""
         self.workspace_url = self.workspace_name = self.workspace_sha256 = ""
@@ -390,14 +392,20 @@ class Member:
         return entry
 
 
+# The classes of the catalogue vocabulary that type a concept, with the names
+# the schema gave them before, which a released zip keeps for good.
+CATALOGUE_TYPES = ("Catalogue", "Domain")
+MEMBER_CATALOGUE_TYPES = ("MemberCatalogue", "MemberDomain")
+
+
 def read_domain(knowledge: pathlib.Path):
-    """The Domain concepts and the member concepts (MemberBundle or MemberDomain) of one bundle folder, each one that is not current left out."""
+    """The Catalogue concepts and the member concepts (MemberBundle or MemberCatalogue) of one bundle folder, each one that is not current left out, under the schema's old names too."""
     from lokf.model import load_bundle
 
     bundle = load_bundle(knowledge)
     domains, members = [], []
     for c in bundle.concepts:
-        if c.type not in ("Domain", "MemberBundle", "MemberDomain"):
+        if c.type not in (*CATALOGUE_TYPES, "MemberBundle", *MEMBER_CATALOGUE_TYPES):
             continue
         status = str(c.data.get("status") or "")
         if status == "deprecated":
@@ -412,18 +420,18 @@ def read_domain(knowledge: pathlib.Path):
             # concept out, as a retired one is.
             say(f"{bundle.iri(c)}: status {' '.join(status.split())!r} is none of draft, stable and deprecated, so it is not current; left out")
             continue
-        (domains if c.type == "Domain" else members).append(c)
+        (domains if c.type in CATALOGUE_TYPES else members).append(c)
     return bundle, domains, members
 
 
 def top_domain(bundle, domains):
-    """The one Domain concept no other Domain in the bundle contains: the top of a build that starts here, whatever domain names this bundle in turn."""
+    """The one Catalogue concept no other Catalogue in the bundle contains: the top of a build that starts here, whatever catalogue names this bundle in turn."""
     if not domains:
-        raise Failed(f"{bundle.root}: no concept of type Domain; this bundle is not a domain")
+        raise Failed(f"{bundle.root}: no concept of type Catalogue; this bundle is not a domain catalogue")
     iris = {bundle.iri(d) for d in domains}
     tops = [d for d in domains if not any(t in iris for t in (d.data.get("isPartOf") or []))]
     if len(tops) != 1:
-        raise Failed(f"{bundle.root}: expected one top Domain concept, found {len(tops)}")
+        raise Failed(f"{bundle.root}: expected one top Catalogue concept, found {len(tops)}")
     return tops[0]
 
 
@@ -515,7 +523,7 @@ def confirmed_text(concept, iri: str, path_iri: str, history: bool) -> tuple[dic
 
 
 def as_built(released: tuple[dict, str] | None, iri: str, concept: dict) -> tuple[dict | None, str]:
-    """A member domain's member as that domain's build took it, from the lock in the workspace it released, or None.
+    """A member catalogue's member as that domain's build took it, from the lock in the workspace it released, or None.
 
     `released` is that lock and the workspace's file name. The entry is
     found by the member concept's IRI, which a lock records from format 3 on.
@@ -541,7 +549,7 @@ def entry_data(entry: dict, title) -> dict:
         if isinstance(extra, dict):
             dists.append({"name": pathlib.PurePosixPath(urllib.parse.urlparse(str(extra.get("url") or "")).path).name,
                           "access_url": extra.get("url"), "checksum": sha256_checksum(extra.get("sha256"))})
-    data = {"type": "MemberDomain" if entry.get("kind") == "domain" else "MemberBundle", "title": title,
+    data = {"type": "MemberCatalogue" if entry.get("kind") == "domain" else "MemberBundle", "title": title,
             "base_iri": entry.get("base_iri"), "version": entry.get("version"), "release": entry.get("release"), "distribution": dists}
     if entry.get("sensitivity"):
         data["sensitivity"] = entry["sensitivity"]
@@ -553,7 +561,7 @@ def take_confirmed(bundle, concepts, history: bool, waiting: list[dict], release
 
     Each comes with its IRI, and with the version its concept names now when
     it is built at an earlier one, so an error can say what waits. Without
-    `history` (a member domain's zip), one that waits is taken from the lock
+    `history` (a member catalogue's zip), one that waits is taken from the lock
     in `released`, when that lock records it.
     """
     taken = []
@@ -596,7 +604,7 @@ def sensitivity_refusal(member, clearance: str, visibility) -> str:
 
     Section 11.5 of the LOKF specification has a registry refuse a member its
     owner has not cleared, because metadata cleared piece by piece can
-    identify someone when aggregated. The clearance is the top Domain
+    identify someone when aggregated. The clearance is the top Catalogue
     concept's `sensitivity`, as a person confirmed it. A confidential bundle
     joins no workspace, and an internal one only a workspace built in a
     private or internal repository.
@@ -608,7 +616,7 @@ def sensitivity_refusal(member, clearance: str, visibility) -> str:
         return f"{member.slug}: its sensitivity is confidential, and a confidential bundle joins no workspace"
     if SENSITIVITY.index(s) > SENSITIVITY.index(clearance):
         return (f"{member.slug}: its sensitivity is {s}, and the domain has cleared {clearance} only; a person clears {s} "
-                f"by confirming `sensitivity: {s}` on the Domain concept, or the member leaves")
+                f"by confirming `sensitivity: {s}` on the Catalogue concept, or the member leaves")
     if s == "internal":
         seen = visibility()
         if seen not in ("private", "internal"):
@@ -679,7 +687,7 @@ def connect_public(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_addre
     for *_, sockaddr in infos:
         if private_address(sockaddr[0]):
             raise Failed(f"{host} resolves to {sockaddr[0]}, a private address, which a member is not fetched from unless a "
-                         "person confirms private_addresses: allow on the Domain concept, or the build runs with --allow-local")
+                         "person confirms private_addresses: allow on the Catalogue concept, or the build runs with --allow-local")
     last: OSError | None = None
     for family, kind, proto, _, sockaddr in infos:
         sock = socket.socket(family, kind, proto)
@@ -722,7 +730,7 @@ class PublicHTTPSHandler(urllib.request.HTTPSHandler):
 
 
 def allow_private_from(top, domain_iri: str, bundle, confirmed: dict | None) -> None:
-    """Let the build reach private addresses when a person confirmed `private_addresses: allow` on the top Domain concept.
+    """Let the build reach private addresses when a person confirmed `private_addresses: allow` on the top Catalogue concept.
 
     Unlike the other settings, a check (--verify-only) does not take it as
     it stands: a pull request that sets it would open the runner's network
@@ -748,7 +756,7 @@ def refuse_private(url: str) -> None:
     host = urllib.parse.urlparse(url).hostname
     if private_host(host):
         raise Failed(f"{url}: {host} is a private address, which a member is not fetched from unless a person confirms "
-                     "private_addresses: allow on the Domain concept, or the build runs with --allow-local")
+                     "private_addresses: allow on the Catalogue concept, or the build runs with --allow-local")
 
 
 class Redirects(urllib.request.HTTPRedirectHandler):
@@ -1435,11 +1443,11 @@ WORKSPACE_LOCK = "workspace/workspace.lock.yaml"
 
 
 def released_lock(member: Member, domain_iri: str | None, cache: pathlib.Path, max_bytes: int, attest: bool) -> tuple[dict, str] | None:
-    """The lock in the workspace a member domain released, checked, with the workspace's file name; None when its concept names none.
+    """The lock in the workspace a member catalogue released, checked, with the workspace's file name; None when its concept names none.
 
     The zip is checked against its checksum and attestation, as a bundle zip
     is, and only its lock is read. The lock must name the member's base_iri
-    and, when `domain_iri` is given, that Domain concept from the member's
+    and, when `domain_iri` is given, that Catalogue concept from the member's
     zip, so that one domain's workspace never stands in for another's. The
     members script unpacks no zip on a move, so it checks only the base_iri.
     """
@@ -1987,7 +1995,7 @@ PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 SELECT ?member ?title (MAX(?e) AS ?edited) (MAX(?at) AS ?lastConfirmed) WHERE {
   GRAPH ?g {
     ?member rdf:type|schema:additionalType ?t ; schema:name ?title .
-    FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberDomain"))
+    FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberCatalogue") || STRENDS(STR(?t), "MemberDomain"))
     { ?member prov:wasGeneratedBy ?gen . } UNION { ?member lokf:revised ?gen . }
     ?gen prov:endedAtTime ?e .
     OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
@@ -2093,7 +2101,7 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
     top = top_domain(bundle, domains)
     domain_iri = bundle.iri(top)
     # The gate policy, the depth and the clearance are the domain's claims too:
-    # a build takes them as a person last confirmed the Domain concept, the
+    # a build takes them as a person last confirmed the Catalogue concept, the
     # defaults when no person has, and --verify-only as they stand.
     settings, how = (top.data, "") if args.verify_only else confirmed_text(top, domain_iri, bundle.resolve(top.concept_id), True)
     if settings is None:
@@ -2108,7 +2116,7 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
         raise Failed(f"{top.path}: unowned_targets must be fail or report, not {policy!r}")
     clearance = str(settings.get("sensitivity") or "public")
     if clearance not in SENSITIVITY[:2]:
-        raise Failed(f"{top.path}: sensitivity on the Domain concept is the most sensitive member its workspace may hold, public or internal, not {clearance!r}")
+        raise Failed(f"{top.path}: sensitivity on the Catalogue concept is the most sensitive member its workspace may hold, public or internal, not {clearance!r}")
     # A clearance lowered in the text as it stands counts at once, as a
     # member's raised sensitivity does: a person confirms what clears more.
     standing = str(top.data.get("sensitivity") or "public")
@@ -2281,9 +2289,9 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
         if sub_domains:
             member.is_domain = True
             if not member.declared_domain:
-                say(f"{member.slug}: its zip is a domain; type the concept MemberDomain, so that `members` names the workspace that domain releases")
+                say(f"{member.slug}: its zip is a domain; type the concept MemberCatalogue, so that `members` names the workspace that domain releases")
             if depth >= max_depth:
-                raise Failed(f"{member.slug}: a domain at tier {depth}, and this domain's max_depth is {max_depth}; set max_depth on the Domain concept to follow it")
+                raise Failed(f"{member.slug}: a domain at tier {depth}, and this domain's max_depth is {max_depth}; set max_depth on the Catalogue concept to follow it")
             sub_top = top_domain(sub_bundle, sub_domains)
             sub_iri = sub_bundle.iri(sub_top)
             # That domain's person confirms its members, so a check here
@@ -2307,9 +2315,9 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
                 queue.append((below, depth + 1))
             say(f"{member.slug}: a domain of {len(sub_members)} members, followed")
         elif member.declared_domain:
-            raise Failed(f"{member.slug}: the concept is a MemberDomain, but the zip holds no concept of type Domain")
+            raise Failed(f"{member.slug}: the concept is a MemberCatalogue, but the zip holds no concept of type Catalogue")
         elif member.workspace_url:
-            raise Failed(f"{member.slug}: the concept names a workspace, {member.workspace_name}, but its zip holds no concept of type Domain")
+            raise Failed(f"{member.slug}: the concept names a workspace, {member.workspace_name}, but its zip holds no concept of type Catalogue")
     lock = {
         "knowledge_federate_lock": "4",
         "domain": domain_iri,
@@ -2572,7 +2580,7 @@ def write_index(new: pathlib.Path, domain_title: str, domain_iri: str, snapshot_
     lines = [f"# {domain_title}: the workspace", "",
              f"The graph built from the releases the domain <{domain_iri}> names, one named graph per bundle, named by that bundle's `base_iri`, with the lock as a graph of its own, <{snapshot_iri}>. Built on {today}; the members and their versions below are the lock's, 'Named by' is the bundle whose domain concept names each (two when two domains name one bundle at one release), and each health line is that member's own at the release named, computed when this was built. A trust label is never stored: `queries/labels.rq` computes each from the events at the moment it runs.",
              "", "Read a member's own `index.md` first, then its concepts; `export/<slug>/concepts.jsonld` holds every concept of a bundle with its body.", "",
-             *(["It holds internal metadata, which a person cleared on the Domain concept: keep it inside the organisation. The federation workflow attaches it to the release and leaves it off the site.", ""]
+             *(["It holds internal metadata, which a person cleared on the Catalogue concept: keep it inside the organisation. The federation workflow attaches it to the release and leaves it off the site.", ""]
                if sensitivity != "public" else []),
              "## Members", "", "| Bundle | Version | Namespace | Named by | Licence | Health at this release |", "| --- | --- | --- | --- | --- | --- |"]
 
@@ -2618,7 +2626,7 @@ def write_index(new: pathlib.Path, domain_title: str, domain_iri: str, snapshot_
             kept = f"built at {cell(w['built'])}" if w.get("built") else "left out"
             lines.append(f"- {angled(w['concept'])}: {cell(w['proposed']) or 'a release'} waits; {kept}.")
     lines += ["", "## Files", "",
-              "- `workspace.lock.yaml`: one entry per member, with its zip, checksum and namespace and the member concepts that name it. An entry also names the schema released with its bundle when there is one, and for a member domain the workspace it released when its concept names one. Under `links`, the lock counts the links between members; under `graphs`, it says where each graph lies in `graph.nq`, with its digest, and which other bundles' namespaces it names, so the MCP server loads a graph only when a walk reaches it; under `waiting`, it lists each member concept that waits for a person's confirmation; under a member's `held`, why it is held at its last good state; and under `unfetched`, each member left out because its file could not be fetched.",
+              "- `workspace.lock.yaml`: one entry per member, with its zip, checksum and namespace and the member concepts that name it. An entry also names the schema released with its bundle when there is one, and for a member catalogue the workspace it released when its concept names one. Under `links`, the lock counts the links between members; under `graphs`, it says where each graph lies in `graph.nq`, with its digest, and which other bundles' namespaces it names, so the MCP server loads a graph only when a walk reaches it; under `waiting`, it lists each member concept that waits for a person's confirmation; under a member's `held`, why it is held at its last good state; and under `unfetched`, each member left out because its file could not be fetched.",
               "- `lokf-registry.yaml` and `registry.jsonld`: the registry the LOKF specification's section 11 describes, which routes any IRI to its owner by the longest `base_iri` prefix.",
               "- `graph.nq`: every bundle's triples in its own named graph, plus the lock graph, as N-Quads, graph by graph in IRI order and each graph's lines sorted.",
               "- `graph.json`: every bundle's concepts and typed relations as cytoscape.js elements, each node naming its bundle, with the links between bundles marked `cross`.",
@@ -3047,7 +3055,7 @@ def verify_schema(member: Member, cache: pathlib.Path, attest: bool, max_bytes: 
 
 
 def verify_workspace(member: Member, cache: pathlib.Path, max_bytes: int, attest: bool, domain_iri: str | None = None) -> str:
-    """The workspace a member domain released, fetched and checked as the build checks it; the verdict as one clause, or "" when there is none."""
+    """The workspace a member catalogue released, fetched and checked as the build checks it; the verdict as one clause, or "" when there is none."""
     if not released_lock(member, domain_iri, cache, max_bytes, attest):
         return ""
     return f"; workspace {member.workspace_name} checked, and its lock is that domain's"
@@ -3205,7 +3213,7 @@ def served_add(spec: str, knowledge: pathlib.Path, domain_iri: str, cache: pathl
     body = (f"# Overview\n\nThis member is the knowledge bundle the site at <{folder}/> serves, which releases no zip.{quoted}"
             f" Its site served `{dist['name']}`, every concept's frontmatter and body as lokf export writes them, on {day};"
             f" the build fetches that file, checks it against the checksum here, and writes it out as the bundle. Its {count} concepts are in the namespace `{base}`.{in_turn}\n")
-    fm = {"type": "MemberDomain" if sub_domains else "MemberBundle", "genre": "reference", "title": title,
+    fm = {"type": "MemberCatalogue" if sub_domains else "MemberBundle", "genre": "reference", "title": title,
           "description": f"The bundle the site at {folder}/ serves, as its concepts.jsonld on {day}.", "resource": folder + "/",
           "base_iri": base, "version": day, "release": folder + "/", "distribution": [dist], "isPartOf": [domain_iri]}
     ops.append({"op": "create", "path": where, "frontmatter": fm, "body": body,
@@ -3240,7 +3248,7 @@ def move_member(c, cache: pathlib.Path, book: pathlib.Path, args, ops: list[dict
     confirmed = confirmed_by_person(c.data)
     if tag == member.version:
         # A domain host attaches its workspace after its bundle zip, so a
-        # member domain moved in between names none, and this proposes the
+        # member catalogue moved in between names none, and this proposes the
         # workspace once the release has it. A run of that workflow started
         # by hand attaches the workspace again with other bytes, since its
         # index carries the day it was built, so this proposes the new
@@ -3407,7 +3415,7 @@ def _members(args, tmp: pathlib.Path) -> int:
             raise Failed(f"{owner}/{repo}: the zip's index.md names no base_iri")
         check_namespace(f"{owner}/{repo}", base_iri, taken)
         taken[base_iri] = path[:-3]
-        # A release that holds a Domain concept is a domain in turn, whose
+        # A release that holds a Catalogue concept is a domain in turn, whose
         # members the build follows. The concept also names the workspace the
         # release carries, checked as the build checks it, so that a member
         # that waits there is built at the release that domain's build took.
@@ -3438,7 +3446,7 @@ def _members(args, tmp: pathlib.Path) -> int:
                 + f", and the release workflow attached the bundle as `{zip_asset['name']}`, with a `.sha256` file and a build attestation"
                 + (f", and the bundle's schema as `{probe.schema_name}`" if probe.schema_url else "")
                 + f". Its concepts are in the namespace `{base_iri}`.{in_turn}\n")
-        fm = {"type": "MemberDomain" if sub_domains else "MemberBundle", "genre": "reference", "title": title, "description": description, "resource": release_url,
+        fm = {"type": "MemberCatalogue" if sub_domains else "MemberBundle", "genre": "reference", "title": title, "description": description, "resource": release_url,
               "base_iri": base_iri, "version": tag, "release": release_url, "distribution": distribution, "isPartOf": [domain_iri]}
         ops.append({"op": "create", "path": path, "frontmatter": fm, "body": body,
                     "log": f"**Added**: {title}, {owner}/{repo} at {tag}; a person confirms the member to admit it."})
