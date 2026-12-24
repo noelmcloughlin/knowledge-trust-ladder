@@ -2256,38 +2256,31 @@ def test_the_agent_s_exit_status_is_read_after_the_agent_whether_it_passed_or_fa
 
 
 def test_keep_checks_out_nothing_and_adds_the_record_to_its_own_branch():
-    """keep holds the write token, so it runs no repository code: no checkout and no shell step. Its branch does not start with knowledge-librarian/, so earlier never takes the records pull request for one of the librarian's."""
+    """keep holds the write token, so it runs no repository code: no checkout and no shell step. It does not open a pull request, so it does not need a scope for one."""
     text = read(LIBRARIAN_YAML)
     jobs = yaml.safe_load(text)["jobs"]
     keep = section(text, r"^  keep:")
-    assert jobs["keep"]["permissions"] == {"contents": "write", "pull-requests": "write"}, jobs["keep"]["permissions"]
+    assert jobs["keep"]["permissions"] == {"contents": "write"}, jobs["keep"]["permissions"]
     assert jobs["keep"]["needs"] == ["earlier", "record"], jobs["keep"]["needs"]
     assert not any("run" in s for s in jobs["keep"]["steps"]), "keep runs a shell step"
     assert "actions/checkout" not in keep and not re.search(r"AGENT_|secrets\.", keep), "keep checks out the repository or reads an agent setting"
     assert "const branch = 'knowledge-run-records';" in keep
-    assert not re.search(r"knowledge-librarian/", keep), "keep's branch could be taken for one of the librarian's"
+    assert not re.search(r"\.pulls\.|updateRef|force", keep), "keep reads or opens a pull request, or moves its branch back"
     download = next(s for s in jobs["keep"]["steps"] if "download-artifact" in str(s.get("uses", "")))
     assert download["with"]["name"] == "librarian-run-record", download
 
 
+# The API the keep job's script calls, with no pull requests in it, so a
+# script that reads or opens one fails.
 KEEP_HARNESS = r"""
 const s = JSON.parse(process.env.STATE), calls = [];
 const err = (status, message) => Object.assign(new Error(message), { status });
 const github = {
-  paginate: async (fn, a) => (await fn(a)).data,
   rest: {
     repos: {
       get: async () => ({ data: { default_branch: 'main' } }),
-      getContent: async () => { throw err(404, 'Not Found'); },
-      createOrUpdateFileContents: async () => { calls.push('add'); },
-    },
-    pulls: {
-      list: async (a) => ({ data: a.state === 'closed' && s.closed ? [{ head: { sha: s.closed } }] : [] }),
-      create: async () => {
-        if (s.refuse) throw err(403, 'GitHub Actions is not permitted to create or approve pull requests.');
-        calls.push('open');
-        return { data: { number: 9, html_url: 'u' } };
-      },
+      getContent: async () => { if (s.kept) return { data: {} }; throw err(404, 'Not Found'); },
+      createOrUpdateFileContents: async (a) => { calls.push(`add: ${a.branch} ${a.path}`); },
     },
     git: {
       getRef: async (a) => {
@@ -2295,8 +2288,7 @@ const github = {
         if (!s.tip) throw err(404, 'Not Found');
         return { data: { object: { sha: s.tip } } };
       },
-      createRef: async () => { calls.push('create'); },
-      updateRef: async () => { calls.push('reset'); },
+      createRef: async (a) => { calls.push(`create: ${a.ref} ${a.sha}`); },
     },
   },
 };
@@ -2310,27 +2302,24 @@ run(github, { repo: { owner: 'acme', repo: 'host' } }, core, require).then(() =>
 @pytest.mark.parametrize(
     ("state", "expected"),
     [
-        ({}, ["create", "add", "open"]),
-        ({"tip": "t1", "closed": "t1"}, ["reset", "add", "open"]),
-        ({"tip": "t2", "closed": "t1"}, ["add", "open"]),
-        ({"tip": "t1", "refuse": True}, ["add", "failed"]),
+        ({}, ["create: refs/heads/knowledge-run-records base", "add: knowledge-run-records .lokf/runs/2026-12-15-1-1.yaml"]),
+        ({"tip": "t1"}, ["add: knowledge-run-records .lokf/runs/2026-12-15-1-1.yaml"]),
+        ({"tip": "t1", "kept": True}, ["failed: .lokf/runs/2026-12-15-1-1.yaml is already on knowledge-run-records, and a record is never edited"]),
     ],
-    ids=["no branch", "the last pull request held the tip", "records no pull request held", "pull requests refused"],
+    ids=["no branch", "a branch of records", "the record is there"],
 )
-def test_keep_starts_its_branch_again_only_once_a_pull_request_held_its_records(tmp_path, state, expected):
-    """A record whose pull request GitHub refused stays on the branch for the next run, and the job names the setting."""
+def test_keep_adds_each_record_to_its_branch_and_opens_no_pull_request(tmp_path, state, expected):
+    """The first record starts the branch from the default branch, and each later one adds a commit to it, whether or not a pull request from an earlier copy of the workflow is open."""
     steps = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]["keep"]["steps"]
     script = next(s for s in steps if "github-script" in str(s.get("uses", "")))["with"]["script"]
     write(tmp_path / "2026-12-15-1-1.yaml", "run: 1\n")
-    result = run(["node", "-e", KEEP_HARNESS], env={"SCRIPT": script, "STATE": json.dumps(state), "RECORD_DIR": str(tmp_path)}, stdout_only=True)
-    calls = json.loads(result.out.splitlines()[-1])
-    assert [c.split(":")[0] for c in calls] == expected, calls
-    if state.get("refuse"):
-        assert "Allow GitHub Actions to create and approve pull requests" in calls[-1] and "waits on the branch knowledge-run-records" in calls[-1], calls
+    result = run(["node", "-e", KEEP_HARNESS], env={"SCRIPT": script, "STATE": json.dumps(state), "RECORD_DIR": str(tmp_path)})
+    assert result.rc == 0, result.out
+    assert json.loads(result.out.splitlines()[-1]) == expected
 
 
 def test_the_gate_checks_the_run_records_again():
-    """record checked each record before keep wrote it; the gate checks the records on the branch again, so one edited by hand is refused."""
+    """record checked each record before keep wrote it; the gate checks again the records a branch it runs on holds, so one edited by hand is refused."""
     steps = yaml.safe_load(read(REGISTRAR_YAML))["jobs"]["validate"]["steps"]
     step = next(s for s in steps if s.get("name") == "Check the run records")
     assert "uv run --locked python scripts/knowledge-runs.py check" in step["run"] and step["working-directory"] == ".lokf", step

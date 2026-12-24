@@ -24,17 +24,20 @@ name: Knowledge Librarian
 # nothing it made from it. `apply`, on a runner the agent never shared, with
 # a read-only token, applies that file with the default branch's pen and
 # toolkit, validates the result and hands `publish` the bundle change as a
-# patch artifact. Only `publish`, which runs no agent code, holds the
-# contents-write / pull-requests-write token used to push the branch and open
-# the PR, so a compromised agent cannot reach it.
+# patch artifact. Only `publish` and `keep`, which do not run agent code,
+# hold a token that can write: `publish` pushes the branch and opens the PR,
+# and `keep` commits the run record, so a compromised agent cannot reach
+# either.
 #
 # Every run that gets past the switch on its day leaves a run record: which skill,
 # model and harness ran, on which commit, which checks ran and how the run
 # ended. `record`, read-only and with no agent, writes it from what the other
 # jobs report and checks it against .lokf/schema/run-record.yaml. `keep`
-# adds it to one standing pull request of run records, from the branch
-# knowledge-run-records, which a person merges when they choose. A run whose
-# record could not be written fails `record`, and blocks nothing else.
+# commits it to the branch knowledge-run-records, under .lokf/runs/, where
+# the records gather. They do not go through a pull request, so a clone's
+# default branch holds only the records an earlier pull request merged. A
+# run whose record could not be written fails `record`, and blocks nothing
+# else.
 on:
   schedule:
     # Daily at 05:00 UTC, with one line for each weekday. `earlier` lets one
@@ -1044,23 +1047,20 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Adds the record to the standing pull request of run records. It checks
-  # out nothing and runs no repository code: it reads the one file `record`
-  # uploaded, checks its name and size, and writes it through the API. The
-  # records live on the branch knowledge-run-records, under .lokf/runs/, and
-  # one pull request from it stays open until a person merges or closes it;
-  # the next run then starts the branch again from the default branch. The
-  # branch name does not start with knowledge-librarian/, so `earlier` never
-  # takes that pull request for one of the librarian's.
+  # Commits the record to the branch knowledge-run-records, under
+  # .lokf/runs/, and does not open a pull request. It checks out nothing
+  # and runs no repository code: it reads the one file `record` uploaded,
+  # checks its name and size, and writes it through the API. The first
+  # record starts the branch from the default branch, and a later run does
+  # not reset it, so each record adds a commit to the ones before.
   keep:
-    name: Add the run record to the records pull request (privileged, no agent)
+    name: Add the run record to its branch (privileged, no agent)
     needs: [earlier, record]
     if: always() && needs.earlier.result == 'success' && needs.record.result == 'success'
     runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
-      contents: write # commit the record to the records branch
-      pull-requests: write # open the records pull request
+      contents: write # commit the record to its branch
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -1073,7 +1073,7 @@ jobs:
           name: librarian-run-record
           path: ${{ runner.temp }}/run-record
 
-      - name: Add the record to its branch and pull request
+      - name: Add the record to its branch
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           RECORD_DIR: ${{ runner.temp }}/run-record
@@ -1098,28 +1098,14 @@ jobs:
             const branch = 'knowledge-run-records';
             const target = `.lokf/runs/${names[0]}`;
             const { owner, repo } = context.repo;
-            const { data: info } = await github.rest.repos.get({ owner, repo });
-            const base = info.default_branch;
-            const pulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', head: `${owner}:${branch}`, per_page: 100 });
-            const open = pulls.find((p) => p.head.repo && p.head.repo.full_name === `${owner}/${repo}`);
-            const { data: baseRef } = await github.rest.git.getRef({ owner, repo, ref: `heads/${base}` });
-            let tip = '';
+            // The first record starts the branch from the default branch.
             try {
-              tip = (await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` })).data.object.sha;
+              await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
             } catch (e) {
               if (e.status !== 404) throw e;
-            }
-            if (!tip) {
-              await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: baseRef.object.sha });
-            } else if (!open) {
-              // A branch whose tip the last records pull request held, before
-              // it was merged or closed, starts again from the default branch.
-              // Records no pull request held, because GitHub refused to open
-              // one, stay on it.
-              const { data: [last] } = await github.rest.pulls.list({ owner, repo, state: 'closed', head: `${owner}:${branch}`, sort: 'created', direction: 'desc', per_page: 1 });
-              if (last && last.head.sha === tip) {
-                await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: baseRef.object.sha, force: true });
-              }
+              const { data: info } = await github.rest.repos.get({ owner, repo });
+              const { data: base } = await github.rest.git.getRef({ owner, repo, ref: `heads/${info.default_branch}` });
+              await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: base.object.sha });
             }
             // A record is never edited: one already on the branch stays.
             try {
@@ -1137,33 +1123,4 @@ jobs:
               message: `chore(lokf): run record ${names[0].replace(/\.yaml$/, '')}`,
               content: fs.readFileSync(file).toString('base64'),
             });
-            if (open) {
-              console.log(`Added ${target} to #${open.number}`);
-              return;
-            }
-            const body = [
-              '## Run records of the scheduled librarian',
-              '',
-              'Each file under `.lokf/runs/` records one run of `knowledge-librarian.yaml`:',
-              'which skill, model and harness ran, on which commit, which checks ran and',
-              'how the run ended. The workflow wrote each one in a job that runs no agent,',
-              'and checked it against `.lokf/schema/run-record.yaml`.',
-              '',
-              'Merge this pull request when you choose; the next run then opens a new one.',
-              'A record is never edited, and no trust label reads it.',
-            ].join('\n');
-            const { data: pr } = await github.rest.pulls.create({
-              owner,
-              repo,
-              head: branch,
-              base,
-              title: 'chore(lokf): run records of the scheduled librarian',
-              body,
-            }).catch((error) => {
-              // GitHub refuses the job's token while the repository setting is off.
-              if (error.status !== 403 || !/not permitted to create or approve pull requests/i.test(error.message)) throw error;
-              core.setFailed(`The pull request could not be opened. Turn on "Allow GitHub Actions to create and approve pull requests" under Settings, Actions, General; the record waits on the branch ${branch} for the next run's pull request.`);
-              return {};
-            });
-            if (!pr) return;
-            console.log(`Opened PR #${pr.number}: ${pr.html_url}`);
+            console.log(`Added ${target} to the branch ${branch}`);

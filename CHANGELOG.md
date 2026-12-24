@@ -8,6 +8,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The workspace's MCP tools say they only read, so an MCP client can run each without asking, and `read_document` says it may reach a concept's source outside the workspace.**
 
+### Changed
+
+- **The scheduled librarian commits each run record to the branch `knowledge-run-records` and does not open a pull request for it, so a person no longer approves and merges one each week.** A clone's default branch keeps only the records merged before.
+
 ### Fixed
 
 - **The report compares two times by their fraction of a second too, as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**

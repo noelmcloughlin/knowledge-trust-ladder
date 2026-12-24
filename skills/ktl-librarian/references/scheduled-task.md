@@ -13,9 +13,9 @@ It runs once a week, on a weekday of the repository's own (`KNOWLEDGE_LIBRARIAN_
 3. A read-only `apply` job, on a runner the agent never shared, installs the sidecar from its lock and writes your patch file with the default branch's `knowledge-apply.sh`. It validates, runs the conventions script, and packages the change as a patch artifact: `.lokf/knowledge/` plus `.lokf/feedback.md`, ktl-docent's reader-feedback file, and `.lokf/questions.md`, the ledger a handled entry moves into, so entries the librarian consumed do not return. The hand-off the pen took from the patch file is uploaded beside it. A patch file the pen accepted in `refresh` and refuses here fails the run.
 4. A separate privileged `publish` job applies the patch on a clean checkout and checks the result before it commits. It then commits to a fresh `knowledge-librarian/<date>-<run_id>` branch and opens a review pull request via `github-script`.
 5. A read-only `record` job, which runs no agent, writes the run record into `.lokf/runs/` once the others have ended: which skill, model and harness ran, on which commit, which checks ran and how the run ended. If `earlier` succeeded, it runs however the other jobs ended.
-6. A privileged `keep` job adds that record to one standing pull request of run records. You never write a record, and nothing you put in the patch file reaches one.
+6. A privileged `keep` job commits that record to the branch `knowledge-run-records`, and does not open a pull request for it. You never write a record, and nothing you put in the patch file reaches one.
 
-The guardrails: the agent runs in a `contents: read` job with no persisted credentials, and only the `publish` and `keep` jobs, which do not run agent code, hold `contents: write` and `pull-requests: write`. The workflow never pushes to the default branch, never auto-merges, and never opens a pull request when nothing changed.
+The guardrails: the agent runs in a `contents: read` job with no persisted credentials, and only the `publish` and `keep` jobs, which do not run agent code, can write: `publish` with `contents: write` and `pull-requests: write`, and `keep` with `contents: write` alone. The workflow never pushes to the default branch, never auto-merges, and never opens a pull request when nothing changed.
 
 Six things this skill must keep true for it:
 
