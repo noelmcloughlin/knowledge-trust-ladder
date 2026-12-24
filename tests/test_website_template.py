@@ -1021,6 +1021,25 @@ def test_an_exhibit_s_build_that_writes_into_a_folder_the_site_serves_stops_the_
     assert "have the build write outside docs/, .assets/ and .lokf/knowledge/, or commit what it writes there" in out, out
 
 
+def test_the_data_s_build_that_writes_into_a_folder_the_site_serves_stops_the_build(tmp_path):
+    """The data's browseBuild runs after the SVG check, so a file it writes in docs/, .assets/ or the bundle would be served unchecked: prepare.sh stops, as it does for an exhibit's build."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    found = re.search(r"(?ms)^served=\(.*?\n^unwritten\(\) \{.*?\n^\}\n", script)
+    assert found, "prepare.sh keeps the served folders' check in one function"
+    assert re.search(r'before=\$\(seen\)\n *\(cd "\$root" && bash -c "\$build"\)\n *unwritten ', script), "the data's build is checked"
+    assert re.search(r'before=\$\(seen\)\n.*\n *\(cd "\$root/\$\(dirname "\$card"\)" && bash -c "\$build"\)\n *unwritten ', script), "and the exhibit's"
+    host = tmp_path / "host"
+    write(host / "docs" / "index.md", "# Docs\n")
+    write(host / ".gitignore", "data/\n")
+    assert run(["git", "init", "-q", str(host)])
+    steps = found.group(0) + 'before=$(seen)\nmkdir -p data docs/charts && touch data/a.db && echo "<svg/>" > docs/charts/x.svg\nunwritten "\\`make data\\`" "$before"\necho "went on"\n'
+    result = run(["bash", "-c", steps], cwd=host, env={"root": str(host), "src_root": str(host), "source": ""})
+    assert result.rc == 1 and "went on" not in result.out, result.out
+    assert "prepare.sh: `make data` wrote into a folder the site serves from the disk" in result.out and "  docs/charts/x.svg\n" in result.out and "a.db" not in result.out, result.out
+    quiet = run(["bash", "-c", found.group(0) + 'before=$(seen)\ntouch data/b.db\nunwritten "\\`make data\\`" "$before"\necho "went on"\n'], cwd=host, env={"root": str(host), "src_root": str(host), "source": ""})
+    assert quiet.rc == 0 and "went on" in quiet.out, quiet.out
+
+
 def test_the_svg_check_reads_what_an_exhibit_s_build_wrote(tmp_path):
     """Without git the build cannot tell what the command wrote, and the SVG check, which runs after it, still stops on a script."""
     host = tmp_path / "host"

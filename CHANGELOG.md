@@ -45,6 +45,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A concept's card names its latest check as Last checked, as the report script reads events**, where it named the last one in the file, and a `recheck` can leave a person's older check there.
 - **The deploy page names npm among the tools another forge's CI needs**, since the build fetches the libraries the pages run with it.
 - **The inputs page says where a tool in an exhibit keeps its place: after `#` or `?`, or at the path of a file it holds**, since the site reopens the frame there and serves no page at any other path.
+- **The website's build stops when the data's `browseBuild` writes into `docs/`, `.assets/` or the bundle, as it stops for an exhibit's build, since it runs after the SVG check and the site would serve what it wrote unchecked.**
 
 ### Security
 

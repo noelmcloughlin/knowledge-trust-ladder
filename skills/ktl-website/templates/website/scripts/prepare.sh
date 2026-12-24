@@ -36,6 +36,23 @@ src_root="$root${source:+/$source}"
 # The repository's folders that Hugo serves from the disk as they are,
 # whether git tracks a file or not.
 served=("$src_root/.assets" "$src_root/docs" "$root/.lokf/knowledge")
+# What git sees in those folders: each file it does not track, an ignored
+# one too, and each change to a file it tracks. Outside git, nothing.
+seen() { { GIT_OPTIONAL_LOCKS=0 git -C "$root" -c core.quotePath=false status --porcelain --ignored --untracked-files=all -- "${served[@]}" 2>/dev/null || :; } | LC_ALL=C sort; }
+# Stop when a build, which $1 names, changed what git sees in a served
+# folder since $2, what seen() printed before it ran: the site would publish
+# what it wrote there unchecked.
+unwritten() {
+  local wrote count
+  wrote=$(LC_ALL=C comm -13 <(printf '%s\n' "$2") <(seen) | cut -c4-)
+  [ -n "$wrote" ] || return 0
+  echo "prepare.sh: $1 wrote into a folder the site serves from the disk, so the site would publish these files unchecked:" >&2
+  head -n 5 <<<"$wrote" | sed 's/^/  /' >&2
+  count=$(wc -l <<<"$wrote")
+  [ "$count" -le 5 ] || echo "  and $((count - 5)) more" >&2
+  echo "prepare.sh: have the build write outside ${source:+$source/}docs/, ${source:+$source/}.assets/ and .lokf/knowledge/, or commit what it writes there" >&2
+  exit 1
+}
 
 rm -rf "$out"
 mkdir -p "$out/knowledge"
@@ -54,21 +71,10 @@ if [ "$exhibit" != none ]; then
   card=$(sed -n 's/^card=//p' <<<"$found")
   build=$(sed -n 's/^build=//p' <<<"$found")
   if [ -n "$build" ]; then
-    # What git sees in those folders: each file it does not track, an
-    # ignored one too, and each change to a file it tracks. Outside git, nothing.
-    seen() { { GIT_OPTIONAL_LOCKS=0 git -C "$root" -c core.quotePath=false status --porcelain --ignored --untracked-files=all -- "${served[@]}" 2>/dev/null || :; } | LC_ALL=C sort; }
     before=$(seen)
     echo "prepare.sh: building the exhibit of $card with \`$build\`"
     (cd "$root/$(dirname "$card")" && bash -c "$build")
-    wrote=$(LC_ALL=C comm -13 <(printf '%s\n' "$before") <(seen) | cut -c4-)
-    if [ -n "$wrote" ]; then
-      echo "prepare.sh: the exhibit's build for $card wrote into a folder the site serves from the disk, so the site would publish these files unchecked:" >&2
-      head -n 5 <<<"$wrote" | sed 's/^/  /' >&2
-      count=$(wc -l <<<"$wrote")
-      [ "$count" -le 5 ] || echo "  and $((count - 5)) more" >&2
-      echo "prepare.sh: have the build write outside ${source:+$source/}docs/, ${source:+$source/}.assets/ and .lokf/knowledge/, or commit what it writes there" >&2
-      exit 1
-    fi
+    unwritten "the exhibit's build for $card" "$before"
   fi
 fi
 
@@ -245,7 +251,9 @@ if [ "$browse" != none ]; then
     if [ -z "$(databases "$browse")" ]; then
       [ -n "$build" ] || { echo "prepare.sh: site.toml's browse names $browse, which holds no database, and no browseBuild writes it" >&2; exit 1; }
       echo "prepare.sh: building $browse with \`$build\`"
+      before=$(seen)
       (cd "$root" && bash -c "$build")
+      unwritten "\`$build\`" "$before"
       [ -n "$(databases "$browse")" ] || { echo "prepare.sh: \`$build\` ran, but $browse still holds no database; set browse to the folder it writes" >&2; exit 1; }
     fi
   elif [ -n "$(databases data)" ]; then
