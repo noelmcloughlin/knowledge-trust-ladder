@@ -467,15 +467,15 @@ fi
 if [ -d "$bundle" ] && [ ! -f "$root/.lokf/scripts/knowledge-report.sh" ]; then
   script_gaps="${script_gaps}${script_gaps:+, }.lokf/scripts/knowledge-report.sh missing, so ktl-curator and an earlier ktl-docent must work each trust label out by hand"
 fi
-# The copies compared are the `copy` lines of the templates' own
-# knowledge-sync.manifest, which knowledge-sync.sh holds at the release's
-# bytes.
+# The copies compared are the `copy` and `chosen` lines of the templates'
+# own knowledge-sync.manifest, which knowledge-sync.sh holds at the
+# release's bytes.
 if [ -n "$templates" ] && [ -d "$root/.lokf" ] && [ ! -f "$templates/knowledge-sync.manifest" ]; then
   warn copies "${templates#"$root"/} has no knowledge-sync.manifest, so the installed sidecar predates it and the host's copies were not compared; reinstall the sidecar at the release .lokf/pyproject.toml pins"
 elif [ -n "$templates" ] && [ -d "$root/.lokf" ]; then
   drift="$script_gaps"
   while read -r rule template copy _; do
-    [ "$rule" = copy ] || continue
+    case "$rule" in copy|chosen) ;; *) continue ;; esac
     src="$templates/$template"; dst="$root/$copy"
     [ -f "$dst" ] || continue
     [ -f "$src" ] || { drift="${drift}${drift:+, }$copy (the installed sidecar lists it and lacks it)"; continue; }

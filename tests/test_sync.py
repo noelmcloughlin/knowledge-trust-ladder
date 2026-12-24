@@ -1490,12 +1490,12 @@ def manifest():
 
 def synced_pairs():
     """The <template>:<copy> pairs the manifest holds a host to."""
-    return [(t, c) for rule, t, c, _ in manifest() if rule in ("copy", "titled")]
+    return [(t, c) for rule, t, c, _ in manifest() if rule in ("copy", "titled", "chosen")]
 
 
 def synced_paths(known=None):
     """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder. With known, a copy of the script's rules, only the copies a line of those rules writes."""
-    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "core", "floored") and (known is None or rule in known)]
+    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "chosen", "core", "floored") and (known is None or rule in known)]
     return copies + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
 
 
@@ -2401,3 +2401,55 @@ def test_a_workflow_step_runs_only_inside_the_workflow(tmp_path, skills, checks)
     odd = job.step("deploy", "v1.1.0")
     checks.ok(odd.rc == 2 and "takes read, sync, apply or publish" in odd.out, "and so is a step the script does not have", odd.out)
     checks.ok(not Git(host)("status", "--porcelain"), "the host is untouched")
+
+
+@pytest.mark.parametrize(
+    "named, added",
+    [('schema := "acme.yaml"', False), ('schema := "schema/catalogue.yaml"', True), ('schema := ""', True)],
+    ids=["another vocabulary", "the chosen one", "none"],
+)
+def test_a_chosen_vocabulary_is_added_only_where_the_justfile_names_no_other(tmp_path, skills, checks, named, added):
+    """The manifest's chosen rule: a host that lacks catalogue.yaml gets it for its federation workflow, unless .lokf/justfile names another vocabulary, since a bundle validates against one."""
+    host = make_host(tmp_path, skills)
+    justfile = host / ".lokf" / "justfile"
+    write(justfile, re.sub(r"(?m)^schema := .*$", named, read(justfile)))
+    write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "a domain host")
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    copy = host / ".lokf" / "schema" / "catalogue.yaml"
+    if added:
+        checks.ok(matches(result.out, r"^   added    \.lokf/schema/catalogue\.yaml \(\.github/workflows/knowledge-federation\.yaml cannot run without it"), "the vocabulary is added for the workflow", result.out)
+        checks.ok(copy.is_file() and read(copy) == read(TEMPLATES / "catalogue.yaml"), "as the release's template")
+    else:
+        checks.ok(has_line(result.out, "   absent   .lokf/schema/catalogue.yaml (not added: .lokf/justfile names .lokf/acme.yaml as the bundle's vocabulary, and the sync does not add a second one)"), "the host is told", result.out)
+        checks.ok(not copy.exists(), "and nothing is added")
+
+
+def test_a_chosen_vocabulary_a_host_carries_is_held_to_the_template(tmp_path, skills, checks):
+    """The chosen rule gates the add alone: a host that carries catalogue.yaml keeps it at the release's bytes, as a copy, whatever its justfile names."""
+    host = make_host(tmp_path, skills)
+    copy = host / ".lokf" / "schema" / "catalogue.yaml"
+    write(copy, "id: https://w3id.org/ktl/schema/catalogue\n")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "an older vocabulary")
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   local    \.lokf/schema/catalogue\.yaml differed from its template at v1\.0\.0, a local edit"), "the copy is written over", result.out)
+    checks.ok(read(copy) == read(TEMPLATES / "catalogue.yaml"), "at the release's bytes")
+
+
+def test_a_copy_of_the_script_that_does_not_know_the_chosen_rule_writes_nothing_there(tmp_path, skills, checks):
+    """A host's script from before the rule reports the line and writes nothing for it, so a release may allow the path and name it in one go: the sync after the one that brings the script adds the file."""
+    host = make_host(tmp_path, skills)
+    justfile = host / ".lokf" / "justfile"
+    write(justfile, read(justfile).replace('schema := "acme.yaml"', 'schema := "schema/catalogue.yaml"'))
+    write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    without_rule(host / ".lokf" / "scripts" / "knowledge-sync.sh", "chosen")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "a domain host, with a copy from before the chosen rule")
+    result = run(["bash", ".lokf/scripts/knowledge-sync.sh", "--no-checks", "v1.1.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   unknown  chosen catalogue\.yaml: a manifest rule this copy of knowledge-sync\.sh does not know"), "the rule is left for the next sync", result.out)
+    checks.ok(not (host / ".lokf" / "schema" / "catalogue.yaml").exists(), "and nothing is written there")

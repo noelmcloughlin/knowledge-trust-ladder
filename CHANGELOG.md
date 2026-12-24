@@ -8,10 +8,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The workspace's MCP tools say they only read, so an MCP client can run each without asking, and `read_document` says it may reach a concept's source outside the workspace.**
 - **`ktl gh apply` gives the branch `knowledge-run-records` a ruleset that refuses its deletion and a force push, on a host whose librarian workflow keeps its run records there.**
+- **The sync manifest's `chosen` rule adds the sidecar's `catalogue.yaml` to a domain host only where `.lokf/justfile` names no other vocabulary**, and tells the host otherwise, so a host still on `domain.yaml` gets no second schema. A host's script from before the rule leaves the line for the sync after the one that brings this release's script.
 
 ### Changed
 
-- **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`; the build still reads a released zip that keeps the old names.
+- **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host moves by hand: it copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`, as ktl-librarian's `references/domain-vocabulary.md` says. The build still reads a released zip that keeps the old names.
 - **The scheduled librarian commits each run record to the branch `knowledge-run-records` and does not open a pull request for it, so a person no longer approves and merges one each week.** A clone's default branch keeps only the records merged before.
 
 ### Fixed

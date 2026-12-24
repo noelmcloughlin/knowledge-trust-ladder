@@ -441,10 +441,10 @@ done
 #
 #     The sidecar's knowledge-sync.manifest is the one list of copies that the
 #     sync script, the preflight and this check read, so it is checked first.
-#     Each template it names must exist, a core line names a file of the
-#     lokf package instead, a floored line names the README, each always and
-#     needs line must name a template it lists, and each file under the
-#     templates' github/,
+#     Each template it names must exist, a chosen line being a copy too, a
+#     core line names a file of the lokf package instead, a floored line
+#     names the README, each always and needs line must name a template it
+#     lists, and each file under the templates' github/,
 #     scripts/ and m365/ folders must be in it. So no new workflow or script
 #     is released without a sync.
 #
@@ -456,7 +456,7 @@ listed=""
 while read -r rule template copy _; do
   [ -n "$rule" ] || continue
   case "$rule" in
-    copy|titled|pinned)
+    copy|titled|pinned|chosen)
       [ -f "$templates/$template" ] || err "$manifest lists $template, which is not under $templates/"
       [ -n "$copy" ] || err "$manifest has a $rule line for $template with no copy path"
       listed="$listed $template" ;;
@@ -482,7 +482,7 @@ while IFS= read -r f; do
     *) err "$f is not in $manifest, so no host would get a sync of it" ;;
   esac
 done < <(find "$templates/github" "$templates/scripts" "$templates/m365" -type f ! -path '*/__pycache__/*' | sort)
-for rule in copy titled pinned always needs core floored; do
+for rule in copy titled pinned always needs core floored chosen; do
   grep -qE "^rules=\".*\b$rule\b" "$templates/scripts/knowledge-sync.sh" || err "knowledge-sync.sh does not know the manifest rule $rule"
 done
 
@@ -500,7 +500,7 @@ optional_here=" github/knowledge-federation.yaml scripts/knowledge-federate.py c
 while read -r rule template copy _; do
   src="$templates/$template"; dst="$copy"
   case "$rule" in
-    copy)
+    copy|chosen)
       if [ ! -f "$dst" ]; then
         case "$optional_here" in
           *" $template "*) ok "$dst is not installed here (a domain host's file, or a host's sync); its template is checked directly" ;;

@@ -113,6 +113,7 @@ just_re='^[[:space:]]*"rust-just==[0-9]+\.[0-9]+\.[0-9]+"[[:space:]]*,?[[:space:
 # `floored` rule's line. The second group is the commit, tag or branch the
 # link names.
 readme=".lokf/README.md"
+justfile=".lokf/justfile"
 schema_link_re='(raw\.githubusercontent\.com/nicholsn/lokf|github\.com/nicholsn/lokf/blob)/([^/[:space:]<>()]+)/lokf\.yaml'
 # The workflow's own branch, and the name its commits carry.
 sync_branch="knowledge-sync"
@@ -121,7 +122,7 @@ bot="knowledge-sync[bot]"
 # The manifest's header says what each rule means. The rules this copy of
 # the script knows:
 manifest="knowledge-sync.manifest"
-rules="copy titled pinned always needs core floored"
+rules="copy titled pinned always needs core floored chosen"
 # The site files a host owns. The sync keeps the rest of the site templates,
 # and the deploy workflow, current where site.toml is in website/ or
 # ktl-website/.
@@ -1460,7 +1461,7 @@ main() {
   # Read the manifest as data, in the release's order. A copy path must stay
   # in the host's tree and use the templates' plain characters. An unknown
   # rule is kept to report; a line with a field missing stops the sync.
-  local pairs=() titled=() pinned_pairs=() core_pairs=() floored_pairs=() always=() needs=() unknown=() rule a b rest line
+  local pairs=() titled=() chosen=() pinned_pairs=() core_pairs=() floored_pairs=() always=() needs=() unknown=() rule a b rest line
   while IFS= read -r line; do
     line="${line%%#*}"
     read -r rule a b rest <<< "$line" || true
@@ -1471,7 +1472,7 @@ main() {
     esac
     [[ -n "$a" && -n "$b" ]] || die "$tag's $manifest has a $rule line with a field missing: $line"
     case "$rule" in
-      copy|titled|pinned|core|floored)
+      copy|titled|pinned|core|floored|chosen)
         if [[ ! "$b" =~ ^[A-Za-z0-9._/@+-]+$ || "$b" == /* || "$b" == *..* || "$a" == /* || "$a" == *..* ]]; then
           die "$tag's $manifest names a path outside the host, or with a character no template uses: $line"
         fi
@@ -1495,7 +1496,8 @@ main() {
           continue
         fi
         pairs+=("$a:$b")
-        [[ "$rule" != titled ]] || titled+=("$a") ;;
+        [[ "$rule" != titled ]] || titled+=("$a")
+        [[ "$rule" != chosen ]] || chosen+=("$a") ;;
       always) always+=("$a|$b${rest:+ $rest}") ;;
       needs) needs+=("$a:$b:${rest:-is here}") ;;
     esac
@@ -1568,6 +1570,18 @@ main() {
       if [[ "$t" == "$1" && ( -f "$host/$copy" || -f "$work/after/$copy" ) ]]; then echo "$copy $why"; return; fi
     done
   }
+  # The file the host's justfile names as its bundle's vocabulary, where
+  # <template> is a chosen one and that file is not its copy at <copy>;
+  # otherwise nothing.
+  chosen_elsewhere() {
+    local t named
+    for t in ${chosen[@]+"${chosen[@]}"}; do
+      [[ "$t" == "$1" ]] || continue
+      named="$(sed -n -E 's/^schema := *["'"'"']?([^"'"'"']*)["'"'"']?[[:space:]]*$/\1/p' "$host/$justfile" 2>/dev/null | head -n 1)"
+      [[ -n "$named" && ".lokf/$named" != "$2" ]] && echo ".lokf/$named"
+      return 0
+    done
+  }
   # Whether a host copy differs from its template at the host's release:
   # <host copy> <that release's copy>.
   edited_here() { [[ -n "$old_dir" ]] && ! cmp -s "$2" "$1"; }
@@ -1606,7 +1620,7 @@ main() {
       }' "$@" "$copy")
   }
 
-  local copied=() same=() added=() absent=() withheld=() pins_only=() overwrote=() pair src dst why want was
+  local copied=() same=() added=() absent=() withheld=() declined=() pins_only=() overwrote=() pair src dst why want was elsewhere
   for pair in "${pairs[@]}"; do
     src="${pair%%:*}"; dst="${pair##*:}"
     [[ -f "$new_t/$src" ]] || continue  # a template this release did not have yet
@@ -1614,6 +1628,13 @@ main() {
       why="$(needed "$src")"
       if [[ -z "$why" ]]; then
         absent+=("$dst")
+        continue
+      fi
+      # A vocabulary the sidecar ships is added only where the justfile
+      # names no other: a bundle validates against one.
+      elsewhere="$(chosen_elsewhere "$src" "$dst")"
+      if [[ -n "$elsewhere" ]]; then
+        declined+=("$dst|$elsewhere")
         continue
       fi
       # A gitignored sidecar runs no workflow, since a workflow needs the
@@ -1872,6 +1893,7 @@ main() {
   for f in ${link_left[@]+"${link_left[@]}"}; do echo "   link     ${f%%: *} left as it is: ${f#*: }"; done
   for f in ${absent[@]+"${absent[@]}"}; do echo "   absent   $f (never installed here: ktl-sidecar's Step 5 decides, not this script)"; done
   for f in ${withheld[@]+"${withheld[@]}"}; do echo "   absent   $f (not added: .lokf/ is gitignored, and a workflow needs the bundle on a remote branch, as ktl-sidecar's Step 5 says)"; done
+  for f in ${declined[@]+"${declined[@]}"}; do echo "   absent   ${f%%|*} (not added: $justfile names ${f##*|} as the bundle's vocabulary, and the sync does not add a second one)"; done
   for f in ${pins_only[@]+"${pins_only[@]}"}; do echo "   pins     $f differed only on its action pins, which Dependabot bumped here first; the template's pins are back until the skills repository bumps them"; done
   for f in ${unknown[@]+"${unknown[@]}"}; do echo "   unknown  $f: a manifest rule this copy of knowledge-sync.sh does not know; it is left for the next sync, once the copy $tag brings is merged"; done
   for f in ${unlisted[@]+"${unlisted[@]}"}; do echo "   unlisted $f: no line of $tag's manifest names it, so the sync left it as it is"; done
