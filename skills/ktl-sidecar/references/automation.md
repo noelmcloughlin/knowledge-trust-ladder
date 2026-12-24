@@ -26,7 +26,7 @@ Every variable below is a **repository variable**: Settings, Secrets and variabl
 | Name | Kind | Workflow | What it does |
 | --- | --- | --- | --- |
 | `KNOWLEDGE_LIBRARIAN_ENABLED` | variable | `knowledge-librarian.yaml` | `true` runs the agent; anything else skips it |
-| `KNOWLEDGE_LIBRARIAN_DAY` | variable | `knowledge-librarian.yaml` | optional: the weekday a scheduled run goes ahead, `Monday` to `Sunday`; unset, the repository's ID picks one ([below](#knowledge-librarianyaml-the-scheduled-refresh-loop)) |
+| `KNOWLEDGE_LIBRARIAN_DAY` | variable | `knowledge-librarian.yaml` | optional: the weekday a scheduled run goes ahead, `Monday` to `Sunday` or `1` (Monday) to `7`; unset, the repository's ID picks one ([below](#knowledge-librarianyaml-the-scheduled-refresh-loop)) |
 | `AGENT_CLI` | variable, or a secret in `knowledge-librarian` when it must embed a credential | `knowledge-librarian.yaml` | the agent command ([below](#setting-it-up)) |
 | `AGENT_PROMPT_FLAG` | variable | `knowledge-librarian.yaml` | optional: where the prompt goes, `-p` by default ([below](#any-other-agent)) |
 | `AGENT_MODEL` | variable | `knowledge-librarian.yaml` | optional: the model's id, which each run record names ([below](#the-run-record)) |
