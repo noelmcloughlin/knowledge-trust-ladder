@@ -130,7 +130,7 @@ The workflow is **inert until set up**. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset
 | Repository variable | Value |
 | --- | --- |
 | `KNOWLEDGE_LIBRARIAN_ENABLED` | `true`: turns on the scheduled run; anything else (or unset) leaves every job skipped |
-| `KNOWLEDGE_LIBRARIAN_DAY` | optional. The weekday a scheduled run goes ahead: `Monday` to `Sunday`, or `1` to `7`. Unset, the repository's numeric ID picks one |
+| `KNOWLEDGE_LIBRARIAN_DAY` | optional. The weekday a scheduled run goes ahead: `Monday` to `Sunday`, or `1` to `7`. Unset, the repository's numeric ID picks one. A value that does not name a weekday fails each scheduled run, and a run you start goes ahead with a warning |
 | `AGENT_CLI` | your non-interactive agent command; the wrapper appends `-p "<prompt>"`. The two commands below are the ones this file vouches for, and [any other agent](#any-other-agent) says what a third must do. Keep the credential out of it; if it must embed one, make it a *secret* named `AGENT_CLI` instead, which the workflow also reads |
 | `AGENT_PROMPT_FLAG` | optional. The flag the prompt follows, `-p` unless set, or `arg` for an agent that takes the prompt as its bare last argument. Leave it unset for the two commands below |
 | `AGENT_API_KEY_ENV` | the environment variable the agent reads its credential from: `COPILOT_GITHUB_TOKEN` for Copilot CLI, `ANTHROPIC_API_KEY` for Claude Code |

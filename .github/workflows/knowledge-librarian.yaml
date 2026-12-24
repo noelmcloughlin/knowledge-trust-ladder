@@ -122,8 +122,12 @@ jobs:
             6 | sat | saturday) day=6 ;;
             7 | sun | sunday) day=7 ;;
             *)
-              echo "::error::KNOWLEDGE_LIBRARIAN_DAY names no weekday. Set it to a day from Monday to Sunday, or a number from 1 (Monday) to 7."
-              exit 1
+              if [ "$EVENT" = schedule ]; then
+                echo "::error::KNOWLEDGE_LIBRARIAN_DAY does not name a weekday. Set it to a day from Monday to Sunday, or a number from 1 (Monday) to 7."
+                exit 1
+              fi
+              echo "::warning::KNOWLEDGE_LIBRARIAN_DAY does not name a weekday, so each scheduled run fails. Set it to a day from Monday to Sunday, or a number from 1 (Monday) to 7. This run goes ahead, since a person started it."
+              day=""
               ;;
           esac
           names=(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
@@ -144,7 +148,7 @@ jobs:
           else
             echo "due=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "knowledge-librarian: a scheduled run goes ahead here on ${names[day - 1]}s ($how)."
+          [ -z "$day" ] || echo "knowledge-librarian: a scheduled run goes ahead here on ${names[day - 1]}s ($how)."
 
       # The run record's start time, from the first job of the run.
       - name: Note when the run started

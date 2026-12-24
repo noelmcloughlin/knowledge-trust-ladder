@@ -1060,7 +1060,12 @@ def test_the_day_variable_names_the_weekday_in_words_or_a_number(tmp_path, day):
 
 def test_a_day_variable_that_names_no_weekday_fails_the_run(tmp_path):
     rc, out, said = turn_run(tmp_path, "5", day="Fryday")
-    assert rc == 1 and out == "" and "KNOWLEDGE_LIBRARIAN_DAY names no weekday" in said and "Fryday" not in said, said
+    assert rc == 1 and out == "" and "::error::KNOWLEDGE_LIBRARIAN_DAY does not name a weekday" in said and "Fryday" not in said, said
+
+
+def test_a_run_a_person_starts_goes_ahead_with_a_warning_when_the_day_variable_names_no_weekday(tmp_path):
+    rc, out, said = turn_run(tmp_path, "5", event="workflow_dispatch", day="Fryday")
+    assert (rc, out) == (0, "due=true\n") and "::warning::KNOWLEDGE_LIBRARIAN_DAY does not name a weekday" in said and "Fryday" not in said, said
 
 
 def github_if(expression, values):

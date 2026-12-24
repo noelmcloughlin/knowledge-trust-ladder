@@ -25,6 +25,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Security
 
 - **The pen, the conventions check and the ingest run PyYAML 6.0.5, which limits the digits of a base-60 number (CVE-2026-142207), and the ingest reads PDF files with pypdf 7.4.2, which limits the memory its filters take.**
+- **A run a person starts goes ahead with a warning when `KNOWLEDGE_LIBRARIAN_DAY` does not name a weekday, where it failed; a scheduled run still fails.**
 - **A scheduled librarian run on a weekday that `KNOWLEDGE_LIBRARIAN_DAY` does not name is skipped and does not start a runner, where it ended green with nothing done.** The schedule fires at 05:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.
 
 ## [0.79.0] - 2026-12-23
