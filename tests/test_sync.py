@@ -393,7 +393,7 @@ def sync_entry(release, start=None, then=""):
 
 @pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
 def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, skills, checks, eol):
-    """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to the next line is theirs, and an entry under a release stays."""
+    """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to an indented line, next or after a blank line, is theirs, and an entry under a release stays."""
     first = sync_entry("v0.9.0", "v0.8.0", " The release changed `.lokf/justfile`, `.lokf/.gitignore` and `.lokf/uv.lock` here. No plugin change.")
     second = (f"- **The skills pin is at Knowledge Trust Ladder [v1.0.0]({KTL_URL}/compare/v0.9.0...v1.0.0).** None of the sidecar copies this repository carries changed."
               " The sync also wrote the template over a local edit of `.lokf/justfile`. `.lokf/schema/lokf.yaml` is LOKF core from lokf 0.12.0, the release `.lokf/uv.lock` pins."
@@ -403,6 +403,9 @@ def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, 
         sync_entry("v0.8.0", "v0.7.0", " Run `just setup` after it."),
         sync_entry("v0.8.0", "v0.7.0"),
         "  The release changed `.lokf/justfile` here.",
+        sync_entry("v0.8.1", "v0.8.0"),
+        "",
+        "  We ran the curator after this sync.",
     ]
     released = sync_entry("v0.7.0", "v0.6.0", " The release changed `.lokf/justfile` here.")
 

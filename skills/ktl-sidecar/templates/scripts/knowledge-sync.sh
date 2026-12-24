@@ -412,16 +412,30 @@ list_re='`[^`]+`((, | and )`[^`]+`)*'
 said_re="The release changed $list_re here|The sync also wrote the template over a local edit of $list_re|None of the sidecar copies this repository carries changed|$list_re is LOKF core from lokf [0-9]+[.][0-9]+[.][0-9]+, the release \`[^\`]+\` pins|The copy here differed from that release's file, a local edit|No plugin change"
 own_entry_re="^- [*][*]The (sidecar copies and the skills pin are|skills pin is) at Knowledge Trust Ladder [[]v[0-9]+[.][0-9]+[.][0-9]+][(]https://[^ ()]+[)][.][*][*]( ($said_re)[.])*\$"
 
+# The awk function that finds the sync's own entries under "## [Unreleased]",
+# for each program that reads them. mark_own() sets own[i] for each, from
+# key[], the file's lines without their CR, with own_entry_re in OWN. An
+# entry that goes on to an indented line, next or after blank lines, is a
+# person's, since Markdown reads that line as part of the entry.
+own_awk='
+function mark_own(   i, j, u, e) {
+  for (i = 1; i <= NR; i++) if (key[i] == "## [Unreleased]") { u = i; break }
+  if (!u) return
+  e = NR + 1
+  for (i = u + 1; i <= NR; i++) if (key[i] ~ /^## /) { e = i; break }
+  for (i = u + 1; i < e; i++) {
+    if (key[i] !~ ENVIRON["OWN"]) continue
+    for (j = i + 1; j < e && key[j] ~ /^[ \t]*$/; j++) ;
+    if (j == e || key[j] !~ /^[ \t]+[^ \t]/) own[i] = 1
+  }
+}'
+
 # The first of the sync's own entries under "## [Unreleased]", or nothing:
-# <changelog>. An entry that goes on to an indented line is a person's.
+# <changelog>.
 own_entry() {
-  OWN="$own_entry_re" awk '
-    { key = $0; sub(/\r$/, "", key) }
-    held != "" { if (key !~ /^[ \t]+[^ \t]/) { print held; found = 1; exit } held = "" }
-    key == "## [Unreleased]" { u = 1; next }
-    u && key ~ /^## / { exit }
-    u && key ~ ENVIRON["OWN"] { held = key }
-    END { if (!found && held != "") print held }' "$1"
+  OWN="$own_entry_re" awk "$own_awk"'
+    { key[NR] = $0; sub(/\r$/, "", key[NR]) }
+    END { mark_own(); for (i = 1; i <= NR; i++) if (own[i]) { print key[i]; exit } }' "$1"
 }
 
 # Add the entry under "## [Unreleased]": in place of the sync's own entries
@@ -432,7 +446,7 @@ own_entry() {
 add_entry() {
   local file="$1" entry="$2" tmp
   tmp="$(mktemp)"
-  if OWN="$own_entry_re" awk -v entry="$entry" '
+  if OWN="$own_entry_re" awk -v entry="$entry" "$own_awk"'
     { line[NR] = $0; key[NR] = $0; sub(/\r$/, "", key[NR]) }
     END {
       u = 0; e = NR + 1; s = 0; o = 0; nl = ""
@@ -440,8 +454,8 @@ add_entry() {
       if (u == 0) exit 3
       if (line[u] ~ /\r$/) nl = "\r"
       for (i = u + 1; i <= NR; i++) if (key[i] ~ /^## /) { e = i; break }
-      for (i = u + 1; i < e; i++)
-        if (key[i] ~ ENVIRON["OWN"] && !(i + 1 < e && key[i + 1] ~ /^[ \t]+[^ \t]/)) { own[i] = 1; if (!o) o = i }
+      mark_own()
+      for (i = u + 1; i < e; i++) if (own[i]) { o = i; break }
       if (o) {
         for (i = 1; i <= NR; i++) if (i == o) { print entry nl } else if (!own[i]) { print line[i] }
         exit 0
