@@ -7,6 +7,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Fixed
 
 - **The report compares two times by their fraction of a second too, as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
+- **The report reads a relation target's `..`, letter case, percent-encoding and query as OKF 0.3 reads a link, so a retired concept names its successor where it named none.**
 
 ## [0.79.0] - 2026-12-23
 

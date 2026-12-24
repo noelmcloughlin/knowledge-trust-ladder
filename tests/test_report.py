@@ -1442,6 +1442,39 @@ def test_superseded_by_is_a_path_read_as_lokf_reads_it(tmp_path, version, value,
     assert has_line(out, expected), f"report script resolved superseded_by {value} under {version or 'no version'} wrongly: {out}"
 
 
+@pytest.mark.parametrize(
+    ("name", "value", "want"),
+    [
+        ("x/New.md", "New.md", "x/New.md"),
+        ("x/my concept.md", "my%20concept.md", "x/my concept.md"),
+        ("x/b.md", "b.md?v=1#part", "x/b.md"),
+        ("x/b.md", "b%2Emd", "x/b.md"),
+        ("x/a (2).md", "a%20(2).md", None),
+    ],
+)
+def test_a_successor_path_is_read_as_a_link_is(tmp_path, name, value, want):
+    """OKF 0.3 section 6: a path keeps its letter case, loses its query and its fragment, and has a percent-encoded character decoded. A successor whose path holds a round bracket is not named, since the website finds a concept by the last ` (<path>.md) - ` of a label line."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", '---\nokf_version: "0.3"\nbase_iri: https://acme.example/knowledge/\n---\n')
+    write(kk / name, "---\ntype: Dataset\ntitle: New\n---\n")
+    write(kk / "x" / "old.md", f"---\ntype: Dataset\ntitle: Old\nstatus: deprecated\nsuperseded_by: {value}\n---\n")
+    out = report(tmp_path, "labels", "x/old.md").out
+    expected = "- Old (x/old.md) - retired" + (f", replaced by {want}" if want else "")
+    assert has_line(out, expected), f"report script resolved superseded_by {value} wrongly: {out}"
+
+
+@pytest.mark.parametrize(("value", "want"), [("../y/b.md", "y/b.md"), ("y/../x/b.md", "x/b.md"), ("./b.md", "x/b.md"), ("../../b.md", None)])
+def test_a_relation_target_takes_each_dot_dot_back_a_folder(tmp_path, value, want):
+    """A relative target of isReplacedBy, as of every relation, was looked up with its `..` as written, so `../y/b.md` named nothing. The root of the bundle comes first, then the folder of the citing concept, and a path that leaves the bundle names nothing."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    for name in ("x/b.md", "y/b.md"):
+        write(kk / name, f"---\ntype: Dataset\ntitle: {name}\n---\n")
+    write(kk / "x" / "old.md", f"---\ntype: Dataset\ntitle: Old\nstatus: deprecated\nisReplacedBy: {value}\n---\n")
+    out = report(tmp_path, "labels", "x/old.md").out
+    expected = "- Old (x/old.md) - retired" + (f", replaced by {want}" if want else "")
+    assert has_line(out, expected), f"report script resolved isReplacedBy {value} wrongly: {out}"
+
 
 def test_an_exclusion_is_not_read_as_a_readers_dispute(tmp_path):
     """A concept's `exclusions` entry names a material left out on purpose. Its line once shared a letter with a reader's Disagreement, so the label named the excluded path as the day of a dispute."""

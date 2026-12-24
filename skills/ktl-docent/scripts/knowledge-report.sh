@@ -1288,9 +1288,13 @@ function otherstatus(  v) {
   v = $4; if (v == "" || v == "draft" || v == "stable" || v == "deprecated") return ""
   return "status " (v ~ /^[A-Za-z0-9._-]+$/ && length(v) <= 40 ? v : "that does not read")
 }
+# A successor is named only when its path holds no round bracket and no
+# control character, for the same reason as a revision below.
+function nameable(p) { return p !~ /[()]/ && p !~ /[[:cntrl:]]/ }
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.
+
 function label(  s, r, o) {
   r = rung()
   if (r == "retired") return "retired"
@@ -1343,13 +1347,27 @@ bundle_legacy() {
 #   - an IRI under base_iri, by the path after it;
 #   - any other IRI, as written;
 #   - a relative path, from the root of the bundle and then from the folder
-#     of the citing concept.
+#     of the citing concept, with each `..` taken back a folder, and never
+#     out of the bundle.
+# A path loses its fragment and its query, and a percent-encoded printable
+# ASCII character in it is decoded, as OKF 0.3 section 6 reads a link. Any
+# other percent sequence stays as written.
 # A concept's id is its `id`, or base_iri and its path without `.md`. The
 # caller sets `base` and fills `order`, `nc` and `cid`, then calls ids().
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 resolve_fn='
 function ids(  i, p, id) { for (i = 1; i <= nc; i++) { p = order[i]; id = cid[p]; if (id == "") { id = p; sub(/\.md$/, "", id); id = base id }; byid[id] = p } }
-function cut(v,  i) { i = index(v, "#"); return i ? substr(v, 1, i - 1) : v }
+function cut(v,  i, h, n, out) {
+  i = index(v, "#"); if (i) v = substr(v, 1, i - 1)
+  i = index(v, "?"); if (i) v = substr(v, 1, i - 1)
+  out = ""
+  while ((i = index(v, "%")) > 0) {
+    h = toupper(substr(v, i + 1, 2)); n = index("0123456789ABCDEF", substr(h, 1, 1)) * 16 + index("0123456789ABCDEF", substr(h, 2, 1)) - 17
+    if (h !~ /^[0-9A-F][0-9A-F]$/ || n < 32 || n > 126) { out = out substr(v, 1, i); v = substr(v, i + 1); continue }
+    out = out substr(v, 1, i - 1) sprintf("%c", n); v = substr(v, i + 3)
+  }
+  return out v
+}
 function find(id) { return (id in byid) ? byid[id] : "" }
 function resolve(v, from,  d, r) {
   if (v in byid) return byid[v]
@@ -1359,9 +1377,9 @@ function resolve(v, from,  d, r) {
     return find(base v)
   }
   if (base == "") return ""
-  v = cut(v); sub(/^\//, "", v); sub(/\.md$/, "", v)
-  r = find(base v); if (r != "") return r
-  d = from; if (sub(/\/[^\/]*$/, "", d)) return find(base d "/" v)
+  v = cut(v); sub(/^\//, "", v)
+  r = inside(v); if (r != "") { sub(/\.md$/, "", r); r = find(base r); if (r != "") return r }
+  d = from; if (sub(/\/[^\/]*$/, "", d) && (r = inside(d "/" v)) != "") { sub(/\.md$/, "", r); return find(base r) }
   return ""
 }
 # A superseded_by path, as OKF 0.3 section 6 resolves one and lokf reads it:
@@ -1436,16 +1454,12 @@ disputed() {
 
 labels() {  # [<path>...]
   { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v want="$*" -v dir="$bundle" "$label_fn"'
-  function held(p,  line, there) {
-    if (p !~ /^[a-z0-9][a-z0-9._\/-]*\.md$/ || p ~ /\.\./) return 0
-    there = (getline line < (dir "/" p)); close(dir "/" p); return there >= 0
-  }
   BEGIN { nw = split(want, w, " "); for (i = 1; i <= nw; i++) pick[w[i]] = 1 }
   $1 == "S" { if (!($2 in after)) after[$2] = $3; next }
   $1 == "G" { if (!($2 in disp)) disp[$2] = $3; next }
   $1 != "C" { next }
   nw && !($2 in pick) { next }
-  { s = label(); if ($4 == "deprecated" && ($2 in after) && after[$2] != $2 && held(after[$2])) s = s ", replaced by " after[$2]
+  { s = label(); if ($4 == "deprecated" && ($2 in after) && after[$2] != $2 && nameable(after[$2])) s = s ", replaced by " after[$2]
     if ($4 != "deprecated" && ($2 in disp)) s = s ", a reader disputed this on " disp[$2]
     seen[$2] = 1; print "- " $3 " (" $2 ") - " s }
   END { for (i = 1; i <= nw; i++) if (!(w[i] in seen)) print "- " w[i] " - no such concept in this bundle" }'
@@ -1456,13 +1470,9 @@ labels() {  # [<path>...]
 # successor, as `labels` prints it.
 unconfirmed_successors() {
   { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v dir="$bundle" "$label_fn"'
-  function held(p,  line, there) {
-    if (p !~ /^[a-z0-9][a-z0-9._\/-]*\.md$/ || p ~ /\.\./) return 0
-    there = (getline line < (dir "/" p)); close(dir "/" p); return there >= 0
-  }
   function full(p,  s) {  # the label `labels` prints for the concept at row p
     $0 = row[p]; s = label()
-    if ($4 == "deprecated" && (p in after) && after[p] != p && held(after[p])) s = s ", replaced by " after[p]
+    if ($4 == "deprecated" && (p in after) && after[p] != p && nameable(after[p])) s = s ", replaced by " after[p]
     if ($4 != "deprecated" && (p in disp)) s = s ", a reader disputed this on " disp[p]
     return s
   }
