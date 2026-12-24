@@ -871,12 +871,14 @@ def exhibit(host, tmp_path, setting=""):
 
 def test_the_home_page_leads_with_the_one_exhibit_the_repository_holds(tmp_path):
     host = tmp_path / "host"
-    timetable(host, kind="Web app", counts=[{"number": 12, "label": "stops", "page": "stops.html"}], links=[{"label": "plan a trip", "page": "index.html#plan"}])
+    timetable(host, kind="Web app", counts=[{"number": 12, "label": "stops", "page": "stops.html"}, {"number": 12.5, "label": "minutes apart", "page": "stops.html"}],
+              links=[{"label": "plan a trip", "page": "index.html#plan"}])
     write(host / "timetable" / "dist" / ".env", "left=out")
     out, card = exhibit(host, tmp_path)
     assert "No module named 'lokf'" in out, f"prepare.sh goes on to the export: {out}"
     assert card == {"title": "Bus timetable", "lead": "The next bus from each stop.", "kind": "Web app",
-                    "counts": [{"label": "stops", "page": "stops.html", "number": "12"}], "links": [{"label": "plan a trip", "page": "index.html#plan"}]}
+                    "counts": [{"label": "stops", "page": "stops.html", "number": "12"}, {"label": "minutes apart", "page": "stops.html", "number": "12.5"}],
+                    "links": [{"label": "plan a trip", "page": "index.html#plan"}]}
     served = host / "website" / "generated" / "exhibit"
     assert sorted(p.name for p in served.iterdir()) == ["index.html", "stops.html"], "the pages are served, and no dot file"
     home = read(SITE_TEMPLATES / "layouts" / "home.html")
@@ -1022,11 +1024,13 @@ def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(t
         ({"kind": 3}, "needs kind as one line of text"),
         ({"counts": {"number": 1}}, "needs counts as a list of objects"),
         ({"counts": [{"number": True, "label": "stops", "page": "stops.html"}]}, "needs a number for stops"),
+        ({"counts": [{"number": float("inf"), "label": "stops", "page": "stops.html"}]}, "needs a number for stops"),
         ({"links": [{"label": "away", "page": "https://example.org/"}]}, "links https://example.org/, which is no page of the exhibit"),
         ({"links": [{"label": "away", "page": "javascript:alert(1)"}]}, "links javascript:alert(1), which is no page"),
         ({"links": [{"label": "up", "page": "../exhibit.json"}]}, "links ../exhibit.json, which is no page"),
         ({"links": [{"label": "up", "page": "%2e%2e/exhibit.json"}]}, "links %2e%2e/exhibit.json, which is no page"),
         ({"links": [{"label": "gone", "page": "gone.html"}]}, "links gone.html, which is no page"),
+        ({"links": [{"label": "nul", "page": "stops%00.html"}]}, "links stops%00.html, which is no page"),
         ({"pages": "../../outside"}, "names ../../outside as its pages, which must be a folder inside the repository"),
         ({"pages": str(tmp_path / "outside")}, "as its pages, which must be a folder inside the repository"),
         ({"pages": ".."}, "names .. as its pages, which must be a folder inside the repository and not the whole of it"),

@@ -35,6 +35,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **With `--in-place`, the sync names a file a person staged before it, which the printed `git commit` would carry into the sync's commit.**
 - **A file whose name is not UTF-8, anywhere in the repository, no longer stops the site's build**, and the exhibit's search passes over a card whose path holds a line break, with a note.
 - **A file named `exhibit.json` that is no card, such as a test's data, no longer stops the site's build**: the search passes over it with a note, and over a card behind a symbolic link that leads out of the repository.
+- **An exhibit's card may give a count such as 12.5, and one that names a page with `%00` stops the build with a message that names the card, not a traceback.**
 
 ### Security
 

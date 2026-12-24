@@ -26,6 +26,7 @@ does a link of the card that names no file of the pages.
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -115,14 +116,19 @@ def entries(card: dict, shown, field: str, pages: Path) -> list[dict]:
     for entry in listed:
         label, page = words(entry, shown, "label", True), words(entry, shown, "page", True)
         parts = urlsplit(page)
-        file = (pages / unquote(parts.path)).resolve()
-        file = file / "index.html" if file.is_dir() else file
-        if parts.scheme or parts.netloc or parts.path.startswith("/") or not file.is_relative_to(pages) or not file.is_file():
+        # A name no file system takes, such as one that holds %00, is no page either.
+        try:
+            file = (pages / unquote(parts.path)).resolve()
+            file = file / "index.html" if file.is_dir() else file
+            there = file.is_relative_to(pages) and file.is_file()
+        except (OSError, ValueError):
+            there = False
+        if parts.scheme or parts.netloc or parts.path.startswith("/") or not there:
             stop(shown, f"links {page}, which is no page of the exhibit")
         one = {"label": label, "page": page}
         if field == "counts":
             number = entry.get("number")
-            if isinstance(number, bool) or not isinstance(number, (int, str)):
+            if isinstance(number, bool) or not isinstance(number, (int, float, str)) or (isinstance(number, float) and not math.isfinite(number)):
                 stop(shown, f"needs a number for {label}")
             one["number"] = str(number)
         kept.append(one)
