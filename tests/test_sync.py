@@ -1566,6 +1566,11 @@ def test_apply_takes_the_pin_at_the_runs_tag_and_a_lock_the_index_gives(tmp_path
     gone.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "ktl==1.0.0",\n', ''))))
     result = apply(host, skills, gone, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 2 and "or removes the pin" in result.out, "a patch that removes the pin is refused", result.out)
+    behind = tmp_path / "behind.patch"
+    behind.write_text(hand_patch(host, lambda h, g: write(h / ".lokf/scripts/knowledge-report.sh", read(h / ".lokf/scripts/knowledge-report.sh") + "# a line the release adds\n")))
+    result = apply(host, skills, behind, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "leaves the ktl pin at v1.0.0, not at v1.1.0, which this run syncs to" in result.out, "a patch that leaves the pin behind is refused", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
     result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 0, "the sync's own patch goes on", result.out)
 
@@ -1671,7 +1676,7 @@ def test_apply_takes_the_domain_vocabulary_in_either_place_and_no_other(tmp_path
     host = make_host(tmp_path, skills)
     patch = tmp_path / "domain.patch"
     patch.write_text(hand_patch(host, change))
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     if path:
         checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {path}"), f"{path} is staged", result.out)
     else:
@@ -1761,7 +1766,7 @@ def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, after, tak
     with_readme(host, readme_with(OLD_LINK) + SIGNED)
     patch = tmp_path / "readme.patch"
     patch.write_text(hand_patch(host, lambda h, g: write(h / README, after)))
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     if taken:
         checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), "the link is staged", result.out)
     else:
@@ -1865,9 +1870,9 @@ def test_apply_allows_a_script_made_executable_and_refuses_a_dirty_checkout(tmp_
     Git(host)("commit", "-qam", "not executable")
     patch = tmp_path / "mode.patch"
     patch.write_text(hand_patch(host, _mode))
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     checks.ok(result.rc == 0, "644 to 755 is a mode a sync sets", result.out)
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     checks.ok(result.rc == 2 and "changes of its own" in result.out, "a checkout with changes is refused", result.out)
 
 

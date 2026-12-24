@@ -578,7 +578,7 @@ removed_lines() {
 # --apply, for knowledge-sync.yaml's privileged job, which trusts nothing the
 # patch's maker decided. The patch may edit and add plain files on the paths
 # above and the changelog this checkout's own site.toml names, taking out of
-# that changelog only entries earlier syncs wrote, and move the pin line to
+# that changelog only entries earlier syncs wrote, and must leave the pin at
 # <tag>'s version. `uv lock`, run here from the checkout's lock,
 # must write the patch's lock, so its hashes are the index's
 # (`uv lock --locked` does not compare hashes). A workflow pushed with a
@@ -673,6 +673,15 @@ apply_patch() {
       git reset --quiet --hard
       die "the patch takes lines out of $changelog that no sync wrote, and a sync takes out only its own earlier entries under the Unreleased heading"
     fi
+  fi
+  # The pull request says the pin moves to <tag>, so the pin is there once
+  # the patch is on, also where the patch leaves pyproject.toml alone.
+  local now where="out of $pyproject"
+  now="$(pinned "$pyproject" 2>/dev/null || true)"
+  if [[ "$now" != "${tag#v}" ]]; then
+    [[ -z "$now" ]] || where="at v$now"
+    git reset --quiet --hard
+    die "the patch leaves the ktl pin $where, not at $tag, which this run syncs to"
   fi
   if ! git diff --cached --quiet -- "$pyproject" "$lock"; then
     if ! command -v uv >/dev/null 2>&1; then
