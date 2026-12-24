@@ -27,7 +27,7 @@ name: Docent eval
 # workflow artifact and the run's summary, never to the repository.
 on:
   schedule:
-    - cron: "0 7 * * 3" # Wednesdays at 07:00 UTC; Monday morning is the registrar's, and the librarian runs on a weekday of its own
+    - cron: "23 7 * * 3" # Wednesdays at 07:23 UTC, since GitHub delays scheduled runs most at the start of an hour; Monday morning is the registrar's, and the librarian runs on a weekday of its own
   workflow_dispatch:
 
 permissions: {} # deny by default; the one job requests read alone
