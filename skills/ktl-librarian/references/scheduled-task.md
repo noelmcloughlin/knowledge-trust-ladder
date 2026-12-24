@@ -51,13 +51,13 @@ Its contract: the agent writes one file, `.lokf/patch.yaml`, with its own file-w
 
 The registrar keeps records well-formed and provenanced. It never judges whether their content is true, a different job from this skill's own.
 
-Its `pull_request` trigger does **not** fire on the librarian's own pull request. GitHub does not start `pull_request`-triggered workflows for a pull request opened with the default `GITHUB_TOKEN`, which is how `publish` opens it. That is a deliberate anti-recursion rule, not a bug here. So `publish` carries the two checks that matter for this pull request itself, before it ever opens it:
+On the librarian's own pull request, its `pull_request` runs wait for a person. GitHub holds the `pull_request` runs of a pull request opened with the default `GITHUB_TOKEN`, which is how `publish` opens it, until someone with write access approves them. So `publish` carries the two checks that matter for this pull request itself, before it ever opens it:
 
 - Every changed path falls inside the bundle, the feedback file or the ledger. `publish` re-derives this from the patch's own `git apply --numstat` output against an allow-list, as a second check on what `apply` packaged.
 - The patch does not touch a person's record. `knowledge-provenance.sh --unattended` reads that off the patched tree: no `human:` event added, changed or removed in any YAML layout, no person's note added or removed, and no text a person wrote changed. This skill never does any of those, and the pen refuses each before it writes.
 
 The pull request also says how `lokf validate --check-refs` and the conventions script ended in `apply`. The pen keeps most conventions by itself. A `resource` that does not name a file and a `revision` that does not name a commit are the two only the conventions script finds.
 
-To get the registrar's own `validate` and `provenance` checks to run and show green on the librarian pull request, useful if your branch protection requires them, close and reopen the pull request, or push an empty commit to its branch. Either is a human action and fires a fresh `pull_request` event. A curation pull request from ktl-curator, opened normally by a person, triggers the gate immediately with no extra step; that is what `provenance` exists for.
+To get the registrar's own `validate` and `provenance` checks to run and show green on the librarian pull request, useful if your branch protection requires them, select *Approve workflows to run* on the pull request. A curation pull request from ktl-curator, opened normally by a person, triggers the gate immediately with no extra step; that is what `provenance` exists for.
 
 The bar is that the projected RDF graph always describes the repository as it is *today*.

@@ -676,12 +676,12 @@ jobs:
           else uvx --from rust-just==1.47.0 just lokf-check-refs; fi
         working-directory: .lokf
 
-      # The registrar's gate does not run on the pull request this workflow
-      # opens (see `publish`), so its second half runs here, on what this
-      # job's pen wrote, and the pull request says how it ended beside the
-      # validation. The pen keeps most of the conventions by itself. A
-      # `resource` that names no file and a `revision` that names no commit
-      # are the two only this script finds.
+      # The registrar's gate runs on the pull request this workflow opens only
+      # once a person approves its runs (see `publish`), so its second half
+      # runs here, on what this job's pen wrote, and the pull request says how
+      # it ended beside the validation. The pen keeps most of the conventions
+      # by itself. A `resource` that names no file and a `revision` that names
+      # no commit are the two only this script finds.
       - name: Check the conventions lokf validate cannot see
         id: conventions
         continue-on-error: true
@@ -802,11 +802,11 @@ jobs:
             exit 1
           fi
           # This skill never writes a human: confirmation (see ktl-librarian's
-          # SKILL.md). A pull request opened with GITHUB_TOKEN never fires
-          # knowledge-registrar.yaml's own pull_request-triggered provenance
-          # job, since GitHub does not start pull_request workflows for a pull
-          # request the default token opened. So this is that check's only
-          # backstop for this pull request; see scheduled-task.md.
+          # SKILL.md). knowledge-registrar.yaml's own provenance job runs on
+          # this pull request only once a person approves its runs, since GitHub
+          # holds the pull_request runs of a pull request the default token
+          # opened. So this check comes first, before anyone looks; see
+          # scheduled-task.md.
           if grep -Eq '^\+ *-? *by: *human:' "$RUNNER_TEMP/librarian.patch"; then
             echo "::error::Patch adds a 'by: human:' claim - the scheduled librarian must never author one."
             exit 1

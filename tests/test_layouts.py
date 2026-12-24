@@ -988,7 +988,7 @@ def test_the_hand_off_travels_from_the_pen_through_the_artifact_to_the_pull_requ
 
 
 def test_the_apply_job_runs_the_conventions_script():
-    """The registrar's gate does not run on the pull request this workflow opens, so apply runs the script and the pull request says how it ended."""
+    """The registrar's gate runs on the pull request this workflow opens only once a person approves its runs, so apply runs the script and the pull request says how it ended."""
     apply_job = section(read(LIBRARIAN_YAML), r"^  apply:", r"^  publish:")
     assert "run: bash scripts/knowledge-conventions.sh knowledge" in apply_job, (
         "knowledge-librarian.yaml no longer runs the conventions script in apply"

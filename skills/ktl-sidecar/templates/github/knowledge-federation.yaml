@@ -18,9 +18,9 @@ name: Knowledge federation
 #             person has confirmed, fails the pull request, not the release
 #             build after the merge. It reads the newest released workspace,
 #             so a member whose release cannot be fetched is held there as
-#             the release build would hold it. GitHub starts no workflow for
-#             a pull request the librarian's job token opened, so there this
-#             job first runs when a person pushes to it, as the curator's
+#             the release build would hold it. On a pull request the
+#             librarian's job token opened, GitHub holds this job until a
+#             person approves its runs or pushes to it, as the curator's
 #             confirmation commit does.
 #
 #   build     a release of this repository, or a dispatch naming one: build
