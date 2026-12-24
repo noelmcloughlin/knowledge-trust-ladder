@@ -46,6 +46,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The site's build stops when an exhibit's build writes into `docs/`, `.assets/` or the bundle, and its SVG check reads the files that build wrote**, since the site published both unchecked.
 - **An exhibit's pages are served without `node_modules` and, where git holds them, without the files git ignores among them, such as a local setting**, and a symbolic link in a folder the site does not serve no longer stops the build.
 - **The site's build names each page of an exhibit that loads a script or a stylesheet from another site**, which would learn the address of each reader who opens it.
+- **The exhibit's page may frame the exhibit's own pages alone**, where its policy allowed any page of the origin that every project site of the owner shares.
 
 ## [0.79.0] - 2026-12-23
 

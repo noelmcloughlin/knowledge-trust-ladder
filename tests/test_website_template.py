@@ -1092,10 +1092,10 @@ def test_the_exhibit_has_a_page_a_line_of_the_navigation_and_a_button_in_the_hea
     assert '<a href="{{ "exhibit/" | relURL }}">{{ $card.title }}</a>' in home and '<a href="{{ printf "exhibit/#%s" .page | relURL }}">' in home, "the home page's links open the exhibit in the site's frame"
 
 
-def test_the_exhibit_s_page_alone_may_hold_a_frame_and_of_this_site_alone():
+def test_the_exhibit_s_page_alone_may_hold_a_frame_and_of_the_exhibit_s_pages_alone():
     layouts = SITE_TEMPLATES / "layouts"
     base = read(layouts / "baseof.html")
-    assert "frame-src {{ if $exhibit }}'self'{{ else }}'none'{{ end }};" in base and base.count("frame-src") == 1
+    assert """frame-src {{ if $exhibit }}{{ "exhibit/pages/" | absURL }}{{ else }}'none'{{ end }};""" in base and base.count("frame-src") == 1, "not every page of the owner's origin"
     assert base.count("$exhibit :=") == 1 and '{{- $exhibit := eq .Layout "exhibit" }}' in base
     framed = [path.relative_to(layouts).as_posix() for path in layouts.rglob("*.html") if "<iframe" in read(path)]
     assert framed == ["exhibit.html"], framed
