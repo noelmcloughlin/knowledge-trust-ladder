@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-24
+
+* **Changed**: concepts now say what the follow-up fixes changed: domain catalogues, run records with no pull request, no federation nudge, the lokf 0.12.0 floor, Retire's `superseded_by`, the test pins and the fourth site build. `playbooks/ktl-sidecar-skill.md`, `playbooks/ktl-librarian-skill.md`, `explanation/skillwiki.md` and `playbooks/website.md` were edited since a person confirmed them; each label says so until the curator looks again.
+
 ## 2026-12-17
 
 * **Changed**: ktl-website skill names the `exhibit.json` card and quotes the skill's present sentence on the navigation. Its description says that the build needs npm.

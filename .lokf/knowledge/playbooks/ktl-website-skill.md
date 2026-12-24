@@ -22,7 +22,7 @@ sources:
   - resource: .github/workflows/validate.yml
   - resource: scripts/smoke-test-website.sh
     id: smoke-test-website.sh
-    excerpt: "the site three times: once with a README, docs pages, a changelog, ... source and data, once with none of them, and once with a domain"
+    excerpt: "the site four times: once with a README, docs pages, a changelog, ... a domain vocabulary alone, and once with an exhibit's card and its pages."
   - resource: docs/architecture.md
   - resource: docs/cast/website.md
   - resource: CHANGELOG.md
@@ -37,7 +37,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-17T12:54:33Z"
+  at: "2026-12-24T01:21:08Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -120,7 +120,7 @@ The site serves Mermaid's tiny build, which draws no mindmap or architecture dia
 
 # In this repository
 
-This repository's own `website/` is the template's first copy, and `.github/workflows/knowledge-website.yaml` is the workflow's. The contract's check 11w holds every template byte-identical to its copy, apart from the three files the repository owns, and fails a tracked file under `website/` that has no template. The `smoke-test-website` job builds the template three times, on a host made from the sidecar's dummy skeleton. The first build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. The second has none of them, and the third has a domain vocabulary alone.[^smoke-test-website.sh]
+This repository's own `website/` is the template's first copy, and `.github/workflows/knowledge-website.yaml` is the workflow's. The contract's check 11w holds every template byte-identical to its copy, apart from the three files the repository owns, and fails a tracked file under `website/` that has no template. The `smoke-test-website` job builds the template four times, on a host made from the sidecar's dummy skeleton. The first build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. The second has none of them, the third has a domain vocabulary alone, and the fourth has an exhibit's card and its pages.[^smoke-test-website.sh]
 
 [^skill.md]: skills/ktl-website/SKILL.md, *What the site finds by itself*
 [^inputs.md]: skills/ktl-website/references/inputs.md, *The two parts*

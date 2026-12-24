@@ -18,7 +18,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T19:32:37Z"
+  at: "2026-12-24T01:21:08Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -62,7 +62,7 @@ A release page links the repository, the docs and the bundle at the release's ta
 
 # Preview it
 
-Install bash, git and uv, then run these from `website/`:
+Install bash, git, uv and npm, then run these from `website/`:
 
 ```bash
 scripts/build.sh          # dist/, with the search index, then checks every link between its pages
