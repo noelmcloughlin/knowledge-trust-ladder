@@ -1109,38 +1109,48 @@ const first = "https://example.org/site/exhibit/pages/";
 const opened = [], kept = [], told = {}, clicks = [];
 globalThis.location = new URL("https://example.org/site/exhibit/" + process.env.PLACE);
 globalThis.history = { replaceState: (state, title, place) => { kept.push(place); location.href = new URL(place, location).href; } };
-const view = { location: { href: first, replace(href) { opened.push(href); this.href = href; } }, addEventListener: (type, call) => (told[type] = call),
+// A frame shows its first page once loaded, or the page it was last sent to: its address moves when that page loads, as a browser's does.
+const view = { location: { href: process.env.LOADED ? first : "about:blank", replace(href) { opened.push(href); this.sent = href; } }, addEventListener: (type, call) => (told[type] = call),
   document: { addEventListener: (type, call) => clicks.push(call) } };
+const load = () => { view.location.href = view.location.sent ?? first; told.load(); };
 const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
 document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+document.querySelector = (selector) => (selector === ".exhibit__frame" ? frame : element());
 // The page's own elements are named in plain words, as `nav` and `main` are. No page of the exhibit is an element.
 const named = document.getElementById;
 document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
+// The parser meeting the frame, which the script watches for from the page's head.
+const watching = [];
+globalThis.MutationObserver = class { constructor(call) { this.call = call; watching.push(this); } observe() { this.on = true; } disconnect() { this.on = false; } };
 (async () => {
   vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  if (process.env.PARSED) for (const watch of watching.filter((watch) => watch.on)) watch.call([]);
   await tell("window", "DOMContentLoaded");
   // A frame that loaded before the script ran tells of no load.
-  if (!process.env.LOADED) told.load();
+  if (!process.env.LOADED) load();
   if (process.env.THEN) { location.hash = process.env.THEN; await tell("window", "hashchange"); }
   view.location.href = first + "stops.html#late";
   told.hashchange();
   const link = (href) => { const a = { href, protocol: new URL(href).protocol, target: "" }; clicks.at(-1)({ target: { closest: () => a } }); return a.target; };
-  console.log(JSON.stringify({ opened, kept, targets: [link(first + "stops.html"), link("https://example.org/site/docs/"), link("mailto:a@example.org")] }));
+  console.log(JSON.stringify({ opened, kept, watched: watching.length, targets: [link(first + "stops.html"), link("https://example.org/site/docs/"), link("mailto:a@example.org")] }));
 })();
 """
     site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
-    def at(place, then="", loaded=""):
-        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place, "THEN": then, "LOADED": loaded})
+    def at(place, then="", loaded="", parsed=""):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place, "THEN": then, "LOADED": loaded, "PARSED": parsed})
         assert result, result.out
         return json.loads(result.out)
     pages = "https://example.org/site/exhibit/pages/"
-    assert at("#stops.html") == {"opened": [f"{pages}stops.html"], "kept": ["#stops.html#late"], "targets": ["", "_top", ""]}, "a link that leaves the exhibit takes the whole window"
-    assert at("#index.html?day=2#plan")["opened"] == [f"{pages}index.html?day=2#plan"]
-    for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
-        assert at(place)["opened"] == [], f"{place} opened a page outside the exhibit"
-    for own in ("#nav", "#main"):
-        assert at(own)["opened"] == [] and at("", own)["opened"] == [], f"{own} is the menu's link or the skip link, and names no page of the exhibit"
-        assert at("#stops.html", own)["opened"] == [f"{pages}stops.html"], f"{own} leaves the frame on its page"
+    for parsed in ("", "yes"):
+        assert at("#stops.html", parsed=parsed) == {"opened": [f"{pages}stops.html"], "kept": ["#stops.html#late"], "watched": 1, "targets": ["", "_top", ""]}, (
+            "the frame goes to the page the address names once, as the parser meets it or once the page is read, and a link that leaves the exhibit takes the whole window")
+        assert at("#index.html?day=2#plan", parsed=parsed)["opened"] == [f"{pages}index.html?day=2#plan"]
+        for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
+            assert at(place, parsed=parsed)["opened"] == [], f"{place} opened a page outside the exhibit"
+        for own in ("#nav", "#main"):
+            assert at(own, parsed=parsed)["opened"] == [] and at("", own, parsed=parsed)["opened"] == [], f"{own} is the menu's link or the skip link, and names no page of the exhibit"
+            assert at("#stops.html", own, parsed=parsed)["opened"] == [f"{pages}stops.html"], f"{own} leaves the frame on its page"
+    assert at("")["watched"] == 0, "with nothing after the # the script watches for no frame"
     assert at("#nav", loaded="yes")["targets"] == ["", "_top", ""], "a frame that loaded first is listened to where the address opens no page"
 
 

@@ -33,6 +33,28 @@ function applyPrefs() {
 }
 applyPrefs();
 
+// A page of the exhibit's own folder, the folder of the frame's first page: its full address, or null for any other.
+const exhibitPage = (first, place) => {
+  const url = URL.canParse(place, first) ? new URL(place, first) : null;
+  return url?.origin === first.origin && url.pathname.startsWith(first.pathname) ? url.href : null;
+};
+// The exhibit's frame starts on its first page as the parser meets it. A link that names another page sends the frame there at once,
+// before the first page loads, so the tool starts once. A link of the page itself, the skip link's or the menu's, names an element
+// of the page and no page of the exhibit.
+let exhibitSent = false;
+if (location.hash && /\/exhibit\/(index\.html)?$/.test(location.pathname)) {
+  const watch = new MutationObserver(() => {
+    const frame = document.querySelector(".exhibit__frame");
+    if (!frame) return;
+    watch.disconnect();
+    const place = location.hash.slice(1);
+    const page = document.getElementById(place) ? null : exhibitPage(new URL(frame.getAttribute("src"), location), place);
+    if (page) (frame.contentWindow.location.replace(page), (exhibitSent = true));
+  });
+  watch.observe(root, { childList: true, subtree: true });
+  addEventListener("DOMContentLoaded", () => watch.disconnect());
+}
+
 addEventListener("DOMContentLoaded", () => {
   const menu = document.getElementById("prefs");
   document.getElementById("prefs-open").hidden = false;
@@ -69,10 +91,7 @@ addEventListener("DOMContentLoaded", () => {
   const [frame] = document.querySelectorAll(".exhibit__frame");
   if (frame) {
     const first = new URL(frame.getAttribute("src"), location);
-    const inside = (place) => {
-      const url = URL.canParse(place, first) ? new URL(place, first) : null;
-      return url?.origin === first.origin && url.pathname.startsWith(first.pathname) ? url.href : null;
-    };
+    const inside = (place) => exhibitPage(first, place);
     // The browser's own page for an address the frame is refused belongs to no origin, and reading its address throws.
     const at = () => { try { return frame.contentWindow.location.href; } catch { return "about:blank"; } };
     // A link of this page itself, the skip link's or the menu's, names an element of the page and no page of the exhibit.
@@ -108,7 +127,8 @@ addEventListener("DOMContentLoaded", () => {
         if (link && !link.target && /^https?:$/.test(link.protocol) && !inside(link.href)) link.target = "_top";
       }, true);
     };
-    if (!(location.hash && open()) && frame.contentDocument?.readyState === "complete") follow();
+    // A frame that loaded before this ran, the page it was sent to among them, tells of no load.
+    if (!(location.hash && !exhibitSent && open()) && frame.contentDocument?.readyState === "complete") follow();
     frame.addEventListener("load", follow);
     addEventListener("hashchange", open);
   }
