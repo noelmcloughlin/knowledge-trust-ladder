@@ -9,7 +9,7 @@ name: Knowledge federation
 # and keeps the site current. It runs no LLM or agent, and it never commits
 # or pushes.
 #
-# Four jobs, each for one event, each with the least it needs:
+# Three jobs, each with the least it needs:
 #
 #   check     a pull request that changes the domain bundle: fetch and verify
 #             each zip its member concepts name, export and load them, and run
@@ -40,9 +40,9 @@ name: Knowledge federation
 #             This workflow is the host's one Pages deployer, so a domain
 #             host leaves KNOWLEDGE_WEBSITE_ENABLED unset.
 #
-#   nudge     weekly: dispatches the librarian workflow, because a bundle
-#             whose sources are release URLs is always quiet to the schedule,
-#             and the domain's librarian is a script that must run anyway.
+# The domain's librarian, the members script, runs in the librarian's own
+# workflow, which goes ahead on each of its scheduled runs on a host that
+# carries this file.
 #
 # Inert until the repository variable KNOWLEDGE_FEDERATION_ENABLED is
 # "true" (Repository variables, not an environment's), except for a run a
@@ -72,8 +72,6 @@ on:
       - ".lokf/uv.lock"
       - ".lokf/scripts/knowledge-federate.py"
       - ".github/workflows/knowledge-federation.yaml"
-  schedule:
-    - cron: "41 5 * * 1" # Mondays at 05:41 UTC
   workflow_dispatch:
     inputs:
       tag:
@@ -83,11 +81,8 @@ on:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
 
-# A run that waits in a group gives way to the next run of that group. So
-# the weekly schedule, which only starts the librarian, waits in a group of
-# its own and never takes the place of a release build.
 concurrency:
-  group: knowledge-federation-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'schedule' && 'schedule' || 'main' }}
+  group: knowledge-federation-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -618,24 +613,3 @@ jobs:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment
 
-  nudge:
-    name: Dispatch the librarian, whose schedule finds this bundle quiet
-    if: github.event_name == 'schedule' && vars.KNOWLEDGE_FEDERATION_ENABLED == 'true' && vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true'
-    runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 5
-    permissions:
-      actions: write # start knowledge-librarian.yaml
-    steps:
-      - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      # A run a person starts skips the quiet check, so the members script
-      # runs and proposes any member that moved. The librarian workflow
-      # itself still opens one pull request at most and never merges.
-      - name: Start the librarian
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh workflow run knowledge-librarian.yaml

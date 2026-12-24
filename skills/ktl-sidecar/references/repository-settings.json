@@ -110,7 +110,7 @@
     {
       "kind": "variable",
       "name": "KNOWLEDGE_LIBRARIAN_ENABLED",
-      "workflows": ["knowledge-librarian.yaml", "knowledge-federation.yaml"],
+      "workflows": ["knowledge-librarian.yaml"],
       "level": "optional",
       "job_level": true,
       "switch": {

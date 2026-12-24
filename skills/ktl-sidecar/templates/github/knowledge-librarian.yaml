@@ -443,7 +443,11 @@ jobs:
       # stamp, no reader feedback. A run a person starts never skips. In a
       # month's first seven days a scheduled run goes ahead regardless, since
       # the work list never fetches a source given as a URL and names no file
-      # the source map leaves out; so the librarian reads both monthly.
+      # the source map leaves out; so the librarian reads both monthly. On a
+      # domain host, which carries knowledge-federation.yaml, every scheduled
+      # run goes ahead: its member concepts' sources are release URLs, so the
+      # bundle always reads as quiet, and its librarian is the members script,
+      # which must run each week to propose a member that moved.
       # Anything but a clear "quiet" runs the agent: work waiting, no history,
       # or a report script too old to know the command.
       #
@@ -461,6 +465,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$(date -u +%d)" -le 7 ]; then KNOWLEDGE_SKIP_QUIET=false; fi
+          if [ -f .github/workflows/knowledge-federation.yaml ]; then KNOWLEDGE_SKIP_QUIET=false; fi
           quiet=false
           waiting=false
           if [ -f .lokf/scripts/knowledge-report.sh ]; then

@@ -867,6 +867,10 @@ LIBRARIAN_LINES = [
         ],
     ),
     (
+        "template lets every scheduled run on a domain host go ahead, since its members' sources are release URLs",
+        ['if [ -f .github/workflows/knowledge-federation.yaml ]; then KNOWLEDGE_SKIP_QUIET=false; fi'],
+    ),
+    (
         "template asks on every run whether work waits and tells the wrapper, so the wrapper's warning can show on a run a person starts too",
         [
             "if [ -f .lokf/scripts/knowledge-report.sh ]; then\n            rc=0",
@@ -918,6 +922,27 @@ def test_the_librarian_template_still_holds(what, needles):
     text = read(LIBRARIAN_YAML)
     missing = [n for n in needles if n not in text]
     assert not missing, f"knowledge-librarian.yaml no longer contains: {missing} ({what})"
+
+
+def test_a_domain_host_s_scheduled_run_goes_ahead_in_a_quiet_week(tmp_path):
+    """A domain host's members name release URLs, which the quiet check does not read, so its members script runs on each of the host's own days, and the federation workflow does not start the librarian on a day of its own."""
+    body = step_body(LIBRARIAN_YAML, "Decide whether the agent runs, and digest its work list", r"^$")
+    write(tmp_path / ".lokf" / "scripts" / "knowledge-report.sh", 'case "$1" in quiet) echo "nothing waits"; exit 0 ;; *) echo list ;; esac\n')
+    executable(tmp_path / "stub" / "date", "#!/usr/bin/env bash\necho 15\n")
+
+    def decision():
+        out = write(tmp_path / "out", "")
+        env = {"PATH": f"{tmp_path / 'stub'}:{os.environ['PATH']}", "KNOWLEDGE_SKIP_QUIET": "true", "KNOWLEDGE_DECLINED": "", "GITHUB_OUTPUT": out}
+        result = run(["bash", "-c", body], cwd=tmp_path, env=env)
+        assert result.rc == 0, result.out
+        return read(out)
+
+    assert "quiet=true\n" in decision()
+    write(tmp_path / ".github" / "workflows" / "knowledge-federation.yaml", "name: Knowledge federation\n")
+    assert "quiet=false\n" in decision()
+    federation = read(FEDERATION_YAML)
+    assert "schedule" not in yaml.safe_load(federation)[True], "the federation workflow still runs on a schedule"
+    assert "knowledge-librarian.yaml" not in federation and "actions: write" not in federation, "the federation workflow still starts the librarian"
 
 
 def test_a_librarian_that_is_not_switched_on_runs_no_job():
