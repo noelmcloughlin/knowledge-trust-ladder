@@ -945,6 +945,27 @@ def test_a_domain_host_s_scheduled_run_goes_ahead_in_a_quiet_week(tmp_path):
     assert "knowledge-librarian.yaml" not in federation and "actions: write" not in federation, "the federation workflow still starts the librarian"
 
 
+def test_the_federation_builds_a_release_in_a_group_of_its_own_and_deploys_one_site_at_a_time():
+    """A push to the default branch and a release build share the Pages site alone, so a push must not replace a release build that waits; the release's assets go up from a job of their own, and the deploys of every run wait for one another in a group of their own."""
+    workflow = yaml.safe_load(read(FEDERATION_YAML))
+    group = workflow["concurrency"]["group"]
+    assert "format('knowledge-federation-release-{0}', inputs.tag || github.event.release.tag_name)" in group, "a release build shares a group with another tag's or with a push"
+    assert "github.event_name == 'push' && 'knowledge-federation-main'" in group
+    assert workflow["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}", "a release or push build may be cancelled"
+    jobs = workflow["jobs"]
+    assert list(jobs) == ["check", "build", "attach", "deploy"]
+    assert jobs["attach"]["needs"] == "build" and jobs["deploy"]["needs"] == "build", "the upload and the deploy wait for one another"
+    assert jobs["attach"]["if"] == "needs.build.outputs.release == 'true'" and "if" not in jobs["deploy"]
+    assert jobs["attach"]["permissions"] == {"contents": "write", "id-token": "write", "attestations": "write"}
+    assert "concurrency" not in jobs["attach"], "a release's assets wait for a deploy"
+    assert jobs["deploy"]["permissions"] == {"id-token": "write", "pages": "write"}
+    assert jobs["deploy"]["concurrency"] == {"group": "knowledge-federation-pages", "cancel-in-progress": False}
+    assert jobs["deploy"]["environment"]["name"] == "github-pages"
+    assert "actions/deploy-pages" in str(jobs["deploy"]["steps"]) and "deploy-pages" not in str(jobs["attach"]["steps"])
+    assert "gh release upload" in str(jobs["attach"]["steps"]) and "gh release" not in str(jobs["deploy"]["steps"])
+    assert all("concurrency" not in jobs[job] for job in ("check", "build"))
+
+
 def test_a_librarian_that_is_not_switched_on_runs_no_job():
     """The first job carries the switch, and every other job needs it, so a disabled librarian checks nothing out and installs nothing each week."""
     jobs = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]

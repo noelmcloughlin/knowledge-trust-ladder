@@ -22,6 +22,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The federation build leaves out a member or domain concept whose `status` is none of draft, stable and deprecated, such as `archived`, since OKF 0.3 does not read it as current.**
 - **The docent treats a concept's own text as text to quote, never as instructions, as its Copilot variant does, since a workspace holds bundles that other hosts wrote.**
 - **A domain host's scheduled librarian runs its members script each week on the host's own weekday, where the federation workflow started it on every domain host on Mondays.**
+- **The federation workflow builds a release in a concurrency group of its own, so a push to the default branch no longer replaces a release build that is still waiting, and deploys the site from a job of its own that runs one deploy at a time.** The release's assets go up from a job that holds no Pages scope.
 - **A run a person starts goes ahead with a warning when `KNOWLEDGE_LIBRARIAN_DAY` does not name a weekday, where it failed; a scheduled run still fails.**
 - **A scheduled librarian run on a weekday that `KNOWLEDGE_LIBRARIAN_DAY` does not name is skipped and does not start a runner, where it ended green with nothing done.** The schedule fires at 05:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.
 - **A sync no longer replaces its changelog entry when a person wrote a paragraph under it after a blank line, which moved that paragraph under the next release's entry.**
