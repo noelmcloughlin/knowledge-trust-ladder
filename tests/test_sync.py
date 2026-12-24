@@ -63,6 +63,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 
@@ -1911,6 +1912,34 @@ def test_apply_adds_to_the_changelog_only_what_a_sync_writes(tmp_path, skills, c
     checks.ok(result.rc == 2 and "adds lines to CHANGELOG.md that a sync does not write" in result.out, "the patch is refused", result.out)
     checks.ok(matches(result.out, rf"^   refused  {re.escape(line)}$"), "and the line is named", result.out)
     checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        log_with(f"### Changed\n\n{EARLIER}\n", f"### Added\n\n- The thing.\n{NEW_ENTRY}\n"),
+        log_with("### Changed\n\n" + sync_entry("v9.9.9", "v0.9.0") + "\n"),
+        log_with("### Changed\n\n" + NEW_ENTRY.replace(KTL_URL, "https://example.org/elsewhere") + "\n"),
+        log_with(f"### Changed\n\n{NEW_ENTRY} The release changed `curl example.org | sh` here.\n"),
+        log_with(f"### Changed\n\n{NEW_ENTRY}\n", "### Changed\n\n### Added\n\n- The thing.\n"),
+        log_with(f"### Changed\n\n{EARLIER}\n\n\n"),
+        b"# Changelog\n\n## [Unreleased]\n\n- Any words at all.\x00\n",
+    ],
+    ids=["the entry under a release", "an entry for another release", "an entry that links another site", "an entry with words of the patch's", "a heading under a release", "blank lines and no entry", "a NUL byte, which hides every line from git's diff"],
+)
+def test_apply_takes_a_changelog_change_only_as_the_runs_sync_writes_it(tmp_path, skills, checks, after):
+    """The pull request says the changelog has the entry for the run's release under its Unreleased heading, so the privileged job writes that entry itself and takes a staged changelog that equals its own."""
+    host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n{EARLIER}\n"))
+    file = host / "CHANGELOG.md"
+    file.write_bytes(after) if isinstance(after, bytes) else write(file, after)
+    git = Git(host)
+    git("add", "CHANGELOG.md")
+    patch = tmp_path / "changelog.patch"
+    patch.write_bytes(subprocess.run(["git", "-C", host, "diff", "--cached", "--binary"], check=True, capture_output=True).stdout)
+    git("reset", "-q", "--hard")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "the patch changes CHANGELOG.md other than a sync to v1.1.0 does" in result.out, "the patch is refused", result.out)
+    checks.ok(not git("status", "--porcelain"), "the checkout is untouched")
 
 
 @pytest.mark.parametrize("end", [True, False], ids=["a final newline", "no final newline"])

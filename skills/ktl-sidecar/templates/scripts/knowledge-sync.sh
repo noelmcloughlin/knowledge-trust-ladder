@@ -499,6 +499,29 @@ add_entry() {
   return 3
 }
 
+# The entry a sync to <tag> writes: <host> <its changelog as it stands>
+# <tag> <the release the pin names, or nothing>. It names the release in one
+# bold sentence, and the report and the pull request list the files. Its
+# link starts where the first of the sync's own entries under Unreleased
+# did, so the host's next release carries one entry for every release since
+# its last. "No plugin change" is added for an Obsidian plugin, whose root
+# manifest.json names minAppVersion.
+entry_of() {
+  local host="$1" file="$2" tag="$3" from="$4" earlier="" link tail="" from_re='/compare/(v[0-9]+\.[0-9]+\.[0-9]+)\.\.\.v'
+  link="$repo_url/blob/$tag/CHANGELOG.md"
+  [[ -z "$from" || "$from" == "$tag" ]] || link="$repo_url/compare/$from...$tag"
+  [[ ! -f "$file" ]] || earlier="$(own_entry "$file")"
+  if [[ "$earlier" =~ $from_re && "${BASH_REMATCH[1]}" != "$tag" ]]; then
+    link="$repo_url/compare/${BASH_REMATCH[1]}...$tag"
+  elif [[ -n "$earlier" ]]; then
+    link="$repo_url/blob/$tag/CHANGELOG.md"
+  fi
+  if [[ -f "$host/manifest.json" ]] && grep -q '"minAppVersion"' "$host/manifest.json"; then
+    tail=" No plugin change."
+  fi
+  printf '%s\n' "- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [$tag]($link).**$tail"
+}
+
 # The site's folder, the first of ktl-website/ and website/ that holds
 # site.toml, as the website workflow picks it: <host>.
 site_of() {
@@ -609,7 +632,7 @@ added_lines() {
 # token runs on that push with the repository's secrets, so every workflow
 # change goes to <held>, a patch a person applies on top.
 apply_patch() {
-  local patch="$1" held="$2" tag="$3" paths wrong f full lane lines err changelog
+  local patch="$1" held="$2" tag="$3" paths wrong f full lane lines err changelog now
   [[ -f "$patch" ]] || die "no such patch: $patch"
   [[ -z "$(git status --porcelain)" ]] || die "the checkout has changes of its own; --apply takes a clean one"
   paths="$(git -c core.quotePath=false apply --numstat -- "$patch" | cut -f3-)" || die "$patch is not a patch git can read"
@@ -708,10 +731,25 @@ apply_patch() {
       git reset --quiet --hard
       die "the patch adds lines to $changelog that a sync does not write: a sync adds its one entry, a \"### Changed\" heading and blank lines alone"
     fi
+    # The two checks above name a line. This one is exact: the staged file
+    # is the default branch's with the entry this copy of the script writes
+    # for <tag>, so the entry's words, link and place are the script's own.
+    # It compares what git stores, whatever line endings the checkout has.
+    local want; want="$(mktemp)"
+    if git show "HEAD:$changelog" > "$want" 2>/dev/null; then
+      now="$(git show "HEAD:$pyproject" 2>/dev/null | pinned || true)"
+      add_entry "$want" "$(entry_of . "$want" "$tag" "${now:+v$now}")" || true
+    fi
+    if ! git show ":$changelog" | cmp -s - "$want"; then
+      rm -f "$want"
+      git reset --quiet --hard
+      die "the patch changes $changelog other than a sync to $tag does: it writes one entry, which names $tag and links $repo_url, under the Unreleased heading"
+    fi
+    rm -f "$want"
   fi
   # The pull request says the pin moves to <tag>, so the pin is there once
   # the patch is on, also where the patch leaves pyproject.toml alone.
-  local now where="out of $pyproject"
+  local where="out of $pyproject"
   now="$(pinned "$pyproject" 2>/dev/null || true)"
   if [[ "$now" != "${tag#v}" ]]; then
     [[ -z "$now" ]] || where="at v$now"
@@ -1947,30 +1985,16 @@ main() {
   fi
 
   # The link compares the two pins, for the report.
-  local link entry_link earlier="" from_re='/compare/(v[0-9]+\.[0-9]+\.[0-9]+)\.\.\.v' tail="" entry changelog_line changelog
+  local link earlier="" entry changelog_line changelog
   if [[ -n "$old_pin" && "$old_pin" != "$tag" ]]; then
     link="$repo_url/compare/$old_pin...$tag"
   else
     link="$repo_url/blob/$tag/CHANGELOG.md"
   fi
-  # The changelog entry names the release in one bold sentence; the report
-  # and the pull request list the files. It replaces what earlier syncs
-  # wrote under Unreleased, and its link starts where the first of those
-  # did, so the host's next release carries one entry for every release
-  # since its last. "No plugin change" is added for an Obsidian plugin,
-  # whose root manifest.json names minAppVersion.
+  # The changelog entry replaces what earlier syncs wrote under Unreleased.
   changelog="$(changelog_of "$host")"
   [[ ! -f "$host/$changelog" ]] || earlier="$(own_entry "$host/$changelog")"
-  entry_link="$link"
-  if [[ "$earlier" =~ $from_re && "${BASH_REMATCH[1]}" != "$tag" ]]; then
-    entry_link="$repo_url/compare/${BASH_REMATCH[1]}...$tag"
-  elif [[ -n "$earlier" ]]; then
-    entry_link="$repo_url/blob/$tag/CHANGELOG.md"
-  fi
-  if [[ -f "$host/manifest.json" ]] && grep -q '"minAppVersion"' "$host/manifest.json"; then
-    tail=" No plugin change."
-  fi
-  entry="- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [$tag]($entry_link).**$tail"
+  entry="$(entry_of "$host" "$host/$changelog" "$tag" "$old_pin")"
   local cores=()
   for f in ${cored[@]+"${cored[@]}"}; do cores+=("${f%%|*}"); done
   for f in ${core_edited[@]+"${core_edited[@]}"}; do cores+=("$f"); done
