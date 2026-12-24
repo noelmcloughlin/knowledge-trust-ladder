@@ -33,12 +33,47 @@ ref=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo "${branch:-main}")
 source=$(value source); source=${source%/}
 linkml=$(value linkml); linkml=${linkml%/}
 src_root="$root${source:+/$source}"
-
-# Stop on an SVG that could run a script on the site's address.
-"${tool[@]}" python -I "$here/scripts/check-svg.py" "$src_root/.assets" "$src_root/docs" "$root/.lokf/knowledge" "$here/static"
+# The repository's folders that Hugo serves from the disk as they are,
+# whether git tracks a file or not.
+served=("$src_root/.assets" "$src_root/docs" "$root/.lokf/knowledge")
 
 rm -rf "$out"
 mkdir -p "$out/knowledge"
+
+# The exhibit the home page leads with: finished pages of the repository's
+# own, found by their card, a file named exhibit.json. site.toml's exhibit
+# names the card where there are several, and "none" leaves it out. The card's
+# build command runs in the card's folder when its pages are not there, before
+# the SVG check, which then reads what it wrote. The build stops when the
+# command changes what git sees in a served folder, since the site would
+# publish what it wrote there.
+exhibit=$(value exhibit)
+card=
+if [ "$exhibit" != none ]; then
+  found=$("${tool[@]}" python -I "$here/scripts/exhibit.py" find "$root" "$(basename "$here")" "$exhibit")
+  card=$(sed -n 's/^card=//p' <<<"$found")
+  build=$(sed -n 's/^build=//p' <<<"$found")
+  if [ -n "$build" ]; then
+    # What git sees in those folders: each file it does not track, an
+    # ignored one too, and each change to a file it tracks. Outside git, nothing.
+    seen() { { GIT_OPTIONAL_LOCKS=0 git -C "$root" -c core.quotePath=false status --porcelain --ignored --untracked-files=all -- "${served[@]}" 2>/dev/null || :; } | LC_ALL=C sort; }
+    before=$(seen)
+    echo "prepare.sh: building the exhibit of $card with \`$build\`"
+    (cd "$root/$(dirname "$card")" && bash -c "$build")
+    wrote=$(LC_ALL=C comm -13 <(printf '%s\n' "$before") <(seen) | cut -c4-)
+    if [ -n "$wrote" ]; then
+      echo "prepare.sh: the exhibit's build for $card wrote into a folder the site serves from the disk, so the site would publish these files unchecked:" >&2
+      head -n 5 <<<"$wrote" | sed 's/^/  /' >&2
+      count=$(wc -l <<<"$wrote")
+      [ "$count" -le 5 ] || echo "  and $((count - 5)) more" >&2
+      echo "prepare.sh: have the build write outside ${source:+$source/}docs/, ${source:+$source/}.assets/ and .lokf/knowledge/, or commit what it writes there" >&2
+      exit 1
+    fi
+  fi
+fi
+
+# Stop on an SVG that could run a script on the site's address.
+"${tool[@]}" python -I "$here/scripts/check-svg.py" "${served[@]}" "$here/static"
 
 # hugo.toml's mounts with the README, SPEC.md, docs/, the changelog and
 # .assets/ read from the source folder. build.sh reads this file last, and
@@ -53,22 +88,9 @@ if [ -n "$source" ]; then
     -e "s#^source = \"\.\./\.assets\"#source = \"../$source/.assets\"#" >"$out/source.toml"
 fi
 
-# The exhibit the home page leads with: finished pages of the repository's
-# own, found by their card, a file named exhibit.json. site.toml's exhibit
-# names the card where there are several, and "none" leaves it out. The card's
-# build command runs in the card's folder when its pages are not there.
-exhibit=$(value exhibit)
-if [ "$exhibit" != none ]; then
-  found=$("${tool[@]}" python -I "$here/scripts/exhibit.py" find "$root" "$(basename "$here")" "$exhibit")
-  card=$(sed -n 's/^card=//p' <<<"$found")
-  build=$(sed -n 's/^build=//p' <<<"$found")
-  if [ -n "$build" ]; then
-    echo "prepare.sh: building the exhibit of $card with \`$build\`"
-    (cd "$root/$(dirname "$card")" && bash -c "$build")
-  fi
-  if [ -n "$card" ]; then
-    "${tool[@]}" python -I "$here/scripts/exhibit.py" copy "$root" "$card" "$out"
-  fi
+# The exhibit's pages, which the card found above names.
+if [ -n "$card" ]; then
+  "${tool[@]}" python -I "$here/scripts/exhibit.py" copy "$root" "$card" "$out"
 fi
 
 # The bundle's own tools: lokf, and the LinkML it is built on, installed as

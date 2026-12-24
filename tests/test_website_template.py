@@ -449,6 +449,7 @@ def test_prepare_stops_on_an_svg_that_could_run_and_on_a_site_toml_it_cannot_rea
         result = prepare(host, tmp_path)
         assert result.rc == 1 and f"  {planted}: {ACTIVE_SVG[name][1]}" in result.out and "lokf-export.py" not in result.out, f"prepare.sh went on past {name}: {result.out}"
         planted.unlink()
+    shutil.rmtree(site / "generated")
     write(site / "site.toml", read(site / "site.toml") + 'browse = "data"\nbrowseBuild = "just x"\nbrowseBuild = "touch pwned"\n')
     result = prepare(host, tmp_path)
     assert result.rc == 1 and "site-values:" in result.out and "cannot be read as TOML" in result.out and "lokf-export.py" not in result.out, f"prepare.sh read a site.toml that is not TOML: {result.out}"
@@ -926,6 +927,35 @@ echo '{"title": "Made", "lead": "By its build.", "pages": "/etc", "counts": [{"n
     assert card == {"title": "Made", "lead": "By its build.", "kind": "", "counts": [{"label": "trips", "page": "./", "number": "1,200"}], "links": []}, out
     out, card = exhibit(host, tmp_path)
     assert card and read(host / "runs") == "made\n", "pages that are there are not built again, and the ignored copy of the card is no second signal"
+
+
+def demo(host):
+    """A card in docs/ whose build writes its pages outside the folder, and a package with a README and a script-bearing SVG beside the card."""
+    write(host / "docs" / "demo" / "exhibit.json", json.dumps({"title": "Demo", "lead": "A demo.", "pages": "../../demo-site", "build": "bash make.sh"}))
+    write(host / "docs" / "demo" / "make.sh", f"""mkdir -p ../../demo-site node_modules/pkg && echo '<title>Demo</title>' > ../../demo-site/index.html
+echo '# A package' > node_modules/pkg/README.md && echo '{ACTIVE_SVG["UPPER.SVG"][0]}' > node_modules/pkg/x.svg
+""")
+
+
+def test_an_exhibit_s_build_that_writes_into_a_folder_the_site_serves_stops_the_build(tmp_path):
+    host = tmp_path / "host"
+    demo(host)
+    write(host / ".gitignore", "node_modules/\ndemo-site/\n")
+    assert run(["git", "init", "-q", str(host)])
+    write(host / "docs" / "draft.md", "# A page nobody has committed yet\n")
+    out, card = exhibit(host, tmp_path)
+    assert card is None and "the exhibit's build for docs/demo/exhibit.json wrote into a folder the site serves from the disk" in out, out
+    assert "  docs/demo/node_modules/pkg/README.md\n  docs/demo/node_modules/pkg/x.svg\n" in out and "draft.md" not in out and "lokf-export.py" not in out, out
+    assert "have the build write outside docs/, .assets/ and .lokf/knowledge/, or commit what it writes there" in out, out
+
+
+def test_the_svg_check_reads_what_an_exhibit_s_build_wrote(tmp_path):
+    """Without git the build cannot tell what the command wrote, and the SVG check, which runs after it, still stops on a script."""
+    host = tmp_path / "host"
+    demo(host)
+    out, card = exhibit(host, tmp_path)
+    assert card is None and "building the exhibit of docs/demo/exhibit.json" in out and f"  {host / 'docs' / 'demo' / 'node_modules' / 'pkg' / 'x.svg'}: holds a script element" in out, out
+    assert "lokf-export.py" not in out, out
 
 
 def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(tmp_path):
