@@ -299,10 +299,12 @@ link_fault() {
   local re="<https://$schema_link_re>" other='[][<>]|://|www\.|[[:alnum:]._+-]@[[:alnum:]_-]+\.[[:alnum:]]'
   if [[ "$1" != "- "* ]]; then
     echo "the line that links LOKF's schema does not start with \"- \", and the sync writes over only such a line"
-  elif [[ ! "$1" =~ $re ]]; then
+  elif [[ "$1" =~ $re ]]; then
+    if [[ "${1/"${BASH_REMATCH[0]}"/}" =~ $other ]]; then
+      echo "the line that links LOKF's schema holds another link or an email address too, which the sync's line would drop"
+    fi
+  else
     echo "the line that links LOKF's schema does not give it as an https address in angle brackets, and the sync writes over only such a line"
-  elif [[ "${1/"${BASH_REMATCH[0]}"/}" =~ $other ]]; then
-    echo "the line that links LOKF's schema holds another link or an email address too, which the sync's line would drop"
   fi
 }
 # Whether a line is the one the floored rule writes for lokf floor <floor>:
