@@ -289,19 +289,24 @@ function toutc(y, mo, d, h, mi, s, sign, oh, om,   tot) {
 # an offset of hours and minutes parted by a colon. RFC 3339 lets T and Z be
 # lower case. No other form reads: a day the calendar lacks, an hour past 23,
 # a minute or a second past 59, a time with no seconds, an offset with no
-# colon, a year before 1 or past 9999, in UTC too. A fraction of a second is
-# cut, so two times compare to the second.
-function norm(v,   off) {
+# colon, a year before 1 or past 9999, in UTC too. The digits of a fraction
+# of a second follow the Z, with no zero at their end, so two times still
+# compare as strings: 10:00:00Z sorts before 10:00:00Z5, half a second later.
+# rfc3339() writes such a time back as RFC 3339 does.
+function norm(v,   off, f) {
   v = toupper(v); if (!real(v) || v ~ /^0000/) return ""
   if (v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return v "T00:00:00Z"
   if (v !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$/) return ""
-  if (v ~ /Z$/) return substr(v, 1, 19) "Z"
+  f = ""; if (substr(v, 20, 1) == ".") { f = substr(v, 21); sub(/[^0-9].*$/, "", f); sub(/0+$/, "", f) }
+  if (v ~ /Z$/) return substr(v, 1, 19) "Z" f
   # An offset, as date -u -Iseconds and Python isoformat write one: +00:00.
   off = substr(v, length(v) - 5)
   v = toutc(substr(v, 1, 4) + 0, substr(v, 6, 2) + 0, substr(v, 9, 2) + 0, substr(v, 12, 2) + 0, substr(v, 15, 2) + 0, substr(v, 18, 2) + 0, \
             (substr(off, 1, 1) == "-") ? -1 : 1, substr(off, 2, 2) + 0, substr(off, 5, 2) + 0)
-  return (v ~ /^[0-9][0-9][0-9][0-9]-/ && v !~ /^0000/) ? v : ""
+  return (v ~ /^[0-9][0-9][0-9][0-9]-/ && v !~ /^0000/) ? v f : ""
 }
+# A time as norm() writes it, back in the shape RFC 3339 gives it.
+function rfc3339(t,  f) { if (t !~ /Z[0-9]+$/) return t; f = t; sub(/^[^Z]*Z/, "", f); return substr(t, 1, 19) "." f "Z" }
 # Whether a plain value is one that YAML 1.2 reads as a number or a boolean.
 function notext(v) { return v ~ /^([-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)|true|True|TRUE|false|False|FALSE)$/ }
 # An actor as OKF 0.3 section 7 writes one and lokf reads it: <scheme>:<id>,
@@ -597,8 +602,8 @@ function finish() {
   for (i = 1; i <= hm; i++) chk[hum[i]] = (i == 1 ? "first" : (eby[hum[i]] == eby[hum[1]] ? "same-person" : "second-person"))
   for (i = 2; i <= vn; i++) { k = ord[i]; j = i - 1; while (j > 0 && shown[ord[j]] > shown[k]) { ord[j + 1] = ord[j]; j-- } ord[j + 1] = k }
   head = "V\t" cell(path) "\t" cell(ctype) "\t" cell(status) "\t" cell(st != "" ? st : stale) "\t" cell(topres != "" ? topres : firstres) "\t"
-  if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? made_at : made_raw) "\t" cell(made_rev) "\t"
-  for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(shown[k]) "\t" cell(erev[k]) "\t" chk[k] }
+  if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? rfc3339(made_at) : made_raw) "\t" cell(made_rev) "\t"
+  for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(eat[k] != "" ? rfc3339(eat[k]) : eraw[k]) "\t" cell(erev[k]) "\t" chk[k] }
   if (!hasgen && vn == 0) print head "\t\t\t\t"
 }'
 
@@ -1241,6 +1246,9 @@ waiting_feedback() {  # the count ktl-curator and knowledge-feedback.sh use; no 
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 label_fn='
 function day(t) { return substr(t, 1, 10) }
+# A time of a C line, in the shape RFC 3339 gives it: knowledge-report.sh
+# writes the digits of a fraction of a second after the Z, so times sort.
+function stamp(t,  f) { if (t !~ /Z[0-9]+$/) return t; f = t; sub(/^[^Z]*Z/, "", f); return substr(t, 1, 19) "." f "Z" }
 # A review date that does not read as a day of the calendar is never fresh
 # (OKF 0.3, 5.5).
 function dated(t,  y, m, d, n) {
@@ -1257,7 +1265,7 @@ function rung() { if ($4 == "deprecated") return "retired"; if (edited()) return
 # The words for the lowest rung: where automation checked an earlier text,
 # they say when it checked and when the text changed since.
 function unchecked() {
-  if ($8 == "" && $11 != "" && $7 != "" && $11 < $7) return "edited since automation last checked it (checked " (day($7) == day($11) ? $11 : day($11)) ", edited " (day($7) == day($11) ? $7 : day($7)) ")"
+  if ($8 == "" && $11 != "" && $7 != "" && $11 < $7) return "edited since automation last checked it (checked " (day($7) == day($11) ? stamp($11) : day($11)) ", edited " (day($7) == day($11) ? stamp($7) : day($7)) ")"
   return "nobody has checked this yet"
 }
 function who(a) { if (a == "process:ktl-librarian") return "the librarian"; if (a == "process:ktl-curator") return "the curator"; sub(/^(human|process):/, "", a); return a }
@@ -1286,7 +1294,8 @@ function otherstatus(  v) {
 function label(  s, r, o) {
   r = rung()
   if (r == "retired") return "retired"
-  if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? $8 : day($8)) ", edited " (day($7) == day($8) ? $7 : day($7)) ")"
+  if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? stamp($8) : day($8)) ", edited " (day($7) == day($8) ? stamp($7) : day($7)) ")"
+
   else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
   else s = unchecked()

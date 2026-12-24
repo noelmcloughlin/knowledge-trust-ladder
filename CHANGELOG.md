@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The report compares two times by their fraction of a second too, as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
+
 ## [0.79.0] - 2026-12-23
 
 ### Added

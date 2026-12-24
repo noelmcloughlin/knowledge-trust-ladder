@@ -1442,6 +1442,7 @@ def test_superseded_by_is_a_path_read_as_lokf_reads_it(tmp_path, version, value,
     assert has_line(out, expected), f"report script resolved superseded_by {value} under {version or 'no version'} wrongly: {out}"
 
 
+
 def test_an_exclusion_is_not_read_as_a_readers_dispute(tmp_path):
     """A concept's `exclusions` entry names a material left out on purpose. Its line once shared a letter with a reader's Disagreement, so the label named the excluded path as the day of a dispute."""
     kk = tmp_path / ".lokf" / "knowledge"
@@ -2563,11 +2564,25 @@ def labelled(tmp_path, name, frontmatter):
 CONFIRMED_AT_NOON = 'verified:\n  - by: human:ada\n    at: "2026-11-12T12:00:00Z"\n'
 
 
-@pytest.mark.parametrize("edited", ["2026-11-12T10:00:00-05:00", "2026-11-12T16:00:00+01:00", "2026-11-12t15:00:00.250z"])
-def test_an_offset_is_read_as_the_offset_it_is(tmp_path, edited):
+@pytest.mark.parametrize(("edited", "shown"), [("2026-11-12T10:00:00-05:00", "15:00:00Z"), ("2026-11-12T16:00:00+01:00", "15:00:00Z"),
+                                               ("2026-11-12t15:00:00.250z", "15:00:00.25Z")])
+def test_an_offset_is_read_as_the_offset_it_is(tmp_path, edited, shown):
     """Read as UTC, an edit at 10:00 with an offset of five hours behind hid behind a confirmation at noon."""
     out = labelled(tmp_path, "m", f'generated:\n  by: process:ktl-librarian\n  at: "{edited}"\n{CONFIRMED_AT_NOON}')
-    assert "edited since a person last confirmed it (confirmed 2026-11-12T12:00:00Z, edited 2026-11-12T15:00:00Z)" in out, out
+    assert f"edited since a person last confirmed it (confirmed 2026-11-12T12:00:00Z, edited 2026-11-12T{shown})" in out, out
+
+
+@pytest.mark.parametrize(("confirmed", "edited", "label"), [
+    ("10:00:00.3Z", "10:00:00.7Z", "edited since a person last confirmed it (confirmed 2026-11-12T10:00:00.3Z, edited 2026-11-12T10:00:00.7Z)"),
+    ("10:00:00.7Z", "10:00:00.3Z", "confirmed by a person, 2026-11-12"),
+    ("10:00:00.5Z", "10:00:00.50Z", "confirmed by a person, 2026-11-12"),
+    ("10:00:00Z", "10:00:00.25Z", "edited since a person last confirmed it (confirmed 2026-11-12T10:00:00Z, edited 2026-11-12T10:00:00.25Z)"),
+])
+def test_two_times_in_one_second_compare_by_their_fraction(tmp_path, confirmed, edited, label):
+    """Two times were cut to the second, so a confirmation less than a second before an edit read as confirmed, where lokf reads it as edited since."""
+    out = labelled(tmp_path, "m", f'generated:\n  by: process:ktl-librarian\n  at: "2026-11-12T{edited}"\n'
+                                  f'verified:\n  - by: human:ada\n    at: "2026-11-12T{confirmed}"\n')
+    assert f"- m (t/m.md) - {label}" in out, out
 
 
 # The forms OKF 0.3 section 5 does not allow, which lokf does not read: an
