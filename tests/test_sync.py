@@ -716,6 +716,20 @@ def test_a_binary_file_the_sync_changes_is_kept_as_it_was_beside_the_diff(tmp_pa
     checks.ok(undo.rc == 0 and tree(host) == before, "the diff and the two kept files undo the whole sync", undo.out)
 
 
+def test_in_place_names_work_staged_before_the_sync(tmp_path, skills, checks):
+    """The printed git commit takes whatever is staged, so a file a person staged before the sync is named, with what to do."""
+    host = make_host(tmp_path, skills)
+    write(host / ".lokf" / "knowledge" / "index.md", "# Acme\n\nWork in progress.\n")
+    Git(host)("add", ".lokf/knowledge/index.md")
+    result = sync(host, skills, "--in-place")
+    checks.ok(result.rc == 0 and has_line(result.out, "   Files staged before the sync, such as .lokf/knowledge/index.md, would go into the same commit: "
+                                                      "commit them first, or unstage them with git restore --staged."), "the staged file is named", result.out)
+    Git(host)("restore", "--staged", ".lokf/knowledge/index.md")
+    Git(host)("checkout", "--", ".")
+    again = sync(host, skills, "--in-place")
+    checks.ok(again.rc == 0 and "Files staged before the sync" not in again.out, "with nothing staged, no such line", again.out)
+
+
 def test_in_place_leaves_other_work_alone_and_still_wants_its_own_files_clean(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     write(host / ".lokf" / "knowledge" / "index.md", "# Acme\n\nWork in progress.\n")

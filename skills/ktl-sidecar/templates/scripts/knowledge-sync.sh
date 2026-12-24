@@ -2135,6 +2135,14 @@ main() {
       done
       [[ -z "$part" ]] || echo "   git add -p $part"
       echo "   git commit -m \"$subject\""
+      # git commit takes whatever is staged, so work a person staged before
+      # the sync would go into its commit too.
+      local prefix others
+      prefix="$(git -C "$host" rev-parse --show-prefix 2>/dev/null || true)"
+      others="$(git -C "$host" diff --cached --name-only 2>/dev/null | grep -vxF -f <(printf '%s\n' "${staged[@]/#/$prefix}") || true)"
+      if [[ -n "$others" ]]; then
+        echo "   Files staged before the sync, such as $(sed -n 1p <<< "$others"), would go into the same commit: commit them first, or unstage them with git restore --staged."
+      fi
     fi
   fi
   # A pull request needs git to show the sync, so only then is a body kept.

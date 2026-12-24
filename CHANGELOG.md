@@ -32,6 +32,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync pull request names the day its token expires on a macOS runner too, whose `date` does not read a date with `-d`.**
 - **The sync reports the README's link to LOKF's schema where the `lokf` line is not written as the template writes it, as the manifest says, since it cannot tell which commit the link should name.**
 - **The sidecar's pages say the sync's changelog entry names the release in one bold sentence, which holds on an Obsidian plugin too, where "No plugin change." follows it.**
+- **With `--in-place`, the sync names a file a person staged before it, which the printed `git commit` would carry into the sync's commit.**
 
 ### Security
 
