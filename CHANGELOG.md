@@ -36,6 +36,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A file whose name is not UTF-8, anywhere in the repository, no longer stops the site's build**, and the exhibit's search passes over a card whose path holds a line break, with a note.
 - **A file named `exhibit.json` that is no card, such as a test's data, no longer stops the site's build**: the search passes over it with a note, and over a card behind a symbolic link that leads out of the repository.
 - **An exhibit's card may give a count such as 12.5, and one that names a page with `%00` stops the build with a message that names the card, not a traceback.**
+- **The raw HTML cleaner leaves an exhibit's own pages unread**, so a page saved in another encoding than UTF-8 no longer stops the build.
 
 ### Security
 

@@ -1346,6 +1346,15 @@ def test_the_raw_html_cleaner_stops_on_a_mark_with_no_end_and_on_a_build_with_no
     assert not result and "no page holds the build's mark" in result.out, result.out
 
 
+def test_the_raw_html_cleaner_does_not_read_the_exhibit_s_pages(tmp_path):
+    site = tmp_path / "dist"
+    write(site / "index.html", '<body><!--# raw 0123abcd --><p>Hi</p><!--# /raw 0123abcd --></body>')
+    (site / "exhibit" / "pages").mkdir(parents=True)
+    (site / "exhibit" / "pages" / "index.html").write_bytes('<meta charset="iso-8859-1"><p>Caf\xe9</p>'.encode("latin-1"))
+    result = clean_html(site)
+    assert result and "1 region(s) of raw HTML cleaned" in result.out, result.out
+
+
 def test_the_bundle_s_adapter_asks_for_no_label_where_the_report_prints_none():
     """index.md and log.md in any folder, and diataxis.md at the bundle's root, are not concepts, so a page for one would stop the build at trust.html."""
     adapter = read(SITE_TEMPLATES / "content" / "knowledge" / "_content.gotmpl")
