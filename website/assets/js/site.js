@@ -113,9 +113,21 @@ addEventListener("DOMContentLoaded", () => {
     // or by a script, takes the whole window, since the frame may show the exhibit's pages alone: the Navigation API's navigate event
     // catches each, and a link's target does so where a browser has no such API. A form sent to another site and a download are left
     // to the browser.
+    // The Display menu's Light or Dark reaches a page of the exhibit that offers both schemes, as its own color-scheme, which its
+    // system colours and CSS's light-dark() follow. Its prefers-color-scheme still reads the system, since a browser does not pass a
+    // frame's scheme to it, and a page that offers one scheme, or does not say, is left as it is.
+    let offers = false, own = "";
+    const scheme = () => {
+      if (offers && inside(at())) frame.contentDocument.documentElement.style.colorScheme = prefs.theme === "auto" ? own : prefs.theme;
+    };
+    document.addEventListener("displaychange", scheme);
     const follow = () => {
       const view = frame.contentWindow;
       if (!inside(at())) return;
+      const html = view.document.documentElement;
+      const declared = view.getComputedStyle(html).colorScheme;
+      [offers, own] = [/\blight\b/.test(declared) && /\bdark\b/.test(declared), html.style.colorScheme];
+      scheme();
       keep();
       (view.navigation ?? view).addEventListener(view.navigation ? "currententrychange" : "hashchange", keep);
       view.navigation?.addEventListener("navigate", (event) => {

@@ -1111,7 +1111,7 @@ globalThis.location = new URL("https://example.org/site/exhibit/" + process.env.
 globalThis.history = { replaceState: (state, title, place) => { kept.push(place); location.href = new URL(place, location).href; } };
 // A frame shows its first page once loaded, or the page it was last sent to: its address moves when that page loads, as a browser's does.
 const view = { location: { href: process.env.LOADED ? first : "about:blank", replace(href) { opened.push(href); this.sent = href; } }, addEventListener: (type, call) => (told[type] = call),
-  document: { addEventListener: (type, call) => clicks.push(call) } };
+  getComputedStyle: () => ({ colorScheme: "normal" }), document: { documentElement: { style: {} }, addEventListener: (type, call) => clicks.push(call) } };
 const load = () => { view.location.href = view.location.sent ?? first; told.load(); };
 const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
 document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
@@ -1161,8 +1161,8 @@ const first = "https://example.org/site/exhibit/pages/";
 const told = {}, moves = {}, opened = [];
 globalThis.location = new URL("https://example.org/site/exhibit/");
 globalThis.history = { replaceState() {} };
-const view = { location: { href: first, replace(href) { opened.push(href); } }, addEventListener() {},
-  navigation: { addEventListener: (type, call) => (moves[type] = call) }, document: { addEventListener() {} } };
+const view = { location: { href: first, replace(href) { opened.push(href); } }, addEventListener() {}, getComputedStyle: () => ({ colorScheme: "normal" }),
+  navigation: { addEventListener: (type, call) => (moves[type] = call) }, document: { documentElement: { style: {} }, addEventListener() {} } };
 const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
 document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
 const named = document.getElementById;
@@ -1190,6 +1190,49 @@ document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
     assert result, result.out
     assert json.loads(result.out) == {"stopped": [False, True, False, False, False, False], "top": "https://example.com/",
                                       "opened": ["https://example.org/site/exhibit/pages/stops.html"]}, result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_the_display_menu_s_choice_reaches_a_page_of_the_exhibit_that_offers_both_schemes():
+    script = BROWSER + r"""
+globalThis.location = new URL("https://example.org/site/exhibit/");
+globalThis.history = { replaceState() {} };
+globalThis.localStorage = { getItem: () => JSON.stringify({ theme: process.env.THEME }), setItem() {} };
+const first = "https://example.org/site/exhibit/pages/";
+const told = {};
+const html = { style: { colorScheme: process.env.OWN } };
+const view = { location: { href: first, replace() {} }, addEventListener() {}, getComputedStyle: () => ({ colorScheme: process.env.DECLARED }),
+  document: { documentElement: html, addEventListener() {} } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: view.document, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+document.querySelector = (selector) => (selector === ".exhibit__frame" ? frame : element());
+// The Display menu, whose inputs the script reads and listens to.
+const inputs = [["theme", "auto"], ["theme", "light"], ["theme", "dark"], ["size", "medium"]].map(([name, value]) => element({ name, value, addEventListener(type, call) { this[type] = call; } }));
+const menu = element({ querySelectorAll: (selector) => inputs.filter((input) => selector === "input" || selector.includes(`"${input.name}"`)) });
+const named = document.getElementById;
+document.getElementById = (id) => (id === "prefs" ? menu : named(id));
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  told.load();
+  const seen = [html.style.colorScheme];
+  for (const value of ["light", "auto"]) {
+    inputs.find((input) => input.value === value).change();
+    await settle();
+    seen.push(html.style.colorScheme);
+  }
+  console.log(JSON.stringify(seen));
+})();
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    def seen(declared, theme, own=""):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "DECLARED": declared, "THEME": theme, "OWN": own})
+        assert result, result.out
+        return json.loads(result.out)
+    assert seen("light dark", "dark") == ["dark", "light", ""], "a page that offers both takes the choice, and System gives it back its own"
+    assert seen("light dark", "dark", own="light dark") == ["dark", "light", "light dark"], "and its own inline value"
+    for declared in ("normal", "light", "only dark"):
+        assert seen(declared, "dark", own="x") == ["x", "x", "x"], f"a page whose color-scheme is {declared} is left as it is"
 
 
 def check_links(site, address="https://acme.github.io/acme-platform/"):
