@@ -1,5 +1,11 @@
 # Change Log
 
+## 2026-12-25
+
+* **Changed**: Threat model names the sync workflow's `lock` job, which resolves the patch's lock again so that `publish` does not run uv, as `knowledge-sync.yaml` has it. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: ktl-sidecar skill gives the sync workflow its four jobs, with the lock check in `lock` and not in `publish`, and the build's swap its two renames, as `knowledge-sync.yaml` and `knowledge-federate.py` have them. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: ktl-librarian skill names the pen's limit of ten deletions to a patch, as `references/patch.md` now lists it. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-24
 
 * **Changed**: the federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, as ktl-sidecar's templates, `docs/federation.md` and the curator's `domain-bundle.md` now say. `explanation/domain-schemas.md`, `policies/threat-model.md`, `playbooks/knowledge-sources.md`, `playbooks/ktl-sidecar-skill.md`, `playbooks/ktl-docent-skill.md` and `playbooks/website.md` were edited since a person confirmed them; each label says so until the curator looks again.
