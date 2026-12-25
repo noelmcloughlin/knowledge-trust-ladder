@@ -1,7 +1,7 @@
-# A federation of bundles
+# A federation of domain catalogues
 
 > [!NOTE]
-> This page is for whoever runs a domain host of Knowledge Trust Ladder (KTL), or reads its workspace. [The curated context layer](context-layer.md) says what a context layer is and why KTL federates by domains. The curator's [domain-bundle.md](../skills/ktl-curator/references/domain-bundle.md) says what a domain host's concepts are and what moves them, and the sidecar's [automation page](../skills/ktl-sidecar/references/automation.md#knowledge-federationyaml-the-workspace-of-a-domain-host) says how its build is switched on.
+> This page is for whoever runs a domain host of Knowledge Trust Ladder (KTL), or reads its workspace. [The curated context layer](context-layer.md) says what a context layer is and why KTL federates through domain catalogues. The curator's [domain-bundle.md](../skills/ktl-curator/references/domain-bundle.md) says what a domain host's concepts are and what moves them, and the sidecar's [automation page](../skills/ktl-sidecar/references/automation.md#knowledge-federationyaml-the-workspace-of-a-domain-host) says how its build is switched on.
 
 A *domain* is a subject area with one accountable owner. The owner keeps the *domain catalogue*: a thin LOKF bundle, in a repository of its own, that lists the released bundles the domain admits, each confirmed by the owner. A catalogue may list other domains' catalogues, and catalogues listed so are a *federation* of domain catalogues. The catalogue a build starts from is that build's *top catalogue*, and the same catalogue may be listed in another. *The workspace* is the graph built from the top catalogue's members, one named graph per bundle.
 

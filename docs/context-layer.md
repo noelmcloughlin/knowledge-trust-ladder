@@ -26,7 +26,7 @@ The table sets Unblocked's four properties, and the two that the others add, aga
 | Provenance and trust | `generated` and `verified` events on every concept, and each label computed on read, never stored ([Trust stays visible](architecture.md#trust-stays-visible), [four levels of checking](how-it-works.md#four-levels-of-checking)) | Who checked and when, not that the source is right |
 | Format, not platform | LOKF, a semantic profile of OKF: Markdown a person reads, a LinkML schema that checks it, a graph any SPARQL store loads | A domain outside LOKF's vocabulary needs a [domain vocabulary](how-it-works.md#when-the-vocabulary-stops-fitting) |
 
-## Many bundles federated into one context layer: the design
+## Many bundles federated into one context layer through domain catalogues
 
 OKF calls a bundle "The unit of distribution", as a git repository, a tarball or zip, or a subdirectory of a larger repository. It says nothing about one bundle naming another, a catalogue of bundles, or what a reader may see of a bundle across a trust boundary. Its trackers ask for all three:
 
@@ -38,7 +38,7 @@ OKF calls a bundle "The unit of distribution", as a git repository, a tarball or
 
 None had a maintainer's reply when read on 2026-10-12.
 
-Section 11 of the LOKF specification answers in linked-data terms: a registry of bundles, each keyed by its namespace, through which any IRI resolves to the bundle that owns it. KTL adds who answers for the set. A *domain* is a subject area with one accountable owner, and its *domain catalogue* is a thin bundle, in a repository of its own, that selects released bundles, each confirmed by that owner. A catalogue may select other domains' catalogues, and a build turns the one it starts from into one workspace, one named graph per bundle. [A federation of bundles](federation.md) says how a federation is built and run, and [What a KTL context layer integrates with](context-layer-technology.md) names the products a workspace can use.
+Section 11 of the LOKF specification answers in linked-data terms: a registry of bundles, each keyed by its namespace, through which any IRI resolves to the bundle that owns it. KTL adds who answers for the set. A *domain* is a subject area with one accountable owner, and its *domain catalogue* is a thin bundle, in a repository of its own, that selects released bundles, each confirmed by that owner. A catalogue may select other domains' catalogues, and a build turns the one it starts from into one workspace, one named graph per bundle. [A federation of domain catalogues](federation.md) says how a federation is built and run, and [What the workspace integrates with](context-layer-technology.md) names the products a workspace can use.
 
 <p align="center">
   <picture>

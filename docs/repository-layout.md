@@ -46,9 +46,9 @@ docs/
   install.md            the quick start, every way to install the six skills, and pinning to one release
   cast/                 a page for each role and each optional skill: what it does, how to ask it, what checks it
   how-it-works.md       the architecture's mechanics: who writes the bundle, four levels of checking, domain vocabularies
-  context-layer.md      the context layer: what it is, one bundle as one, and why bundles federate
-  federation.md         a federation of bundles: domains, tiers, the workspace and the decisions
-  context-layer-technology.md  the products a workspace can use: artifact repositories, stores, catalogues, agents
+  context-layer.md      the curated context layer: what it is, one bundle as one, and many federated through domain catalogues
+  federation.md         a federation of domain catalogues: catalogues as manifests, tiers, the workspace and the decisions
+  context-layer-technology.md  what the workspace integrates with: artifact repositories, stores, catalogues, agents
   obsidian.md           the bundle as a vault of its own, and the two plugins
   m365.md               read-only roles as Microsoft 365 Copilot skills, the docent first
   ingest.md             how to mirror knowledge from outside the repository, and review the ingest pull request

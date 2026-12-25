@@ -1,7 +1,7 @@
-# Context Workspace integrations
+# What the workspace integrates with
 
 > [!NOTE]
-> This page is for anyone choosing the artifact repository, the store and the agent surface for the workspace that [A federation of bundles](federation.md) describes.
+> This page is for anyone choosing the artifact repository, the store and the agent surface for the workspace that [A federation of domain catalogues](federation.md) describes.
 
 Below, *the toolkit* is `lokf` at the floor the sidecar sets. The toolkit writes a bundle out in three forms:
 
@@ -9,7 +9,7 @@ Below, *the toolkit* is `lokf` at the floor the sidecar sets. The toolkit writes
 - RDF, as Turtle, N-Triples, JSON-LD or TriG from `lokf convert`, and as the four files `lokf export` writes;
 - tables, as CSV, Parquet or SQLite from `lokf tables`.
 
-A domain's workspace adds `graph.nq`, one named graph per bundle, and a registry keyed by `base_iri`.
+A domain catalogue's workspace adds `graph.nq`, one named graph per bundle, and a registry keyed by `base_iri`.
 
 ## Find your case
 

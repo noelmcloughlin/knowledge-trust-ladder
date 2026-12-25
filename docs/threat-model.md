@@ -6,7 +6,7 @@ The page covers:
 
 - **Every repository in the [lmodel](https://github.com/lmodel) organisation.** Most hold a LinkML domain schema of a published standard or vocabulary.
 - **Only these six repositories of the [noelmcloughlin](https://github.com/noelmcloughlin) account:**
-  - [`ktl-federation`](https://github.com/noelmcloughlin/ktl-federation), a queryable workspace from other repositories' released knowledge bundles;
+  - [`ktl-federation`](https://github.com/noelmcloughlin/ktl-federation), a domain catalogue, whose releases build a queryable workspace from other repositories' released knowledge bundles;
   - [`linkmo`](https://github.com/noelmcloughlin/linkmo), a Copier template that builds a command line and an HTTP API from a LinkML schema;
   - [`ai-linkmo`](https://github.com/noelmcloughlin/ai-linkmo), an AI-governance demo application;
   - the Knowledge Trust Ladder (KTL) repositories: [`knowledge-trust-ladder`](https://github.com/noelmcloughlin/knowledge-trust-ladder), which publishes Agent Skills, and [KTL Registrar](https://github.com/noelmcloughlin/obsidian-ktl-registrar) and [KTL Curator](https://github.com/noelmcloughlin/obsidian-ktl-curator), which publish Obsidian plugins.
