@@ -23,7 +23,7 @@ KTL keeps what is known about a repository as a catalogue of claims. Each claim 
 | **A record of who vouched for what**, for a team that must show which claims a named person confirmed, when, and against which state of the source | The [curator](cast/curator.md), the evidence table attached to each release, and [three lines of defence](three-lines.md) |
 | **A typed catalogue of a domain**: services, datasets, metrics, policies, playbooks and terms, joined by typed relations and queried as a graph | LOKF's classes, and a [domain vocabulary](how-it-works.md#when-the-vocabulary-stops-fitting) where they stop fitting |
 | **Knowledge kept outside the repository**: a wiki page, a shared document, a file in another repository | [The ingest](ingest.md), which copies each one in with its origin |
-| **One layer of context over many repositories.** Each repository keeps its own bundle, and one accountable owner joins them into a domain | [Federation](federation.md) |
+| **One layer of context over many repositories.** Each repository keeps its own bundle, and a domain catalogue, kept by one accountable owner, lists the bundles its domain admits | [A federation of domain catalogues](federation.md) |
 | **A site and a release that anyone can read**: a page for each concept with its label, and a zip with a checksum and a signed provenance | The [website](cast/website.md) skill and the release workflow |
 | **The same knowledge retold for a younger reader** | [Young readers](young-readers.md) |
 
@@ -33,7 +33,7 @@ The bundles that the README lists as exhibitions come from three kinds of reposi
 
 - **A repository of Agent Skills**: this one. [Skills repositories](skills-repositories.md) says what KTL adds there, and what it leaves to an evaluation.
 - **An application**: the two Obsidian plugins, and AI-LinkMO, a reference implementation of AI governance.
-- **A domain of bundles**: KTL Federation, which joins the others into one workspace.
+- **A domain catalogue**: KTL Federation, which lists the others and builds one workspace from them.
 
 ## Two uses readers ask about
 
@@ -45,7 +45,7 @@ KTL is not the tooling side. It does not run a scanner, store a secret, write a 
 
 ### Technology governance
 
-KTL fits where governance needs to know who is accountable for a statement. [Three lines of defence](three-lines.md) places each role in the model that regulated industries use, and says what an auditor can check and where that evidence stops. Across repositories, a [domain](federation.md) is a set of bundles with one accountable owner.
+KTL fits where governance needs to know who is accountable for a statement. [Three lines of defence](three-lines.md) places each role in the model that regulated industries use, and says what an auditor can check and where that evidence stops. Across repositories, a [domain catalogue](federation.md) lists the bundles one accountable owner admits to a domain.
 
 KTL is not a governance, risk and compliance system. It does not keep a risk register, test a control or track an exception. It records that a named person agreed a concept says what its source says. Whether the source is right stays with the organisation.
 

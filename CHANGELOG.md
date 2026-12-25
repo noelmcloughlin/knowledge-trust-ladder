@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **The docs pages name a domain catalogue and a federation of domain catalogues where their headings and links said domains and a federation of bundles.**
+
 ## [0.79.0] - 2026-12-25
 
 ### Added
