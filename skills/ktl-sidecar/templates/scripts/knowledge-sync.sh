@@ -1609,6 +1609,8 @@ main() {
     planned+=("$rel")
   }
 
+  # The line of a justfile that sets `schema`, up to its value.
+  local schema_re='^(export[[:space:]]+)?schema[[:space:]]*:='
   # A template at a release, by default the one being synced:
   # <template> [<templates folder>].
   tpl() { cat "${2:-$new_t}/$1"; }
@@ -1619,7 +1621,7 @@ main() {
     for t in ${titled[@]+"${titled[@]}"}; do
       if [[ "$t" == "$1" ]]; then
         head -n 1 "$2"
-        tpl "$1" "${3:-}" | tail -n +2 | OWN="$(grep -m 1 '^schema := ' "$2" || true)" \
+        tpl "$1" "${3:-}" | tail -n +2 | OWN="$(grep -m 1 -E "$schema_re" "$2" || true)" \
           awk '/^schema := / && ENVIRON["OWN"] != "" { print ENVIRON["OWN"]; next } { print }'
         return
       fi
@@ -1640,12 +1642,19 @@ main() {
   }
   # The file the host's justfile names as its bundle's vocabulary, where
   # <template> is a chosen one and that file is not its copy at <copy>;
-  # otherwise nothing.
+  # otherwise nothing. The line is read as just takes it: with or without
+  # spaces around `:=`, in either kind of quotes, with a comment after the
+  # value. A value the sync cannot read, such as an expression, is "?",
+  # since the host may name another vocabulary there.
   chosen_elsewhere() {
-    local t named
+    local t line named q="'"
     for t in ${chosen[@]+"${chosen[@]}"}; do
       [[ "$t" == "$1" ]] || continue
-      named="$(sed -n -E 's/^schema := *["'"'"']?([^"'"'"']*)["'"'"']?[[:space:]]*$/\1/p' "$host/$justfile" 2>/dev/null | head -n 1)"
+      line="$(grep -m 1 -E "$schema_re" "$host/$justfile" 2>/dev/null || true)"
+      [[ -n "$line" ]] || return 0
+      if ! grep -q -E "${schema_re}[[:space:]]*(\"[^\"]*\"|${q}[^${q}]*${q})[[:space:]]*(#.*)?\$" <<< "$line"; then echo "?"; return 0; fi
+      named="$(sed -E "s/${schema_re}[[:space:]]*(\"([^\"]*)\"|${q}([^${q}]*)${q}).*/\\3\\4/" <<< "$line")"
+      while [[ "$named" == ./* ]]; do named="${named#./}"; done
       [[ -n "$named" && ".lokf/$named" != "$2" ]] && echo ".lokf/$named"
       return 0
     done
@@ -1961,7 +1970,13 @@ main() {
   for f in ${link_left[@]+"${link_left[@]}"}; do echo "   link     ${f%%: *} left as it is: ${f#*: }"; done
   for f in ${absent[@]+"${absent[@]}"}; do echo "   absent   $f (never installed here: ktl-sidecar's Step 5 decides, not this script)"; done
   for f in ${withheld[@]+"${withheld[@]}"}; do echo "   absent   $f (not added: .lokf/ is gitignored, and a workflow needs the bundle on a remote branch, as ktl-sidecar's Step 5 says)"; done
-  for f in ${declined[@]+"${declined[@]}"}; do echo "   absent   ${f%%|*} (not added: $justfile names ${f##*|} as the bundle's vocabulary, and the sync does not add a second one)"; done
+  for f in ${declined[@]+"${declined[@]}"}; do
+    if [[ "${f##*|}" == "?" ]]; then
+      echo "   absent   ${f%%|*} (not added: the sync cannot read the vocabulary that the schema line of $justfile names, and it does not add a second one)"
+    else
+      echo "   absent   ${f%%|*} (not added: $justfile names ${f##*|} as the bundle's vocabulary, and the sync does not add a second one)"
+    fi
+  done
   for f in ${pins_only[@]+"${pins_only[@]}"}; do echo "   pins     $f differed only on its action pins, which Dependabot bumped here first; the template's pins are back until the skills repository bumps them"; done
   for f in ${unknown[@]+"${unknown[@]}"}; do echo "   unknown  $f: a manifest rule this copy of knowledge-sync.sh does not know; it is left for the next sync, once the copy $tag brings is merged"; done
   for f in ${unlisted[@]+"${unlisted[@]}"}; do echo "   unlisted $f: no line of $tag's manifest names it, so the sync left it as it is"; done
@@ -2146,6 +2161,16 @@ main() {
     if [[ ${#withheld[@]} -gt 0 ]]; then
       echo; echo "Not added, since \`.lokf/\` is gitignored here and a workflow needs the bundle on a remote branch:"; echo
       for f in "${withheld[@]}"; do echo "- \`$f\`"; done
+    fi
+    if [[ ${#declined[@]} -gt 0 ]]; then
+      echo; echo "Not added, since the \`schema\` line of \`$justfile\` names the bundle's vocabulary and the sync does not add a second one:"; echo
+      for f in "${declined[@]}"; do
+        if [[ "${f##*|}" == "?" ]]; then
+          echo "- \`${f%%|*}\`: the sync cannot read the file that line names"
+        else
+          echo "- \`${f%%|*}\`: that line names \`${f##*|}\`"
+        fi
+      done
     fi
     if [[ ${#cored[@]} -gt 0 || ${#core_edited[@]} -gt 0 || ${#core_left[@]} -gt 0 ]]; then
       echo; echo "LOKF core, which the domain vocabulary imports, from the lokf release \`$lock\` pins:"; echo

@@ -2500,27 +2500,44 @@ def test_a_workflow_step_runs_only_inside_the_workflow(tmp_path, skills, checks)
 
 
 @pytest.mark.parametrize(
-    "named, added",
-    [('schema := "acme.yaml"', False), ('schema := "schema/catalogue.yaml"', True), ('schema := ""', True)],
-    ids=["another vocabulary", "the chosen one", "none"],
+    "named, other",
+    [
+        ('schema := "acme.yaml"', ".lokf/acme.yaml"),
+        ('schema := "acme.yaml" # our own vocabulary', ".lokf/acme.yaml"),
+        ("schema:='acme.yaml'", ".lokf/acme.yaml"),
+        ('export schema  :=  "./schema/domain.yaml"', ".lokf/schema/domain.yaml"),
+        ('schema := env("VOCABULARY")', "?"),
+        ('schema := "schema/catalogue.yaml"', None),
+        ('schema := "./schema/catalogue.yaml"   # the one the sidecar ships', None),
+        ('schema := ""', None),
+    ],
+    ids=["another vocabulary", "with a comment after it", "no spaces, single quotes", "exported, with ./", "an expression", "the chosen one", "the chosen one with ./ and a comment", "none"],
 )
-def test_a_chosen_vocabulary_is_added_only_where_the_justfile_names_no_other(tmp_path, skills, checks, named, added):
-    """The manifest's chosen rule: a host that lacks catalogue.yaml gets it for its federation workflow, unless .lokf/justfile names another vocabulary, since a bundle validates against one."""
+def test_a_chosen_vocabulary_is_added_only_where_the_justfile_names_no_other(tmp_path, skills, checks, named, other):
+    """The manifest's chosen rule: a host that lacks catalogue.yaml gets it for its federation workflow, unless .lokf/justfile names another vocabulary, since a bundle validates against one. The line is read in each form just takes, and a value the sync cannot read counts as another vocabulary."""
     host = make_host(tmp_path, skills)
     justfile = host / ".lokf" / "justfile"
-    write(justfile, re.sub(r"(?m)^schema := .*$", named, read(justfile)))
+    write(justfile, re.sub(r"(?m)^schema := .*$", lambda _: named, read(justfile)))
     write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
     Git(host)("add", "-A")
     Git(host)("commit", "-qm", "a domain host")
-    result = sync(host, skills)
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
     checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(named in read(justfile).splitlines(), "the justfile keeps its schema line as the host wrote it", read(justfile))
     copy = host / ".lokf" / "schema" / "catalogue.yaml"
-    if added:
+    if other is None:
         checks.ok(matches(result.out, r"^   added    \.lokf/schema/catalogue\.yaml \(\.github/workflows/knowledge-federation\.yaml cannot run without it"), "the vocabulary is added for the workflow", result.out)
         checks.ok(copy.is_file() and read(copy) == read(TEMPLATES / "catalogue.yaml"), "as the release's template")
+        checks.ok("names the bundle's vocabulary" not in read(report), "and the report has no line for it", read(report))
+        return
+    if other == "?":
+        said, item = "the sync cannot read the vocabulary that the schema line of .lokf/justfile names, and it does not add a second one", "the sync cannot read the file that line names"
     else:
-        checks.ok(has_line(result.out, "   absent   .lokf/schema/catalogue.yaml (not added: .lokf/justfile names .lokf/acme.yaml as the bundle's vocabulary, and the sync does not add a second one)"), "the host is told", result.out)
-        checks.ok(not copy.exists(), "and nothing is added")
+        said, item = f".lokf/justfile names {other} as the bundle's vocabulary, and the sync does not add a second one", f"that line names `{other}`"
+    checks.ok(has_line(result.out, f"   absent   .lokf/schema/catalogue.yaml (not added: {said})"), "the host is told", result.out)
+    checks.ok("Not added, since the `schema` line of `.lokf/justfile` names the bundle's vocabulary and the sync does not add a second one:" in read(report) and f"- `.lokf/schema/catalogue.yaml`: {item}" in read(report), "in the report too, which the job's summary shows", read(report))
+    checks.ok(not copy.exists(), "and nothing is added")
 
 
 def test_a_chosen_vocabulary_a_host_carries_is_held_to_the_template(tmp_path, skills, checks):
