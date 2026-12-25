@@ -2,7 +2,7 @@
 type: Explanation
 id: https://w3id.org/ktl/knowledge/explanation/portability
 title: "Portability: what works on each platform"
-description: "What the skills keep, lose and use instead on each platform, as the sidecar's `references/portability.md` lists them: Linux, macOS, Windows, other forges, git with no forge, no git, an Obsidian vault, a package mirror or proxy, and Microsoft 365 Copilot; and how the preflight says which case a machine is."
+description: "What the skills keep, lose and use instead on each platform, as the sidecar's `references/portability.md` lists them: Linux, macOS, Windows, other forges, git with no forge, no git, an Obsidian vault, a package mirror or proxy, and Microsoft 365 Copilot; how the preflight says which case a machine is; and what testing a host inherits with its copies, and what stays its own to test."
 genre: explanation
 resource: skills/ktl-sidecar/references/portability.md
 sources:
@@ -18,6 +18,13 @@ sources:
   - resource: skills/ktl-sidecar/SKILL.md
   - resource: skills/ktl-sidecar/references/prerequisites.md
   - resource: skills/ktl-curator/references/domain-vocabularies.md
+  - resource: tests/conftest.py
+  - resource: skills/ktl-sidecar/references/portability.md
+    id: portability-tested-before-release
+    excerpt: A host whose copies are as the sidecar laid them down inherits that testing and need not test the templates again.
+  - resource: skills/ktl-sidecar/references/portability.md
+    id: portability-test-cannot-prove
+    excerpt: A test cannot prove that an agent follows a `SKILL.md`.
 about:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
 relatedTo:
@@ -26,7 +33,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-25T10:10:46Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -53,8 +60,14 @@ A SharePoint or OneDrive workspace with no git, whose curators sign in to Micros
 
 The preflight the sidecar installs, `.lokf/scripts/knowledge-preflight.sh`, reports which case a machine is. Every skill runs it first, so a missing tool is named before a step is offered. `.lokf/.gitattributes` keeps a tracked bundle on LF line endings. The conventions script reads a file with CRLF line endings or a byte-order mark as it reads one with LF, and reports a sync client's conflict copy as a duplicate `id`.[^portability-sync-conflict-copy]
 
+# What a host inherits, and what stays its own
+
+The skills repository tests every script and workflow under `templates/` before a release, on throwaway bundles and repositories, at the toolkit version the templates lock. Its contract script holds its own copies byte-identical to the templates, and holds the two hand-kept lists to the LOKF schema: the classes a concept may name, and the relation fields the report counts. A host whose copies are as the sidecar laid them down inherits that testing, and need not test the templates again.[^portability-tested-before-release] Three things stay the host's own: a copy it edited, which the preflight reports as drift; a port of the gate to another forge, with its own tests; and another operating system, since the tests run on Linux while the scripts are written for bash 3.2 and POSIX tools, so run the preflight and the conventions check once there and report a difference as an issue on the skills repository. A test cannot prove that an agent follows a `SKILL.md`: the trust labels, the gate and the curator's verdicts guard against that, the same on every host.[^portability-test-cannot-prove]
+
 [Why the bundle is in a hidden folder](hosts-and-doorways.md) says where the bundle sits on each kind of host, and why.
 
 [^portability-macos-row]: skills/ktl-sidecar/references/portability.md, the table row for macOS
 [^portability-python-older-than-3-11]: skills/ktl-sidecar/references/portability.md, the paragraph on Python 3.11 under the package mirror and proxy case
 [^portability-sync-conflict-copy]: skills/ktl-sidecar/references/portability.md, the bullet on a sync client's conflict copy
+[^portability-tested-before-release]: skills/ktl-sidecar/references/portability.md, the paragraph on what is tested before a release and what stays with the host
+[^portability-test-cannot-prove]: skills/ktl-sidecar/references/portability.md, the sentence that a test cannot prove an agent follows a SKILL.md

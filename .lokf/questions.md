@@ -10,3 +10,5 @@ Written by knowledge-apply.sh each time ktl-librarian handles a reader's feedbac
 - 2026-11-13 Miss playbooks/ktl-sidecar-skill.md: `What permissions does KNOWLEDGE_SYNC_TOKEN need?`
 - 2026-11-13 Miss playbooks/ktl-sidecar-skill.md: `What settings does KNOWLEDGE_SYNC_REVIEW_ENVIRONMENT need?`
 - 2026-11-14 Miss glossary/obsidian.md: `What is Obsidian?`
+- 2026-12-25 Miss playbooks/repository-validation.md: `Does knowledge-trust-ladder treat warnings in workflows and tests as failures?`
+- 2026-12-25 Miss explanation/portability.md: `Does knowledge-trust-ladder have a test policy?`
