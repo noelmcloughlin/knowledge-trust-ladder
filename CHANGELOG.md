@@ -4,10 +4,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-### Changed
-
-- **The docs pages name a domain catalogue and a federation of domain catalogues where their headings and links said domains and a federation of bundles.**
-
 ## [0.79.0] - 2026-12-25
 
 ### Added
@@ -32,6 +28,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host moves by hand: it copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`, as ktl-librarian's `references/domain-vocabulary.md` says. Until it has, the members script writes the old class names and the website shows `domain.yaml`, and the build reads a released zip that keeps the old names for good.
 - **The pen refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most, and the rest wait for the next run.**
 - **The scheduled librarian commits each run record to the branch `knowledge-run-records` and does not open a pull request for it, so a person no longer approves and merges one each week.** A clone's default branch keeps only the records merged before.
+- **The docs pages name a domain catalogue and a federation of domain catalogues where their headings and links said domains and a federation of bundles.**
 
 ### Fixed
 
