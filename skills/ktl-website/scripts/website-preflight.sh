@@ -399,9 +399,24 @@ done
 # exhibit names, or else each exhibit.json that git lists, or that the folder
 # holds outside git, but in the site's folder, node_modules and a folder whose
 # name starts with a dot. With one card the home page leads with the exhibit.
-named="$(sed -n 's/^exhibit = "\(.*\)"$/\1/p' "$root/$site/site.toml" 2>/dev/null || true)"
+named="$(sed -n -E "s/^[[:space:]]*exhibit[[:space:]]*=[[:space:]]*(\"([^\"]*)\"|'([^']*)')[[:space:]]*(#.*)?\$/\\2\\3/p" "$root/$site/site.toml" 2>/dev/null | head -n 1 || true)"
+# Where Python runs it, the build's own search answers: the copy of
+# exhibit.py this skill ships prints the card, and the build command of a
+# card whose pages are not there, or stops with the build's message. Its
+# last line then starts with "prepare.sh: ". A Python too old for the script
+# ends on another line, and the search below stands in for it.
+asked=0; said=""; stopped=""
+finder="$skill_dir/templates/website/scripts/exhibit.py"
+if [ -n "$py" ] && [ -f "$finder" ] && [ "$named" != none ]; then
+  if said="$("$py" -I "$finder" find "$root" "${site:-website}" "$named" 2>&1)"; then
+    asked=1
+  else
+    stopped="$(printf '%s\n' "$said" | tail -n 1)"
+    case "$stopped" in "prepare.sh: "*) asked=1; stopped="${stopped#prepare.sh: }" ;; *) stopped="" ;; esac
+  fi
+fi
 cards=""
-if [ -z "$named" ]; then
+if [ -z "$named" ] && [ "$asked" = 0 ]; then
   if [ "$ingit" = 1 ]; then
     cards="$(git -C "$root" ls-files --cached --others --exclude-standard 2>/dev/null | grep -E '(^|/)exhibit\.json$' | grep -vE "^${site:-website}/|(^|/)\.|(^|/)node_modules/" || true)"
   else
@@ -427,6 +442,28 @@ count="$(printf '%s' "$cards" | grep -c . || true)"
 leads=0
 if [ "$named" = none ]; then
   info exhibit "site.toml's exhibit is none - the home page leads with no exhibit"
+elif [ "$asked" = 1 ]; then
+  card="$(printf '%s\n' "$said" | sed -n 's/^card=//p' | head -n 1)"
+  each="$(printf '%s\n' "$said" | sed -n 's/^prepare\.sh: \(.*\) are each the card of an exhibit, so .*/\1/p' | head -n 1)"
+  needs="$(printf '%s\n' "$stopped" | sed -n "s/^the exhibit's card \(.*\) gives a build command, which the site runs for the card site\.toml names alone.*/\1/p")"
+  if [ -n "$needs" ]; then
+    # The site builds the card site.toml names alone, since a card in a vendored folder could run any command.
+    warn exhibit "$needs gives a build command and its pages are not built - the build stops on it until site.toml's exhibit names it, since the site builds the card it names alone"
+  elif [ -n "$stopped" ] && [ -n "$named" ] && [ "$stopped" = "site.toml's exhibit names $named, which is no file of the repository" ]; then
+    warn exhibit "site.toml's exhibit names $named, which is no file of the repository - the build stops on it"
+  elif [ -n "$stopped" ]; then
+    warn exhibit "$stopped - the build stops on it"
+  elif [ -n "$card" ] && printf '%s\n' "$said" | grep -qx 'build='; then
+    warn exhibit "$card names pages that hold no index.html and gives no build command - the build stops on it"
+  elif [ -n "$card" ] && [ -n "$named" ]; then
+    leads=1; ok exhibit "$named, which site.toml's exhibit names: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+  elif [ -n "$card" ]; then
+    leads=1; ok exhibit "$card: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+  elif [ -n "$each" ]; then
+    warn exhibit "$(printf '%s\n' "$each" | sed 's/ and /, /g') are each the card of an exhibit - the home page leads with none until site.toml's exhibit names one"
+  else
+    info exhibit "no exhibit.json - the home page leads with no tool of the repository's own (references/inputs.md)"
+  fi
 elif [ -n "$named" ] && [ -f "$root/$named" ]; then
   leads=1; ok exhibit "$named, which site.toml's exhibit names: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
 elif [ -n "$named" ]; then
