@@ -121,9 +121,13 @@ addEventListener("DOMContentLoaded", () => {
       if (offers && inside(at())) frame.contentDocument.documentElement.style.colorScheme = prefs.theme === "auto" ? own : prefs.theme;
     };
     document.addEventListener("displaychange", scheme);
+    // A page that was complete when this ran may still tell of its load after, and a page is listened to once: a second
+    // reading would take the scheme set here for the page's own.
+    let followed = null;
     const follow = () => {
       const view = frame.contentWindow;
-      if (!inside(at())) return;
+      if (!inside(at()) || view.document === followed) return;
+      followed = view.document;
       const html = view.document.documentElement;
       const declared = view.getComputedStyle(html).colorScheme;
       [offers, own] = [/\blight\b/.test(declared) && /\bdark\b/.test(declared), html.style.colorScheme];

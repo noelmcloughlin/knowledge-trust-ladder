@@ -1266,6 +1266,43 @@ document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_page_of_the_exhibit_that_tells_of_its_load_late_is_listened_to_once():
+    """The frame's page may be complete when the site's script runs and tell of its load after. A second reading took the scheme the first had set for the page's own, and the Display menu reached the page no more."""
+    script = BROWSER + r"""
+globalThis.location = new URL("https://example.org/site/exhibit/");
+globalThis.history = { replaceState() {} };
+globalThis.localStorage = { getItem: () => JSON.stringify({ theme: "dark" }), setItem() {} };
+const first = "https://example.org/site/exhibit/pages/";
+const told = {};
+const html = { style: { colorScheme: "" } };
+// A browser's computed value is the inline one once that is set.
+const view = { location: { href: first, replace() {} }, addEventListener() {}, getComputedStyle: () => ({ colorScheme: html.style.colorScheme || "light dark" }),
+  document: { documentElement: html, addEventListener() {}, readyState: "complete" } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: view.document, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+document.querySelector = (selector) => (selector === ".exhibit__frame" ? frame : element());
+const inputs = [["theme", "auto"], ["theme", "light"], ["theme", "dark"], ["size", "medium"]].map(([name, value]) => element({ name, value, addEventListener(type, call) { this[type] = call; } }));
+const menu = element({ querySelectorAll: (selector) => inputs.filter((input) => selector === "input" || selector.includes(`"${input.name}"`)) });
+const named = document.getElementById;
+document.getElementById = (id) => (id === "prefs" ? menu : named(id));
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  const seen = [html.style.colorScheme];
+  told.load();
+  for (const value of ["light", "auto"]) {
+    inputs.find((input) => input.value === value).change();
+    await settle();
+    seen.push(html.style.colorScheme);
+  }
+  console.log(JSON.stringify(seen));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": str(SITE_TEMPLATES / "assets" / "js" / "site.js")})
+    assert result and json.loads(result.out) == ["dark", "light", ""], result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
 def test_the_display_menu_s_choice_reaches_a_page_of_the_exhibit_that_offers_both_schemes():
     script = BROWSER + r"""
 globalThis.location = new URL("https://example.org/site/exhibit/");
