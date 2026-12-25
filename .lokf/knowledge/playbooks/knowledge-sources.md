@@ -7,7 +7,8 @@ genre: how-to
 resource: .
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T02:45:45Z"
+  at: "2026-12-25T21:52:39Z"
+status: draft
 verified:
   - by: human:noelmcloughlin
     at: "2026-09-10T00:00:00Z"
@@ -104,7 +105,7 @@ exclusions:
 | `docs/three-lines.md` | the roles placed in the three lines of defence, what an auditor can check, the critics, quoted, and what a bundle answers and leaves open, and what remains to do and who does it | diff `explanation/three-lines-of-defence.md`; confirm every external link on the page still resolves and still says what is quoted, and that the verdict table's links still meet their headings |
 | the WikiSkill paper (Tang et al., 2026) and the SkillWiki paper (Huang et al., 2026) | `explanation/wikiskill.md` and `explanation/skillwiki.md`, the record of what KTL took from each paper, citing the paper, `CHANGELOG.md` and the skill files where each change lives. `docs/how-it-works.md` holds what KTL took from the two papers, and `docs/wikiskill.md` and `docs/skillwiki.md` are gone | re-check each change a concept lists against `CHANGELOG.md` and the skill files it cites |
 | `docs/skills-repositories.md` | whether KTL helps a repository whose content is Agent Skills, with two runs and what remains to do | diff `explanation/skills-repositories.md`; re-check the run on `anthropics/skills` |
-| `docs/context-layer.md`, `docs/context-layer-technology.md`, `docs/federation.md` | what a context layer is, one bundle as one repository's layer, and why KTL federates bundles through domains. `docs/federation.md` holds the whole federation design, from domains as manifests to the decisions an adopter makes, and the technology page names the products a workspace can use. `explanation/context-layer.md` summarises the three pages, the glossary term defines the layer, and `playbooks/domain-bundle.md` cites the federation page | diff the concept; re-check a vendor's page only where the concept states what it says |
+| `docs/context-layer.md`, `docs/context-layer-technology.md`, `docs/federation.md` | what a context layer is, one bundle as one repository's layer, and why KTL federates bundles through domain catalogues. `docs/federation.md`, *A federation of domain catalogues*, holds the whole federation design, from catalogues as manifests to the decisions an adopter makes, and the technology page, *What the workspace integrates with*, names the products a workspace can use. `explanation/context-layer.md` summarises the three pages, the glossary term defines the layer, and `playbooks/domain-bundle.md` cites the federation page | diff the concept; re-check a vendor's page only where the concept states what it says |
 | `website/`, `.github/workflows/knowledge-website.yaml` | the Hugo site built from the README, `docs/`, the bundle, `CHANGELOG.md` and whatever else it finds, and the workflow that publishes it to GitHub Pages, which `playbooks/website.md` describes. Both are copies of ktl-website's templates, which check 11w holds byte-identical | diff `website/README.md` and the workflow's triggers and jobs against the concept; the site's code, its layouts, content adapters, assets, static files and scripts, is consciously excluded as concepts, and so is the build's configuration, `hugo.toml`, `pyproject.toml` and its lock, and `.gitignore`; `playbooks/website.md` describes `site.toml`, the site's own values |
 | `SECURITY.md` | the slim security policy (reporting, supported versions, a surface table) | diff the surface table and the reporting/supported-versions text |
 | `docs/threat-model.md` | the shared threat model, the reasoning behind each `SECURITY.md` - repository hardening, the `human:` attribution gate, prompt-injection guards | diff `policies/threat-model.md`; its section headings are deep-linked by the sibling repositories, the two plugins' `SECURITY.md` and ai-linkmo among them, and check 9 records each anchor, so a heading rename here is a breaking change there |
@@ -139,3 +140,7 @@ exclusions:
 [^threat-model-docent-holdout]: docs/threat-model.md, The docent eval
 
 [^changelog-daily-sync]: CHANGELOG.md, 0.70.3, Changed
+
+## Open questions
+
+- 2026-12-25, human:noelmcloughlin: sent back on one point. Check 11w in `scripts/validate-repository.sh` says three files belong to each host once written: `site.toml`, `README.md` and `assets/css/custom.css`. The `skills/ktl-website/templates/` row says every file but the template's `README.md` and `site.toml` is copied to `website/` byte for byte, which leaves out `custom.css`, and the `website/` row says check 11w holds both copies byte-identical, which leaves out all three.

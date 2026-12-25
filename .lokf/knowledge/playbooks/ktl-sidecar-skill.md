@@ -7,7 +7,8 @@ genre: how-to
 resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T01:53:11Z"
+  at: "2026-12-25T21:52:39Z"
+status: draft
 hasPart:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
@@ -140,7 +141,7 @@ The third workflow, `knowledge-release.yaml`, needs no agent. It attaches the bu
 
 When `.lokf/justfile` names a schema on its `schema :=` line, the release attaches that file too, as `schema-<tag>-<name>.yaml`. The line may name any file in the repository, such as a linkml-sidecar schema, but never one outside it, and the released copy imports LOKF core as `lokf`. A release whose only change is the schema packs again, and any other local file the schema imports is merged into the released copy, so a composite of two `lokf adapt` copies is released as one file. The merge stops the release on a name two files define differently.[^automation.md] The workflow runs when dispatched by hand or, once the `KNOWLEDGE_RELEASE_ENABLED` repository variable is `true`, on each published release.
 
-**A domain host.** `references/automation.md` describes a domain host as one whose bundle names other bundles. Each `MemberBundle` concept names one released zip and its checksum, and a `MemberCatalogue` concept does the same when that bundle is a domain in turn. A person confirms that it belongs, and the workspace is the graph built from those releases, one named graph per bundle. Nothing in the host's three files runs a model:
+**A domain host.** `references/automation.md` describes a domain host as one whose bundle names other bundles. Each `MemberBundle` concept names one released zip and its checksum, and a `MemberCatalogue` concept does the same when that bundle is a domain catalogue in turn. A person confirms that it belongs, and the workspace is the graph built from those releases, one named graph per bundle. Nothing in the host's three files runs a model:
 
 - `knowledge-federate.py build --tag <tag>` resolves the members into a lock, fetches each zip over http or https from a public address, and checks it against the checksum its concept names. A local path needs `--allow-local`, and a private address needs a person's `private_addresses: allow` on the top `Catalogue` concept. For a GitHub release the build verifies the attestation, pinned to the member's `knowledge-release.yaml`, or to its `knowledge-federation.yaml` for a workspace, and without `gh` it stops unless run with `--no-attestation`. It refuses a zip holding a symbolic link, a path outside its root, a hidden file such as a `.git` folder, or any file but Markdown and images. It also refuses a distribution name that is not one plain file name, or that does not end `.zip` for a zip and `.jsonld` for a served file, and a member's schema that imports anything but `lokf` and `linkml:` names. A member that releases no zip names the `concepts.jsonld` its site serves instead, and the build checks that file against its checksum.
 
@@ -188,3 +189,7 @@ The preflight also lists KTL skills installed for one user, under `~/.copilot/sk
 [^knowledge-federation.yaml]: skills/ktl-sidecar/templates/github/knowledge-federation.yaml, the `build` line of its header
 [^ktl-sidecar-prerequisites.md]: skills/ktl-sidecar/references/prerequisites.md, the `ingest`, `toolkit` and `schema` rows
 [^knowledge-sync.yaml]: skills/ktl-sidecar/templates/github/knowledge-sync.yaml, the schedule
+
+## Open questions
+
+- 2026-12-25, human:noelmcloughlin: sent back on one point. The paragraph on the sync's `lock` job lists what a patch may touch as the sidecar's copies, the site's copies, LOKF core, `CHANGELOG.md` and the pin's two files. `skills/ktl-sidecar/references/automation.md` has the `apply` step, whose checks `lock` makes, also take one list item in `.lokf/README.md`, the link to LOKF's schema at a commit with the `lokf` floor, and this text never mentions that link.
