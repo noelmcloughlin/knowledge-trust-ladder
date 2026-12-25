@@ -290,14 +290,15 @@ function toutc(y, mo, d, h, mi, s, sign, oh, om,   tot) {
 # lower case. No other form reads: a day the calendar lacks, an hour past 23,
 # a minute or a second past 59, a time with no seconds, an offset with no
 # colon, a year before 1 or past 9999, in UTC too. The digits of a fraction
-# of a second follow the Z, with no zero at their end, so two times still
-# compare as strings: 10:00:00Z sorts before 10:00:00Z5, half a second later.
+# of a second, the first six, which are all lokf keeps, follow the Z, with
+# no zero at their end, so two times still compare as strings: 10:00:00Z
+# sorts before 10:00:00Z5, half a second later.
 # rfc3339() writes such a time back as RFC 3339 does.
 function norm(v,   off, f) {
   v = toupper(v); if (!real(v) || v ~ /^0000/) return ""
   if (v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return v "T00:00:00Z"
   if (v !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$/) return ""
-  f = ""; if (substr(v, 20, 1) == ".") { f = substr(v, 21); sub(/[^0-9].*$/, "", f); sub(/0+$/, "", f) }
+  f = ""; if (substr(v, 20, 1) == ".") { f = substr(v, 21); sub(/[^0-9].*$/, "", f); f = substr(f, 1, 6); sub(/0+$/, "", f) }
   if (v ~ /Z$/) return substr(v, 1, 19) "Z" f
   # An offset, as date -u -Iseconds and Python isoformat write one: +00:00.
   off = substr(v, length(v) - 5)
@@ -579,12 +580,13 @@ function finish() {
   # a date, a day the calendar lacks included, stays as written, and the
   # labels count it as past, since OKF 0.3 never reads it as fresh. Its round
   # brackets become spaces, so that it cannot pass for the path of a concept
-  # in a label line, and the spaces at its ends go. A null or empty value is
-  # not a review date.
+  # in a label line, and the spaces at its ends go. What is left may read as
+  # a date where the value did not, so it is shown in quotes and stays
+  # unread. A null or empty value is not a review date.
   st = norm(stale)
   if (st != "" && real(st)) st = substr(st, 1, 10)
   else if (blank(staleraw)) st = ""
-  else { st = stale; gsub(/[\t()]/, " ", st); gsub(/  +/, " ", st); if (st ~ /[^ ]/) { sub(/^ /, "", st); sub(/ $/, "", st) } }
+  else { st = stale; gsub(/[\t()]/, " ", st); gsub(/  +/, " ", st); if (st ~ /[^ ]/) { sub(/^ /, "", st); sub(/ $/, "", st) }; if (norm(st) != "") st = "\"" st "\"" }
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
@@ -1351,7 +1353,9 @@ bundle_legacy() {
 #     out of the bundle.
 # A path loses its fragment and its query, and a percent-encoded printable
 # ASCII character in it is decoded, as OKF 0.3 section 6 reads a link. Any
-# other percent sequence stays as written.
+# other percent sequence stays as written. A path that names no file names
+# no concept: an empty one, one that ends in a slash, `.` or `..`, and one
+# that starts with `//`, the address of another host.
 # A concept's id is its `id`, or base_iri and its path without `.md`. The
 # caller sets `base` and fills `order`, `nc` and `cid`, then calls ids().
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
@@ -1377,7 +1381,8 @@ function resolve(v, from,  d, r) {
     return find(base v)
   }
   if (base == "") return ""
-  v = cut(v); sub(/^\//, "", v)
+  v = cut(v); if (v ~ /^\/\// || v ~ /(^|\/)\.?\.?$/) return ""
+  sub(/^\//, "", v)
   r = inside(v); if (r != "") { sub(/\.md$/, "", r); r = find(base r); if (r != "") return r }
   d = from; if (sub(/\/[^\/]*$/, "", d) && (r = inside(d "/" v)) != "") { sub(/\.md$/, "", r); return find(base r) }
   return ""

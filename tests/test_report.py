@@ -1057,6 +1057,8 @@ def test_a_datetime_review_date_is_read_as_its_day(tmp_path, value, past):
         ('"2099-01-01T10:00:00"', "past its review date (2099-01-01T10:00:00, which does not read as a date)"),
         ('"soon (x/fake.md)"', "past its review date (soon x/fake.md, which does not read as a date)"),
         ('"null"', "past its review date (null, which does not read as a date)"),
+        ('"(2099-01-01)"', 'past its review date ("2099-01-01", which does not read as a date)'),
+        ('" 2099-01-01"', 'past its review date ("2099-01-01", which does not read as a date)'),
         ("null", None),
         ('""', None),
         ("[]", None),
@@ -1474,6 +1476,18 @@ def test_a_relation_target_takes_each_dot_dot_back_a_folder(tmp_path, value, wan
     out = report(tmp_path, "labels", "x/old.md").out
     expected = "- Old (x/old.md) - retired" + (f", replaced by {want}" if want else "")
     assert has_line(out, expected), f"report script resolved isReplacedBy {value} wrongly: {out}"
+
+
+@pytest.mark.parametrize("value", [".", "./", "b/..", '"#newer-wording"', "//x/b.md"], ids=["the folder", "the folder with a slash", "back to the folder", "a fragment alone", "another host"])
+def test_a_relation_target_that_names_no_file_names_no_concept(tmp_path, value):
+    """An empty path and a folder were resolved to the concept named after the folder, and an address of another host to the path after the host."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    for name in ("x.md", "x/b.md"):
+        write(kk / name, f"---\ntype: Dataset\ntitle: {name}\n---\n")
+    write(kk / "x" / "old.md", f"---\ntype: Dataset\ntitle: Old\nstatus: deprecated\nisReplacedBy: {value}\n---\n")
+    out = report(tmp_path, "labels", "x/old.md").out
+    assert has_line(out, "- Old (x/old.md) - retired"), f"report script resolved isReplacedBy {value} to a concept: {out}"
 
 
 def test_an_exclusion_is_not_read_as_a_readers_dispute(tmp_path):
@@ -2610,6 +2624,7 @@ def test_an_offset_is_read_as_the_offset_it_is(tmp_path, edited, shown):
     ("10:00:00.7Z", "10:00:00.3Z", "confirmed by a person, 2026-11-12"),
     ("10:00:00.5Z", "10:00:00.50Z", "confirmed by a person, 2026-11-12"),
     ("10:00:00Z", "10:00:00.25Z", "edited since a person last confirmed it (confirmed 2026-11-12T10:00:00Z, edited 2026-11-12T10:00:00.25Z)"),
+    ("10:00:00.123456Z", "10:00:00.1234567Z", "confirmed by a person, 2026-11-12"),
 ])
 def test_two_times_in_one_second_compare_by_their_fraction(tmp_path, confirmed, edited, label):
     """Two times were cut to the second, so a confirmation less than a second before an edit read as confirmed, where lokf reads it as edited since."""
