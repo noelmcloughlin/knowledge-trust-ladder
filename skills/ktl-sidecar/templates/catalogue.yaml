@@ -1,21 +1,23 @@
-# The domain vocabulary: what a thin bundle that federates other bundles
-# needs beyond LOKF core. On a host whose bundle is a domain, ktl-sidecar
-# lays it down as .lokf/schema/domain.yaml, beside a pinned copy of
-# lokf.yaml, and the justfile's `schema := "schema/domain.yaml"` line hands
-# it to the validator. Its namespace is Knowledge Trust Ladder's, so every
-# domain host shares one meaning for Domain and MemberBundle; a host that
-# needs more writes a domain vocabulary of its own that imports this one.
+# The domain catalogue vocabulary: what a thin bundle that federates other
+# bundles, a catalogue of bundles, needs beyond LOKF core. On a host whose
+# bundle is such a catalogue, ktl-sidecar lays it down as
+# .lokf/schema/catalogue.yaml, beside a pinned copy of lokf.yaml, and the
+# justfile's `schema := "schema/catalogue.yaml"` line hands it to the
+# validator. Its namespace is Knowledge Trust Ladder's, so every domain host
+# shares one meaning for Catalogue and MemberBundle; a host that needs more
+# writes a domain vocabulary of its own that imports this one.
 # Why each class is shaped as it is: knowledge-trust-ladder's
 # docs/federation.md, and the librarian's references/domain-vocabulary.md
 # for the recipe it follows.
 #
-# Domain: a Dataset that is a dcat:Catalog of bundles. `unowned_targets`
+# Catalogue: a Dataset that is a dcat:Catalog of bundles, the domain's
+#   catalogue, whose concept stands for the domain. `unowned_targets`
 #   is the gate policy the federation build reads: `fail` stops the build
 #   on a typed relation whose target no member owns, or whose target lies in
 #   a member's namespace and names no concept of it; `report` lists it.
 #   `max_depth` is how many tiers of members the build follows when a
-#   member is itself a domain, 3 unless set; the domain's own members are
-#   tier 1.
+#   member is itself a catalogue, 3 unless set; the catalogue's own members
+#   are tier 1.
 #
 #   `sensitivity` is the most sensitive member its workspace may
 #   hold, public or internal, public unless set: a person who confirms
@@ -23,9 +25,9 @@
 #   section 11.5 of the LOKF specification asks of a registry's owner.
 #   `private_addresses` says whether the build may fetch a member from a
 #   private, loopback or link-local address, `refuse` unless set: a person
-#   confirms `allow` for a forge on the host's own network. The domain a
+#   confirms `allow` for a forge on the host's own network. The catalogue a
 #   build starts from is that build's top, and may be a member of another
-#   domain in turn.
+#   catalogue in turn.
 #
 # MemberBundle: a Dataset naming one released bundle: its `base_iri`
 #   (LOKF's own slot, which the registry routes by), the release `version`
@@ -37,15 +39,16 @@
 #   public unless set; the build writes it into the registry entry, the
 #   field section 11.5 names.
 #
-# MemberDomain: a MemberBundle whose bundle is itself a domain. It keeps a
-#   class IRI of its own: under dcat:Catalog, LOKF's SHACL shapes would check
-#   every catalogue, the Domain too, as a MemberBundle. The lock graph lists
-#   it as a dcat:Catalog inside a catalogue, as DCAT does. The build follows
-#   its members into the same workspace, and a person's confirmation of it
-#   attests that the domain belongs and who answers for it, not what its
-#   members say. Its distribution may also name the domain's released
-#   `workspace-<tag>.zip` with its checksum. For a member that waits in that
-#   domain, the build takes the release the lock inside that zip records.
+# MemberCatalogue: a MemberBundle whose bundle is itself a catalogue, a
+#   domain in turn. It keeps a class IRI of its own: under dcat:Catalog,
+#   LOKF's SHACL shapes would check every catalogue, the top one too, as a
+#   MemberBundle. The lock graph lists it as a dcat:Catalog inside a
+#   catalogue, as DCAT does. The build follows its members into the same
+#   workspace, and a person's confirmation of it attests that the domain
+#   belongs and who answers for it, not what its members say. Its
+#   distribution may also name that catalogue's released `workspace-<tag>.zip`
+#   with its checksum. For a member that waits in that catalogue, the build
+#   takes the release the lock inside that zip records.
 #
 # ReleaseDistribution: LOKF's Distribution with its `checksum` required, so
 #   each further distribution, a schema or a workspace, carries a checksum
@@ -55,26 +58,26 @@
 #   only algorithm, since the build stores each file it fetches under its
 #   sha256 digest. A member concept writes it as
 #   `checksum: {algorithm: sha256, checksum_value: <64 hex digits>}`.
-id: https://w3id.org/ktl/schema/domain
-name: domain
-title: Domain vocabulary
+id: https://w3id.org/ktl/schema/catalogue
+name: catalogue
+title: Domain catalogue vocabulary
 description: >-
   What a bundle that federates other bundles needs beyond LOKF core: the
-  Domain it catalogues, each MemberBundle or MemberDomain it pins, and the
+  Catalogue it is, each MemberBundle or MemberCatalogue it pins, and the
   checksum each pinned release carries.
 imports:
   - linkml:types
   - lokf
 default_range: string
-default_prefix: domain
+default_prefix: catalogue
 prefixes:
-  domain: https://w3id.org/ktl/schema/domain/
+  catalogue: https://w3id.org/ktl/schema/catalogue/
   linkml: https://w3id.org/linkml/
   lokf: https://w3id.org/lokf/
   dcat: http://www.w3.org/ns/dcat#
   spdx: http://spdx.org/rdf/terms#
 classes:
-  Domain:
+  Catalogue:
     is_a: Dataset
     class_uri: dcat:Catalog
     slots: [unowned_targets, max_depth, sensitivity, private_addresses]
@@ -86,7 +89,7 @@ classes:
     slot_usage:
       base_iri: {required: true}
       distribution: {range: ReleaseDistribution, required: true}
-  MemberDomain:
+  MemberCatalogue:
     is_a: MemberBundle
   ReleaseDistribution:
     is_a: Distribution
@@ -112,14 +115,14 @@ slots:
     range: PrivateAddressPolicy
 enums:
   Clearance:
-    description: the most sensitive member a domain's workspace may hold; a confidential bundle joins none
+    description: the most sensitive member a catalogue's workspace may hold; a confidential bundle joins none
     permissible_values:
       public: {description: the workspace holds public bundles alone; the default}
       internal: {description: the workspace may hold internal bundles and is built in a private or internal repository}
   Sensitivity:
     permissible_values:
       public: {description: anyone may read it; the default}
-      internal: {description: the organisation may read it; it joins a workspace the domain clears for internal and builds in a private or internal repository}
+      internal: {description: the organisation may read it; it joins a workspace the catalogue clears for internal and builds in a private or internal repository}
       confidential: {description: it joins no workspace}
   ReleaseChecksumAlgorithm:
     permissible_values:

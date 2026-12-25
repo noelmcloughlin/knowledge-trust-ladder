@@ -18,7 +18,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T19:32:37Z"
+  at: "2026-12-24T02:45:45Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -49,7 +49,7 @@ No setting names any of these, though `site.toml`'s `source` can move where the 
 - `.assets/` gives the figures, under `assets/`.
 - `.lokf/ingest.lock.yaml` says where each source the ingest mirrored came from, on its concept's card.
 - A LinkML schema at `src/<name>/schema/<name>.yaml`, the same under `.linkml/`, or the file `site.toml`'s `schema` names, gives the Schema part: a page per class, slot, enumeration and type, written by LinkML's `gen-doc`, each also at `elements/<Name>/`, where a schema's w3id rules point. The home page then leads with the schema.
-- With no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/domain.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either.
+- With no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/catalogue.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either.
 - `.github/workflows/knowledge-federation.yaml` adds, on the graph page, the workspace a domain host's federation serves.
 
 The data is found too: the SQLite databases in `data/`, a database the build makes of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data/`. The site serves them under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser, and a database the build made says how many of its files conform to the schema. `browse` in `site.toml` names a folder to serve in place of `data/`, and `browse = "none"` serves no data.
@@ -62,7 +62,7 @@ A release page links the repository, the docs and the bundle at the release's ta
 
 # Preview it
 
-Install bash, git and uv, then run these from `website/`:
+Install bash, git, uv and npm, then run these from `website/`:
 
 ```bash
 scripts/build.sh          # dist/, with the search index, then checks every link between its pages

@@ -11,8 +11,8 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    and "### Changed";
 2. a host at the release has nothing to sync, and the entry is written once;
 3. the entry joins a Changed section the changelog already has, at its end,
-   and a section is added last when there is none. It is one sentence that
-   names the release, and replaces what earlier syncs wrote under
+   and a section is added last when there is none. It names the release in
+   one bold sentence, and replaces what earlier syncs wrote under
    Unreleased, linking from the first one's start; a line a person reworded
    or added to stays;
 4. the host's justfile keeps its own first line and `schema :=` line;
@@ -63,10 +63,12 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 
 import pytest
+import yaml
 
 from conftest import REPO, SCRIPTS, TEMPLATES, WEBSITE_TEMPLATES, WORKFLOWS, Git, has_line, have, matches, read, run, write
 
@@ -287,7 +289,7 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok(has_line(out, "   copied   .lokf/scripts/knowledge-sync.sh"), "the sync script's own copy is copied", out)
     checks.ok(matches(out, r"^   added    \.github/workflows/knowledge-sync\.yaml \(\.github/workflows/knowledge-librarian\.yaml installs the skill from the ktl pin"), "the sync workflow is added beside the librarian", out)
     checks.ok(matches(out, r"^   added    \.github/PULL_REQUEST_TEMPLATE/knowledge-sync\.md \(\.github/workflows/knowledge-sync\.yaml opens"), "the pull request template is added beside the workflow", out)
-    checks.ok(matches(out, r"^   absent   \.lokf/schema/domain\.yaml \(never installed here"), "a domain host's file is reported, not added", out)
+    checks.ok(matches(out, r"^   absent   \.lokf/schema/catalogue\.yaml \(never installed here"), "a domain host's file is reported, not added", out)
     checks.ok(matches(out, r"^   unknown  mirror docs/example\.md: a manifest rule this copy of knowledge-sync\.sh does not know"), "a rule the script does not know is reported", out)
     checks.ok(not (host / ".lokf" / "example.md").exists(), "and nothing is done for it")
     checks.ok(has_line(out, "   same     .github/workflows/knowledge-registrar.yaml"), "an unchanged copy is left alone", out)
@@ -393,7 +395,7 @@ def sync_entry(release, start=None, then=""):
 
 @pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
 def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, skills, checks, eol):
-    """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to the next line is theirs, and an entry under a release stays."""
+    """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to an indented line, next or after a blank line, is theirs, and an entry under a release stays."""
     first = sync_entry("v0.9.0", "v0.8.0", " The release changed `.lokf/justfile`, `.lokf/.gitignore` and `.lokf/uv.lock` here. No plugin change.")
     second = (f"- **The skills pin is at Knowledge Trust Ladder [v1.0.0]({KTL_URL}/compare/v0.9.0...v1.0.0).** None of the sidecar copies this repository carries changed."
               " The sync also wrote the template over a local edit of `.lokf/justfile`. `.lokf/schema/lokf.yaml` is LOKF core from lokf 0.12.0, the release `.lokf/uv.lock` pins."
@@ -403,6 +405,9 @@ def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, 
         sync_entry("v0.8.0", "v0.7.0", " Run `just setup` after it."),
         sync_entry("v0.8.0", "v0.7.0"),
         "  The release changed `.lokf/justfile` here.",
+        sync_entry("v0.8.1", "v0.8.0"),
+        "",
+        "  We ran the curator after this sync.",
     ]
     released = sync_entry("v0.7.0", "v0.6.0", " The release changed `.lokf/justfile` here.")
 
@@ -713,6 +718,31 @@ def test_a_binary_file_the_sync_changes_is_kept_as_it_was_beside_the_diff(tmp_pa
     checks.ok(undo.rc == 0 and tree(host) == before, "the diff and the two kept files undo the whole sync", undo.out)
 
 
+def test_in_place_names_work_staged_before_the_sync(tmp_path, skills, checks):
+    """The printed git commit takes whatever is staged, so a file a person staged before the sync is named, with what to do."""
+    host = make_host(tmp_path, skills)
+    write(host / ".lokf" / "knowledge" / "index.md", "# Acme\n\nWork in progress.\n")
+    Git(host)("add", ".lokf/knowledge/index.md")
+    result = sync(host, skills, "--in-place")
+    checks.ok(result.rc == 0 and has_line(result.out, "   Files staged before the sync, such as .lokf/knowledge/index.md, would go into the same commit: "
+                                                      "commit them first, or unstage them with git restore --staged."), "the staged file is named", result.out)
+    Git(host)("restore", "--staged", ".lokf/knowledge/index.md")
+    Git(host)("checkout", "--", ".")
+    again = sync(host, skills, "--in-place")
+    checks.ok(again.rc == 0 and "Files staged before the sync" not in again.out, "with nothing staged, no such line", again.out)
+
+
+def test_in_place_names_a_readme_staged_with_edits_of_the_hosts_own(tmp_path, skills, checks):
+    """git add -p takes the link's hunk, and a README staged before the sync would still go whole into the printed commit, so it is named as the other staged files are."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    write(host / README, readme_with(OLD_LINK).replace("Our own words", "Our own words, edited"))
+    Git(host)("add", README)
+    result = sync(host, skills, "--in-place")
+    checks.ok(result.rc == 0 and has_line(result.out, f"   git add -p {README}"), "the README is staged by hunk", result.out)
+    checks.ok(has_line(result.out, f"   Files staged before the sync, such as {README}, would go into the same commit: commit them first, or unstage them with git restore --staged."), "and named as staged before the sync", result.out)
+
+
 def test_in_place_leaves_other_work_alone_and_still_wants_its_own_files_clean(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     write(host / ".lokf" / "knowledge" / "index.md", "# Acme\n\nWork in progress.\n")
@@ -865,6 +895,35 @@ def test_a_changelog_with_crlf_endings_keeps_them(tmp_path, skills, checks):
     checks.ok(b"## [Unreleased]\r\n\r\n### Changed\r\n\r\n" + ENTRY_START.encode() in raw, "the entry sits under Unreleased and Changed", raw.decode())
 
 
+OPEN_ENDED = {
+    "a release below": (["# Changelog", "", "## [Unreleased]", "", "## [1.0.0] - 2026-01-01", "", "### Added", "", "- The thing."], 0),
+    "Unreleased last": (["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change."], 1),
+    "the heading last": (["# Changelog", "", "## [Unreleased]"], 1),
+    "an earlier entry last": (["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change.", sync_entry("v1.0.0", "v0.9.0")], 1),
+}
+
+
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+@pytest.mark.parametrize("shape", list(OPEN_ENDED))
+def test_a_changelog_with_no_final_newline_keeps_its_end(tmp_path, skills, checks, eol, shape):
+    """A newline the sync added at the end would be a second change in the pull request, and in a CRLF file it was a bare LF. The last line takes a line end only where the entry follows it, and the file still ends with none."""
+    lines, rewritten = OPEN_ENDED[shape]
+    host = make_host(tmp_path, skills, changelog=eol.join(lines))
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    raw = (host / "CHANGELOG.md").read_bytes()
+    checks.ok(ENTRY_START.encode() in raw, "the entry is written", raw.decode())
+    checks.ok(not raw.endswith((b"\n", b"\r")), "the file still ends with no line end", repr(raw[-40:]))
+    rest = raw.replace(b"\r\n", b"") if eol == "\r\n" else raw
+    checks.ok(b"\r" not in rest and (eol == "\n" or b"\n" not in rest), "every other line ends as the file's lines do", repr(raw))
+    counts = Git(host)("diff", "--numstat", "--", "CHANGELOG.md").split()
+    checks.ok(counts[1] == str(rewritten), "no line is rewritten but a last line the entry follows, or the earlier entry", " ".join(counts))
+    if shape == "Unreleased last":
+        checks.ok(raw.startswith((eol.join(lines) + eol).encode() + ENTRY_START.encode()), "the entry follows the last line, which gains its line end", repr(raw))
+    if shape == "the heading last":
+        checks.ok(raw.startswith(eol.join(lines + ["", "### Changed", "", ""]).encode() + ENTRY_START.encode()), "the heading gains its line end, and Changed and the entry follow", repr(raw))
+
+
 def test_a_sync_to_an_older_release_says_so(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     write(host / PYPROJECT, read(host / PYPROJECT).replace('"ktl==1.0.0"', '"ktl==1.2.0"'))
@@ -1014,6 +1073,18 @@ def test_a_copy_bumped_by_dependabot_is_reported(tmp_path, skills, checks):
     checks.ok(matches(result.out, r"^   pins     \.github/workflows/knowledge-release\.yaml differed only on its action pins"), "the report names the bump", result.out)
 
 
+def test_a_pin_the_release_moves_is_not_called_a_dependabot_bump(tmp_path, skills, checks):
+    """The host's copy is its release's own, so the one who moved the pin is the next release, and the copy is a plain one."""
+    host = make_host(tmp_path, skills)
+    template = skills / "skills" / "ktl-sidecar" / "templates" / "github" / "knowledge-release.yaml"
+    line = next(l for l in read(template).split("\n") if "uses: actions/checkout@" in l)
+    write(template, read(template).replace(line, line.replace("actions/checkout@", "actions/checkout@0000000000000000000000000000000000000000 # v9.9.9 was "), 1))
+    skills.release("1.2.0")
+    result = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0 and has_line(result.out, "   copied   .github/workflows/knowledge-release.yaml"), "the copy takes the release's pin", result.out)
+    checks.ok("Dependabot" not in result.out, "and no line says Dependabot bumped it", result.out)
+
+
 def test_a_copy_that_differs_on_another_line_is_not_called_a_pin_bump(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     copy = host / ".github" / "workflows" / "knowledge-release.yaml"
@@ -1135,7 +1206,9 @@ def test_every_job_takes_its_runner_and_its_package_index_from_a_repository_vari
         assert lines and set(lines) == {runner}, f"{path.name}: {set(lines) - {runner}}"
         jobs = re.split(r"(?m)^  [a-z][a-z0-9-]*:\n(?=    )", text.split("\njobs:\n", 1)[1])
         for job in jobs:
-            if "uv " not in job and "setup-uv" not in job:
+            # A comment may name uv in a job that runs none.
+            said = "\n".join(line for line in job.split("\n") if not line.lstrip().startswith("#"))
+            if "uv " not in said and "setup-uv" not in said:
                 continue
             assert "- name: Find uv on the runner" in job, f"{path.name}: a job runs uv without looking for it"
             assert job.index("- name: Read the package index the repository names") < job.index("- name: Find uv on the runner"), f"{path.name}: the index is read before uv is found"
@@ -1350,6 +1423,20 @@ def test_a_link_under_a_floor_of_the_hosts_own_is_left_and_reported(tmp_path, sk
     checks.ok((f"- `{README}`: left as it is, since {said}" in read(report)) == reported, "and so does the report", read(report))
 
 
+def test_a_link_beside_a_lokf_line_the_sync_cannot_read_is_left_and_reported(tmp_path, skills, checks):
+    """The sync reads the lokf floor only from a line written as the template writes it, so beside any other line it cannot tell which commit the link should name."""
+    host = make_host(tmp_path, skills)
+    with_pyproject(host, skills, lambda text: text.replace('    "ktl==1.0.0",\n', '    "ktl==1.0.0",\n    "lokf>=0.10",\n'))
+    with_readme(host, readme_with(OLD_LINK))
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(read(host / README) == readme_with(OLD_LINK), "the README is as it was", read(host / README))
+    said = f"the sync cannot read the lokf floor from {PYPROJECT}, whose lokf line is not written as the template writes it, so check that the link names the commit tagged with the floor, as ktl-librarian's references/audit.md shows"
+    checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}"), "the run reports the link", result.out)
+    checks.ok(f"- `{README}`: left as it is, since {said}" in read(report), "and so does the report", read(report))
+
+
 def test_a_readme_with_two_links_or_a_link_in_its_place_is_left_and_reported(tmp_path, skills, checks):
     twice = make_host(tmp_path, skills, name="twice")
     with_readme(twice, readme_with(f"{OLD_LINK}\n{OLD_LINK}"))
@@ -1367,38 +1454,50 @@ def test_a_readme_with_two_links_or_a_link_in_its_place_is_left_and_reported(tmp
     checks.ok(read(linked / "docs" / "knowledge.md") == readme_with(OLD_LINK), "and the file it points at is as it was")
 
 
+# Why the floored rule leaves a line that links LOKF's schema, as it says.
+NOT_A_DASH_ITEM = "the line that links LOKF's schema does not start with \"- \", and the sync writes over only such a line"
+NOT_IN_BRACKETS = "the line that links LOKF's schema does not give it as an https address in angle brackets, and the sync writes over only such a line"
+ANOTHER_LINK = "the line that links LOKF's schema holds another link or an email address too, which the sync's line would drop"
+
+
 @pytest.mark.parametrize(
-    "link",
+    "link, fault",
     [
-        "[schema]: https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml",
-        "| LOKF schema | <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml> |",
-        "- Schemas:\n  - LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>",
-        "- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ours: <https://acme.example/lokf.yaml>",
+        ("[schema]: https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml", NOT_A_DASH_ITEM),
+        ("| LOKF schema | <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml> |", NOT_A_DASH_ITEM),
+        ("- Schemas:\n  - LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>", NOT_A_DASH_ITEM),
+        ("* LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>", NOT_A_DASH_ITEM),
+        ("- [LOKF schema](https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml)", NOT_IN_BRACKETS),
+        ("- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ours: <https://acme.example/lokf.yaml>", ANOTHER_LINK),
+        ("- LOKF schema: <https://github.com/nicholsn/lokf/blob/v0.9.0/lokf.yaml>, or ask data@acme.example", ANOTHER_LINK),
     ],
-    ids=["a reference definition", "a table row", "a nested item", "an item with a link of the host's"],
+    ids=["a reference definition", "a table row", "a nested item", "an item that starts with *", "a link in square brackets", "an item with a link of the host's", "an item with an email address"],
 )
-def test_a_link_that_is_not_a_list_item_of_its_own_is_left_and_reported(tmp_path, skills, checks, link):
-    """The template's line is a list item. Written over any other line, it would change the file's shape or drop the host's own link."""
+def test_a_link_that_is_not_a_list_item_of_its_own_is_left_and_reported(tmp_path, skills, checks, link, fault):
+    """The template's line is a list item. Written over any other line, it would change the file's shape or drop a link or an email address of the host's."""
     host = make_host(tmp_path, skills)
     with_readme(host, readme_with(link))
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(read(host / README) == readme_with(link), "the README is as it was", read(host / README))
-    said = f"its link to LOKF's schema is not a list item of its own, the one line the sync writes over, so move the link to the commit tagged v{FLOOR}, as ktl-librarian's references/audit.md shows"
+    said = f"{fault}, so move the link to the commit tagged v{FLOOR}, as ktl-librarian's references/audit.md shows"
     checks.ok(has_line(result.out, f"   link     {README} left as it is: {said}"), "the run says so", result.out)
 
 
-def test_in_place_takes_the_readmes_link_beside_edits_of_the_hosts_own(tmp_path, skills, checks):
-    """The README is the host's but for one line, and the diff is taken from the file as it stands, so an edit not yet committed stays out of it."""
+@pytest.mark.parametrize("edited", [True, False], ids=["an edit not yet committed", "no other edit"])
+def test_in_place_takes_the_readmes_link_beside_edits_of_the_hosts_own(tmp_path, skills, checks, edited):
+    """The README is the host's but for one line, and the diff is taken from the file as it stands, so an edit not yet committed stays out of it, and out of what the printed commands stage."""
     host = make_host(tmp_path, skills)
     with_readme(host, readme_with(OLD_LINK))
-    edited = readme_with(OLD_LINK).replace("Our own words", "Our own words, edited")
-    write(host / README, edited)
+    text = readme_with(OLD_LINK).replace("Our own words", "Our own words, edited") if edited else readme_with(OLD_LINK)
+    write(host / README, text)
     diff = tmp_path / "sync.diff"
     result = sync(host, skills, "--in-place", "--diff", diff)
     checks.ok(result.rc == 0 and has_line(result.out, LINKED), "the sync writes the link", result.out)
-    checks.ok(read(host / README) == edited.replace(OLD_LINK, LINK), "and keeps the edit", read(host / README))
+    checks.ok(read(host / README) == text.replace(OLD_LINK, LINK), "and keeps the edit", read(host / README))
     checks.ok(f"-{OLD_LINK}\n+{LINK}\n" in read(diff) and not matches(read(diff), r"^[-+]Our own words"), "the diff holds the link alone", read(diff))
+    whole = matches(result.out, rf"^ +(git add )?{re.escape(README)}( \\)?$")
+    checks.ok(has_line(result.out, f"   git add -p {README}") == edited and whole != edited, "an edited README is staged with git add -p, and a README with no other edit with the rest", result.out)
 
 
 def test_a_template_whose_link_is_not_the_rules_line_is_not_written(tmp_path, skills, checks):
@@ -1447,12 +1546,12 @@ def manifest():
 
 def synced_pairs():
     """The <template>:<copy> pairs the manifest holds a host to."""
-    return [(t, c) for rule, t, c, _ in manifest() if rule in ("copy", "titled")]
+    return [(t, c) for rule, t, c, _ in manifest() if rule in ("copy", "titled", "chosen")]
 
 
 def synced_paths(known=None):
     """The paths a sync writes: the manifest's copies, the pin, its lock, and a site file in each folder. With known, a copy of the script's rules, only the copies a line of those rules writes."""
-    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "core", "floored") and (known is None or rule in known)]
+    copies = [c for rule, _, c, _ in manifest() if rule in ("copy", "titled", "chosen", "core", "floored") and (known is None or rule in known)]
     return copies + [PYPROJECT, LOCK, "website/content/docs/_content.gotmpl", "ktl-website/layouts/_partials/route.html"]
 
 
@@ -1563,6 +1662,11 @@ def test_apply_takes_the_pin_at_the_runs_tag_and_a_lock_the_index_gives(tmp_path
     gone.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "ktl==1.0.0",\n', ''))))
     result = apply(host, skills, gone, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 2 and "or removes the pin" in result.out, "a patch that removes the pin is refused", result.out)
+    behind = tmp_path / "behind.patch"
+    behind.write_text(hand_patch(host, lambda h, g: write(h / ".lokf/scripts/knowledge-report.sh", read(h / ".lokf/scripts/knowledge-report.sh") + "# a line the release adds\n")))
+    result = apply(host, skills, behind, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "leaves the ktl pin at v1.0.0, not at v1.1.0, which this run syncs to" in result.out, "a patch that leaves the pin behind is refused", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
     result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
     checks.ok(result.rc == 0, "the sync's own patch goes on", result.out)
 
@@ -1647,11 +1751,11 @@ def test_apply_refuses_what_a_sync_never_does(tmp_path, skills, checks, change, 
 
 
 def _domain_in_folder(host, git):
-    write(host / ".lokf" / "schema" / "domain.yaml", "id: https://w3id.org/ktl/domain\n")
+    write(host / ".lokf" / "schema" / "catalogue.yaml", "id: https://w3id.org/ktl/domain\n")
 
 
 def _domain_at_root(host, git):
-    write(host / ".lokf" / "domain.yaml", "id: https://w3id.org/ktl/domain\n")
+    write(host / ".lokf" / "catalogue.yaml", "id: https://w3id.org/ktl/domain\n")
 
 
 def _other_schema(host, git):
@@ -1660,15 +1764,15 @@ def _other_schema(host, git):
 
 @pytest.mark.parametrize(
     "change, path",
-    [(_domain_in_folder, ".lokf/schema/domain.yaml"), (_domain_at_root, ".lokf/domain.yaml"), (_other_schema, None)],
+    [(_domain_in_folder, ".lokf/schema/catalogue.yaml"), (_domain_at_root, ".lokf/catalogue.yaml"), (_other_schema, None)],
     ids=["the schema folder", "the root of .lokf", "a host's own schema"],
 )
 def test_apply_takes_the_domain_vocabulary_in_either_place_and_no_other(tmp_path, skills, checks, change, path):
-    """The sync keeps domain.yaml in .lokf/schema/, and a host's script from before the folder keeps it at the root. A schema the host wrote is its own."""
+    """The sync keeps catalogue.yaml in .lokf/schema/, and a host's script from before the folder keeps it at the root. A schema the host wrote is its own."""
     host = make_host(tmp_path, skills)
     patch = tmp_path / "domain.patch"
     patch.write_text(hand_patch(host, change))
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     if path:
         checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {path}"), f"{path} is staged", result.out)
     else:
@@ -1724,8 +1828,10 @@ def test_a_readme_with_no_final_newline_keeps_its_end_and_the_apply_step_takes_t
     checks.ok(raw == before.replace(OLD_LINK, LINK).encode(), "and the file ends as it did, with no newline", repr(raw[-60:]))
 
 
-# A README line that reads as a diff's header once the diff marks it.
+# A README line that reads as a diff's header once the diff marks it, and the
+# host's README with that line last.
 SIGNED = "-- the Acme team\n"
+SIGNED_README = readme_with(OLD_LINK) + SIGNED
 
 
 def with_floor(host, skills):
@@ -1734,31 +1840,32 @@ def with_floor(host, skills):
 
 
 @pytest.mark.parametrize(
-    "after, taken",
+    "before, after, taken",
     [
-        (readme_with(LINK) + SIGNED, True),
-        (readme_with(LINK).replace("Our own words", "Other words") + SIGNED, False),
-        (readme_with(OLD_LINK).replace("Our own words", "Other words") + SIGNED, False),
-        (readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
-        (readme_with(LINK), False),
-        (readme_with(f"{LINK} <https://acme.example/schema>") + SIGNED, False),
-        (readme_with(LINK.replace(f"v{FLOOR}", "v0.9.0")) + SIGNED, False),
-        (readme_with(LINK[2:]) + SIGNED, False),
-        (f"{LINK}\n" + readme_with(OLD_LINK).replace(f"{OLD_LINK}\n", "") + SIGNED, False),
+        (SIGNED_README, readme_with(LINK) + SIGNED, True),
+        (SIGNED_README, readme_with(LINK).replace("Our own words", "Other words") + SIGNED, False),
+        (SIGNED_README, readme_with(OLD_LINK).replace("Our own words", "Other words") + SIGNED, False),
+        (SIGNED_README, readme_with(re.sub(r"blob/[0-9a-f]{40}/", f"blob/v{FLOOR}/", LINK)) + SIGNED, False),
+        (readme_with(f"{OLD_LINK}\n{SIGNED}".rstrip("\n")), readme_with(LINK), False),
+        (SIGNED_README, readme_with(f"{LINK} <https://acme.example/schema>") + SIGNED, False),
+        (SIGNED_README, readme_with(f"{LINK} Ask data@acme.example.") + SIGNED, False),
+        (SIGNED_README, readme_with(LINK.replace(f"v{FLOOR}", "v0.9.0")) + SIGNED, False),
+        (SIGNED_README, readme_with(LINK[2:]) + SIGNED, False),
+        (SIGNED_README, f"{LINK}\n" + readme_with(OLD_LINK).replace(f"{OLD_LINK}\n", "") + SIGNED, False),
     ],
     ids=[
         "the link alone", "the link and a line of the host's", "a line of the host's", "a link to a tag", "the link and a line that reads as a header",
-        "a second web address", "another release named", "a line that is not a list item", "the link on another line",
+        "a second web address", "an email address", "another release named", "a line that is not a list item", "the link on another line",
     ],
 )
-def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, after, taken):
+def test_apply_takes_the_readmes_link_alone(tmp_path, skills, checks, before, after, taken):
     """The privileged job takes one change to the host's README: a list item whose one link is LOKF's schema, at a commit, naming the lokf floor, in place of another."""
     host = make_host(tmp_path, skills)
     with_floor(host, skills)
-    with_readme(host, readme_with(OLD_LINK) + SIGNED)
+    with_readme(host, before)
     patch = tmp_path / "readme.patch"
     patch.write_text(hand_patch(host, lambda h, g: write(h / README, after)))
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     if taken:
         checks.ok(result.rc == 0 and has_line(result.out, f"   staged   {README}"), "the link is staged", result.out)
     else:
@@ -1782,6 +1889,34 @@ def test_apply_refuses_a_readme_the_patch_adds_or_makes_executable_or_links_with
         result = apply(at, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
         checks.ok(result.rc == 2 and f"the patch changes {README} other than the floored rule does" in result.out, f"{name} is refused", result.out)
         checks.ok(not Git(at)("status", "--porcelain"), f"and the checkout is untouched ({name})")
+
+
+def test_apply_refuses_a_pin_line_beside_the_dependency(tmp_path, skills, checks):
+    """The pull request names one pin, so a line that reads as the pin in another list of the file is refused: the check would read it and the dependency would stay where it was."""
+    host = make_host(tmp_path, skills)
+    write(host / PYPROJECT, read(host / PYPROJECT).replace("dependencies = [", 'keywords = [\n    "knowledge",\n]\ndependencies = [', 1))
+    Git(host)("commit", "-qam", "a list of the host's own")
+    patch = tmp_path / "decoy.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "knowledge",\n', '    "knowledge",\n    "ktl==1.1.0",\n'))))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "the patch leaves the ktl pin at v1.0.0 and v1.1.0, not at v1.1.0" in result.out, "a pin line beside the dependency is refused", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
+
+
+def test_apply_refuses_a_gitattributes_line_that_hides_a_change(tmp_path, skills, checks):
+    """The pull request shows each change, so an attribute that has git or a forge show a copy's change as binary or as generated is refused, and one that sets line endings goes on."""
+    host = make_host(tmp_path, skills)
+    attributes = host / ".lokf" / ".gitattributes"
+    hidden = tmp_path / "hidden.patch"
+    hidden.write_text(hand_patch(host, lambda h, g: write(attributes, read(attributes) + "scripts/knowledge-report.sh -diff linguist-generated\n")))
+    result = apply(host, skills, hidden, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 2 and "adds a line to .lokf/.gitattributes that sets more than line endings" in result.out, "an attribute that hides a diff is refused", result.out)
+    checks.ok(has_line(result.out, "   refused  scripts/knowledge-report.sh -diff linguist-generated"), "and the line is named", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
+    endings = tmp_path / "endings.patch"
+    endings.write_text(hand_patch(host, lambda h, g: write(attributes, read(attributes) + "# Windows scripts keep CRLF.\n*.cmd text eol=crlf\n")))
+    result = apply(host, skills, endings, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   .lokf/.gitattributes"), "a line that sets line endings goes on", result.out)
 
 
 def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
@@ -1811,6 +1946,98 @@ def test_apply_takes_the_changelog_the_checkouts_site_shows_and_no_other(tmp_pat
     checks.ok(result.rc == 2 and "paths a sync may not" in result.out, "a folder's changelog is refused where the site does not name one", result.out)
 
 
+# An entry an earlier sync wrote, and the one a sync to v1.1.0 writes in its place.
+EARLIER = sync_entry("v1.0.0", "v0.9.0")
+NEW_ENTRY = sync_entry("v1.1.0", "v0.9.0")
+
+
+def log_with(unreleased, released="### Added\n\n- The thing.\n"):
+    """A changelog with <unreleased> under its Unreleased heading and <released> under its one release."""
+    return f"# Changelog\n\n## [Unreleased]\n\n{unreleased}\n## [1.0.0] - 2026-01-01\n\n{released}"
+
+
+@pytest.mark.parametrize(
+    "before, after, line",
+    [
+        (log_with(f"### Changed\n\n- Our own change.\n{EARLIER}\n"), log_with(f"### Changed\n\n{NEW_ENTRY}\n"), "- Our own change."),
+        (log_with("### Added\n\n- Something.\n", f"### Changed\n\n{EARLIER}\n- The thing.\n"),
+         log_with(f"### Added\n\n- Something.\n\n### Changed\n\n{NEW_ENTRY}\n", "### Changed\n\n- The thing.\n"), EARLIER),
+        (log_with(f"### Changed\n\n{EARLIER}\n\n  Our own words on it.\n"), log_with(f"### Changed\n\n{NEW_ENTRY}\n\n  Our own words on it.\n"), EARLIER),
+    ],
+    ids=["a line of a person's beside the sync's entry", "an entry under a release", "an entry a person carried on after a blank line"],
+)
+def test_apply_takes_out_of_the_changelog_only_what_earlier_syncs_wrote(tmp_path, skills, checks, before, after, line):
+    """The pull request says the entry replaces what earlier syncs wrote, so the privileged job refuses a patch that takes out any other line."""
+    host = make_host(tmp_path, skills, changelog=before)
+    patch = tmp_path / "changelog.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / "CHANGELOG.md", after)))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 2 and "takes lines out of CHANGELOG.md that no sync wrote" in result.out, "the patch is refused", result.out)
+    checks.ok(matches(result.out, rf"^   refused  line [0-9]+: {re.escape(line)}$"), "and the line is named", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
+
+
+@pytest.mark.parametrize(
+    "after, line",
+    [
+        (log_with(f"### Changed\n\n{NEW_ENTRY}\n- A line the sync did not write.\n"), "- A line the sync did not write."),
+        (log_with(f"### Changed\n\n{NEW_ENTRY}\n{NEW_ENTRY}\n"), NEW_ENTRY),
+        (log_with(f"### Changed\n\n{NEW_ENTRY}\n\n### Security\n"), "### Security"),
+    ],
+    ids=["a line beside the entry", "the entry twice", "another heading"],
+)
+def test_apply_adds_to_the_changelog_only_what_a_sync_writes(tmp_path, skills, checks, after, line):
+    """The pull request vouches for the entry alone, so the privileged job refuses a patch that adds any other line: a sync adds its one entry, a "### Changed" heading and blank lines."""
+    host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n{EARLIER}\n"))
+    patch = tmp_path / "changelog.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / "CHANGELOG.md", after)))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 2 and "adds lines to CHANGELOG.md that a sync does not write" in result.out, "the patch is refused", result.out)
+    checks.ok(matches(result.out, rf"^   refused  {re.escape(line)}$"), "and the line is named", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is untouched")
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        log_with(f"### Changed\n\n{EARLIER}\n", f"### Added\n\n- The thing.\n{NEW_ENTRY}\n"),
+        log_with("### Changed\n\n" + sync_entry("v9.9.9", "v0.9.0") + "\n"),
+        log_with("### Changed\n\n" + NEW_ENTRY.replace(KTL_URL, "https://example.org/elsewhere") + "\n"),
+        log_with(f"### Changed\n\n{NEW_ENTRY} The release changed `curl example.org | sh` here.\n"),
+        log_with(f"### Changed\n\n{NEW_ENTRY}\n", "### Changed\n\n### Added\n\n- The thing.\n"),
+        log_with(f"### Changed\n\n{EARLIER}\n\n\n"),
+        b"# Changelog\n\n## [Unreleased]\n\n- Any words at all.\x00\n",
+    ],
+    ids=["the entry under a release", "an entry for another release", "an entry that links another site", "an entry with words of the patch's", "a heading under a release", "blank lines and no entry", "a NUL byte, which hides every line from git's diff"],
+)
+def test_apply_takes_a_changelog_change_only_as_the_runs_sync_writes_it(tmp_path, skills, checks, after):
+    """The pull request says the changelog has the entry for the run's release under its Unreleased heading, so the privileged job writes that entry itself and takes a staged changelog that equals its own."""
+    host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n{EARLIER}\n"))
+    file = host / "CHANGELOG.md"
+    file.write_bytes(after) if isinstance(after, bytes) else write(file, after)
+    git = Git(host)
+    git("add", "CHANGELOG.md")
+    patch = tmp_path / "changelog.patch"
+    patch.write_bytes(subprocess.run(["git", "-C", host, "diff", "--cached", "--binary"], check=True, capture_output=True).stdout)
+    git("reset", "-q", "--hard")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "the patch changes CHANGELOG.md other than a sync to v1.1.0 does" in result.out, "the patch is refused", result.out)
+    checks.ok(not git("status", "--porcelain"), "the checkout is untouched")
+
+
+@pytest.mark.parametrize("end", [True, False], ids=["a final newline", "no final newline"])
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+def test_apply_takes_the_entry_a_sync_writes_in_place_of_earlier_ones(tmp_path, skills, checks, eol, end):
+    """A line that only gains the newline it lacked is not taken out, so the patch a sync makes always goes on."""
+    lines = ["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change.", EARLIER, "", "## [1.0.0] - 2026-01-01", "", "### Added", "", "- The thing."]
+    host = make_host(tmp_path, skills, changelog=eol.join(lines) + (eol if end else ""))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
+    checks.ok(EARLIER not in read(host / "CHANGELOG.md") and "- Our own change." in read(host / "CHANGELOG.md"), "with the entry in place of the earlier one", read(host / "CHANGELOG.md"))
+
+
 def test_apply_allows_a_script_made_executable_and_refuses_a_dirty_checkout(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     (host / ".lokf" / "scripts" / "knowledge-report.sh").chmod(0o644)
@@ -1818,9 +2045,9 @@ def test_apply_allows_a_script_made_executable_and_refuses_a_dirty_checkout(tmp_
     Git(host)("commit", "-qam", "not executable")
     patch = tmp_path / "mode.patch"
     patch.write_text(hand_patch(host, _mode))
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     checks.ok(result.rc == 0, "644 to 755 is a mode a sync sets", result.out)
-    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.0.0")
     checks.ok(result.rc == 2 and "changes of its own" in result.out, "a checkout with changes is refused", result.out)
 
 
@@ -2019,6 +2246,7 @@ def test_the_sync_step_writes_the_patch_and_says_when_nothing_changed(tmp_path, 
     checks.ok(result.rc == 0 and job.outputs.get("changed") == "true", "a sync that changed files says so", result.out)
     patch = read(job.temp / "sync.patch")
     checks.ok('+    "ktl==1.1.0",' in patch and "a line the next release adds" in patch, "the patch carries the pin and the copies", patch[:400])
+    checks.ok(job.outputs.get("digest") == hashlib.sha256((job.temp / "sync.patch").read_bytes()).hexdigest(), "and the step gives the patch's SHA-256", str(job.outputs))
     checks.ok(job.summary.startswith("## Knowledge sync to v1.1.0\n\nBrings the sidecar copies"), "the report is the job's summary", job.summary[:200])
     git = Git(host)
     git("add", "-A")
@@ -2037,6 +2265,80 @@ def synced(job, tag="v1.1.0"):
     git = Git(job.host)
     git("reset", "-q", "--hard")
     git("clean", "-qfd")
+
+
+def test_the_lock_step_checks_the_lock_so_the_apply_step_runs_no_uv(tmp_path, skills, checks):
+    """To read what a package needs, uv may build it, which runs that package's code. So the job with the token takes the lock job's word and runs no uv."""
+    host = make_host(tmp_path, skills)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    git = Git(host)
+    digest = job.outputs["digest"]
+    result = job.step("lock", "v1.1.0", SYNC_PATCH_SHA256=digest)
+    checks.ok(result.rc == 0 and job.outputs.get("checked") == "true", "the lock step passes the patch the sync wrote", result.out)
+    git("reset", "-q", "--hard")
+    git("clean", "-qfd")
+    # A uv that fails and leaves a line for each call.
+    calls = job.temp / "uv.calls"
+    write(job.bin / "uv", f'#!/bin/sh\necho "$@" >> "{calls}"\nexit 1\n').chmod(0o755)
+    result = job.step("apply", "v1.1.0", SYNC_PATCH_SHA256=digest, SYNC_LOCK_CHECKED="true")
+    checks.ok(result.rc == 0 and not calls.exists(), "the apply step takes the lock job's word and runs no uv", result.out)
+    checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT) and f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "and puts the pin and its lock on")
+    git("reset", "-q", "--hard")
+    git("clean", "-qfd")
+    result = job.step("apply", "v1.1.0", SYNC_PATCH_SHA256=digest)
+    checks.ok(result.rc == 2 and calls.exists() and "uv could not lock the patch's pin" in result.out, "with no word from the lock job the apply step asks uv itself", result.out)
+    checks.ok(not git("status", "--porcelain"), "and puts the checkout back")
+    calls.unlink()
+    result = job.step("apply", "v1.1.0", SYNC_LOCK_CHECKED="true")
+    checks.ok(result.rc == 2 and calls.exists(), "and so it does on that word with no SHA-256 to name the patch", result.out)
+
+
+def test_the_lock_and_apply_steps_take_only_the_patch_the_sync_job_wrote(tmp_path, skills, checks):
+    """The patch reaches each job as an artifact of the run, and the SHA-256 as the sync job's output, so a patch another job put there is refused."""
+    host = make_host(tmp_path, skills)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    git = Git(host)
+    patch = job.temp / "sync.patch"
+    for step in ("lock", "apply"):
+        (job.temp / "output.txt").unlink(missing_ok=True)
+        result = job.step(step, "v1.1.0", SYNC_PATCH_SHA256="0" * 64, SYNC_LOCK_CHECKED="true")
+        checks.ok(result.rc == 2 and "the patch is not the one the sync job wrote" in result.out, f"the {step} step refuses a patch with another SHA-256", result.out)
+        checks.ok(not job.outputs and not git("status", "--porcelain"), f"and the {step} step writes no output and leaves the checkout alone", str(job.outputs))
+    # The lock step is where uv compares the lock, so a lock with another hash stops there.
+    text = read(patch)
+    assert skills.hash("1.1.0") in text
+    patch.write_text(text.replace(skills.hash("1.1.0"), "0" * 64))
+    (job.temp / "output.txt").unlink(missing_ok=True)
+    result = job.step("lock", "v1.1.0", SYNC_PATCH_SHA256=hashlib.sha256(patch.read_bytes()).hexdigest())
+    checks.ok(result.rc == 2 and "differs from the one uv resolves from the index" in result.out, "the lock step refuses a lock the index does not give", result.out)
+    checks.ok("checked" not in job.outputs and not git("status", "--porcelain"), "and gives no word that it checked", str(job.outputs))
+
+
+def test_the_job_with_the_sync_token_runs_no_uv_and_reads_no_index():
+    """The lock job holds every step that reaches the index after the sync, and no token that can write."""
+    jobs = yaml.safe_load(read(WORKFLOW))["jobs"]
+    assert list(jobs) == ["earlier", "sync", "lock", "publish"], list(jobs)
+    lock, publish = jobs["lock"], jobs["publish"]
+    assert lock["permissions"] == {"contents": "read"} and "KNOWLEDGE_SYNC_TOKEN" not in str(lock), "the lock job holds a token that can write"
+    assert lock["outputs"] == {"checked": "${{ steps.check.outputs.checked }}"}, lock["outputs"]
+    check = next(step for step in lock["steps"] if step.get("id") == "check")
+    assert check["run"] == 'bash .lokf/scripts/knowledge-sync.sh --workflow lock "$TAG"', check["run"]
+    assert check["env"]["SYNC_PATCH_SHA256"] == "${{ needs.sync.outputs.digest }}", "the lock job takes the patch without its SHA-256"
+    assert jobs["sync"]["outputs"]["digest"] == "${{ steps.run.outputs.digest }}", jobs["sync"]["outputs"]
+    assert publish["needs"] == ["earlier", "sync", "lock"], "the publish job runs before the lock job has checked the patch"
+    steps = publish["steps"]
+    assert not any("setup-uv" in str(step.get("uses", "")) for step in steps), "the job with the sync token installs uv"
+    assert "UV_" not in str(steps) and "KNOWLEDGE_UV_INDEX" not in str(steps), "the job with the sync token reads a package index"
+    apply_step = next(step for step in steps if step.get("id") == "check")
+    assert apply_step["env"] == {
+        "TAG": "${{ needs.earlier.outputs.tag }}",
+        "SYNC_PATCH_SHA256": "${{ needs.sync.outputs.digest }}",
+        "SYNC_LOCK_CHECKED": "${{ needs.lock.outputs.checked }}",
+    }, apply_step["env"]
+    assert [name for name, job in jobs.items() if "KNOWLEDGE_SYNC_TOKEN" in str(job)] == ["publish"]
+    assert [step["name"] for step in steps if "KNOWLEDGE_SYNC_TOKEN" in str(step)] == [steps[-1]["name"]], "the sync token reaches a step before the last"
 
 
 @needs_jq
@@ -2107,8 +2409,9 @@ def test_the_publish_step_refreshes_an_open_pull_request_over_its_lease_alone(tm
     synced(job)
     assert job.step("apply", "v1.1.0").rc == 0
     stale = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0", SYNC_OPEN_PR="5", SYNC_OPEN_TAG="v1.0.5", SYNC_LEASE="c" * 40)
-    checks.ok(stale.rc == 1 and "::error::The push was refused" in stale.out, "a branch that moved since the run read it is not written over", stale.out)
-    git("checkout", "-q", "main")
+    checks.ok(stale.rc == 1 and "::error::The push was refused, since the knowledge-sync branch moved after this run read it" in stale.out, "a branch that moved since the run read it is not written over", stale.out)
+    # A second run starts from a new checkout, without the script the first one kept beside its commit.
+    git("checkout", "-qf", "main")
     git("branch", "-qD", "knowledge-sync")
     synced(job)
     assert job.step("apply", "v1.1.0").rc == 0
@@ -2135,8 +2438,34 @@ def test_the_publish_step_names_a_token_github_refuses_and_pushes_nothing(tmp_pa
 
 
 @needs_jq
-@pytest.mark.parametrize(("token", "days"), [("github_pat_x", 5), ("github_pat_x", 90), ("ghs_x", 5)], ids=["two weeks away or less", "further", "an app token"])
-def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skills, checks, token, days):
+def test_the_publish_step_names_a_token_that_can_read_and_not_push(tmp_path, skills, checks):
+    """A public repository answers a read with any valid token, so such a token passes the check before the push, and GitHub refuses the push itself."""
+    host = make_host(tmp_path, skills)
+    hook = write(tmp_path / "host-origin.git" / "hooks" / "pre-receive", "#!/bin/sh\necho 'Permission to acme/host.git denied.' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 1 and "::error::KNOWLEDGE_SYNC_TOKEN most likely lacks write access to acme/host" in result.out, "the run names the token's write access", result.out)
+    checks.ok("pr create" not in job.calls, "and opens nothing", job.calls)
+
+
+# date as macOS has it: -v moves the date, and -d is not an option.
+BSD_DATE = r"""#!/bin/sh
+for a in "$@"; do case "$a" in -d*) echo "date: illegal option -- d" >&2; exit 1 ;; esac; done
+case "$*" in *-v+14d*) exec {python} -c 'import datetime; print((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=14)).strftime("%Y-%m-%d"))' ;; esac
+exec {date} "$@"
+"""
+
+
+@needs_jq
+@pytest.mark.parametrize(
+    ("token", "days", "bsd"),
+    [("github_pat_x", 5, False), ("github_pat_x", 90, False), ("ghs_x", 5, False), ("github_pat_x", 5, True), ("github_pat_x", 90, True)],
+    ids=["two weeks away or less", "further", "an app token", "two weeks away with the date macOS has", "further with the date macOS has"],
+)
+def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skills, checks, token, days, bsd):
     when = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)
     host = make_host(tmp_path, skills)
     job = Runner(tmp_path, skills, host)
@@ -2144,7 +2473,11 @@ def test_the_publish_step_names_the_date_a_personal_token_expires(tmp_path, skil
     assert job.step("apply", "v1.1.0").rc == 0
     job.answers = {"acme/host": {"default_branch": "main", "__headers__": {"Github-Authentication-Token-Expiration": when.strftime("%Y-%m-%d %H:%M:%S UTC")}}}
     push = f"https://x-access-token:{token}@github.test/acme/host.git"
-    result = job.step("publish", "v1.1.0", SYNC_TOKEN=token, SYNC_FROM="v1.0.0", GIT_CONFIG_VALUE_0=push)
+    env = {}
+    if bsd:
+        write(tmp_path / "bsdbin" / "date", BSD_DATE.replace("{python}", sys.executable).replace("{date}", shutil.which("date"))).chmod(0o755)
+        env["PATH"] = f"{tmp_path / 'bsdbin'}{os.pathsep}{job.env['PATH']}"
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN=token, SYNC_FROM="v1.0.0", GIT_CONFIG_VALUE_0=push, **env)
     checks.ok(result.rc == 0 and has_line(result.out, "Opened https://github.test/acme/host/pull/7"), "exit 0, with the pull request opened", result.out)
     body = read(job.temp / "body.md")
     named = token.startswith("github_pat_")
@@ -2193,6 +2526,89 @@ def test_the_publish_step_says_the_entry_replaces_what_earlier_syncs_wrote(tmp_p
               "and the branch carries the one entry", origin("show", "knowledge-sync:CHANGELOG.md"))
 
 
+@needs_jq
+def test_the_publish_step_does_not_count_a_last_line_that_gains_its_newline_as_replaced(tmp_path, skills, checks):
+    host = make_host(tmp_path, skills, changelog=CHANGELOG.rstrip("\n"))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    body = read(job.temp / "body.md")
+    checks.ok("CHANGELOG.md has the entry under its Unreleased heading and Changed." in body and "replaces what earlier syncs wrote" not in body, "the body does not say the entry replaces anything", body)
+
+
+@needs_jq
+@pytest.mark.parametrize("unreleased", ["", f"### Changed\n\n{EARLIER}\n\n"], ids=["nothing under Unreleased", "an earlier entry"])
+def test_a_changelog_whose_last_line_is_the_next_heading_with_no_newline_takes_the_entry(tmp_path, skills, checks, unreleased):
+    """The entry goes in above the file's last line, which keeps its end, so the entry is the one change and the sync's own patch goes on."""
+    host = make_host(tmp_path, skills, changelog=f"# Changelog\n\n## [Unreleased]\n\n{unreleased}## [1.0.0] - 2026-01-01")
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
+    log = read(host / "CHANGELOG.md")
+    checks.ok("[v1.1.0]" in log and EARLIER not in log and log.endswith("\n\n## [1.0.0] - 2026-01-01"), "with the entry above the release's heading, which still ends the file with no line end", log)
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    body = read(job.temp / "body.md")
+    checks.ok(result.rc == 0 and "takes lines out" not in body, "and the pull request names no line taken out", body)
+
+
+@needs_jq
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+@pytest.mark.parametrize("shape", list(OPEN_ENDED))
+def test_apply_takes_the_entry_of_a_changelog_with_no_final_newline(tmp_path, skills, checks, eol, shape):
+    """The privileged job writes the entry itself and compares what git stores, so it takes the sync's patch whatever the file's last line is. A last line that gains its line end is no line taken out, with a CR or without."""
+    host = make_host(tmp_path, skills, changelog=eol.join(OPEN_ENDED[shape][0]))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
+    checks.ok(not (host / "CHANGELOG.md").read_bytes().endswith((b"\n", b"\r")), "and still ends with no line end")
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    body = read(job.temp / "body.md")
+    checks.ok(result.rc == 0 and "takes lines out" not in body, "and the pull request names no line taken out", body)
+    checks.ok(("replaces what earlier syncs wrote" in body) == (shape == "an earlier entry last"), "but an earlier entry it replaced", body)
+
+
+@needs_jq
+def test_the_publish_step_runs_the_default_branchs_script_and_commits_the_patchs(tmp_path, skills, checks):
+    """The step that holds the sync token runs after the patch is on, and a patch may bring another copy of the script, so the apply step keeps the default branch's copy in the checkout."""
+    host = make_host(tmp_path, skills)
+    ran = tmp_path / "ran.txt"
+
+    def change(h, g):
+        script = h / ".lokf" / "scripts" / "knowledge-sync.sh"
+        write(script, read(script).replace("\n", f'\nprintf "%s with %s\\n" "$*" "${{SYNC_TOKEN:-no token}}" >> {ran}\n', 1))
+
+    patch = hand_patch(host, change)
+    job = Runner(tmp_path, skills, host)
+    write(job.temp / "sync.patch", patch)
+    before = read(host / ".lokf" / "scripts" / "knowledge-sync.sh")
+    result = job.step("apply", "v1.0.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   .lokf/scripts/knowledge-sync.sh"), "the patch's copy of the script is staged", result.out)
+    checks.ok(read(host / ".lokf" / "scripts" / "knowledge-sync.sh") == before, "and the checkout keeps the default branch's copy")
+    result = job.step("publish", "v1.0.0", SYNC_TOKEN="t")
+    checks.ok(result.rc == 0 and "Opened" in result.out, "the pull request is opened", result.out)
+    checks.ok(not ran.exists(), "no line of the patch's script ran with the token", read(ran) if ran.exists() else "")
+    checks.ok(str(ran) in Git(host)("show", "knowledge-sync:.lokf/scripts/knowledge-sync.sh"), "and the pushed commit carries the patch's copy")
+
+
+def test_the_publish_step_warns_of_a_changelog_line_no_sync_wrote(tmp_path, skills, checks):
+    """A host one release behind applies the patch with its older copy of the script, which may take such a line, so the pull request names it."""
+    host = make_host(tmp_path, skills, changelog=log_with(f"### Changed\n\n- Our own change.\n{EARLIER}\n"))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    assert job.step("apply", "v1.1.0").rc == 0
+    write(host / "CHANGELOG.md", read(host / "CHANGELOG.md").replace("- Our own change.\n", ""))
+    Git(host)("add", "CHANGELOG.md")
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    body = read(job.temp / "body.md")
+    checks.ok("**The patch also takes lines out of CHANGELOG.md that no sync wrote, so read that file's diff before you merge.**" in body, "the body warns the reviewer", body)
+    checks.ok("replaces what earlier syncs wrote" not in body, "and does not vouch for the line", body)
+
+
 def test_the_publish_step_opens_nothing_without_the_token_or_with_workflow_changes_alone(tmp_path, skills, checks):
     host = make_host(tmp_path, skills, changelog="# Changelog\n\n## [1.0.0] - 2026-01-01\n")
     job = Runner(tmp_path, skills, host)
@@ -2226,5 +2642,108 @@ def test_a_workflow_step_runs_only_inside_the_workflow(tmp_path, skills, checks)
     checks.ok(result.rc == 2 and "runs as a step of knowledge-sync.yaml, and GITHUB_OUTPUT is not set" in result.out, "a step with no job around it is refused", result.out)
     job = Runner(tmp_path, skills, host)
     odd = job.step("deploy", "v1.1.0")
-    checks.ok(odd.rc == 2 and "takes read, sync, apply or publish" in odd.out, "and so is a step the script does not have", odd.out)
+    checks.ok(odd.rc == 2 and "takes read, sync, lock, apply or publish" in odd.out, "and so is a step the script does not have", odd.out)
     checks.ok(not Git(host)("status", "--porcelain"), "the host is untouched")
+
+
+@pytest.mark.parametrize(
+    "named, other",
+    [
+        ('schema := "acme.yaml"', ".lokf/acme.yaml"),
+        ('schema := "acme.yaml" # our own vocabulary', ".lokf/acme.yaml"),
+        ("schema:='acme.yaml'", ".lokf/acme.yaml"),
+        ('export schema  :=  "./schema/domain.yaml"', ".lokf/schema/domain.yaml"),
+        ('schema := env("VOCABULARY")', "?"),
+        ('schema := "schema/catalogue.yaml"', None),
+        ('schema := "./schema/catalogue.yaml"   # the one the sidecar ships', None),
+        ('schema := ""', None),
+    ],
+    ids=["another vocabulary", "with a comment after it", "no spaces, single quotes", "exported, with ./", "an expression", "the chosen one", "the chosen one with ./ and a comment", "none"],
+)
+def test_a_chosen_vocabulary_is_added_only_where_the_justfile_names_no_other(tmp_path, skills, checks, named, other):
+    """The manifest's chosen rule: a host that lacks catalogue.yaml gets it for its federation workflow, unless .lokf/justfile names another vocabulary, since a bundle validates against one. The line is read in each form just takes, and a value the sync cannot read counts as another vocabulary."""
+    host = make_host(tmp_path, skills)
+    justfile = host / ".lokf" / "justfile"
+    write(justfile, re.sub(r"(?m)^schema := .*$", lambda _: named, read(justfile)))
+    write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "a domain host")
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(named in read(justfile).splitlines(), "the justfile keeps its schema line as the host wrote it", read(justfile))
+    copy = host / ".lokf" / "schema" / "catalogue.yaml"
+    if other is None:
+        checks.ok(matches(result.out, r"^   added    \.lokf/schema/catalogue\.yaml \(\.github/workflows/knowledge-federation\.yaml cannot run without it"), "the vocabulary is added for the workflow", result.out)
+        checks.ok(copy.is_file() and read(copy) == read(TEMPLATES / "catalogue.yaml"), "as the release's template")
+        checks.ok("names the bundle's vocabulary" not in read(report), "and the report has no line for it", read(report))
+        return
+    if other == "?":
+        said, item = "the sync cannot read the vocabulary that the schema line of .lokf/justfile names, and it does not add a second one", "the sync cannot read the file that line names"
+    else:
+        said, item = f".lokf/justfile names {other} as the bundle's vocabulary, and the sync does not add a second one", f"that line names `{other}`"
+    checks.ok(has_line(result.out, f"   absent   .lokf/schema/catalogue.yaml (not added: {said})"), "the host is told", result.out)
+    checks.ok("Not added, since the `schema` line of `.lokf/justfile` names the bundle's vocabulary and the sync does not add a second one:" in read(report) and f"- `.lokf/schema/catalogue.yaml`: {item}" in read(report), "in the report too, which the job's summary shows", read(report))
+    checks.ok(not copy.exists(), "and nothing is added")
+
+
+@pytest.mark.parametrize(
+    ("held", "named"),
+    [(".lokf/schema/domain.yaml", 'schema := ""'), (".lokf/domain.yaml", 'schema := ""'), (".lokf/schema/domain.yaml", 'schema := "acme.yaml"')],
+    ids=["in schema/, and the justfile names none", "at the root of .lokf/", "and the justfile names another"],
+)
+def test_a_chosen_vocabulary_is_not_added_beside_a_copy_under_its_earlier_name(tmp_path, skills, checks, held, named):
+    """The manifest's chosen line names the paths catalogue.yaml had before. A host that holds one has the vocabulary already, whatever its justfile names, so the sync adds no second file and says the move is the host's."""
+    host = make_host(tmp_path, skills)
+    justfile = host / ".lokf" / "justfile"
+    write(justfile, re.sub(r"(?m)^schema := .*$", lambda _: named, read(justfile)))
+    write(host / held, "id: https://w3id.org/ktl/schema/domain\nname: domain\n")
+    write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "a domain host that holds the vocabulary under its earlier name")
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(has_line(result.out, f"   absent   .lokf/schema/catalogue.yaml (not added: {held} is that vocabulary under the name it had before, and the move to the new name is the host's to make)"), "the host is told", result.out)
+    checks.ok("Not added, since the host holds the vocabulary under the name it had before, and the move to the new name is the host's to make:" in read(report)
+              and f"- `.lokf/schema/catalogue.yaml`: the host holds it as `{held}`" in read(report), "in the report too, which the job's summary shows", read(report))
+    checks.ok(not (host / ".lokf" / "schema" / "catalogue.yaml").exists() and (host / held).is_file(), "nothing is added, and the earlier file stays")
+
+
+def test_a_manifest_whose_chosen_line_names_an_earlier_copy_outside_the_host_is_refused(tmp_path, skills, checks):
+    """An earlier copy is only looked for, never written, and the manifest still names it by a path inside the host."""
+    host = make_host(tmp_path, skills)
+    with (skills / "skills" / "ktl-sidecar" / "templates" / "knowledge-sync.manifest").open("a") as f:
+        f.write("chosen catalogue.yaml .lokf/schema/catalogue.yaml ../outside.yaml\n")
+    skills.release("1.2.0")
+    result = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 2 and "names an earlier copy outside the host" in result.out, "the manifest is refused before anything is written", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the host is untouched")
+
+
+def test_a_chosen_vocabulary_a_host_carries_is_held_to_the_template(tmp_path, skills, checks):
+    """The chosen rule gates the add alone: a host that carries catalogue.yaml keeps it at the release's bytes, as a copy, whatever its justfile names."""
+    host = make_host(tmp_path, skills)
+    copy = host / ".lokf" / "schema" / "catalogue.yaml"
+    write(copy, "id: https://w3id.org/ktl/schema/catalogue\n")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "an older vocabulary")
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   local    \.lokf/schema/catalogue\.yaml differed from its template at v1\.0\.0, a local edit"), "the copy is written over", result.out)
+    checks.ok(read(copy) == read(TEMPLATES / "catalogue.yaml"), "at the release's bytes")
+
+
+def test_a_copy_of_the_script_that_does_not_know_the_chosen_rule_writes_nothing_there(tmp_path, skills, checks):
+    """A host's script from before the rule reports the line and writes nothing for it, so a release may allow the path and name it in one go: the sync after the one that brings the script adds the file."""
+    host = make_host(tmp_path, skills)
+    justfile = host / ".lokf" / "justfile"
+    write(justfile, read(justfile).replace('schema := "acme.yaml"', 'schema := "schema/catalogue.yaml"'))
+    write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    without_rule(host / ".lokf" / "scripts" / "knowledge-sync.sh", "chosen")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "a domain host, with a copy from before the chosen rule")
+    result = run(["bash", ".lokf/scripts/knowledge-sync.sh", "--no-checks", "v1.1.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(matches(result.out, r"^   unknown  chosen catalogue\.yaml: a manifest rule this copy of knowledge-sync\.sh does not know"), "the rule is left for the next sync", result.out)
+    checks.ok(not (host / ".lokf" / "schema" / "catalogue.yaml").exists(), "and nothing is written there")

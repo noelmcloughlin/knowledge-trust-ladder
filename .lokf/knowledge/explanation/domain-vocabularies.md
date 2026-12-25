@@ -31,6 +31,7 @@ verified:
     at: "2026-11-14T13:03:09Z"
     revision: "a59f341512edc066c35ae85005e11a47ece3719a"
 stale_after: 2028-11-12
+status: draft
 ---
 
 # Overview
@@ -75,3 +76,7 @@ The shape waits for the curator's write path.
 Where a domain vocabulary binds a slot to an external code list (SNOMED CT, for example), neither LOKF's schema nor `lokf validate` checks that the term still exists. `linkml-term-validator` can, as an optional extra gate whose "service unreachable" counts as not passing.
 
 **Roles stay as they are.** The curator raises the question, as a report line and a conversation. The team decides whether a domain vocabulary, a small piece of governed software, is worth owning. The librarian applies it. Until then a misfit concept is still knowledge, just not yet checkable knowledge, since the spec says consumers MUST NOT reject unknown types. It is also still outside what `lokf validate` checks, so the registrar gate stays red.
+
+## Open questions
+
+- 2026-12-24, process:ktl-librarian: this text names `domain.yaml`, `Domain` and `MemberDomain`, which ktl-sidecar's templates now call `catalogue.yaml`, `Catalogue` and `MemberCatalogue`; a person wrote it, so should it say the new names?

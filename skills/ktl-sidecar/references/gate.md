@@ -12,7 +12,7 @@ Its three jobs, in the order a pull request meets them:
 
 ## The `validate` job
 
-It runs on every pull request touching `.lokf/**` (or the workflow itself), weekly on Mondays at 06:00 UTC, and on demand. It holds `contents: read` only, and a newer run on the same ref cancels the older one. Keep it green: the bar is that the projected graph describes the repository as it is today.
+It runs on every pull request touching `.lokf/**` (or the workflow itself), weekly on Mondays at 06:17 UTC, and on demand. It holds `contents: read` only, and a newer run on the same ref cancels the older one. Keep it green: the bar is that the projected graph describes the repository as it is today.
 
 It runs two checks:
 
@@ -27,7 +27,7 @@ It checks out the full history, because conventions 6, 11, 13, 14 and 17 read th
 `lokf validate` reads a concept body as an opaque string and never opens `log.md`. `knowledge-conventions.sh` checks the bundle against eighteen conventions the toolkit never sees. ktl-librarian's audit runs the same script before handing off.
 
 1. `log.md` has one bare `## YYYY-MM-DD` heading per day, newest first (OKF §9, and how the KTL Curator plugin finds today).
-2. Every `at:` is quoted, and is a UTC time to the second, such as `"2026-09-08T14:00:00Z"`. In another shape the readers disagree. The report script cannot read a lower-case `t`, which the federation build reads, and none of the scripts reads a lower-case `z`. The workspace's stored queries compare times as written, so they put an offset or a fraction out of order. A person's event that no script reads would confirm every later edit.
+2. Every `at:` is quoted, and is a UTC time to the second, such as `"2026-09-08T14:00:00Z"`. Times in that one shape compare as strings, which is how the KTL Curator plugin and a person reading by hand compare them. The scripts read every shape OKF 0.3 allows, but a reader that compares strings puts an offset, a lower-case letter or a fraction out of order, and a person's event read out of order can seem to confirm a later edit.
 3. `verified` is a list, carrying at most one `process:ktl-librarian` event.
 4. Each `## Open questions` bullet has the `- YYYY-MM-DD, <actor>: ...` shape the curator quotes.
 5. Every `resource:` that is not a URL names a file or directory that still exists relative to the repository root, so a vanished source fails the gate rather than waiting for the librarian's next refresh. URLs are never fetched.
@@ -140,7 +140,7 @@ Mark `validate` and `provenance` as required in branch protection, and `attestat
 
 Add one line to the repository's pull request template for whoever approves a curation pull request: *I opened the sources named by every confirmation I am approving.* An approval then records a task done, not only a click. The gate can prove who approved, never what they read.
 
-One wrinkle follows. The librarian's own pull request never fires this workflow, because GitHub does not start a `pull_request` workflow for a pull request opened with the default `GITHUB_TOKEN`. Its `apply` and `publish` jobs run their own checks before opening it, the unattended form of the forge-free gate below among them, so nothing unsafe merges. But a required `validate` or `provenance` sits at "Expected" until a human closes and reopens the pull request or pushes an empty commit. ktl-librarian's [scheduled-task.md](../../ktl-librarian/references/scheduled-task.md) has the detail.
+One wrinkle follows. On the librarian's own pull request this workflow waits for a person, because GitHub holds the `pull_request` runs of a pull request opened with the default `GITHUB_TOKEN` until someone with write access approves them. Its `apply` and `publish` jobs run their own checks before opening it, the unattended form of the forge-free gate below among them, so nothing unsafe merges. But a required `validate` or `provenance` sits at "Expected" until a person selects *Approve workflows to run* on the pull request. ktl-librarian's [scheduled-task.md](../../ktl-librarian/references/scheduled-task.md) has the detail.
 
 ## The forge-free gate: `knowledge-provenance.sh`
 

@@ -38,12 +38,12 @@ OKF calls a bundle "The unit of distribution", as a git repository, a tarball or
 
 None had a maintainer's reply when read on 2026-10-12.
 
-Section 11 of the LOKF specification answers in linked-data terms: a registry of bundles, each keyed by its namespace, through which any IRI resolves to the bundle that owns it. KTL adds who answers for the set. A *domain* is a thin bundle in a repository of its own that selects released bundles, and one accountable owner confirms each bundle it admits. A domain may select domains in turn, and a build turns the one it starts from into one workspace, one named graph per bundle. [A federation of bundles](federation.md) says how a federation is built and run, and [What a KTL context layer integrates with](context-layer-technology.md) names the products a workspace can use.
+Section 11 of the LOKF specification answers in linked-data terms: a registry of bundles, each keyed by its namespace, through which any IRI resolves to the bundle that owns it. KTL adds who answers for the set. A *domain* is a subject area with one accountable owner, and its *domain catalogue* is a thin bundle, in a repository of its own, that selects released bundles, each confirmed by that owner. A catalogue may select other domains' catalogues, and a build turns the one it starts from into one workspace, one named graph per bundle. [A federation of bundles](federation.md) says how a federation is built and run, and [What a KTL context layer integrates with](context-layer-technology.md) names the products a workspace can use.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../.assets/ktl-federated-context-layer-dark.svg">
-    <img src="../.assets/ktl-federated-context-layer.svg" alt="Drawn bottom to top, from repository bundles to a context layer and its readers: four bundles, each released from its own repository into an artifact repository; domains as manifests that select releases and are confirmed by a person, labelled domains/domain1, domains/domain2 and domains/federation, where the build starts; one context layer built from domains/federation; and, at the top, the readers." width="720" />
+    <img src="../.assets/ktl-federated-context-layer.svg" alt="Drawn bottom to top, from repository bundles to a context layer and its readers: four bundles, each released from its own repository into an artifact repository; domain catalogues as manifests that select releases and are confirmed by a person, labelled domains/domain1, domains/domain2 and domains/federation, where the build starts; one context layer built from domains/federation; and, at the top, the readers." width="720" />
   </picture>
 </p>
 

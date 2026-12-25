@@ -319,7 +319,7 @@ for entry in "${inbound_paths[@]}"; do
   p="${entry%%#*}"
   if [[ ! -e "$p" ]]; then
     err "linked path is gone: $p - another repository links to it by URL; restore it, or update that repository's links in the same change"
-  elif [[ "$entry" == *#* ]] && ! heading_anchors "$p" | grep -qxF "${entry#*#}"; then
+  elif [[ "$entry" == *#* ]] && ! grep -qxF "${entry#*#}" < <(heading_anchors "$p"); then
     err "linked heading is gone: $entry - another repository links to it by URL; restore the heading, or update that repository's links in the same change"
   else
     ok "linked path exists: $entry"
@@ -370,7 +370,7 @@ else
     done
     if [[ "$found" -eq 0 ]]; then
       lp="${l%%#*}"
-      if [[ ! -e "$lp" ]] || { [[ "$l" == *#* ]] && ! heading_anchors "$lp" | grep -qxF "${l#*#}"; }; then
+      if [[ ! -e "$lp" ]] || { [[ "$l" == *#* ]] && ! grep -qxF "${l#*#}" < <(heading_anchors "$lp"); }; then
         err "a cloned repository links to '$l', which this repository no longer has - update that link"
       else
         err "a cloned repository links to '$l', which check 9's list does not record - add it there"
@@ -441,10 +441,10 @@ done
 #
 #     The sidecar's knowledge-sync.manifest is the one list of copies that the
 #     sync script, the preflight and this check read, so it is checked first.
-#     Each template it names must exist, a core line names a file of the
-#     lokf package instead, a floored line names the README, each always and
-#     needs line must name a template it lists, and each file under the
-#     templates' github/,
+#     Each template it names must exist, a chosen line being a copy too, a
+#     core line names a file of the lokf package instead, a floored line
+#     names the README, each always and needs line must name a template it
+#     lists, and each file under the templates' github/,
 #     scripts/ and m365/ folders must be in it. So no new workflow or script
 #     is released without a sync.
 #
@@ -456,7 +456,7 @@ listed=""
 while read -r rule template copy _; do
   [ -n "$rule" ] || continue
   case "$rule" in
-    copy|titled|pinned)
+    copy|titled|pinned|chosen)
       [ -f "$templates/$template" ] || err "$manifest lists $template, which is not under $templates/"
       [ -n "$copy" ] || err "$manifest has a $rule line for $template with no copy path"
       listed="$listed $template" ;;
@@ -482,7 +482,7 @@ while IFS= read -r f; do
     *) err "$f is not in $manifest, so no host would get a sync of it" ;;
   esac
 done < <(find "$templates/github" "$templates/scripts" "$templates/m365" -type f ! -path '*/__pycache__/*' | sort)
-for rule in copy titled pinned always needs core floored; do
+for rule in copy titled pinned always needs core floored chosen; do
   grep -qE "^rules=\".*\b$rule\b" "$templates/scripts/knowledge-sync.sh" || err "knowledge-sync.sh does not know the manifest rule $rule"
 done
 
@@ -496,11 +496,11 @@ say "Checking the sidecar templates are the copies CI lints..."
 # its template only where it exists: actionlint reads the templates, and
 # tests/test_federation.py, tests/test_sync.py and tests/test_ingest.py run
 # the scripts from them. Every other copy must be here.
-optional_here=" github/knowledge-federation.yaml scripts/knowledge-federate.py domain.yaml github/knowledge-sync.yaml github/knowledge-sync-pull-request.md scripts/knowledge-sync.sh github/knowledge-ingest.yaml github/knowledge-ingest-pull-request.md scripts/knowledge-ingest.sh scripts/knowledge-ingest.py "
+optional_here=" github/knowledge-federation.yaml scripts/knowledge-federate.py catalogue.yaml github/knowledge-sync.yaml github/knowledge-sync-pull-request.md scripts/knowledge-sync.sh github/knowledge-ingest.yaml github/knowledge-ingest-pull-request.md scripts/knowledge-ingest.sh scripts/knowledge-ingest.py "
 while read -r rule template copy _; do
   src="$templates/$template"; dst="$copy"
   case "$rule" in
-    copy)
+    copy|chosen)
       if [ ! -f "$dst" ]; then
         case "$optional_here" in
           *" $template "*) ok "$dst is not installed here (a domain host's file, or a host's sync); its template is checked directly" ;;
@@ -586,16 +586,27 @@ for f in "${host_owned[@]}"; do
   [[ -f "$wtemplates/website/$f" ]] || err "$wtemplates/website/$f is missing - a host-owned file still needs its template"
 done
 
-# The two Python halves install PyYAML through `uv run`, from a dependency
-# block that names one release, so a gate never runs a parser nobody
-# reviewed. Both must name the same release.
-pyyaml_pins="$(grep -hE '^# dependencies = \["pyyaml==[0-9]+(\.[0-9]+)+"\]$' \
-                 "$templates/scripts/knowledge-apply.py" "$templates/scripts/knowledge-conventions.py" | sort | uniq -c | awk '{ print $1 }' | tr '\n' ' ')"
-if [[ "$pyyaml_pins" == "2 " ]]; then
-  ok "knowledge-apply.py and knowledge-conventions.py pin the same PyYAML release"
-else
-  err "knowledge-apply.py and knowledge-conventions.py must each carry 'dependencies = [\"pyyaml==<version>\"]', the same in both - one is missing, unpinned or different"
-fi
+# The Python halves install their packages through `uv run`, from a
+# dependency block that names one release of each, so a gate never runs a
+# parser nobody reviewed. Each release is the one tests/requirements.in pins,
+# since Dependabot updates that file and never a script header. The block
+# is one line that ends at its bracket, which is the form this check reads.
+header_pins=0; pins_bad=0
+for f in "$templates"/scripts/*.py skills/ktl-prose/scripts/*.py; do
+  grep -q '^# /// script$' "$f" || continue
+  grep -q '^# dependencies = \[.*\]$' "$f" \
+    || { pins_bad=1; err "$f has a script header with no dependency block on one line, as '# dependencies = [\"<package>==<version>\"]', so its pins are not checked"; continue; }
+  for pin in $(sed -n 's/^# dependencies = \[\(.*\)\]$/\1/p' "$f" | tr -d '" ' | tr ',' ' '); do
+    header_pins=$((header_pins + 1))
+    grep -qixF "$pin" tests/requirements.in \
+      || { pins_bad=1; err "$f pins $pin, which is not the release tests/requirements.in pins - copy the version Dependabot raised there into the header, or add the package to tests/requirements.in"; }
+  done
+done
+for f in knowledge-apply.py knowledge-conventions.py; do
+  grep -qE '^# dependencies = \[.*"pyyaml==[0-9]+(\.[0-9]+)+"' "$templates/scripts/$f" \
+    || { pins_bad=1; err "$templates/scripts/$f must pin PyYAML in its dependency block, as 'dependencies = [\"pyyaml==<version>\"]'"; }
+done
+[[ "$pins_bad" == 1 ]] || ok "the $header_pins pins in the script headers name the releases tests/requirements.in pins"
 # The three shell halves that run a Python half through uv carry one
 # uv_ready function, which knowledge-apply.sh explains, and the preflight
 # carries it too to ask whether they can. A fix to one copy must reach the
@@ -696,7 +707,7 @@ else
     ok "every page that gives the no-Python schema URL pins commit ${schema_refs[0]} (${#schema_pages[@]} pages)"
   fi
   readme_line="$(grep -E "$schema_url_re" "$templates/README.md" || true)"
-  readme_link="<https://$schema_url_re>" readme_url="" readme_other='[][<>]|://|www\.'
+  readme_link="<https://$schema_url_re>" readme_url="" readme_other='[][<>]|://|www\.|[[:alnum:]._+-]@[[:alnum:]_-]+\.[[:alnum:]]'
   if [[ "$readme_line" =~ $readme_link ]]; then readme_url="${BASH_REMATCH[0]}"; fi
   readme_rest="${readme_line/"$readme_url"/}" readme_tag="v${lokf_floor//./[.]}([^0-9]|\$)"
   if [[ -z "$readme_line" || "$readme_line" == *$'\n'* ]]; then
@@ -876,7 +887,7 @@ if [[ -z "$pin" ]]; then
   err "no \"ktl==X.Y.Z\" pin in $pin_file - a host scaffolded from it has no librarian to install"
 elif [[ "${#recent[@]}" -eq 0 ]]; then
   err "CHANGELOG.md has no released version heading, so check 15 cannot tell whether $pin is current"
-elif printf '%s\n' "${recent[@]}" | grep -qxF -- "$pin"; then
+elif grep -qxF -- "$pin" < <(printf '%s\n' "${recent[@]}"); then
   ok "$pin_file pins ktl at $pin, one of this repository's two newest releases"
 else
   err "$pin_file pins ktl at $pin but this repository's two newest releases are ${recent[*]} - a host scaffolded from it installs a librarian that old; the release step moves the pin"
@@ -1036,7 +1047,7 @@ m365_build() { SOURCE_DATE_EPOCH="$m365_epoch" bash "$m365/knowledge-m365.sh" --
 # folder is checked here either way and the zip only where zip is installed.
 if build_log="$(m365_build "$m365_out/a")" \
    && [[ -f "$m365_out/a/ktl-docent-m365/SKILL.md" && -f "$m365_out/a/ktl-docent-m365/SNAPSHOT.md" && -f "$m365_out/a/ktl-docent-m365/knowledge/index.md" ]]; then
-  ok "knowledge-m365.sh builds ktl-docent-m365 from this repository's bundle ($(printf '%s\n' "$build_log" | grep -m1 '^built' | sed 's/.*: //'))"
+  ok "knowledge-m365.sh builds ktl-docent-m365 from this repository's bundle ($(grep -m1 '^built' <<< "$build_log" | sed 's/.*: //'))"
 else
   err "knowledge-m365.sh failed on this repository's bundle: $build_log"
 fi

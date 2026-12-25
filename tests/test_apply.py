@@ -463,6 +463,24 @@ def test_delete_removes_a_draft_both_its_bullets_and_logs_why(applied):
     ), "delete did not remove the draft and its bullets"
 
 
+def test_a_patch_deletes_ten_concepts_at_most(tmp_path):
+    """A run that read its sources wrongly finds most of them gone, and an eleventh delete waits for the next run."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    names = [f"s{i:02d}" for i in range(1, 12)]
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n\n# Services\n\n" + "".join(f"* [{n}](services/{n}.md) - {n}.\n" for n in names))
+    write(kk / "services" / "index.md", "# Services\n\n" + "".join(f"* [{n}]({n}.md) - {n}.\n" for n in names))
+    stamp = "generated:\n  by: process:ktl-librarian\n  at: 2026-01-01T00:00:00Z\nstatus: draft\n"
+    for n in names:
+        write(kk / "services" / f"{n}.md", f"---\ntype: Service\ntitle: {n}\ndescription: {n}.\n{stamp}---\n\n# {n}\n")
+    ops = [f'  - {{op: delete, path: services/{n}.md, log: "**Removal**: {n}; its source is gone."}}' for n in names]
+    refuses(tmp_path, lines("ops:", *ops), "a patch that deletes eleven concepts", "this patch deletes 11 concepts, and one patch deletes at most 10")
+    applies(tmp_path, lines("ops:", *ops[:10]))
+    left = sorted(p.name for p in (kk / "services").glob("s*.md"))
+    assert left == ["s11.md"], f"a patch that deletes ten concepts was not applied as expected: {left} left"
+    applies(tmp_path, lines("ops:", ops[10]))
+    assert not (kk / "services").exists(), "the next patch did not delete the concept that waited"
+
+
 REFUSED = [
     (
         "a human: actor anywhere in the file",

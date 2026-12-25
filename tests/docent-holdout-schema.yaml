@@ -26,7 +26,7 @@
 #   page gives none. `note` is the first sentence of the captured answer,
 #   for a reader, and nothing grades it.
 #
-# lokf is imported by its file name, as the sidecar's domain.yaml imports
+# lokf is imported by its file name, as the sidecar's catalogue.yaml imports
 # it, and LinkML resolves a relative import beside the importing file. So a
 # validation run copies this schema and the toolkit's pinned lokf.yaml into
 # one directory first, as tests/test_docent_holdout.py does.

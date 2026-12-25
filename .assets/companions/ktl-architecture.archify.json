@@ -7,13 +7,13 @@
     "quality_profile": "showcase",
     "locale": "en",
     "translations": {
-      "diagram.description.architecture": "Every write goes one of four ways: the librarian writes only patch.yaml, which the pen applies; the curator writes a verdict directly; ktl-prose rewords; the KTL Registrar plugin writes a related block. The docent does not write in the bundle; knowledge-feedback.sh records a reader's entry in feedback.md. The gate checks each pull request, and the report computes every label on each read."
+      "diagram.description.architecture": "Every write goes one of four ways: the librarian writes patch.yaml, which the pen applies; the curator writes a verdict directly; ktl-prose rewords; the Registrar plugin writes a related block and diataxis.md. The docent does not write in the bundle; knowledge-feedback.sh records a reader's entry in feedback.md. The gate checks each pull request; the report computes every label on each read."
     },
     "repository": {
       "url": "https://github.com/noelmcloughlin/knowledge-trust-ladder.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "2df7b5d1a6ca43c340ea4d7efc0a94af2bdcb06a"
+      "revision": "313410e12a650bbbab22be8c284aace1ae93d62f"
     },
     "legend": {
       "entries": {
@@ -49,7 +49,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 97,
+          "line": 98,
           "label": "a patch file, which the pen applies"
         }
       ]
@@ -70,12 +70,12 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 98,
+          "line": 99,
           "label": "a verdict, written directly"
         },
         {
           "path": "SPEC.md",
-          "line": 160,
+          "line": 169,
           "label": "the five verdicts"
         }
       ]
@@ -96,7 +96,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 99,
+          "line": 100,
           "label": "the wording of a body an agent wrote"
         }
       ]
@@ -117,7 +117,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 100,
+          "line": 101,
           "label": "a related block, and diataxis.md"
         }
       ]
@@ -143,7 +143,7 @@
         },
         {
           "path": "SPEC.md",
-          "line": 142,
+          "line": 151,
           "label": "refuses a person's record"
         }
       ]
@@ -195,7 +195,7 @@
         },
         {
           "path": "SPEC.md",
-          "line": 270,
+          "line": 279,
           "label": "approval or signature"
         }
       ]
@@ -216,7 +216,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 316,
+          "line": 325,
           "label": "computed on every read, never stored"
         }
       ]
@@ -237,7 +237,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 102,
+          "line": 103,
           "label": "does not write anything in the bundle"
         }
       ]
@@ -279,7 +279,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 83,
+          "line": 84,
           "label": "input for the librarian, not the bundle"
         }
       ]
@@ -355,7 +355,7 @@
       "items": [
         "The librarian writes only patch.yaml, and the pen applies it",
         "The curator writes a person's verdict to the concept",
-        "ktl-prose rewords what an agent wrote; the KTL Registrar plugin writes a related block"
+        "ktl-prose rewords what an agent wrote; the KTL Registrar plugin writes a related block and diataxis.md"
       ]
     },
     {

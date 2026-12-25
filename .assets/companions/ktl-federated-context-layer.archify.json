@@ -7,13 +7,13 @@
     "quality_profile": "showcase",
     "locale": "en",
     "translations": {
-      "diagram.description.architecture": "Bottom to top. Four bundles, each in its own repository, release into an artifact repository. Domains are thin bundles that select releases, and a person confirms each member: domain1 selects A and B, domain2 selects C and D, and federation, the top domain, selects both. Each release of the top domain rebuilds the context layer, which readers read index first."
+      "diagram.description.architecture": "Bottom to top. Four bundles, each in its own repository, release into an artifact repository. Domain catalogues are thin bundles that select releases, and a person confirms each member: domain1 selects A and B, domain2 selects C and D, and federation, the top catalogue, selects both. Each release of the top catalogue rebuilds the context layer, which readers read index first."
     },
     "repository": {
       "url": "https://github.com/noelmcloughlin/knowledge-trust-ladder.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "2df7b5d1a6ca43c340ea4d7efc0a94af2bdcb06a"
+      "revision": "313410e12a650bbbab22be8c284aace1ae93d62f"
     },
     "legend": {
       "entries": {
@@ -24,7 +24,7 @@
           "label": "built and gated by a script, without an agent"
         },
         "external": {
-          "label": "a domain a person confirms"
+          "label": "a catalogue a person confirms"
         },
         "cloud": {
           "label": "where each bundle releases"
@@ -101,7 +101,7 @@
         {
           "path": "docs/federation.md",
           "line": 6,
-          "label": "a domain may name domains in turn"
+          "label": "a catalogue may list other catalogues"
         }
       ]
     },
@@ -109,7 +109,7 @@
       "id": "federation",
       "type": "external",
       "label": "domains/federation",
-      "sublabel": "selects both domains",
+      "sublabel": "selects both catalogues",
       "pos": [
         280,
         360
@@ -122,15 +122,15 @@
         {
           "path": "docs/federation.md",
           "line": 6,
-          "label": "the domain a build starts from"
+          "label": "the catalogue a build starts from"
         },
         {
           "path": "docs/federation.md",
           "line": 33,
-          "label": "every domain bounds a workspace"
+          "label": "every catalogue bounds a workspace"
         }
       ],
-      "tag": "the top domain"
+      "tag": "the top catalogue"
     },
     {
       "id": "domain2",
@@ -149,7 +149,7 @@
         {
           "path": "docs/federation.md",
           "line": 18,
-          "label": "a domain selects releases"
+          "label": "a catalogue selects releases"
         }
       ]
     },
@@ -157,7 +157,7 @@
       "id": "artifacts",
       "type": "cloud",
       "label": "Artifact repository",
-      "sublabel": "versioned releases of bundles and domains",
+      "sublabel": "versioned releases of bundles and catalogues",
       "pos": [
         40,
         520
@@ -174,7 +174,7 @@
         },
         {
           "path": "skills/ktl-sidecar/templates/github/knowledge-release.yaml",
-          "line": 618,
+          "line": 629,
           "label": "a build attestation"
         }
       ]
@@ -271,7 +271,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Domains: thin bundles that select releases",
+      "label": "Domain catalogues: thin bundles that select releases",
       "wraps": [
         "domain1",
         "federation",
@@ -356,8 +356,8 @@
       "title": "Read from the bottom up",
       "items": [
         "Each bundle releases from its own repository, on its own trust ladder",
-        "A person confirms each member a domain selects; nothing is copied upward",
-        "Each release of the top domain rebuilds the context layer"
+        "A person confirms each member a catalogue selects; nothing is copied upward",
+        "Each release of the top catalogue rebuilds the context layer"
       ]
     }
   ]

@@ -1,7 +1,7 @@
-<svg width="720" height="526" viewBox="0 0 720 526" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" font-family="'Atkinson Hyperlegible Next', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg width="720" height="554" viewBox="0 0 720 554" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" font-family="'Atkinson Hyperlegible Next', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <title id="t">The curator's review session</title>
-<desc id="d">One concept, one verb, one person's answer. The report's queue, worth ten minutes today, lists at most five concepts, each in the first group that fits it: one, past its review date, edited since a person last confirmed it, or a source moved since; two, reopened or still a draft, with an open question; three, nobody has checked this yet; four, reopened or still a draft without one, or checked by automation only. Within a group, the concept most relied on comes first. The session takes one concept at a time: the source first, each passage the librarian quoted, where there is one; then the claim, its title, its description and the key facts; then one question, does the source still say this? The session never answers it. The person gives one verb. Confirm, which needs an authenticated id, records a confirmation in your name, and a review date you accept. Wrong, send back, the default, records a draft status and your note, for the librarian's next run. Wrong, correct now, which needs an authenticated id, records your correction, as your own edit and your confirmation. Retire records the concept as retired, and what replaced it. Later records nothing but a draft status or a review date. A session writes one Curation line in the root log.md, and one Deprecation line for each retirement. It never confirms in bulk, and never edits or removes a person's earlier confirmation.</desc>
-<rect width="720" height="526" fill="#FFFFFF"/>
+<desc id="d">One concept, one verb, one person's answer. The report's queue, worth ten minutes today, lists at most five concepts, each in the first group that fits it: one, past its review date, edited since a person last confirmed it, or a source moved since; two, reopened or still a draft, with an open question; three, nobody has checked this yet, or edited since automation last checked it; four, reopened or still a draft without one, or checked by automation only. Within a group, the concept most relied on comes first. The session takes one concept at a time: the source first, each passage the librarian quoted, where there is one; then the claim, its title, its description and the key facts; then one question, does the source still say this? The session never answers it. The person gives one verb. Confirm, which needs an authenticated id, records a confirmation in your name, and a review date you accept. Wrong, send back, the default, records a draft status and your note, for the librarian's next run. Wrong, correct now, which needs an authenticated id, records your correction, as your own edit and your confirmation. Retire records the concept as retired, and what replaced it. Later records nothing but a draft status or a review date. A session writes one Curation line in the root log.md, and one Deprecation line for each retirement. It never confirms in bulk, and never edits or removes a person's earlier confirmation.</desc>
+<rect width="720" height="554" fill="#FFFFFF"/>
 <!-- ktl-brand:start --><g transform="translate(20,7) scale(0.46875)"><rect x="17.5" y="12" width="4.5" height="38" rx="2.25" fill="#A8A69D"/><rect x="42" y="12" width="4.5" height="38" rx="2.25" fill="#A8A69D"/><rect x="17.5" y="38" width="29" height="5" rx="2.5" fill="#5F5E5A"/><rect x="17.5" y="28.5" width="29" height="5" rx="2.5" fill="#7A4E0B"/><path d="M20 16 L29.5 23.5 L49.5 6.5" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 16 L29.5 23.5 L49.5 6.5" fill="none" stroke="#0C447C" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 49.5 C26 45 15 45 6.5 47.5 v9.5 C15 54.5 26 54.5 32 59 C38 54.5 49 54.5 57.5 57 v-9.5 C49 45 38 45 32 49.5 z" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1.7" stroke-linejoin="round"/><line x1="32" y1="49.5" x2="32" y2="59" stroke="#3B6D11" stroke-width="1.7"/><path d="M11 50.6 C16 49.6 22 49.8 27 51.6 M37 51.6 C42 49.8 48 49.6 53 50.6" fill="none" stroke="#3B6D11" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g><text x="56" y="20" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.9" fill="#4A4944">KNOWLEDGE</text><text x="56" y="32.5" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.9" fill="#4A4944">TRUST LADDER</text><!-- ktl-brand:end -->
 <line x1="150" y1="11" x2="150" y2="37" stroke="#C4C2B8" stroke-width="1"/>
 <text x="164" y="31" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="20" font-weight="700" fill="#1C1C1A">The curator's review session</text>
@@ -10,7 +10,7 @@
 <path d="M30 48 v5 M42 48 v5 M54 48 v5 M66 48 v5 M78 48 v5 M90 48 v5 M102 48 v5 M114 48 v5 M126 48 v5 M138 48 v5 M150 48 v5 M162 48 v5 M174 48 v5 M186 48 v5 M198 48 v5 M210 48 v5 M222 48 v5 M234 48 v5 M246 48 v5 M258 48 v5 M270 48 v5 M282 48 v5 M294 48 v5 M306 48 v5 M318 48 v5 M330 48 v5 M342 48 v5 M354 48 v5 M366 48 v5 M378 48 v5 M390 48 v5 M402 48 v5 M414 48 v5 M426 48 v5 M438 48 v5 M450 48 v5 M462 48 v5 M474 48 v5 M486 48 v5 M498 48 v5 M510 48 v5 M522 48 v5 M534 48 v5 M546 48 v5 M558 48 v5 M570 48 v5 M582 48 v5 M594 48 v5 M606 48 v5 M618 48 v5 M630 48 v5 M642 48 v5 M654 48 v5 M666 48 v5 M678 48 v5 M690 48 v5" stroke="#1C1C1A" stroke-width="0.75" fill="none"/>
 <text x="24" y="82" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="14.5" font-style="italic" fill="#1C1C1A">One concept, one verb, one person's answer</text>
 <line x1="24" y1="90" x2="696" y2="90" stroke="#C4C2B8" stroke-width="1"/>
-<rect x="24" y="118" width="240" height="264" fill="#FFFFFF" stroke="#8A5A0B" stroke-width="1.25"/>
+<rect x="24" y="118" width="240" height="292" fill="#FFFFFF" stroke="#8A5A0B" stroke-width="1.25"/>
 <rect x="23.38" y="104" width="130.71" height="14.6" fill="#8A5A0B"/>
 <path d="M29.6 106 v10 M36.4 106 v10" stroke="#FFFFFF" stroke-width="1.2" fill="none"/>
 <rect x="29.6" y="112.6" width="6.8" height="1.8" fill="#FFFFFF"/>
@@ -30,29 +30,31 @@
 <text x="60" y="263" font-size="11.5" fill="#4A4944">with an open question</text>
 <circle cx="44" cy="280" r="8.5" fill="#FFFFFF" stroke="#1C1C1A" stroke-width="1"/>
 <text x="44" y="284" text-anchor="middle" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="11.5" font-weight="700" fill="#1C1C1A">3</text>
-<text x="60" y="284" font-size="11.5" fill="#4A4944">nobody has checked this yet</text>
-<circle cx="44" cy="301" r="8.5" fill="#FFFFFF" stroke="#1C1C1A" stroke-width="1"/>
-<text x="44" y="305" text-anchor="middle" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="11.5" font-weight="700" fill="#1C1C1A">4</text>
-<text x="60" y="305" font-size="11.5" fill="#4A4944">reopened or still a draft</text>
-<text x="60" y="319" font-size="11.5" fill="#4A4944">without one; checked by</text>
-<text x="60" y="333" font-size="11.5" fill="#4A4944">automation only</text>
-<text x="36" y="357" font-size="10.5" fill="#6E6D66">within a group, the concept most</text>
-<text x="36" y="370" font-size="10.5" fill="#6E6D66">relied on comes first</text>
-<rect x="280" y="118" width="192" height="264" fill="#FFFFFF" stroke="#4A4944" stroke-width="1.25"/>
+<text x="60" y="284" font-size="11.5" fill="#4A4944">nobody has checked this yet,</text>
+<text x="60" y="298" font-size="11.5" fill="#4A4944">or edited since automation</text>
+<text x="60" y="312" font-size="11.5" fill="#4A4944">last checked it</text>
+<circle cx="44" cy="329" r="8.5" fill="#FFFFFF" stroke="#1C1C1A" stroke-width="1"/>
+<text x="44" y="333" text-anchor="middle" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="11.5" font-weight="700" fill="#1C1C1A">4</text>
+<text x="60" y="333" font-size="11.5" fill="#4A4944">reopened or still a draft</text>
+<text x="60" y="347" font-size="11.5" fill="#4A4944">without one; checked by</text>
+<text x="60" y="361" font-size="11.5" fill="#4A4944">automation only</text>
+<text x="36" y="385" font-size="10.5" fill="#6E6D66">within a group, the concept most</text>
+<text x="36" y="398" font-size="10.5" fill="#6E6D66">relied on comes first</text>
+<rect x="280" y="118" width="192" height="292" fill="#FFFFFF" stroke="#4A4944" stroke-width="1.25"/>
 <rect x="279.38" y="104" width="137.16" height="14.6" fill="#1C1C1A"/>
 <text x="286.4" y="114.1" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.7" fill="#FFFFFF">ONE CONCEPT AT A TIME</text>
 <text x="292" y="144" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">The source first</text>
 <text x="292" y="160" font-size="10.5" fill="#6E6D66">each passage the librarian</text>
 <text x="292" y="174" font-size="10.5" fill="#6E6D66">quoted, where there is one</text>
-<line x1="292" y1="184" x2="460" y2="184" stroke="#C4C2B8" stroke-width="1"/>
-<text x="292" y="206" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">Then the claim</text>
-<text x="292" y="222" font-size="10.5" fill="#6E6D66">its title, its description</text>
-<text x="292" y="236" font-size="10.5" fill="#6E6D66">and the key facts</text>
-<line x1="292" y1="246" x2="460" y2="246" stroke="#C4C2B8" stroke-width="1"/>
-<text x="292" y="268" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">Then one question</text>
-<text x="292" y="290" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="14" font-style="italic" fill="#1C1C1A">does the source</text>
-<text x="292" y="308" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="14" font-style="italic" fill="#1C1C1A">still say this?</text>
-<text x="292" y="330" font-size="10.5" fill="#6E6D66">the session never answers it</text>
+<line x1="292" y1="189" x2="460" y2="189" stroke="#C4C2B8" stroke-width="1"/>
+<text x="292" y="216" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">Then the claim</text>
+<text x="292" y="232" font-size="10.5" fill="#6E6D66">its title, its description</text>
+<text x="292" y="246" font-size="10.5" fill="#6E6D66">and the key facts</text>
+<line x1="292" y1="261" x2="460" y2="261" stroke="#C4C2B8" stroke-width="1"/>
+<text x="292" y="288" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">Then one question</text>
+<text x="292" y="310" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="14" font-style="italic" fill="#1C1C1A">does the source</text>
+<text x="292" y="328" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="14" font-style="italic" fill="#1C1C1A">still say this?</text>
+<text x="292" y="350" font-size="10.5" fill="#6E6D66">the session never answers it</text>
 <path d="M264 245 L275 245" fill="none" stroke="#6E6D66" stroke-width="1.25"/>
 <path d="M280 245 L272 248.6 L272 241.4 Z" fill="#6E6D66"/>
 <circle cx="264" cy="245" r="2.4" fill="#FFFFFF" stroke="#6E6D66" stroke-width="1.25"/>
@@ -93,20 +95,20 @@
 <text x="500" y="431" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="15" font-weight="700" fill="#1C1C1A">Later</text>
 <text x="500" y="448" font-size="11.5" fill="#4A4944">nothing but a draft status</text>
 <text x="500" y="462" font-size="11.5" fill="#4A4944">or a review date</text>
-<text x="24" y="410" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">What a session writes</text>
-<text x="24" y="427" font-size="11.5" fill="#4A4944">One <tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="400" font-style="normal" fill="#1C1C1A">Curation</tspan> line in the root <tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="400" font-style="normal" fill="#1C1C1A">log.md</tspan>, and one <tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="400" font-style="normal" fill="#1C1C1A">Deprecation</tspan> line</text>
-<text x="24" y="442" font-size="11.5" fill="#4A4944">for each retirement. It never confirms in bulk, and never edits</text>
-<text x="24" y="457" font-size="11.5" fill="#4A4944">or removes a person's earlier confirmation.</text>
-<line x1="24" y1="492" x2="696" y2="492" stroke="#C4C2B8" stroke-width="1"/>
-<rect x="24" y="499.5" width="18" height="13" fill="#8A5A0B"/>
-<path d="M29.6 501 v10 M36.4 501 v10" stroke="#FFFFFF" stroke-width="1.2" fill="none"/>
-<rect x="29.6" y="507.6" width="6.8" height="1.8" fill="#FFFFFF"/>
-<rect x="29.6" y="504.6" width="6.8" height="1.8" fill="#FFFFFF"/>
-<text x="49" y="510" font-size="11.5" fill="#4A4944">deterministic tools check it</text>
-<rect x="250.54" y="499.5" width="18" height="13" fill="#185FA5"/>
-<path d="M256.14 501 v10 M262.94 501 v10" stroke="#FFFFFF" stroke-width="1.2" fill="none"/>
-<rect x="256.14" y="507.6" width="6.8" height="1.8" fill="#FFFFFF"/>
-<rect x="256.14" y="504.6" width="6.8" height="1.8" fill="#FFFFFF"/>
-<rect x="256.14" y="501.6" width="6.8" height="1.8" fill="#FFFFFF"/>
-<text x="275.54" y="510" font-size="11.5" fill="#4A4944">a named person vouches for it</text>
+<text x="24" y="438" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#1C1C1A">What a session writes</text>
+<text x="24" y="455" font-size="11.5" fill="#4A4944">One <tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="400" font-style="normal" fill="#1C1C1A">Curation</tspan> line in the root <tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="400" font-style="normal" fill="#1C1C1A">log.md</tspan>, and one <tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="400" font-style="normal" fill="#1C1C1A">Deprecation</tspan> line</text>
+<text x="24" y="470" font-size="11.5" fill="#4A4944">for each retirement. It never confirms in bulk, and never edits</text>
+<text x="24" y="485" font-size="11.5" fill="#4A4944">or removes a person's earlier confirmation.</text>
+<line x1="24" y1="520" x2="696" y2="520" stroke="#C4C2B8" stroke-width="1"/>
+<rect x="24" y="527.5" width="18" height="13" fill="#8A5A0B"/>
+<path d="M29.6 529 v10 M36.4 529 v10" stroke="#FFFFFF" stroke-width="1.2" fill="none"/>
+<rect x="29.6" y="535.6" width="6.8" height="1.8" fill="#FFFFFF"/>
+<rect x="29.6" y="532.6" width="6.8" height="1.8" fill="#FFFFFF"/>
+<text x="49" y="538" font-size="11.5" fill="#4A4944">deterministic tools check it</text>
+<rect x="250.54" y="527.5" width="18" height="13" fill="#185FA5"/>
+<path d="M256.14 529 v10 M262.94 529 v10" stroke="#FFFFFF" stroke-width="1.2" fill="none"/>
+<rect x="256.14" y="535.6" width="6.8" height="1.8" fill="#FFFFFF"/>
+<rect x="256.14" y="532.6" width="6.8" height="1.8" fill="#FFFFFF"/>
+<rect x="256.14" y="529.6" width="6.8" height="1.8" fill="#FFFFFF"/>
+<text x="275.54" y="538" font-size="11.5" fill="#4A4944">a named person vouches for it</text>
 </svg>

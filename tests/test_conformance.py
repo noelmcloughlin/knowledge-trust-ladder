@@ -1,4 +1,4 @@
-"""knowledge-report.sh reports what tests/conformance/reader/expected.json holds.
+"""knowledge-report.sh and the workspace query labels.rq report what tests/conformance/reader/expected.json holds.
 
 The bundle beside that file has one concept for each trust label a program
 can compute from the files alone, and the expected values were worked out by
@@ -11,13 +11,14 @@ it and the labels that read git are left out.
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import shutil
 
 import pytest
 
-from conftest import REPO, SCRIPTS, bash
+from conftest import REPO, SCRIPTS, bash, run
 
 READER = REPO / "tests" / "conformance" / "reader"
 REPORT = SCRIPTS / "knowledge-report.sh"
@@ -149,3 +150,70 @@ def test_every_file_of_the_bundle_is_expected(expected):
         if path.name not in ("index.md", "log.md")
     )
     assert paths == sorted([*expected["labels"], *expected["not_concepts"]])
+
+
+# Exports the bundle, loads its graph into one named graph, as a workspace
+# build does, and prints each concept's labels.rq label by its path.
+LABELS_RQ = """
+import importlib.util, json, subprocess, sys
+import pyoxigraph as ox
+script, knowledge, out, base = sys.argv[1:5]
+subprocess.run(["lokf", "export", knowledge, "-d", out], check=True, capture_output=True)
+spec = importlib.util.spec_from_file_location("kf", script)
+kf = importlib.util.module_from_spec(spec); spec.loader.exec_module(kf)
+store = ox.Store()
+for t in ox.parse(path=out + "/graph.nt", format=ox.RdfFormat.N_TRIPLES):
+    store.add(ox.Quad(t.subject, t.predicate, t.object, ox.NamedNode(base)))
+query = kf.QUERIES["labels.rq"].replace("TIME_OF_AT", kf.TIME_OF_AT)
+print(json.dumps({r["c"].value[len(base):] + ".md": r["label"].value for r in store.query(query)}))
+"""
+
+
+def test_labels_rq_gives_each_concept_the_labels_the_report_gives(tmp_path, expected):
+    """A reader's dispute lives in feedback.md, outside the graph, so labels.rq is held to every label but that one."""
+    root = tmp_path / "reader"
+    shutil.copytree(READER / ".lokf", root / ".lokf")
+    base = re.search(r"^base_iri: *(\S+)", (root / ".lokf" / "knowledge" / "index.md").read_text(), re.M).group(1).strip('"')
+    r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-I", "-c", LABELS_RQ, SCRIPTS / "knowledge-federate.py",
+             root / ".lokf" / "knowledge", tmp_path / "out", base], cwd=tmp_path, stdout_only=True)
+    assert r.rc == 0, r.out
+    found = {path: [key for phrase, key in PHRASES if phrase in text + " "] for path, text in json.loads(r.out).items()}
+    assert found == {path: [k for k in keys if k != "disputed"] for path, keys in expected["labels"].items() if path not in expected["not_concepts"]}
+
+
+# The curator's review-date query, run over one concept for each review date
+# given, with the engine `lokf serve` answers a query with: the names it lists.
+REVIEW_DATE_QUERY = """
+import json, pathlib, re, sys
+import pyoxigraph
+found = re.search(r"SELECT [^\\n]*\\nWHERE \\{ \\?\\w+ schema:name \\?title ; schema:expires \\?due \\..*?ORDER BY \\?due", pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"), re.S)
+dates = json.loads(sys.argv[2])
+turtle = "@prefix schema: <https://schema.org/> .\\n" + "".join(f'<urn:c:{n}> schema:name "{name}" ; schema:expires "{date}" .\\n' for n, (name, date) in enumerate(dates.items()))
+store = pyoxigraph.Store()
+store.load(turtle.encode(), format=pyoxigraph.RdfFormat.TURTLE)
+prefixes = "PREFIX schema: <https://schema.org/>\\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\\n"
+print(json.dumps(sorted(row["title"].value for row in store.query(prefixes + found.group(0)))))
+"""
+
+
+@pytest.mark.parametrize("page", [REPO / "skills" / "ktl-curator" / "references" / "queries.md", REPO / "skills" / "ktl-sidecar" / "templates" / "queries.http"], ids=["queries.md", "queries.http"])
+def test_the_curators_query_lists_a_review_date_once_its_day_in_utc_has_come(tmp_path, page):
+    """The query reads a review date as the report does: by the instant it names, so a time written with an offset counts on its day in UTC, and a value that does not read as a date is never fresh."""
+    for _ in range(2):
+        today = datetime.datetime.now(datetime.timezone.utc).date()
+        tomorrow, yesterday = today + datetime.timedelta(days=1), today - datetime.timedelta(days=1)
+        dates = {
+            "today": (f"{today}", True),
+            "tomorrow": (f"{tomorrow}", False),
+            "written tomorrow, today in UTC": (f"{tomorrow}T00:30:00+02:00", True),
+            "written today, tomorrow in UTC": (f"{today}T23:30:00-05:00", False),
+            "yesterday in lower case": (f"{yesterday}t10:00:00z", True),
+            "no date": ("soon", True),
+            "an hour the clock lacks": (f"{tomorrow}T25:00:00Z", True),
+        }
+        r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-I", "-c", REVIEW_DATE_QUERY, page, json.dumps({name: date for name, (date, _) in dates.items()})], cwd=tmp_path, stdout_only=True)
+        assert r.rc == 0, r.out
+        # A run that crosses midnight in UTC is made again.
+        if datetime.datetime.now(datetime.timezone.utc).date() == today:
+            break
+    assert json.loads(r.out) == sorted(name for name, (_, listed) in dates.items() if listed), r.out

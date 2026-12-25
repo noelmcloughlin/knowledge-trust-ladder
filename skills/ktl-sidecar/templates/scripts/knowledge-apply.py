@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyyaml==6.0.3"]
+# dependencies = ["pyyaml==6.0.5"]
 # ///
 # The pen, the librarian's only way to write the bundle. ktl-librarian
 # describes each change as an operation in .lokf/patch.yaml, and this script,
@@ -19,6 +19,8 @@
 #     person wrote, or delete a concept a person confirmed or left a note on;
 #   - refuses a relation the patch adds that names no concept of the bundle,
 #     and the deletion of a concept another still relates to;
+#   - refuses a patch that deletes more than ten concepts, so that a run
+#     which read its sources wrongly removes few, in a change a person reads;
 #   - refuses a patch whose concepts `lokf validate` rejects, with --dry-run
 #     too, when the sidecar's .venv holds the toolkit, and says when it cannot
 #     check them; that check also refuses a `sources[].excerpt` its local file
@@ -163,6 +165,7 @@ HANDOFF_LINES, HANDOFF_CHARS = 10, 300
 UMASK = os.umask(0)
 os.umask(UMASK)
 FEEDBACK_ENTRIES = 10  # the reader entries one patch may handle; the rest wait for the next run
+DELETIONS = 10  # the concepts one patch may delete; the rest wait for the next run
 # The characters Unicode calls default ignorable, which a renderer draws as
 # nothing, beyond the format and control characters: variation selectors,
 # which can spell hidden text after a visible character, the Hangul fillers
@@ -270,7 +273,7 @@ ops:
   - op: reindex                  # both index bullets re-derived from the frontmatter; the concept is not written
     path: policies/retention.md
 
-  - op: delete                   # the file and its index bullets; refused when a person confirmed it or left a note on it, or an index names it in a sentence
+  - op: delete                   # the file and its index bullets; refused when a person confirmed it or left a note on it, or an index names it in a sentence; ten to a patch at most
     path: services/legacy-sync.md
     log: "**Removal**: Legacy Sync; `services/legacy-sync/` was deleted in a1b2c3d."
 
@@ -1904,6 +1907,12 @@ def main(argv: list[str]) -> int:
         # an agent leave what it generated in a run without a `verified` event.
         for path in sorted(bundle.stamped & bundle.rechecked):
             findings.append(f"{path}: recheck is refused beside an operation of the same patch that writes the concept; a later run checks what this one wrote")
+        # A run that read its sources wrongly finds most of them gone. The
+        # limit keeps what such a run removes small, and in a change a person
+        # reads before it is merged.
+        gone = sum(1 for path, c in bundle.concepts.items() if c.touched and c.deleted and (bundle.knowledge / path).is_file())
+        if gone > DELETIONS:
+            findings.append(f"this patch deletes {gone} concepts, and one patch deletes at most {DELETIONS}; delete the {DELETIONS} you are surest of and say in the hand-off how many remain, for the next run")
         # Each refusal above guards one way in. This compares a person's
         # record in each concept before and after, so it also refuses a body
         # that brings its own `## Open questions` section, a note spelt with

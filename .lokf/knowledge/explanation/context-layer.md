@@ -2,7 +2,7 @@
 type: Explanation
 id: https://w3id.org/ktl/knowledge/explanation/context-layer
 title: "The curated context layer: one bundle, and a federation of bundles"
-description: "What a context layer is, and why one KTL bundle is already one repository's context layer and where it stops. How bundles federate into one: domains as thin LOKF bundles that select releases, tiers of domains and the diamond rule, a workspace with one named graph per bundle served over SPARQL and MCP, and the products it can use."
+description: "What a context layer is, and why one KTL bundle is already one repository's context layer and where it stops. How bundles federate into one: domain catalogues as thin LOKF bundles that select releases, tiers of domains and the diamond rule, a workspace with one named graph per bundle served over SPARQL and MCP, and the products it can use."
 genre: explanation
 resource: docs/context-layer.md
 sources:
@@ -11,7 +11,7 @@ sources:
     excerpt: "four non-negotiable properties: heterogeneous source ingestion, on-demand surfacing, cross-source conflict resolution, and per-query permission enforcement"
   - resource: docs/federation.md
     id: federation-max-depth
-    excerpt: "`max_depth` on the top `Domain` concept is how many tiers the build follows, 3 unless set."
+    excerpt: "`max_depth` on its `Catalogue` concept is how many tiers the build follows, 3 unless set."
   - resource: docs/federation.md
     id: federation-private-member-fetch
     excerpt: Section 11.5 leaves fetching a member from a private repository to a later version, since credentials never enter the manifest. Here a member concept names only the release address, and `gh` fetches the release of a private or internal GitHub repository with a credential the host holds ... A private bundle on another forge joins from a local path, in a build a person runs with `--allow-local`.
@@ -32,7 +32,7 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-24T02:45:45Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -53,9 +53,9 @@ A table on the page sets those properties against a bundle. The librarian derive
 
 OKF says nothing about one bundle naming another, a catalogue of bundles, or what a reader may see across a trust boundary, and its trackers ask for all three. Section 11 of the LOKF specification answers with a registry of bundles keyed by `base_iri`, through which any IRI resolves to the bundle that owns it by the longest match. The toolkit's `lokf registry` commands keep the registry offline, and the sidecar's `knowledge-federate.py` supplies the federated store of section 11.4. KTL adds who answers for the set:
 
-- **A domain** is a thin LOKF bundle in a repository of its own, whose concepts are its member bundles. Each member names one release by its zip and checksum, or by the `concepts.jsonld` its site serves. A one-file domain vocabulary defines `Domain`, `MemberBundle` and `MemberDomain`. Nothing is copied upward, and a person's confirmation of a member attests that it belongs and that the domain's claims across bundles hold.
-- **Tiers.** A member that is itself a domain is followed into the same workspace. Every domain bounds a workspace of its own, and confirming a domain member attests the delegation, not what its members say. Under the diamond rule, a bundle that two domains name at one release joins once, and at different releases the build stops. `max_depth` on the top domain sets how many tiers the build follows, 3 unless set.[^federation-max-depth]
-- **The workspace** is a materialised view of the top domain, rebuilt on each release by `knowledge-federate.py build`, and no agent runs. The build locks each release and fetches it over http or https from a public address. It checks each zip against its checksum and, on GitHub, against an attestation signed by the member's own release workflow, and refuses a zip holding a link, a hidden file or any file but Markdown and images. It stops on a member's schema that imports anything but `lokf` and `linkml:` names. It then loads one named graph per bundle, and gates every link between bundles against the registry. It writes the new workspace beside the old, then moves the old aside and renames the new into its place. These are two renames, not one atomic step, so a reader that opens the workspace between them finds none and must try again. A build that stops short of the swap leaves the old workspace in place. A member whose file cannot be fetched is held at its last good state. A reader opens the index first and traverses on demand over the `lokf-registry` MCP server or a SPARQL endpoint, and trust labels are computed when the query runs.
+- **A domain catalogue** is a thin LOKF bundle in a repository of its own, whose concepts are the member bundles that a domain, a subject area with one accountable owner, admits. Each member names one release by its zip and checksum, or by the `concepts.jsonld` its site serves. A one-file domain vocabulary defines `Catalogue`, `MemberBundle` and `MemberCatalogue`. Nothing is copied upward, and a person's confirmation of a member attests that it belongs and that the catalogue's claims across bundles hold.
+- **Tiers.** A member that is itself a domain catalogue is followed into the same workspace. Every catalogue bounds a workspace of its own, and confirming a catalogue member attests the delegation, not what its members say. Under the diamond rule, a bundle that two catalogues name at one release joins once, and at different releases the build stops. `max_depth` on the top catalogue sets how many tiers the build follows, 3 unless set.[^federation-max-depth]
+- **The workspace** is a materialised view of the top catalogue, rebuilt on each release by `knowledge-federate.py build`, and no agent runs. The build locks each release and fetches it over http or https from a public address. It checks each zip against its checksum and, on GitHub, against an attestation signed by the member's own release workflow, and refuses a zip holding a link, a hidden file or any file but Markdown and images. It stops on a member's schema that imports anything but `lokf` and `linkml:` names. It then loads one named graph per bundle, and gates every link between bundles against the registry. It writes the new workspace beside the old, then moves the old aside and renames the new into its place. These are two renames, not one atomic step, so a reader that opens the workspace between them finds none and must try again. A build that stops short of the swap leaves the old workspace in place. A member whose file cannot be fetched is held at its last good state. A reader opens the index first and traverses on demand over the `lokf-registry` MCP server or a SPARQL endpoint, and trust labels are computed when the query runs.
 
 The federation page sorts what exists from what remains a design. Section 11.5 leaves fetching a member from a private repository to a later version. On GitHub, `gh` fetches the release of a private or internal repository with a credential the host holds, and a private bundle on another forge joins from a local path, in a build a person runs with `--allow-local`.[^federation-private-member-fetch] Per-query permission stays with the store and the artifact repository. An adopter decides whether to pin or float, how pinning compounds across tiers, how to keep IRIs stable, who arbitrates, what vocabulary fits, what a member adds, and who may see what. The `sensitivity` gate of section 11.5 admits an internal member only to a workspace built in a private or internal repository, and a confidential one to none.
 
@@ -64,6 +64,6 @@ The federation page sorts what exists from what remains a design. Section 11.5 l
 `docs/context-layer-technology.md` maps each role to what KTL does today and where a product fits. Any artifact repository that stores a file and sends a webhook on arrival can hold the releases. The workspace's `graph.nq` loads with its named graphs into every SPARQL 1.1 store the page surveyed, among them Oxigraph, Apache Jena Fuseki, GraphDB, Stardog, OpenLink Virtuoso and Amazon Neptune. Managed SPARQL exists on AWS, and natively on neither Azure nor Google Cloud.[^context-layer-technology-managed-sparql] Catalogues that take tables read what `lokf tables` writes. The agent surface is the sidecar's MCP server or a store's own. Graph-building retrieval frameworks extract a graph of their own from text and consume no bundle's graph, though they can read its Markdown.
 
 [^context-layer-unblocked-four-properties]: docs/context-layer.md, the first paragraph under "What people mean by a context layer"
-[^federation-max-depth]: docs/federation.md, rule 4 of the tiers, "The depth is the top domain's to set"
+[^federation-max-depth]: docs/federation.md, rule 4 of the tiers, "The depth is the top catalogue's to set"
 [^federation-private-member-fetch]: docs/federation.md, the paragraph after the table under "What exists, and what remains a design"
 [^context-layer-technology-managed-sparql]: docs/context-layer-technology.md, the paragraph under "RDF stores with SPARQL"

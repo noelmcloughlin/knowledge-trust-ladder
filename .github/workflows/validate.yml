@@ -11,7 +11,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+    - cron: "17 6 * * 1" # Mondays at 06:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most
   workflow_dispatch:
 
 permissions: {}
@@ -32,7 +32,7 @@ jobs:
       # reports, it does not block. See
       # https://github.com/step-security/harden-runner.
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -89,7 +89,7 @@ jobs:
             tests: tests --ignore=tests/test_federation.py
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -144,7 +144,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -168,7 +168,7 @@ jobs:
               *.sh | *.bash | *.ksh | *.shlib) files+=("$f") ;;
               *.*) ;;
               *)
-                if [[ -x $f ]] && head -n1 "$f" | grep -Eq '^#! */[^ ]*/(env *)?[abk]*sh'; then
+                if [[ -x $f ]] && grep -Eq '^#! */[^ ]*/(env *)?[abk]*sh' < <(head -n1 "$f"); then
                   files+=("$f")
                 fi
                 ;;
@@ -186,7 +186,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -235,7 +235,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -262,7 +262,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -290,7 +290,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 

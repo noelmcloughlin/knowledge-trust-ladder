@@ -84,7 +84,7 @@ ops:
   - op: reindex                  # both index bullets re-derived from the frontmatter; the concept is not written
     path: policies/retention.md
 
-  - op: delete                   # the file and its index bullets; refused when a person confirmed it or left a note on it, or an index names it in a sentence
+  - op: delete                   # the file and its index bullets; refused when a person confirmed it or left a note on it, or an index names it in a sentence; ten to a patch at most
     path: services/legacy-sync.md
     log: "**Removal**: Legacy Sync; `services/legacy-sync/` was deleted in a1b2c3d."
 
@@ -147,6 +147,7 @@ Any one of these refuses the whole file, and nothing is written:
 - `repin` with a `revision` that is neither a full commit hash nor `sha256:` and a digest of 64 characters, or the one the records hold; on a concept whose `resource` is no file or folder of the repository; where no record of this run's actor carries a `revision`; outside git or in a shallow clone; with a commit that the history of `HEAD` does not hold or that does not hold the `resource`; with a digest that is not that of the file as `HEAD` holds it; or where the file differs between the old pin and the new, since a source that changed is a `patch` or a `rewrite`;
 - a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person;
 - `delete` on a concept that an `index.md` links in a sentence, or anywhere but in its own bullet or a comma-separated list of links (a person takes that link out, and the delete can then run);
+- more than ten `delete` operations in one patch: a run that read its sources wrongly finds most of them gone, so delete the ten you are surest of and say in the hand-off how many remain;
 - a relation the patch adds that does not name a concept of the bundle, or a `delete` that leaves another concept's relation pointing at the deleted one (drop or repoint it in the same patch). An IRI outside the bundle, and a relation that was already broken, are left alone. So is a domain vocabulary's own slot, which only `--check-refs` can read;
 - a `replace` target that occurs zero or several times, or an `insert_after` target on zero or several lines, in the text outside the `lokf:related` block and `## Open questions`, which are never edited;
 - a `resolve` target found in none of the open questions or in several, or found in one another actor asked: a person's note is the curator's to clear, on that person's word;

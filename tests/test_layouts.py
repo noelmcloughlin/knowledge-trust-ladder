@@ -867,6 +867,10 @@ LIBRARIAN_LINES = [
         ],
     ),
     (
+        "template lets every scheduled run on a domain host go ahead, since its members' sources are release URLs",
+        ['if [ -f .github/workflows/knowledge-federation.yaml ]; then KNOWLEDGE_SKIP_QUIET=false; fi'],
+    ),
+    (
         "template asks on every run whether work waits and tells the wrapper, so the wrapper's warning can show on a run a person starts too",
         [
             "if [ -f .lokf/scripts/knowledge-report.sh ]; then\n            rc=0",
@@ -920,10 +924,52 @@ def test_the_librarian_template_still_holds(what, needles):
     assert not missing, f"knowledge-librarian.yaml no longer contains: {missing} ({what})"
 
 
+def test_a_domain_host_s_scheduled_run_goes_ahead_in_a_quiet_week(tmp_path):
+    """A domain host's members name release URLs, which the quiet check does not read, so its members script runs on each of the host's own days, and the federation workflow does not start the librarian on a day of its own."""
+    body = step_body(LIBRARIAN_YAML, "Decide whether the agent runs, and digest its work list", r"^$")
+    write(tmp_path / ".lokf" / "scripts" / "knowledge-report.sh", 'case "$1" in quiet) echo "nothing waits"; exit 0 ;; *) echo list ;; esac\n')
+    executable(tmp_path / "stub" / "date", "#!/usr/bin/env bash\necho 15\n")
+
+    def decision():
+        out = write(tmp_path / "out", "")
+        env = {"PATH": f"{tmp_path / 'stub'}:{os.environ['PATH']}", "KNOWLEDGE_SKIP_QUIET": "true", "KNOWLEDGE_DECLINED": "", "GITHUB_OUTPUT": out}
+        result = run(["bash", "-c", body], cwd=tmp_path, env=env)
+        assert result.rc == 0, result.out
+        return read(out)
+
+    assert "quiet=true\n" in decision()
+    write(tmp_path / ".github" / "workflows" / "knowledge-federation.yaml", "name: Knowledge federation\n")
+    assert "quiet=false\n" in decision()
+    federation = read(FEDERATION_YAML)
+    assert "schedule" not in yaml.safe_load(federation)[True], "the federation workflow still runs on a schedule"
+    assert "knowledge-librarian.yaml" not in federation and "actions: write" not in federation, "the federation workflow still starts the librarian"
+
+
+def test_the_federation_builds_a_release_in_a_group_of_its_own_and_deploys_one_site_at_a_time():
+    """A push to the default branch and a release build share the Pages site alone, so a push must not replace a release build that waits; the release's assets go up from a job of their own, and the deploys of every run wait for one another in a group of their own."""
+    workflow = yaml.safe_load(read(FEDERATION_YAML))
+    group = workflow["concurrency"]["group"]
+    assert "format('knowledge-federation-release-{0}', inputs.tag || github.event.release.tag_name)" in group, "a release build shares a group with another tag's or with a push"
+    assert "github.event_name == 'push' && 'knowledge-federation-main'" in group
+    assert workflow["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}", "a release or push build may be cancelled"
+    jobs = workflow["jobs"]
+    assert list(jobs) == ["check", "build", "attach", "deploy"]
+    assert jobs["attach"]["needs"] == "build" and jobs["deploy"]["needs"] == "build", "the upload and the deploy wait for one another"
+    assert jobs["attach"]["if"] == "needs.build.outputs.release == 'true'" and "if" not in jobs["deploy"]
+    assert jobs["attach"]["permissions"] == {"contents": "write", "id-token": "write", "attestations": "write"}
+    assert "concurrency" not in jobs["attach"], "a release's assets wait for a deploy"
+    assert jobs["deploy"]["permissions"] == {"id-token": "write", "pages": "write"}
+    assert jobs["deploy"]["concurrency"] == {"group": "knowledge-federation-pages", "cancel-in-progress": False}
+    assert jobs["deploy"]["environment"]["name"] == "github-pages"
+    assert "actions/deploy-pages" in str(jobs["deploy"]["steps"]) and "deploy-pages" not in str(jobs["attach"]["steps"])
+    assert "gh release upload" in str(jobs["attach"]["steps"]) and "gh release" not in str(jobs["deploy"]["steps"])
+    assert all("concurrency" not in jobs[job] for job in ("check", "build"))
+
+
 def test_a_librarian_that_is_not_switched_on_runs_no_job():
     """The first job carries the switch, and every other job needs it, so a disabled librarian checks nothing out and installs nothing each week."""
     jobs = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]
-    assert jobs["earlier"]["if"] == "vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true'", jobs["earlier"].get("if")
+    assert jobs["earlier"]["if"].startswith("vars.KNOWLEDGE_LIBRARIAN_ENABLED == 'true' && ("), jobs["earlier"].get("if")
     for name, job in jobs.items():
         if name == "earlier":
             continue
@@ -938,10 +984,10 @@ def test_a_librarian_that_is_not_switched_on_runs_no_job():
 
 @pytest.mark.parametrize("path", [LIBRARIAN_YAML, SCRIPTS / "knowledge-sync.sh"], ids=["librarian", "sync"])
 def test_each_push_goes_to_the_server_the_workflow_runs_on(path):
-    """A push address that names github.com fails on GitHub Enterprise Server. The sync workflow's push is in its script."""
-    pushes = [line for line in read(path).split("\n") if "git push" in line and "x-access-token" in line]
-    assert pushes, f"{path.name} has no push with a token"
-    for line in pushes:
+    """A push address that names github.com fails on GitHub Enterprise Server. The sync workflow's push is in its script, which names the address once for the push and for its check of the branch after a refusal."""
+    addresses = [line for line in read(path).split("\n") if "x-access-token:" in line]
+    assert addresses, f"{path.name} has no push address with a token"
+    for line in addresses:
         assert "@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" in line and "github.com" not in line, line
     url = run(
         ["bash", "-c", 'echo "https://x-access-token:${PUSH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git"'],
@@ -963,7 +1009,7 @@ def test_the_hand_off_travels_from_the_pen_through_the_artifact_to_the_pull_requ
 
 
 def test_the_apply_job_runs_the_conventions_script():
-    """The registrar's gate does not run on the pull request this workflow opens, so apply runs the script and the pull request says how it ended."""
+    """The registrar's gate runs on the pull request this workflow opens only once a person approves its runs, so apply runs the script and the pull request says how it ended."""
     apply_job = section(read(LIBRARIAN_YAML), r"^  apply:", r"^  publish:")
     assert "run: bash scripts/knowledge-conventions.sh knowledge" in apply_job, (
         "knowledge-librarian.yaml no longer runs the conventions script in apply"
@@ -1009,7 +1055,7 @@ def turn_run(tmp_path, today, event="schedule", day="", repository_id="1101", sc
     executable(tmp_path / "stub" / "date", '#!/usr/bin/env bash\necho "unexpected date call: $*" >&2\nexit 2\n')
     out = write(tmp_path / "turn.out", "")
     if schedule is None:
-        schedule = f"0 5 * * {int(today) % 7}" if event == "schedule" else ""
+        schedule = f"17 5 * * {int(today) % 7}" if event == "schedule" else ""
     result = run(
         ["bash", step],
         env={
@@ -1038,12 +1084,12 @@ def test_a_run_a_person_starts_goes_ahead_on_any_day(tmp_path):
 def test_the_day_is_the_one_the_cron_line_that_fired_names(tmp_path):
     """GitHub may start a run a day late, and a person may run it again later. Read from the clock, such a run did nothing, or ran in place of the next day's repository."""
     text = read(LIBRARIAN_YAML)
-    lines = re.findall(r'^    - cron: "(0 5 \* \* [0-6])"$', text, flags=re.M)
+    lines = re.findall(r'^    - cron: "(17 5 \* \* [0-6])"$', text, flags=re.M)
     assert sorted(line[-1] for line in lines) == list("0123456") and text.count("- cron:") == 7, "the schedule no longer has one line for each weekday"
     assert has_line(text, "          SCHEDULE: ${{ github.event.schedule }}"), "the step no longer reads the line that fired"
     # 1105 is 6 modulo 7: the seventh weekday, Sunday, which cron writes as 0.
-    assert turn_run(tmp_path, "7", repository_id="1105", schedule="0 5 * * 0")[:2] == (0, "due=true\n")
-    assert turn_run(tmp_path, "7", repository_id="1101", schedule="0 5 * * 0")[:2] == (0, "due=false\n")
+    assert turn_run(tmp_path, "7", repository_id="1105", schedule="17 5 * * 0")[:2] == (0, "due=true\n")
+    assert turn_run(tmp_path, "7", repository_id="1101", schedule="17 5 * * 0")[:2] == (0, "due=false\n")
 
 
 @pytest.mark.parametrize("schedule", ["0 5 * * *", "0 5 * * 1-5", ""])
@@ -1060,14 +1106,63 @@ def test_the_day_variable_names_the_weekday_in_words_or_a_number(tmp_path, day):
 
 def test_a_day_variable_that_names_no_weekday_fails_the_run(tmp_path):
     rc, out, said = turn_run(tmp_path, "5", day="Fryday")
-    assert rc == 1 and out == "" and "KNOWLEDGE_LIBRARIAN_DAY names no weekday" in said and "Fryday" not in said, said
+    assert rc == 1 and out == "" and "::error::KNOWLEDGE_LIBRARIAN_DAY does not name a weekday" in said and "Fryday" not in said, said
+
+
+def test_a_run_a_person_starts_goes_ahead_with_a_warning_when_the_day_variable_names_no_weekday(tmp_path):
+    rc, out, said = turn_run(tmp_path, "5", event="workflow_dispatch", day="Fryday")
+    assert (rc, out) == (0, "due=true\n") and "::warning::KNOWLEDGE_LIBRARIAN_DAY does not name a weekday" in said and "Fryday" not in said, said
+
+
+def github_if(expression, values):
+    """A job's `if:` as GitHub reads it, for the part of the expression language the earlier job uses. GitHub compares strings, and contains() matches, ignoring case."""
+    literals = []
+
+    def literal(match):
+        literals.append(match.group(1).replace("''", "'").lower())
+        return f"_s[{len(literals) - 1}]"
+
+    code = re.sub(r"'((?:[^']|'')*)'", literal, expression)
+    code = code.replace("&&", " and ").replace("||", " or ").replace("!=", " <> ").replace("!", " not ").replace(" <> ", " != ")
+    code = re.sub(r"\b(?:vars|github)(?:\.[A-Za-z_]+)+", lambda m: f"_v.get({m.group(0)!r}, '')", code)
+    code = code.replace("contains(", "_contains(").replace("fromJSON(", "_json(")
+    names = {
+        "_s": literals,
+        "_v": {k: v.lower() for k, v in values.items()},
+        "_contains": lambda search, item: str(item).lower() in [str(x).lower() for x in search],
+        "_json": json.loads,
+    }
+    return bool(eval(code, {"__builtins__": {}}, names))
+
+
+DAY_SPELLINGS = ["1", "2", "3", "4", "5", "6", "7", "mon", "tue", "wed", "thu", "fri", "sat", "sun",
+                 "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def test_a_scheduled_run_on_another_day_than_the_variable_names_is_skipped(tmp_path):
+    """The earlier job's `if:` skips a scheduled run only where its first step would find another weekday, so that run reads as skipped. Every other run reaches the step, which decides by the repository's ID or fails."""
+    text = read(LIBRARIAN_YAML)
+    expression = yaml.safe_load(text)["jobs"]["earlier"]["if"]
+    lines = re.findall(r'^    - cron: "([^"]+)"$', text, flags=re.M)
+    assert len(lines) == 7 and all(line.startswith("17 5 ") for line in lines), lines
+    for schedule in [*lines, "17 5 * * *"]:
+        for day in [*DAY_SPELLINGS, "Monday", "SUN", "", "Fryday", " monday", "8"]:
+            values = {"vars.KNOWLEDGE_LIBRARIAN_ENABLED": "true", "vars.KNOWLEDGE_LIBRARIAN_DAY": day,
+                      "github.event_name": "schedule", "github.event.schedule": schedule}
+            runs = github_if(expression, values)
+            rc, out, _ = turn_run(tmp_path, schedule[-1], day=day, schedule=schedule)
+            decided = day.lower() in DAY_SPELLINGS and schedule in lines
+            assert runs == (out == "due=true\n" if decided else True), (schedule, day, runs, rc, out)
+    for event in ("workflow_dispatch", "schedule"):
+        assert github_if(expression, {"vars.KNOWLEDGE_LIBRARIAN_DAY": "1", "github.event_name": event, "github.event.schedule": lines[0]}) is False
+    assert github_if(expression, {"vars.KNOWLEDGE_LIBRARIAN_ENABLED": "true", "vars.KNOWLEDGE_LIBRARIAN_DAY": "1", "github.event_name": "workflow_dispatch"})
 
 
 def test_only_the_repository_s_day_reads_the_pull_requests_runs_the_agent_and_leaves_a_record():
     text = read(LIBRARIAN_YAML)
     earlier = section(text, r"^  earlier:", r"^  refresh:")
     record = section(text, r"^  record:", r"^    steps:")
-    assert has_line(text, '    - cron: "0 5 * * 1"') and has_line(text, '    - cron: "0 5 * * 0"'), "the schedule no longer fires daily"
+    assert has_line(text, '    - cron: "17 5 * * 1"') and has_line(text, '    - cron: "17 5 * * 0"'), "the schedule no longer fires daily"
     assert has_line(earlier, "      due: ${{ steps.turn.outputs.due }}") and has_line(
         section(earlier, r"- name: Read the pull requests this workflow opened", r"^        env:"),
         "        if: steps.turn.outputs.due == 'true'",
@@ -1973,7 +2068,7 @@ def test_the_release_packs_the_domain_vocabulary_the_justfile_names(tmp_path):
     def attempt(line, files=()):
         host = tmp_path / f"host{len(list(tmp_path.iterdir()))}"
         write(host / ".lokf" / "justfile", f'set shell := ["bash", "-cu"]\n{line}\n')
-        write(host / ".lokf" / "domain.yaml", "id: https://x.example/schema\nname: x\nimports:\n  - linkml:types\n  - lokf\n")
+        write(host / ".lokf" / "catalogue.yaml", "id: https://x.example/schema\nname: x\nimports:\n  - linkml:types\n  - lokf\n")
         write(host / ".lokf" / "lokf.yaml", "id: https://w3id.org/lokf\n")
         write(host / ".lokf" / ".venv" / "bin" / "python", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n').chmod(0o755)
         for rel, text in files:
@@ -1981,7 +2076,7 @@ def test_the_release_packs_the_domain_vocabulary_the_justfile_names(tmp_path):
         (host / "temp" / "release").mkdir(parents=True)
         return run(["bash", script], cwd=host, env={"RUNNER_TEMP": host / "temp", "TAG": "v1.2.3", "NAME": "host"}), host / "temp" / "release"
 
-    r, out = attempt('schema := "domain.yaml"')
+    r, out = attempt('schema := "catalogue.yaml"')
     assert r.rc == 0 and read(out / "schema-v1.2.3-host.yaml") == "id: https://x.example/schema\nname: x\nimports:\n  - linkml:types\n  - lokf\n", r.out
     assert run(["sha256sum", "-c", "schema-v1.2.3-host.yaml.sha256"], cwd=out).rc == 0
     r, out = attempt('schema := ""')
@@ -2256,38 +2351,31 @@ def test_the_agent_s_exit_status_is_read_after_the_agent_whether_it_passed_or_fa
 
 
 def test_keep_checks_out_nothing_and_adds_the_record_to_its_own_branch():
-    """keep holds the write token, so it runs no repository code: no checkout and no shell step. Its branch does not start with knowledge-librarian/, so earlier never takes the records pull request for one of the librarian's."""
+    """keep holds the write token, so it runs no repository code: no checkout and no shell step. It does not open a pull request, so it does not need a scope for one."""
     text = read(LIBRARIAN_YAML)
     jobs = yaml.safe_load(text)["jobs"]
     keep = section(text, r"^  keep:")
-    assert jobs["keep"]["permissions"] == {"contents": "write", "pull-requests": "write"}, jobs["keep"]["permissions"]
+    assert jobs["keep"]["permissions"] == {"contents": "write"}, jobs["keep"]["permissions"]
     assert jobs["keep"]["needs"] == ["earlier", "record"], jobs["keep"]["needs"]
     assert not any("run" in s for s in jobs["keep"]["steps"]), "keep runs a shell step"
     assert "actions/checkout" not in keep and not re.search(r"AGENT_|secrets\.", keep), "keep checks out the repository or reads an agent setting"
     assert "const branch = 'knowledge-run-records';" in keep
-    assert not re.search(r"knowledge-librarian/", keep), "keep's branch could be taken for one of the librarian's"
+    assert not re.search(r"\.pulls\.|updateRef|force", keep), "keep reads or opens a pull request, or moves its branch back"
     download = next(s for s in jobs["keep"]["steps"] if "download-artifact" in str(s.get("uses", "")))
     assert download["with"]["name"] == "librarian-run-record", download
 
 
+# The API the keep job's script calls, with no pull requests in it, so a
+# script that reads or opens one fails.
 KEEP_HARNESS = r"""
 const s = JSON.parse(process.env.STATE), calls = [];
 const err = (status, message) => Object.assign(new Error(message), { status });
 const github = {
-  paginate: async (fn, a) => (await fn(a)).data,
   rest: {
     repos: {
       get: async () => ({ data: { default_branch: 'main' } }),
-      getContent: async () => { throw err(404, 'Not Found'); },
-      createOrUpdateFileContents: async () => { calls.push('add'); },
-    },
-    pulls: {
-      list: async (a) => ({ data: a.state === 'closed' && s.closed ? [{ head: { sha: s.closed } }] : [] }),
-      create: async () => {
-        if (s.refuse) throw err(403, 'GitHub Actions is not permitted to create or approve pull requests.');
-        calls.push('open');
-        return { data: { number: 9, html_url: 'u' } };
-      },
+      getContent: async () => { if (s.kept) return { data: {} }; throw err(404, 'Not Found'); },
+      createOrUpdateFileContents: async (a) => { calls.push(`add: ${a.branch} ${a.path}`); },
     },
     git: {
       getRef: async (a) => {
@@ -2295,8 +2383,7 @@ const github = {
         if (!s.tip) throw err(404, 'Not Found');
         return { data: { object: { sha: s.tip } } };
       },
-      createRef: async () => { calls.push('create'); },
-      updateRef: async () => { calls.push('reset'); },
+      createRef: async (a) => { calls.push(`create: ${a.ref} ${a.sha}`); },
     },
   },
 };
@@ -2310,27 +2397,24 @@ run(github, { repo: { owner: 'acme', repo: 'host' } }, core, require).then(() =>
 @pytest.mark.parametrize(
     ("state", "expected"),
     [
-        ({}, ["create", "add", "open"]),
-        ({"tip": "t1", "closed": "t1"}, ["reset", "add", "open"]),
-        ({"tip": "t2", "closed": "t1"}, ["add", "open"]),
-        ({"tip": "t1", "refuse": True}, ["add", "failed"]),
+        ({}, ["create: refs/heads/knowledge-run-records base", "add: knowledge-run-records .lokf/runs/2026-12-15-1-1.yaml"]),
+        ({"tip": "t1"}, ["add: knowledge-run-records .lokf/runs/2026-12-15-1-1.yaml"]),
+        ({"tip": "t1", "kept": True}, ["failed: .lokf/runs/2026-12-15-1-1.yaml is already on knowledge-run-records, and a record is never edited"]),
     ],
-    ids=["no branch", "the last pull request held the tip", "records no pull request held", "pull requests refused"],
+    ids=["no branch", "a branch of records", "the record is there"],
 )
-def test_keep_starts_its_branch_again_only_once_a_pull_request_held_its_records(tmp_path, state, expected):
-    """A record whose pull request GitHub refused stays on the branch for the next run, and the job names the setting."""
+def test_keep_adds_each_record_to_its_branch_and_opens_no_pull_request(tmp_path, state, expected):
+    """The first record starts the branch from the default branch, and each later one adds a commit to it, whether or not a pull request from an earlier copy of the workflow is open."""
     steps = yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]["keep"]["steps"]
     script = next(s for s in steps if "github-script" in str(s.get("uses", "")))["with"]["script"]
     write(tmp_path / "2026-12-15-1-1.yaml", "run: 1\n")
-    result = run(["node", "-e", KEEP_HARNESS], env={"SCRIPT": script, "STATE": json.dumps(state), "RECORD_DIR": str(tmp_path)}, stdout_only=True)
-    calls = json.loads(result.out.splitlines()[-1])
-    assert [c.split(":")[0] for c in calls] == expected, calls
-    if state.get("refuse"):
-        assert "Allow GitHub Actions to create and approve pull requests" in calls[-1] and "waits on the branch knowledge-run-records" in calls[-1], calls
+    result = run(["node", "-e", KEEP_HARNESS], env={"SCRIPT": script, "STATE": json.dumps(state), "RECORD_DIR": str(tmp_path)})
+    assert result.rc == 0, result.out
+    assert json.loads(result.out.splitlines()[-1]) == expected
 
 
 def test_the_gate_checks_the_run_records_again():
-    """record checked each record before keep wrote it; the gate checks the records on the branch again, so one edited by hand is refused."""
+    """record checked each record before keep wrote it; the gate checks again the records a branch it runs on holds, so one edited by hand is refused."""
     steps = yaml.safe_load(read(REGISTRAR_YAML))["jobs"]["validate"]["steps"]
     step = next(s for s in steps if s.get("name") == "Check the run records")
     assert "uv run --locked python scripts/knowledge-runs.py check" in step["run"] and step["working-directory"] == ".lokf", step

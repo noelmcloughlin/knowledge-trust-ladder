@@ -55,11 +55,11 @@ toolkit and pyoxigraph it needs are the ones the lock pins. It checks:
    named by both. Named at two releases it stops the build, as a second
    naming with an unknown sensitivity does;
 
-4b. the depth a build follows is the top Domain concept's `max_depth`, 3
-   unless set, and a `MemberDomain` whose zip holds no Domain stops it;
+4b. the depth a build follows is the top Catalogue concept's `max_depth`, 3
+   unless set, and a `MemberCatalogue` whose zip holds no Catalogue stops it;
 
 4c. a concept a curator retired (`status: deprecated`) takes no part: a
-   retired Domain concept is not a second top, and a retired member is
+   retired Catalogue concept is not a second top, and a retired member is
    neither built into the workspace nor moved by `members`;
 
 4d. a member joins only as a person confirmed it. One no person confirmed
@@ -76,13 +76,13 @@ toolkit and pyoxigraph it needs are the ones the lock pins. It checks:
    retirement undone without a confirmation and a text that only stood on
    a side branch each leave the member out or at its earlier release;
 
-4f. the Domain concept's `unowned_targets` and `max_depth` count only as a
+4f. the Catalogue concept's `unowned_targets` and `max_depth` count only as a
    person confirmed them, and the gate names a member that waits when a
    link lies in its namespace;
 
-4g. a member that waits in a member domain joins at the release that
+4g. a member that waits in a member catalogue joins at the release that
    domain's own build took, from the lock in the workspace the
-   `MemberDomain` names. A workspace that is another domain's, or whose
+   `MemberCatalogue` names. A workspace that is another domain's, or whose
    checksum is wrong, stops the build, and a lock that names no member
    concept or no release of that member leaves it out;
 
@@ -90,10 +90,10 @@ toolkit and pyoxigraph it needs are the ones the lock pins. It checks:
    release of the same repository is refused;
 
 4i. a member joins only at the `sensitivity` its domain cleared: an
-   internal one once a person confirms `internal` on the Domain concept,
+   internal one once a person confirms `internal` on the Catalogue concept,
    and only in a private or internal repository, and a confidential one
    never. A raised sensitivity counts before a person confirms it, and
-   domain.yaml lets a Domain clear public or internal alone;
+   catalogue.yaml lets a Catalogue clear public or internal alone;
 
 5. `--verify-only` runs the gate as the next release build would, so a link
    into a member no person has confirmed fails before the merge, and writes
@@ -151,11 +151,11 @@ toolkit and pyoxigraph it needs are the ones the lock pins. It checks:
 
 9. `members --add owner/repo` drafts a member concept from that repository's
    newest bundle release, quoting the description in the release's own
-   index, with the schema released beside it. It drafts a `MemberDomain`
+   index, with the schema released beside it. It drafts a `MemberCatalogue`
    when that release is a domain, and refuses a path that exists or a
    namespace that nests with a member's;
 
-9a. for a member domain, `members` names the workspace its release
+9a. for a member catalogue, `members` names the workspace its release
    carries: on a move, on its own when the release attached it later, and
    again when the workspace was attached again with other bytes;
 
@@ -184,6 +184,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import datetime as dt
 import hashlib
 import json
 import os
@@ -286,9 +287,9 @@ def member(slug: str, base_iri: str, zip_path: Path, sha: str, domain_iri: str, 
 
 
 def make_domain(host: Path, base_iri: str, members: dict[str, dict], policy: str = "fail", title: str = "D") -> Path:
-    """A domain host: .lokf/knowledge with a Domain concept and the member concepts, and the report script for health lines."""
+    """A domain host: .lokf/knowledge with a Catalogue concept and the member concepts, and the report script for health lines."""
     domain_iri = base_iri + "domains/federation"
-    concepts = {"domains/federation.md": {"type": "Domain", "title": "The federation domain", "description": "The domain.", "resource": "https://example.test/d", "unowned_targets": policy, "verified": CONFIRMED}}
+    concepts = {"domains/federation.md": {"type": "Catalogue", "title": "The federation domain", "description": "The domain.", "resource": "https://example.test/d", "unowned_targets": policy, "verified": CONFIRMED}}
     concepts.update({f"members/{slug}.md": fm for slug, fm in members.items()})
     make_bundle(host / ".lokf", base_iri, title, concepts)
     scripts = host / ".lokf" / "scripts"
@@ -298,8 +299,8 @@ def make_domain(host: Path, base_iri: str, members: dict[str, dict], policy: str
 
 
 def domain_zip(tmp_path: Path, slug: str, base_iri: str, members: dict[str, dict]) -> tuple[Path, str]:
-    """A domain bundle zipped as its release would be: a Domain concept and the member concepts. Returns the zip and its sha256."""
-    concepts = {f"domains/{slug}.md": {"type": "Domain", "title": f"{slug} domain", "description": "A domain.", "resource": f"https://example.test/{slug}", "unowned_targets": "fail"}}
+    """A domain bundle zipped as its release would be: a Catalogue concept and the member concepts. Returns the zip and its sha256."""
+    concepts = {f"domains/{slug}.md": {"type": "Catalogue", "title": f"{slug} domain", "description": "A domain.", "resource": f"https://example.test/{slug}", "unowned_targets": "fail"}}
     concepts.update({f"members/{m}.md": fm for m, fm in members.items()})
     k = make_bundle(tmp_path / f"{slug}-domain", base_iri, slug.upper(), concepts)
     zip_path = tmp_path / f"{slug}.zip"
@@ -774,7 +775,7 @@ def test_a_member_held_at_an_earlier_release_still_answers_a_second_domain_namin
     def name_c(zip_path: Path, sha: str, version: str = "v1.0.0") -> None:
         for slug, iri in (("s", s_iri), ("t", t_iri)):
             d_zip, d_sha = domain_zip(tmp_path, slug, iri, {"c": member("c", c_iri, zip_path, sha, iri + f"domains/{slug}", version=version)})
-            write(host / ".lokf" / "knowledge" / "members" / f"{slug}.md", frontmatter(**member(slug, iri, d_zip, d_sha, top, kind="MemberDomain")) + f"\n# Overview\n\n{slug}.\n")
+            write(host / ".lokf" / "knowledge" / "members" / f"{slug}.md", frontmatter(**member(slug, iri, d_zip, d_sha, top, kind="MemberCatalogue")) + f"\n# Overview\n\n{slug}.\n")
 
     name_c(c_zip, c_sha)
     assert federate(host, "build", "--no-attestation").rc == 0
@@ -813,7 +814,7 @@ def test_a_checksum_must_be_64_hex_digits(federation, tmp_path):
 
 
 def test_a_checksum_written_before_lokf_0_9_0_is_still_read(federation):
-    """A member domain released before LOKF 0.9.0 names its members' checksums as sha256:<hex>, and the build follows those concepts."""
+    """A member catalogue released before LOKF 0.9.0 names its members' checksums as sha256:<hex>, and the build follows those concepts."""
     host = federation["host"]
     b = member("b", federation["b_iri"], federation["b_zip"], federation["b_sha"], federation["d_iri"] + "domains/federation")
     b["distribution"][0]["checksum"] = f"sha256:{federation['b_sha']}"
@@ -929,10 +930,13 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. A review date is past from its instant, so a time written with an offset counts on its day in UTC, and every day and time shows in UTC, as knowledge-report.sh shows them, an offset past 14 hours included. A confirmation or a check and an edit on one day show their times. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
+    # A time one minute after midnight today in UTC, written on tomorrow's date with an offset of almost a day.
+    today = today_utc()
+    tomorrow = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()
     a = make_bundle(tmp_path / "a", a_iri, "A", {
         "glossary/stale.md": {**base, "title": "Past review", "stale_after": "2026-02-01"},
         "glossary/later.md": {**base, "title": "Review later", "stale_after": "2999-01-01"},
@@ -961,6 +965,19 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         "glossary/no-actor.md": {**base, "title": "No actor", "verified": [{"by": "ann", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/team.md": {**base, "title": "Team", "verified": [{"by": "team:data", "at": "2026-01-02T00:00:00Z"}]},
         "glossary/login.md": {**base, "title": "Login", "verified": [{"by": "acme/ann", "at": "2026-01-02T00:00:00Z"}]},
+        "glossary/one-day.md": {**base, "title": "One day", "generated": {"by": "process:librarian", "at": "2026-01-03T15:00:00Z"},
+                                "verified": [{"by": "human:ann", "at": "2026-01-03T10:00:00Z"}]},
+        "glossary/one-day-check.md": {**base, "title": "One day check", "generated": {"by": "process:librarian", "at": "2026-01-03T15:00:00Z"},
+                                      "verified": [{"by": "process:registrar", "at": "2026-01-03T10:00:00Z"}]},
+        "glossary/east.md": {**base, "title": "East", "stale_after": f"{tomorrow}T00:10:00+23:59"},
+        "glossary/utc.md": {**base, "title": "UTC review", "stale_after": f"{today}T10:00:00Z"},
+        "glossary/west.md": {**base, "title": "West", "stale_after": "2999-01-01T00:00:00-15:00"},
+        "glossary/far-east.md": {**base, "title": "Far east", "stale_after": "2026-02-01T10:00:00+15:00"},
+        "glossary/day-before.md": {**base, "title": "Day before", "verified": [{"by": "human:ann", "at": "2026-01-03T00:30:00+02:00"}]},
+        "glossary/one-day-offset.md": {**base, "title": "One day offset", "generated": {"by": "process:librarian", "at": "2026-01-04T01:00:00.50+02:00"},
+                                       "verified": [{"by": "human:ann", "at": "2026-01-03T10:00:00Z"}]},
+        "glossary/year-end.md": {**base, "title": "Year end", "generated": {"by": "process:librarian", "at": "2025-12-31T20:00:00-05:00"},
+                                 "verified": [{"by": "process:registrar", "at": "2026-01-01T09:00:00+09:00"}]},
     })
     a_zip = tmp_path / "a.zip"
     host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
@@ -976,7 +993,7 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["Retired", "retired"],
         ["Draft", "checked by automation only, still a draft"],
         ["Twice", "confirmed by a person, 2026-01-04"],
-        ["Offset", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-01)"],
+        ["Offset", "edited since a person last confirmed it (confirmed 2026-01-01T23:30:00Z, edited 2026-01-01T23:45:00Z)"],
         ["Unchecked", "nobody has checked this yet"],
         ["Checked before", "edited since automation last checked it (checked 2025-12-31, edited 2026-01-01)"],
         ["Revised", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)"],
@@ -994,7 +1011,24 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["No actor", "nobody has checked this yet"],
         ["Team", "checked by automation only"],
         ["Login", "checked by automation only"],
+        ["One day", "edited since a person last confirmed it (confirmed 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
+        ["One day check", "edited since automation last checked it (checked 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
+        ["East", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
+        ["UTC review", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
+        ["West", "confirmed by a person, 2026-01-02"],
+        ["Far east", "confirmed by a person, 2026-01-02, past its review date (2026-01-31)"],
+        ["Day before", "confirmed by a person, 2026-01-02"],
+        ["One day offset", "edited since a person last confirmed it (confirmed 2026-01-03T10:00:00Z, edited 2026-01-03T23:00:00.5Z)"],
+        ["Year end", "edited since automation last checked it (checked 2026-01-01T00:00:00Z, edited 2026-01-01T01:00:00Z)"],
     ]), r.out
+    # The report gives the same label to each concept whose times carry an offset.
+    shutil.copytree(a, tmp_path / "read" / ".lokf" / "knowledge")
+    r = run(["bash", SCRIPTS / "knowledge-report.sh", "--root", tmp_path / "read", "labels"], cwd=tmp_path)
+    assert r.rc == 0, r.out
+    by_title = dict(rows)
+    for title in ("Offset", "East", "West", "Far east", "Day before", "One day offset", "Year end"):
+        line = next(line for line in r.out.splitlines() if line.startswith(f"- {title} ("))
+        assert line.split(") - ", 1)[1] == by_title[title], f"the report and labels.rq disagree on {title}: {line}"
 
 
 def test_a_person_confirmed_a_concept_as_lokf_reads_its_tier(tmp_path):
@@ -1057,7 +1091,7 @@ def test_a_member_that_is_a_domain_is_followed(federation, tmp_path):
     c = make_bundle(tmp_path / "c", c_iri, "C", {"glossary/third.md": {"type": "GlossaryTerm", "title": "Third", "description": "A third term.", "resource": "https://example.test/c"}})
     c_zip = tmp_path / "c.zip"
     c_sha = zip_bundle(c, c_zip)
-    sub = make_bundle(tmp_path / "s", s_iri, "S", {"domains/s.md": {"type": "Domain", "title": "Sub", "description": "A sub-domain.", "resource": "https://example.test/s"},
+    sub = make_bundle(tmp_path / "s", s_iri, "S", {"domains/s.md": {"type": "Catalogue", "title": "Sub", "description": "A sub-domain.", "resource": "https://example.test/s"},
                                                   "members/c.md": member("c", c_iri, c_zip, c_sha, s_iri + "domains/s"),
                                                   "members/e.md": member("e", "https://e.example/knowledge/", c_zip, c_sha, s_iri + "domains/s", confirmed=False)})
     s_zip = tmp_path / "s.zip"
@@ -1069,7 +1103,7 @@ def test_a_member_that_is_a_domain_is_followed(federation, tmp_path):
     entries = {m["base_iri"]: m for m in yaml.safe_load(lock)["members"]}
     assert entries[c_iri]["tier"] == 2 and entries[c_iri]["member_of"] == [s_iri + "domains/s"] and entries[s_iri]["kind"] == "domain"
     assert c_iri in graphs_in(host / "snapshot" / "graph.nq")
-    assert "https://e.example/knowledge/" not in entries, "a member domain's member no person confirmed is left out"
+    assert "https://e.example/knowledge/" not in entries, "a member catalogue's member no person confirmed is left out"
     assert yaml.safe_load(lock)["waiting"] == [{"concept": s_iri + "members/e", "base_iri": "https://e.example/knowledge/", "proposed": "v1.0.0", "built": None}]
     assert "that domain's release, whose zip holds no history" in r.out and "and that domain releases again" in r.out, r.out
 
@@ -1083,7 +1117,7 @@ def test_a_bundle_two_domains_name_at_one_release_joins_once(federation, tmp_pat
     c_sha = zip_bundle(c, c_zip)
     s_zip, s_sha = domain_zip(tmp_path, "s", s_iri, {"c": member("c", c_iri, c_zip, c_sha, s_iri + "domains/s")})
     t_zip, t_sha = domain_zip(tmp_path, "t", t_iri, {"c": member("c", c_iri, c_zip, c_sha, t_iri + "domains/t")})
-    write(host / ".lokf" / "knowledge" / "members" / "s.md", frontmatter(**member("s", s_iri, s_zip, s_sha, top, kind="MemberDomain")) + "\n# Overview\n\nS.\n")
+    write(host / ".lokf" / "knowledge" / "members" / "s.md", frontmatter(**member("s", s_iri, s_zip, s_sha, top, kind="MemberCatalogue")) + "\n# Overview\n\nS.\n")
     write(host / ".lokf" / "knowledge" / "members" / "t.md", frontmatter(**member("t", t_iri, t_zip, t_sha, top)) + "\n# Overview\n\nT.\n")
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0 and "named by a second domain, not followed again" in r.out, r.out
@@ -1097,7 +1131,7 @@ def test_a_bundle_two_domains_name_at_one_release_joins_once(federation, tmp_pat
     entries = [m for m in lock["members"] if m["base_iri"] == c_iri]
     assert len(entries) == 1 and entries[0]["member_of"] == [s_iri + "domains/s", t_iri + "domains/t"] and entries[0]["kind"] == "bundle"
     kinds = {m["base_iri"]: m["kind"] for m in lock["members"]}
-    assert kinds[s_iri] == "domain" and kinds[t_iri] == "domain", "a MemberBundle whose zip is a domain is a domain in the lock, as a MemberDomain is"
+    assert kinds[s_iri] == "domain" and kinds[t_iri] == "domain", "a MemberBundle whose zip is a domain is a domain in the lock, as a MemberCatalogue is"
     nq = (host / "snapshot" / "graph.nq").read_text(encoding="utf-8")
     assert f"<{s_iri}domains/s> <http://www.w3.org/ns/dcat#dataset> <{c_iri}>" in nq and f"<{top}> <http://www.w3.org/ns/dcat#catalog> <{s_iri}>" in nq
     index = (host / "snapshot" / "index.md").read_text(encoding="utf-8")
@@ -1114,7 +1148,7 @@ def test_a_bundle_two_domains_name_at_one_release_joins_once(federation, tmp_pat
 
 
 def test_the_depth_a_build_follows_is_the_domain_s_to_set(federation, tmp_path):
-    """Domains t1 > t2 > t3 > a leaf: the default depth of 3 stops at t3, max_depth: 4 on the top Domain concept follows it, and a depth below 1 is refused."""
+    """Domains t1 > t2 > t3 > a leaf: the default depth of 3 stops at t3, max_depth: 4 on the top Catalogue concept follows it, and a depth below 1 is refused."""
     host, top = federation["host"], federation["d_iri"] + "domains/federation"
     leaf_iri = "https://leaf.example/knowledge/"
     leaf = make_bundle(tmp_path / "leaf", leaf_iri, "Leaf", {"glossary/l.md": {"type": "GlossaryTerm", "title": "L", "description": "A leaf term.", "resource": "https://example.test/l"}})
@@ -1124,7 +1158,7 @@ def test_the_depth_a_build_follows_is_the_domain_s_to_set(federation, tmp_path):
         iri = f"https://{slug}.example/federation/"
         zip_path, sha = domain_zip(tmp_path, slug, iri, {"inner": member("inner", inner, zip_path, sha, iri + f"domains/{slug}")})
         inner = iri
-    write(host / ".lokf" / "knowledge" / "members" / "t1.md", frontmatter(**member("t1", inner, zip_path, sha, top, kind="MemberDomain")) + "\n# Overview\n\nT1.\n")
+    write(host / ".lokf" / "knowledge" / "members" / "t1.md", frontmatter(**member("t1", inner, zip_path, sha, top, kind="MemberCatalogue")) + "\n# Overview\n\nT1.\n")
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 1 and "a domain at tier 3, and this domain's max_depth is 3" in r.out, r.out
     assert not (host / "snapshot").exists()
@@ -1144,15 +1178,15 @@ def test_the_depth_a_build_follows_is_the_domain_s_to_set(federation, tmp_path):
 def test_a_member_declared_a_domain_must_hold_one(federation):
     host = federation["host"]
     concept = host / ".lokf" / "knowledge" / "members" / "b.md"
-    concept.write_text(concept.read_text(encoding="utf-8").replace("type: MemberBundle", "type: MemberDomain"), encoding="utf-8")
+    concept.write_text(concept.read_text(encoding="utf-8").replace("type: MemberBundle", "type: MemberCatalogue"), encoding="utf-8")
     r = federate(host, "build", "--no-attestation")
-    assert r.rc == 1 and "the concept is a MemberDomain, but the zip holds no concept of type Domain" in r.out, r.out
+    assert r.rc == 1 and "the concept is a MemberCatalogue, but the zip holds no concept of type Catalogue" in r.out, r.out
 
 
 def test_a_retired_domain_concept_is_not_a_second_top(federation):
     """A renamed domain keeps its old concept, retired, beside the new one."""
     host = federation["host"]
-    old = {"type": "Domain", "title": "The old domain", "description": "The domain before its rename.", "resource": "https://example.test/d", "status": "deprecated"}
+    old = {"type": "Catalogue", "title": "The old domain", "description": "The domain before its rename.", "resource": "https://example.test/d", "status": "deprecated"}
     write(host / ".lokf" / "knowledge" / "domains" / "old.md", frontmatter(**old) + "\n# Overview\n\nRetired.\n")
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0 and "domains/old: retired" in r.out, r.out
@@ -1169,6 +1203,18 @@ def test_a_retired_member_is_left_out_of_the_workspace(federation):
     lock = yaml.safe_load((host / "snapshot" / "workspace.lock.yaml").read_text(encoding="utf-8"))
     assert [m["base_iri"] for m in lock["members"]] == [federation["b_iri"]], "the retired member is not in the lock"
     assert federation["a_iri"] not in graphs_in(host / "snapshot" / "graph.nq") and not (host / "snapshot" / "bundles" / "a").exists()
+
+
+@pytest.mark.parametrize("status", ["archived", "false", "0"])
+def test_a_member_whose_status_okf_does_not_define_is_left_out(federation, status):
+    """OKF 0.3 reads a status outside draft, stable and deprecated as not stable, and a reader of current knowledge leaves such a concept out. A value YAML reads as false or as zero is such a status too."""
+    host = federation["host"]
+    concept = host / ".lokf" / "knowledge" / "members" / "a.md"
+    concept.write_text(concept.read_text(encoding="utf-8").replace("type: MemberBundle\n", f"type: MemberBundle\nstatus: {status}\n"), encoding="utf-8")
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0 and f"members/a: status '{status}' is none of draft, stable and deprecated" in r.out, r.out
+    lock = yaml.safe_load((host / "snapshot" / "workspace.lock.yaml").read_text(encoding="utf-8"))
+    assert [m["base_iri"] for m in lock["members"]] == [federation["b_iri"]], "the archived member is not in the lock"
 
 
 def test_text_nobody_confirmed_adds_no_line_to_the_workspace_index(federation):
@@ -1403,10 +1449,10 @@ def test_a_member_joins_only_at_the_sensitivity_its_domain_cleared(federation):
     """Section 11.5's gate: b says it is internal.
 
     It joins only once a person has confirmed `sensitivity: internal` on the
-    Domain concept, and only in a private or internal repository, since the
+    Catalogue concept, and only in a private or internal repository, since the
     release that carries the workspace is as public as the repository; an
     unknown visibility counts as public. A confidential bundle joins no
-    workspace, and a Domain concept clears public or internal alone.
+    workspace, and a Catalogue concept clears public or internal alone.
     """
     host, b_iri = federation["host"], federation["b_iri"]
     concept = host / ".lokf" / "knowledge" / "members" / "b.md"
@@ -1425,17 +1471,17 @@ def test_a_member_joins_only_at_the_sensitivity_its_domain_cleared(federation):
     assert lock["sensitivity"] == "internal" and {m["slug"]: m["sensitivity"] for m in lock["members"]} == {"a": "public", "b": "internal"}
     registry = {e["base_iri"]: e.get("sensitivity") for e in yaml.safe_load((snap / "lokf-registry.yaml").read_text(encoding="utf-8"))["repos"]}
     assert registry[b_iri] == "internal" and registry[federation["a_iri"]] == "public", registry
-    assert "It holds internal metadata, which a person cleared on the Domain concept" in (snap / "index.md").read_text(encoding="utf-8")
+    assert "It holds internal metadata, which a person cleared on the Catalogue concept" in (snap / "index.md").read_text(encoding="utf-8")
     concept.write_text(concept.read_text(encoding="utf-8").replace("sensitivity: internal", "sensitivity: confidential"), encoding="utf-8")
     r = federate(host, "build", "--no-attestation", "--visibility", "private")
     assert r.rc == 1 and "b: its sensitivity is confidential, and a confidential bundle joins no workspace" in r.out, r.out
     top.write_text(top.read_text(encoding="utf-8").replace("sensitivity: internal", "sensitivity: confidential"), encoding="utf-8")
     r = federate(host, "build", "--no-attestation", "--visibility", "private")
-    assert r.rc == 1 and "sensitivity on the Domain concept is the most sensitive member its workspace may hold, public or internal" in r.out, r.out
+    assert r.rc == 1 and "sensitivity on the Catalogue concept is the most sensitive member its workspace may hold, public or internal" in r.out, r.out
 
 
 def test_a_sensitivity_raised_as_it_stands_counts_before_a_person_confirms_it(federation):
-    """b's concept, edited since a person confirmed it, now says internal: b is built at the text confirmed, but as internal at once. A clearance lowered on the Domain concept counts at once too."""
+    """b's concept, edited since a person confirmed it, now says internal: b is built at the text confirmed, but as internal at once. A clearance lowered on the Catalogue concept counts at once too."""
     host = federation["host"]
     knowledge = host / ".lokf" / "knowledge"
     edited = "generated:\n  by: process:knowledge-federate\n  at: '2026-02-01T00:00:00Z'\n"
@@ -1457,55 +1503,59 @@ def test_a_sensitivity_raised_as_it_stands_counts_before_a_person_confirms_it(fe
 
 
 def test_the_domain_vocabulary_clears_public_or_internal_alone(tmp_path):
-    """domain.yaml lets a member say confidential, and a Domain concept clear public or internal alone, as the build reads them."""
+    """catalogue.yaml lets a member say confidential, and a Catalogue concept clear public or internal alone, as the build reads them."""
     found = run(["uv", "run", "--project", REPO / ".lokf", "python", "-c", "import lokf, pathlib; print(next(pathlib.Path(lokf.__file__).parent.rglob('lokf.yaml')))"],
                 stdout_only=True)
     shutil.copy(found.out.strip(), tmp_path / "lokf.yaml")
-    shutil.copy(TEMPLATES / "domain.yaml", tmp_path / "domain.yaml")
+    shutil.copy(TEMPLATES / "catalogue.yaml", tmp_path / "catalogue.yaml")
     for word, rc in (("public", 0), ("internal", 0), ("confidential", 1)):
-        k = make_bundle(tmp_path / word, "https://d.example/federation/", "D", {"domains/top.md": {"type": "Domain", "title": "Top", "description": "The domain.", "resource": "https://example.test/d", "sensitivity": word}})
-        r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "validate", "--schema", "domain.yaml", str(k)], cwd=tmp_path)
+        k = make_bundle(tmp_path / word, "https://d.example/federation/", "D", {"domains/top.md": {"type": "Catalogue", "title": "Top", "description": "The domain.", "resource": "https://example.test/d", "sensitivity": word}})
+        r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "validate", "--schema", "catalogue.yaml", str(k)], cwd=tmp_path)
         assert r.rc == rc, (word, r.out)
 
 
 def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
-    """moved.rq lists a member edited after a person last confirmed it, and no other. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
+    """moved.rq lists a member edited after a person last confirmed it, and no other, the edit being the later of generated and revised. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
     d_iri = "https://d.example/federation/"
     members = {}
     for slug, edited, by in (("still", "2026-01-01T00:00:00Z", "human:noel"), ("moved", "2026-01-03T00:00:00Z", "human:noel"),
-                             ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b")):
+                             ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b"),
+                             ("revised", "2026-01-01T00:00:00Z", "human:noel"), ("untimed", "2026-01-01T00:00:00Z", "human:noel")):
         iri = f"https://{slug}.example/knowledge/"
         k = make_bundle(tmp_path / slug, iri, slug, {"glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/t"}})
         zip_path = tmp_path / f"{slug}.zip"
         members[slug] = member(slug, iri, zip_path, zip_bundle(k, zip_path), d_iri + "domains/federation") | {
             "generated": {"by": "process:librarian", "at": edited}, "verified": [{"by": by, "at": "2026-01-02T00:00:00Z"}]}
+    members["revised"]["revised"] = {"by": "process:librarian", "at": "2026-01-04T00:00:00Z"}
+    # An edit with no time: nothing says the confirmation follows it, so the report reads the member as unchecked, and the query lists it.
+    members["untimed"]["revised"] = {"by": "process:librarian"}
     host = make_domain(tmp_path / "host", d_iri, members)
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0, r.out
     r = federate(host, "query", "moved.rq")
     assert r.rc == 0, r.out
     rows = {line.split("\t")[0].rsplit("/", 1)[-1].rstrip(">"): line.split("\t")[3:] for line in r.out.splitlines() if "/members/" in line}
-    assert set(rows) == {"moved", "no-id", "spaced"}, r.out
-    assert rows["moved"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
+    assert set(rows) == {"moved", "no-id", "spaced", "revised", "untimed"}, r.out
+    assert rows["moved"] == rows["revised"] == rows["untimed"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
 
 
 def test_a_domain_and_a_member_domain_keep_lokfs_shapes(tmp_path):
-    """A member domain projects under a type of its own, which moved.rq matches, and no catalogue reads as a MemberBundle."""
+    """A member catalogue projects under a type of its own, which moved.rq matches, and no catalogue reads as a MemberBundle."""
     found = run(["uv", "run", "--project", REPO / ".lokf", "python", "-c", "import lokf, pathlib; print(next(pathlib.Path(lokf.__file__).parent.rglob('lokf.yaml')))"],
                 stdout_only=True)
     shutil.copy(found.out.strip(), tmp_path / "lokf.yaml")
-    shutil.copy(TEMPLATES / "domain.yaml", tmp_path / "domain.yaml")
+    shutil.copy(TEMPLATES / "catalogue.yaml", tmp_path / "catalogue.yaml")
     zip_ = {"name": "s.zip", "access_url": "https://example.test/s.zip", "media_type": "application/zip", "checksum": {"algorithm": "sha256", "checksum_value": "0" * 64}}
     k = make_bundle(tmp_path / "d", "https://d.example/federation/", "D", {
-        "domains/top.md": {"type": "Domain", "title": "Top", "description": "The domain.", "resource": "https://example.test/d"},
-        "members/s.md": {"type": "MemberDomain", "title": "S", "description": "A member domain.", "resource": "https://example.test/s",
+        "domains/top.md": {"type": "Catalogue", "title": "Top", "description": "The domain.", "resource": "https://example.test/d"},
+        "members/s.md": {"type": "MemberCatalogue", "title": "S", "description": "A member catalogue.", "resource": "https://example.test/s",
                          "base_iri": "https://s.example/knowledge/", "release": "https://example.test/s/v1", "distribution": [zip_]},
     })
     lokf = ["uv", "run", "--project", REPO / ".lokf", "lokf"]
-    r = run([*lokf, "validate", "--schema", "domain.yaml", "--shacl", str(k)], cwd=tmp_path)
+    r = run([*lokf, "validate", "--schema", "catalogue.yaml", "--shacl", str(k)], cwd=tmp_path)
     assert r.rc == 0 and "RDF conforms to SHACL shapes" in r.out, r.out
-    r = run([*lokf, "convert", "--schema", "domain.yaml", str(k)], cwd=tmp_path)
-    assert re.search(r"members/s> a \S*MemberDomain\b", r.out), r.out
+    r = run([*lokf, "convert", "--schema", "catalogue.yaml", str(k)], cwd=tmp_path)
+    assert re.search(r"members/s> a \S*MemberCatalogue\b", r.out), r.out
 
 
 def test_the_domain_vocabulary_takes_lokf_cores_checksum_and_exports(tmp_path):
@@ -1516,7 +1566,7 @@ def test_the_domain_vocabulary_takes_lokf_cores_checksum_and_exports(tmp_path):
     found = run(["uv", "run", "--project", REPO / ".lokf", "python", "-c", "import lokf, pathlib; print(next(pathlib.Path(lokf.__file__).parent.rglob('lokf.yaml')))"],
                 stdout_only=True)
     shutil.copy(found.out.strip(), tmp_path / "lokf.yaml")
-    shutil.copy(TEMPLATES / "domain.yaml", tmp_path / "domain.yaml")
+    shutil.copy(TEMPLATES / "catalogue.yaml", tmp_path / "catalogue.yaml")
     sha = "a" * 64
     for name, value, rc in (("core", checksum(sha), 0), ("string", f"sha256:{sha}", 1), ("none", None, 1),
                             ("md5", {"algorithm": "md5", "checksum_value": "a" * 32}, 1),
@@ -1527,10 +1577,10 @@ def test_the_domain_vocabulary_takes_lokf_cores_checksum_and_exports(tmp_path):
         k = make_bundle(tmp_path / name, "https://d.example/federation/", "D", {"members/b.md": {
             "type": "MemberBundle", "title": "B", "description": "A member.", "resource": "https://example.test/b",
             "base_iri": "https://b.example/knowledge/", "version": "v1.0.0", "distribution": [dist]}})
-        r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "validate", "--schema", "domain.yaml", str(k)], cwd=tmp_path)
+        r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "validate", "--schema", "catalogue.yaml", str(k)], cwd=tmp_path)
         assert r.rc == rc, (name, r.out)
     out = tmp_path / "export"
-    r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "export", str(tmp_path / "core" / "knowledge"), "--schema", str(tmp_path / "domain.yaml"), "--out-dir", str(out)], cwd=tmp_path)
+    r = run(["uv", "run", "--project", REPO / ".lokf", "lokf", "export", str(tmp_path / "core" / "knowledge"), "--schema", str(tmp_path / "catalogue.yaml"), "--out-dir", str(out)], cwd=tmp_path)
     assert r.rc == 0, r.out
     graph = (out / "graph.nt").read_text(encoding="utf-8")
     assert f'<http://spdx.org/rdf/terms#checksumValue> "{sha}"' in graph, graph
@@ -1615,7 +1665,7 @@ def test_a_member_that_waits_in_a_member_domain_joins_as_that_domain_built_it(fe
     def build_with(lock: dict | None = None, digest: str | None = None):
         ws = tmp_path / "workspace-v1.zip"
         ws_sha = workspace_zip(sub / "snapshot", ws, lock)
-        s = member("s", s_iri, s_zip, s_sha, top, kind="MemberDomain")
+        s = member("s", s_iri, s_zip, s_sha, top, kind="MemberCatalogue")
         s["distribution"].append({"name": ws.name, "access_url": ws.as_uri(), "media_type": "application/zip", "checksum": checksum(digest or ws_sha)})
         rewrite(host, "s", s)
         return federate(host, "build", "--no-attestation"), ws, ws_sha
@@ -1629,7 +1679,7 @@ def test_a_member_that_waits_in_a_member_domain_joins_as_that_domain_built_it(fe
     assert {"concept": s_iri + "members/c", "base_iri": c_iri, "proposed": "v2.0.0", "built": "v1.0.0"} in lock["waiting"]
     assert c_iri in graphs_in(host / "snapshot" / "graph.nq")
     r = federate(host, "build", "--verify-only", "--no-attestation")
-    assert r.rc == 0 and "c: v1.0.0 checksum matches" in r.out and "c: v2.0.0 checksum" not in r.out, "the check takes a member domain's members as the build does\n" + r.out
+    assert r.rc == 0 and "c: v1.0.0 checksum matches" in r.out and "c: v2.0.0 checksum" not in r.out, "the check takes a member catalogue's members as the build does\n" + r.out
 
     r, *_ = build_with(digest="0" * 64)
     assert r.rc == 1 and "workspace-v1.zip has sha256" in r.out, r.out
@@ -1764,7 +1814,7 @@ def test_a_member_schema_imports_lokf_and_linkml_names_alone(tmp_path, old, new,
     # XML types a browser runs.
     ("knowledge/assets/ontology.owl", False), ("knowledge/assets/track.gpx", False), ("knowledge/assets/list.xspf", False),
     # The toolkit loads the schema a pyproject.toml names.
-    ("knowledge/pyproject.toml", False), ("knowledge/domain.yaml", False),
+    ("knowledge/pyproject.toml", False), ("knowledge/catalogue.yaml", False),
     ("knowledge/README", False), ("knowledge/glossary/page.html.", False),
 ])
 def test_a_zip_holds_markdown_and_images_alone(tmp_path, entry, taken):
@@ -1826,7 +1876,9 @@ async def main():
         async with ClientSession(r, w) as s:
             init = await s.initialize()
             out["server"], out["instructions"] = init.server_info.name, init.instructions
-            out["tools"] = [t.name for t in (await s.list_tools()).tools]
+            tools = (await s.list_tools()).tools
+            out["tools"] = [t.name for t in tools]
+            out["annotations"] = {t.name: t.annotations.model_dump(by_alias=True, exclude_none=True) if t.annotations else None for t in tools}
             for name, args in json.loads(calls):
                 out["calls"].append(json.loads(text(await s.call_tool(name, args))))
                 if errpath:
@@ -1854,6 +1906,8 @@ def test_mcp_serves_the_index_first_and_each_tool_bounded(federation, tmp_path):
     assert r.rc == 0, r.out
     out = json.loads(r.out)
     assert out["server"] == "lokf-registry" and out["tools"] == ["resolve_iri", "neighbors", "subgraph", "federated_sparql", "read_document"]
+    reads = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
+    assert out["annotations"] == {**{t: reads for t in out["tools"]}, "read_document": {**reads, "openWorldHint": True}}, "every tool says it only reads"
     assert out["instructions"].startswith("The workspace of a LOKF federation") and "# D: the workspace" in out["instructions"], "the index is the server's instructions"
     index, resolved, near, sub, labels, service, doc, traversal, outside, cut, constructed, selected = out["calls"]
     assert index["path"] == "index.md" and index["markdown"].startswith("# D: the workspace")
@@ -2080,7 +2134,7 @@ def test_a_download_is_tried_again_after_a_server_error_and_follows_no_redirect_
 
 
 def test_a_member_at_a_local_path_or_a_private_address_needs_an_opt_in(federation, tmp_path):
-    """A check fetches a member a pull request proposes before any person has read it, so a build reaches local files only with --allow-local, and the host's own network only as a person confirmed on the Domain concept."""
+    """A check fetches a member a pull request proposes before any person has read it, so a build reaches local files only with --allow-local, and the host's own network only as a person confirmed on the Catalogue concept."""
     host, a_iri, b_iri, d_iri = federation["host"], federation["a_iri"], federation["b_iri"], federation["d_iri"]
     r = federate(host, "build", "--no-attestation", local=False)
     assert r.rc == 1 and "needs --allow-local" in r.out, r.out
@@ -2529,7 +2583,7 @@ def released(tmp_path):
                            description='Help a person check the "E" bundle')
     e_zip = tmp_path / "e.zip"
     e_sums = write(tmp_path / "e.zip.sha256", f"{zip_bundle(e_bundle, e_zip)}  e.zip\n")
-    # f's release is a domain in turn: a Domain concept and one member, with
+    # f's release is a domain in turn: a Catalogue concept and one member, with
     # the workspace its build attached, whose lock is f's.
     f_zip, f_sha = domain_zip(tmp_path, "f", "https://f.example/federation/", {"a": github_member("a", "https://f.example/federation/domains/f")})
     f_sums = write(tmp_path / "f.zip.sha256", f"{f_sha}  f.zip\n")
@@ -2745,17 +2799,17 @@ def test_members_add_drafts_a_member_from_a_repository_release(released):
     assert r.rc == 0, r.out
     text = read(host / ".lokf" / "knowledge" / "members" / "f.md")
     fm = yaml.safe_load(text.split("---\n")[1])
-    assert fm["type"] == "MemberDomain" and "It is itself a domain of 1 member, which the build follows." in text, text
+    assert fm["type"] == "MemberCatalogue" and "It is itself a domain of 1 member, which the build follows." in text, text
     assert [d["name"] for d in fm["distribution"]] == ["knowledge-v1.1.0-f.zip", "workspace-v1.1.0.zip"], "a domain's release names its workspace"
     assert "The federation workflow attached its workspace as `workspace-v1.1.0.zip`, whose lock says which release of each member that domain built." in text, text
     assert 'The description in its own index reads "F." It was released at v1.1.0' in text, "a description that ends a sentence keeps its own full stop"
 
 
 def test_members_names_the_workspace_a_member_domain_released(released):
-    """f is a member domain: a move names the workspace its new release carries, and a member at the current release without one gets it in a patch of its own."""
+    """f is a member catalogue: a move names the workspace its new release carries, and a member at the current release without one gets it in a patch of its own."""
     host = released["host"]
     top = "https://d.example/federation/domains/federation"
-    f = github_member("f", top, type="MemberDomain", base_iri="https://f.example/federation/", generated={"by": "process:knowledge-federate", "at": "2026-10-16T10:00:00Z"})
+    f = github_member("f", top, type="MemberCatalogue", base_iri="https://f.example/federation/", generated={"by": "process:knowledge-federate", "at": "2026-10-16T10:00:00Z"})
     rewrite(host, "f", f)
     r = members_run(released, "--dry-run", stdout_only=True)
     assert r.rc == 0, r.out
@@ -2789,7 +2843,7 @@ def test_members_names_the_workspace_a_member_domain_released(released):
 def test_a_member_names_the_files_of_one_release(federation):
     """A workspace from another release of the same repository is refused before anything is fetched."""
     host = federation["host"]
-    fm = github_member("g", federation["d_iri"] + "domains/federation", type="MemberDomain", base_iri="https://g.example/federation/")
+    fm = github_member("g", federation["d_iri"] + "domains/federation", type="MemberCatalogue", base_iri="https://g.example/federation/")
     fm["distribution"].append({"name": "workspace-v1.1.0.zip", "access_url": "https://github.com/acme/g/releases/download/v1.1.0/workspace-v1.1.0.zip",
                                "media_type": "application/zip", "checksum": checksum("0" * 64)})
     rewrite(host, "g", fm)
@@ -3083,3 +3137,44 @@ def test_a_lokf_command_run_in_the_build_s_process_fails_as_a_process_would(tmp_
     assert got["missing"][0] != 0 and "missing" in got["missing"][1], f"validating a missing folder did not fail with its name: {got['missing']}"
     assert got["broken"][0] != 0 and got["broken"][1].strip(), f"validating against a missing schema did not fail with a message: {got['broken']}"
     assert got["cwd_kept"], "the build's working directory was not put back after a command run in another"
+
+
+def test_members_add_types_a_catalogue_by_the_name_the_host_s_vocabulary_has(released):
+    """The script reaches a domain host with a sync, before the host moves to catalogue.yaml by hand, and its schema declares MemberDomain alone until then."""
+    host = released["host"]
+    own = host / ".lokf" / "knowledge" / "domains" / "federation.md"
+    own.write_text(own.read_text(encoding="utf-8").replace("type: Catalogue\n", "type: Domain\n", 1), encoding="utf-8")
+    r = members_run(released, "--add", "acme/f")
+    assert r.rc == 0, r.out
+    created = [op for op in yaml.safe_load(read(host / ".lokf" / "patch.yaml"))["ops"] if op["op"] == "create" and op["path"] == "members/f.md"]
+    assert created and created[0]["frontmatter"]["type"] == "MemberDomain", f"a host still on the old names got a class its schema lacks: {created}"
+
+
+def test_the_build_reads_a_catalogue_under_the_schema_s_old_names(tmp_path, federation):
+    """A zip released before the schema was named catalogue.yaml types its concepts Domain and MemberDomain, and a host migrates to the new names by hand: the build reads both names in the host's own bundle and in a member's zip, and moved.rq lists a member of either type."""
+    f = federation
+    host, top = f["host"], f["d_iri"] + "domains/federation"
+    own = host / ".lokf" / "knowledge" / "domains" / "federation.md"
+    own.write_text(own.read_text(encoding="utf-8").replace("type: Catalogue\n", "type: Domain\n", 1), encoding="utf-8")
+    c_iri, s_iri = "https://c.example/knowledge/", "https://s.example/federation/"
+    c = make_bundle(tmp_path / "c", c_iri, "C", {"glossary/third.md": {"type": "GlossaryTerm", "title": "Third", "description": "A third term.", "resource": "https://example.test/c"}})
+    c_zip = tmp_path / "c.zip"
+    c_sha = zip_bundle(c, c_zip)
+    old = {"domains/s.md": {"type": "Domain", "title": "s domain", "description": "A domain.", "resource": "https://example.test/s", "unowned_targets": "fail"},
+           "members/c.md": member("c", c_iri, c_zip, c_sha, s_iri + "domains/s")}
+    s_zip = tmp_path / "s.zip"
+    s_sha = zip_bundle(make_bundle(tmp_path / "s-domain", s_iri, "S", old), s_zip)
+    s_md = host / ".lokf" / "knowledge" / "members" / "s.md"
+    write(s_md, frontmatter(**member("s", s_iri, s_zip, s_sha, top, kind="MemberDomain")) + "\n# Overview\n\nS.\n")
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0 and "s: a domain of 1 members, followed" in r.out and "type the concept MemberCatalogue" not in r.out, r.out
+    lock = yaml.safe_load((host / "snapshot" / "workspace.lock.yaml").read_text(encoding="utf-8"))
+    kinds = {m["base_iri"]: m["kind"] for m in lock["members"]}
+    assert kinds[s_iri] == "domain" and kinds[c_iri] == "bundle", kinds
+    # Edited since the confirmation, so moved.rq lists it, under the old type name as under the new.
+    edited = {"generated": {"by": "process:librarian", "at": "2026-01-03T00:00:00Z"}, "verified": [{"by": "human:noel", "at": "2026-01-02T00:00:00Z"}]}
+    write(s_md, frontmatter(**member("s", s_iri, s_zip, s_sha, top, kind="MemberDomain") | edited) + "\n# Overview\n\nS.\n")
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0, r.out
+    r = federate(host, "query", "moved.rq")
+    assert r.rc == 0 and [line for line in r.out.splitlines() if line.split("\t")[0].rstrip(">").endswith("/members/s")], r.out

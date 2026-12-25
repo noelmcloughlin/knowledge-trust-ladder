@@ -289,19 +289,25 @@ function toutc(y, mo, d, h, mi, s, sign, oh, om,   tot) {
 # an offset of hours and minutes parted by a colon. RFC 3339 lets T and Z be
 # lower case. No other form reads: a day the calendar lacks, an hour past 23,
 # a minute or a second past 59, a time with no seconds, an offset with no
-# colon, a year before 1 or past 9999, in UTC too. A fraction of a second is
-# cut, so two times compare to the second.
-function norm(v,   off) {
+# colon, a year before 1 or past 9999, in UTC too. The digits of a fraction
+# of a second, the first six, which are all lokf keeps, follow the Z, with
+# no zero at their end, so two times still compare as strings: 10:00:00Z
+# sorts before 10:00:00Z5, half a second later.
+# rfc3339() writes such a time back as RFC 3339 does.
+function norm(v,   off, f) {
   v = toupper(v); if (!real(v) || v ~ /^0000/) return ""
   if (v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return v "T00:00:00Z"
   if (v !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$/) return ""
-  if (v ~ /Z$/) return substr(v, 1, 19) "Z"
+  f = ""; if (substr(v, 20, 1) == ".") { f = substr(v, 21); sub(/[^0-9].*$/, "", f); f = substr(f, 1, 6); sub(/0+$/, "", f) }
+  if (v ~ /Z$/) return substr(v, 1, 19) "Z" f
   # An offset, as date -u -Iseconds and Python isoformat write one: +00:00.
   off = substr(v, length(v) - 5)
   v = toutc(substr(v, 1, 4) + 0, substr(v, 6, 2) + 0, substr(v, 9, 2) + 0, substr(v, 12, 2) + 0, substr(v, 15, 2) + 0, substr(v, 18, 2) + 0, \
             (substr(off, 1, 1) == "-") ? -1 : 1, substr(off, 2, 2) + 0, substr(off, 5, 2) + 0)
-  return (v ~ /^[0-9][0-9][0-9][0-9]-/ && v !~ /^0000/) ? v : ""
+  return (v ~ /^[0-9][0-9][0-9][0-9]-/ && v !~ /^0000/) ? v f : ""
 }
+# A time as norm() writes it, back in the shape RFC 3339 gives it.
+function rfc3339(t,  f) { if (t !~ /Z[0-9]+$/) return t; f = t; sub(/^[^Z]*Z/, "", f); return substr(t, 1, 19) "." f "Z" }
 # Whether a plain value is one that YAML 1.2 reads as a number or a boolean.
 function notext(v) { return v ~ /^([-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)|true|True|TRUE|false|False|FALSE)$/ }
 # An actor as OKF 0.3 section 7 writes one and lokf reads it: <scheme>:<id>,
@@ -574,12 +580,13 @@ function finish() {
   # a date, a day the calendar lacks included, stays as written, and the
   # labels count it as past, since OKF 0.3 never reads it as fresh. Its round
   # brackets become spaces, so that it cannot pass for the path of a concept
-  # in a label line, and the spaces at its ends go. A null or empty value is
-  # not a review date.
+  # in a label line, and the spaces at its ends go. What is left may read as
+  # a date where the value did not, so it is shown in quotes and stays
+  # unread. A null or empty value is not a review date.
   st = norm(stale)
   if (st != "" && real(st)) st = substr(st, 1, 10)
   else if (blank(staleraw)) st = ""
-  else { st = stale; gsub(/[\t()]/, " ", st); gsub(/  +/, " ", st); if (st ~ /[^ ]/) { sub(/^ /, "", st); sub(/ $/, "", st) } }
+  else { st = stale; gsub(/[\t()]/, " ", st); gsub(/  +/, " ", st); if (st ~ /[^ ]/) { sub(/^ /, "", st); sub(/ $/, "", st) }; if (norm(st) != "") st = "\"" st "\"" }
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
@@ -597,8 +604,8 @@ function finish() {
   for (i = 1; i <= hm; i++) chk[hum[i]] = (i == 1 ? "first" : (eby[hum[i]] == eby[hum[1]] ? "same-person" : "second-person"))
   for (i = 2; i <= vn; i++) { k = ord[i]; j = i - 1; while (j > 0 && shown[ord[j]] > shown[k]) { ord[j + 1] = ord[j]; j-- } ord[j + 1] = k }
   head = "V\t" cell(path) "\t" cell(ctype) "\t" cell(status) "\t" cell(st != "" ? st : stale) "\t" cell(topres != "" ? topres : firstres) "\t"
-  if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? made_at : made_raw) "\t" cell(made_rev) "\t"
-  for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(shown[k]) "\t" cell(erev[k]) "\t" chk[k] }
+  if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? rfc3339(made_at) : made_raw) "\t" cell(made_rev) "\t"
+  for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(eat[k] != "" ? rfc3339(eat[k]) : eraw[k]) "\t" cell(erev[k]) "\t" chk[k] }
   if (!hasgen && vn == 0) print head "\t\t\t\t"
 }'
 
@@ -1241,6 +1248,9 @@ waiting_feedback() {  # the count ktl-curator and knowledge-feedback.sh use; no 
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 label_fn='
 function day(t) { return substr(t, 1, 10) }
+# A time of a C line, in the shape RFC 3339 gives it: knowledge-report.sh
+# writes the digits of a fraction of a second after the Z, so times sort.
+function stamp(t,  f) { if (t !~ /Z[0-9]+$/) return t; f = t; sub(/^[^Z]*Z/, "", f); return substr(t, 1, 19) "." f "Z" }
 # A review date that does not read as a day of the calendar is never fresh
 # (OKF 0.3, 5.5).
 function dated(t,  y, m, d, n) {
@@ -1257,7 +1267,7 @@ function rung() { if ($4 == "deprecated") return "retired"; if (edited()) return
 # The words for the lowest rung: where automation checked an earlier text,
 # they say when it checked and when the text changed since.
 function unchecked() {
-  if ($8 == "" && $11 != "" && $7 != "" && $11 < $7) return "edited since automation last checked it (checked " (day($7) == day($11) ? $11 : day($11)) ", edited " (day($7) == day($11) ? $7 : day($7)) ")"
+  if ($8 == "" && $11 != "" && $7 != "" && $11 < $7) return "edited since automation last checked it (checked " (day($7) == day($11) ? stamp($11) : day($11)) ", edited " (day($7) == day($11) ? stamp($7) : day($7)) ")"
   return "nobody has checked this yet"
 }
 function who(a) { if (a == "process:ktl-librarian") return "the librarian"; if (a == "process:ktl-curator") return "the curator"; sub(/^(human|process):/, "", a); return a }
@@ -1280,13 +1290,20 @@ function otherstatus(  v) {
   v = $4; if (v == "" || v == "draft" || v == "stable" || v == "deprecated") return ""
   return "status " (v ~ /^[A-Za-z0-9._-]+$/ && length(v) <= 40 ? v : "that does not read")
 }
+# A successor is named only when its path holds no round bracket and no
+# control character, for the same reason as a revision below. The range is
+# written out, since an awk without POSIX classes reads [[:cntrl:]] as a set
+# of letters.
+function nameable(p) { return p !~ /[()]/ && p !~ /[\001-\037\177]/ }
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.
+
 function label(  s, r, o) {
   r = rung()
   if (r == "retired") return "retired"
-  if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? $8 : day($8)) ", edited " (day($7) == day($8) ? $7 : day($7)) ")"
+  if (r == "edited") s = "edited since a person last confirmed it (confirmed " (day($7) == day($8) ? stamp($8) : day($8)) ", edited " (day($7) == day($8) ? stamp($7) : day($7)) ")"
+
   else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
   else s = unchecked()
@@ -1334,13 +1351,29 @@ bundle_legacy() {
 #   - an IRI under base_iri, by the path after it;
 #   - any other IRI, as written;
 #   - a relative path, from the root of the bundle and then from the folder
-#     of the citing concept.
+#     of the citing concept, with each `..` taken back a folder, and never
+#     out of the bundle.
+# A path loses its fragment and its query, and a percent-encoded printable
+# ASCII character in it is decoded, as OKF 0.3 section 6 reads a link. Any
+# other percent sequence stays as written. A path that names no file names
+# no concept: an empty one, one that ends in a slash, `.` or `..`, and one
+# that starts with `//`, the address of another host.
 # A concept's id is its `id`, or base_iri and its path without `.md`. The
 # caller sets `base` and fills `order`, `nc` and `cid`, then calls ids().
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 resolve_fn='
 function ids(  i, p, id) { for (i = 1; i <= nc; i++) { p = order[i]; id = cid[p]; if (id == "") { id = p; sub(/\.md$/, "", id); id = base id }; byid[id] = p } }
-function cut(v,  i) { i = index(v, "#"); return i ? substr(v, 1, i - 1) : v }
+function cut(v,  i, h, n, out) {
+  i = index(v, "#"); if (i) v = substr(v, 1, i - 1)
+  i = index(v, "?"); if (i) v = substr(v, 1, i - 1)
+  out = ""
+  while ((i = index(v, "%")) > 0) {
+    h = toupper(substr(v, i + 1, 2)); n = index("0123456789ABCDEF", substr(h, 1, 1)) * 16 + index("0123456789ABCDEF", substr(h, 2, 1)) - 17
+    if (h !~ /^[0-9A-F][0-9A-F]$/ || n < 32 || n > 126) { out = out substr(v, 1, i); v = substr(v, i + 1); continue }
+    out = out substr(v, 1, i - 1) sprintf("%c", n); v = substr(v, i + 3)
+  }
+  return out v
+}
 function find(id) { return (id in byid) ? byid[id] : "" }
 function resolve(v, from,  d, r) {
   if (v in byid) return byid[v]
@@ -1350,9 +1383,10 @@ function resolve(v, from,  d, r) {
     return find(base v)
   }
   if (base == "") return ""
-  v = cut(v); sub(/^\//, "", v); sub(/\.md$/, "", v)
-  r = find(base v); if (r != "") return r
-  d = from; if (sub(/\/[^\/]*$/, "", d)) return find(base d "/" v)
+  v = cut(v); if (v ~ /^\/\// || v ~ /(^|\/)\.?\.?$/) return ""
+  sub(/^\//, "", v)
+  r = inside(v); if (r != "") { sub(/\.md$/, "", r); r = find(base r); if (r != "") return r }
+  d = from; if (sub(/\/[^\/]*$/, "", d) && (r = inside(d "/" v)) != "") { sub(/\.md$/, "", r); return find(base r) }
   return ""
 }
 # A superseded_by path, as OKF 0.3 section 6 resolves one and lokf reads it:
@@ -1427,16 +1461,12 @@ disputed() {
 
 labels() {  # [<path>...]
   { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v want="$*" -v dir="$bundle" "$label_fn"'
-  function held(p,  line, there) {
-    if (p !~ /^[a-z0-9][a-z0-9._\/-]*\.md$/ || p ~ /\.\./) return 0
-    there = (getline line < (dir "/" p)); close(dir "/" p); return there >= 0
-  }
   BEGIN { nw = split(want, w, " "); for (i = 1; i <= nw; i++) pick[w[i]] = 1 }
   $1 == "S" { if (!($2 in after)) after[$2] = $3; next }
   $1 == "G" { if (!($2 in disp)) disp[$2] = $3; next }
   $1 != "C" { next }
   nw && !($2 in pick) { next }
-  { s = label(); if ($4 == "deprecated" && ($2 in after) && after[$2] != $2 && held(after[$2])) s = s ", replaced by " after[$2]
+  { s = label(); if ($4 == "deprecated" && ($2 in after) && after[$2] != $2 && nameable(after[$2])) s = s ", replaced by " after[$2]
     if ($4 != "deprecated" && ($2 in disp)) s = s ", a reader disputed this on " disp[$2]
     seen[$2] = 1; print "- " $3 " (" $2 ") - " s }
   END { for (i = 1; i <= nw; i++) if (!(w[i] in seen)) print "- " w[i] " - no such concept in this bundle" }'
@@ -1447,13 +1477,9 @@ labels() {  # [<path>...]
 # successor, as `labels` prints it.
 unconfirmed_successors() {
   { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v dir="$bundle" "$label_fn"'
-  function held(p,  line, there) {
-    if (p !~ /^[a-z0-9][a-z0-9._\/-]*\.md$/ || p ~ /\.\./) return 0
-    there = (getline line < (dir "/" p)); close(dir "/" p); return there >= 0
-  }
   function full(p,  s) {  # the label `labels` prints for the concept at row p
     $0 = row[p]; s = label()
-    if ($4 == "deprecated" && (p in after) && after[p] != p && held(after[p])) s = s ", replaced by " after[p]
+    if ($4 == "deprecated" && (p in after) && after[p] != p && nameable(after[p])) s = s ", replaced by " after[p]
     if ($4 != "deprecated" && (p in disp)) s = s ", a reader disputed this on " disp[p]
     return s
   }

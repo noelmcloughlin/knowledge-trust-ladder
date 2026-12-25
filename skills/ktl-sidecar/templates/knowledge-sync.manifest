@@ -17,6 +17,14 @@
 #   titled <template> <copy>
 #       As copy, but the host keeps its own first line, which names the
 #       host, and its own `schema :=` line, which names its domain vocabulary.
+#   chosen <template> <copy> [<earlier copy>...]
+#       As copy, for a vocabulary the sidecar ships. A host that lacks the
+#       copy, and that an always or a needs line would give it, gets it
+#       only where the `schema :=` line of its justfile names no other
+#       file: that line names the vocabulary its bundle validates against,
+#       and the sync does not add a second one. A host that holds an
+#       <earlier copy>, the vocabulary under a name it had before, has it
+#       already and gets no second file. The host is told instead.
 #   pinned <template> <copy>
 #       The host keeps the file and its own lines: name, description, index
 #       and the rest. The template's `requires-python` and its lokf and
@@ -36,9 +44,9 @@
 #       schema becomes the template's line, which names the commit tagged
 #       with the lokf floor, where the host's floor is the release's once
 #       the pinned rule has run and the link is a list item of its own.
-#       Otherwise a link that does not name the floor's commit is
-#       reported. The copy is .lokf/README.md, and a host that lacks it
-#       gets none.
+#       Otherwise the link is reported where it does not name the floor's
+#       commit, or where the floor cannot be read. The copy is
+#       .lokf/README.md, and a host that lacks it gets none.
 #   always <template> <step>
 #       ktl-sidecar's <step> installs the template on every host, whatever
 #       else the host chose, so a host that lacks the copy gets it.
@@ -80,7 +88,7 @@ copy   github/knowledge-ingest.yaml            .github/workflows/knowledge-inges
 copy   github/knowledge-ingest-pull-request.md .github/PULL_REQUEST_TEMPLATE/knowledge-ingest.md
 copy   scripts/knowledge-ingest.sh             .lokf/scripts/knowledge-ingest.sh
 copy   scripts/knowledge-ingest.py             .lokf/scripts/knowledge-ingest.py
-copy   domain.yaml                             .lokf/schema/domain.yaml
+chosen catalogue.yaml                          .lokf/schema/catalogue.yaml .lokf/schema/domain.yaml .lokf/domain.yaml
 copy   m365/knowledge-m365.sh                  .lokf/m365/knowledge-m365.sh
 copy   m365/ktl-docent-m365.md                 .lokf/m365/ktl-docent-m365.md
 copy   gitattributes                           .lokf/.gitattributes
@@ -115,7 +123,7 @@ needs scripts/knowledge-apply.py            .lokf/scripts/knowledge-librarian.sh
 needs scripts/knowledge-apply.py            .lokf/scripts/knowledge-apply.sh             cannot run without it
 needs scripts/knowledge-conventions.py      .lokf/scripts/knowledge-conventions.sh       cannot run without it
 needs scripts/knowledge-federate.py         .github/workflows/knowledge-federation.yaml  cannot run without it
-needs domain.yaml                           .github/workflows/knowledge-federation.yaml  cannot run without it
+needs catalogue.yaml                        .github/workflows/knowledge-federation.yaml  cannot run without it
 needs github/knowledge-sync.yaml            .github/workflows/knowledge-librarian.yaml   installs the skill from the ktl pin, which only this keeps current
 needs scripts/knowledge-sync.sh             .github/workflows/knowledge-librarian.yaml   installs the skill from the ktl pin, which only this keeps current
 needs scripts/knowledge-sync.sh             .github/workflows/knowledge-sync.yaml        cannot run without it

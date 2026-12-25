@@ -1063,7 +1063,7 @@ License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
         <title id="archify-diagram-title">How the workspace stays current</title>
-        <desc id="archify-diagram-description">A release of the top domain starts the build, which does not run an agent. It resolves, verifies, registers and exports, loads one named graph per bundle, gates the links between bundles, and swaps by two renames. A failed check stops the job, and the old workspace stays. A member that cannot be fetched is held at its last good state. Readers use SPARQL or MCP.</desc>
+        <desc id="archify-diagram-description">A release of the top catalogue starts the build, which does not run an agent. It resolves, verifies, registers and exports, loads one named graph per bundle, gates the links between bundles, and swaps by two renames. A failed check stops the job, and the old workspace stays. A member that cannot be fetched is held at its last good state. Readers use SPARQL or MCP.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -1149,15 +1149,15 @@ opened. The complete license is preserved in
         <path data-edge-from="swap" data-edge-to="snapshot" data-edge-key="11" data-edge-id="swapped" data-edge-role="" data-composition-points="949.2,393;949.2,589" d="M 949.2 393 L 949.2 589" class="a-emphasis" data-animate="edge" style="--step: 12;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
 
         <!-- Nodes -->
-        <g id="node-release" data-node-id="release" data-node-label="Release published" tabindex="0" role="button" aria-label="Focus Release published, the top domain's, or a webhook, Releases" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="the top domain's, or a webhook" data-node-context="Releases">
-          <title>Release published · the top domain's, or a webhook · Releases</title>
-          <rect x="66.80000000000001" y="93" width="152" height="52" rx="8" class="c-mask"/>
-          <rect x="66.80000000000001" y="93" width="152" height="52" rx="8" class="c-cloud" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(72.80000000000001 99) scale(0.6875)">
+        <g id="node-release" data-node-id="release" data-node-label="Release published" tabindex="0" role="button" aria-label="Focus Release published, the top catalogue's, or a webhook, Releases" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="the top catalogue's, or a webhook" data-node-context="Releases">
+          <title>Release published · the top catalogue's, or a webhook · Releases</title>
+          <rect x="58.80000000000001" y="93" width="168" height="52" rx="8" class="c-mask"/>
+          <rect x="58.80000000000001" y="93" width="168" height="52" rx="8" class="c-cloud" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(64.80000000000001 99) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
           <text data-node-label="" x="142.8" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Release published</text>
-          <text x="142.8" y="137.3" class="t-muted" font-size="8" text-anchor="middle">the top domain's, or a webhook</text>
+          <text x="142.8" y="137.3" class="t-muted" font-size="8" text-anchor="middle">the top catalogue's, or a webhook</text>
         </g>
 
         <g id="node-held" data-node-id="held" data-node-label="Held at last good state" tabindex="0" role="button" aria-label="Focus Held at last good state, as the previous workspace holds it, Unreachable" aria-pressed="false" data-node-kind="security" data-node-sublabel="as the previous workspace holds it" data-node-context="Unreachable">

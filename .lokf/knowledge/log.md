@@ -1,5 +1,16 @@
 # Change Log
 
+## 2026-12-25
+
+* **Changed**: Threat model names the sync workflow's `lock` job, which resolves the patch's lock again so that `publish` does not run uv, as `knowledge-sync.yaml` has it. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: ktl-sidecar skill gives the sync workflow its four jobs, with the lock check in `lock` and not in `publish`, and the build's swap its two renames, as `knowledge-sync.yaml` and `knowledge-federate.py` have them. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: ktl-librarian skill names the pen's limit of ten deletions to a patch, as `references/patch.md` now lists it. Edited since a person confirmed it; the label says so until the curator looks again.
+
+## 2026-12-24
+
+* **Changed**: the federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, as ktl-sidecar's templates, `docs/federation.md` and the curator's `domain-bundle.md` now say. `explanation/domain-schemas.md`, `policies/threat-model.md`, `playbooks/knowledge-sources.md`, `playbooks/ktl-sidecar-skill.md`, `playbooks/ktl-docent-skill.md` and `playbooks/website.md` were edited since a person confirmed them; each label says so until the curator looks again.
+* **Changed**: concepts now say what the follow-up fixes changed: domain catalogues, run records with no pull request, no federation nudge, the lokf 0.12.0 floor, Retire's `superseded_by`, the test pins and the fourth site build. `playbooks/ktl-sidecar-skill.md`, `playbooks/ktl-librarian-skill.md`, `explanation/skillwiki.md` and `playbooks/website.md` were edited since a person confirmed them; each label says so until the curator looks again.
+
 ## 2026-12-17
 
 * **Changed**: ktl-website skill names the `exhibit.json` card and quotes the skill's present sentence on the navigation. Its description says that the build needs npm.
@@ -130,7 +141,7 @@
 * **Changed**: Skills repositories: the docent now has a row for "which skill should I use?" and tells a skill's concept by its `SKILL.md` resource, and a fault in the host's own text is no longer listed as remaining, as `docs/skills-repositories.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: ktl-librarian: the version check asks the index `uv sync` reads through `uv lock --dry-run`, and the W012 note names the v0.10.0 commit and wheel, as `SKILL.md` and `references/audit.md` say. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: LOKF toolkit: the floor is 0.10.0, the no-Python schema and the cited `cli.py` move to the v0.10.0 commit, and the version check asks the index `uv sync` reads, as `skills/ktl-sidecar/templates/pyproject.toml` and ktl-librarian's `SKILL.md` say.
-* **Curation**: human:noelmcloughlin corrected 1 concept (the Revision paragraph of the ktl-curator skill now names the `sha256:` pin and says the report compares the resource only) and copied the successor of 1 retired concept, [When the built-in vocabulary stops fitting: domain vocabularies](../explanation/domain-schemas.md), from its `**Deprecation**` line into its `isReplacedBy`: [When the built-in vocabulary stops fitting: domain vocabularies](../explanation/domain-vocabularies.md).
+* **Curation**: human:noelmcloughlin corrected 1 concept (the Revision paragraph of the ktl-curator skill now names the `sha256:` pin and says the report compares the resource only) and copied the successor of 1 retired concept, [When the built-in vocabulary stops fitting: domain vocabularies](explanation/domain-schemas.md), from its `**Deprecation**` line into its `isReplacedBy`: [When the built-in vocabulary stops fitting: domain vocabularies](explanation/domain-vocabularies.md).
 * **Changed**: Trust label says the report reads a retired concept's successor from its `isReplacedBy`, and from the `**Deprecation**` line in `log.md` when the field names none, from `skills/ktl-curator/references/trust-fields.md`. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the docent playbook says a retired concept's label names the successor its `isReplacedBy` gives before the one the `**Deprecation**` line links, from `skills/ktl-docent/references/answering.md`. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the SkillWiki explanation says ktl-curator writes a retired concept's successor in `isReplacedBy` as well as in the log line, as `docs/how-it-works.md` now does. Edited since a person confirmed it; the label says so until the curator looks again.
@@ -337,7 +348,7 @@
 ## 2026-11-12
 
 * **Curation**: human:noelmcloughlin confirmed 3 concepts, corrected 1, sent 2 back, retired 1 and left 1 for later. They cleared their "rewrite as needed" notes on Domain schemas and the ktl-curator skill.
-* **Deprecation**: [When the built-in vocabulary stops fitting: domain vocabularies](../explanation/domain-schemas.md) retired - replaced by [When the built-in vocabulary stops fitting: domain vocabularies](../explanation/domain-vocabularies.md).
+* **Deprecation**: [When the built-in vocabulary stops fitting: domain vocabularies](explanation/domain-schemas.md) retired - replaced by [When the built-in vocabulary stops fitting: domain vocabularies](explanation/domain-vocabularies.md).
 * **Added**: When the built-in vocabulary stops fitting: domain vocabularies, the explanation `explanation/domain-schemas.md` held, now at a path that names its term. The old concept stays until a person retires it and names this one as its successor.
 * **Changed**: concepts that linked the domain-vocabulary explanation link `explanation/domain-vocabularies.md`, its new path.
 * **Changed**: concepts that linked the domain-vocabulary explanation link `explanation/domain-vocabularies.md`, its new path. `playbooks/knowledge-sources.md` was edited since a person confirmed it; the label says so until the curator looks again.

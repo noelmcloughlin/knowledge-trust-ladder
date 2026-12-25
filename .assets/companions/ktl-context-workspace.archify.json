@@ -7,13 +7,13 @@
     "quality_profile": "showcase",
     "locale": "en",
     "translations": {
-      "diagram.description.workflow": "A release of the top domain starts the build, which does not run an agent. It resolves, verifies, registers and exports, loads one named graph per bundle, gates the links between bundles, and swaps by two renames. A failed check stops the job, and the old workspace stays. A member that cannot be fetched is held at its last good state. Readers use SPARQL or MCP."
+      "diagram.description.workflow": "A release of the top catalogue starts the build, which does not run an agent. It resolves, verifies, registers and exports, loads one named graph per bundle, gates the links between bundles, and swaps by two renames. A failed check stops the job, and the old workspace stays. A member that cannot be fetched is held at its last good state. Readers use SPARQL or MCP."
     },
     "repository": {
       "url": "https://github.com/noelmcloughlin/knowledge-trust-ladder.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "2df7b5d1a6ca43c340ea4d7efc0a94af2bdcb06a"
+      "revision": "313410e12a650bbbab22be8c284aace1ae93d62f"
     },
     "legend": {
       "entries": {
@@ -75,7 +75,7 @@
       "col": 0,
       "type": "cloud",
       "label": "Release published",
-      "sublabel": "the top domain's, or a webhook",
+      "sublabel": "the top catalogue's, or a webhook",
       "sources": [
         {
           "path": "skills/ktl-sidecar/templates/github/knowledge-federation.yaml",
@@ -99,7 +99,7 @@
       "sources": [
         {
           "path": "skills/ktl-sidecar/templates/scripts/knowledge-federate.py",
-          "line": 2069,
+          "line": 2113,
           "label": "1. Resolve"
         },
         {
@@ -150,7 +150,7 @@
       "sources": [
         {
           "path": "skills/ktl-sidecar/templates/scripts/knowledge-federate.py",
-          "line": 2260,
+          "line": 2304,
           "label": "2. Register and export"
         },
         {
@@ -170,7 +170,7 @@
       "sources": [
         {
           "path": "skills/ktl-sidecar/templates/scripts/knowledge-federate.py",
-          "line": 2338,
+          "line": 2382,
           "label": "3. Load"
         },
         {
@@ -190,7 +190,7 @@
       "sources": [
         {
           "path": "skills/ktl-sidecar/templates/scripts/knowledge-federate.py",
-          "line": 2375,
+          "line": 2419,
           "label": "4. Gate"
         },
         {
@@ -210,7 +210,7 @@
       "sources": [
         {
           "path": "skills/ktl-sidecar/templates/scripts/knowledge-federate.py",
-          "line": 2474,
+          "line": 2518,
           "label": "6. Swap"
         },
         {
@@ -374,7 +374,7 @@
       "dot": "rose",
       "title": "The build does not run an agent",
       "items": [
-        "A release of the top domain starts it; a webhook can dispatch it too",
+        "A release of the top catalogue starts it; a webhook can dispatch it too",
         "A member's new release waits until a person confirms the member concept that names it",
         "A reader that opens the workspace between the two renames finds none, and tries again"
       ]

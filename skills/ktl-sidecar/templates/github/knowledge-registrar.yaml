@@ -39,7 +39,8 @@ on:
       - "knowledge_bundle/**" # the bundle's second name: a link by default, a real folder on a host rearranged by hand
       - ".github/workflows/knowledge-registrar.yaml"
   schedule:
-    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+    # Away from the start of the hour, when GitHub delays scheduled runs most.
+    - cron: "17 6 * * 1" # Mondays at 06:17 UTC
   workflow_dispatch:
 
 # Least-privilege default: no token scope unless a job opts in, the
@@ -61,7 +62,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -217,7 +218,7 @@ jobs:
       actors: ${{ steps.check.outputs.actors }}
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -545,7 +546,7 @@ jobs:
             # A GitHub login is letters, digits and hyphens; the schema's actor
             # pattern accepts more, and an id nobody can be looked up under
             # must not read as a person's confirmation.
-            if ! printf '%s\n' "$actor" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+            if ! grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$' <<< "$actor"; then
               echo "unbacked: human:${actor} is not a login this gate can check (letters, digits, . _ - only)."
               unbacked+=("$actor")
               continue
@@ -693,7 +694,7 @@ jobs:
     environment: ${{ vars.KNOWLEDGE_CURATION_ENVIRONMENT }}
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 

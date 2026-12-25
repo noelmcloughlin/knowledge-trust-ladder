@@ -2,7 +2,7 @@
 type: Explanation
 id: https://w3id.org/ktl/knowledge/explanation/domain-schemas
 title: "When the built-in vocabulary stops fitting: domain vocabularies"
-description: "How a bundle in a specialised or regulated domain goes beyond LOKF's core classes: the signs a domain vocabulary is due, a LinkML file importing LOKF's, kept in `.lokf/schema/`, named by one `schema` variable in the sidecar's justfile and checked with `lokf validate --schema`, a copy adapted there from a LinkML project's domain schema, the `domain.yaml` the sidecar ships for a bundle that federates other bundles, reusing a domain's own schema such as the AI Risk Ontology through `lokf adapt`, the Microsoft 365 identity shape held in reserve, and who raises, decides and applies it."
+description: "How a bundle in a specialised or regulated domain goes beyond LOKF's core classes: the signs a domain vocabulary is due, a LinkML file importing LOKF's, kept in `.lokf/schema/`, named by one `schema` variable in the sidecar's justfile and checked with `lokf validate --schema`, a copy adapted there from a LinkML project's domain schema, the `catalogue.yaml` the sidecar ships for a bundle that federates other bundles, reusing a domain's own schema such as the AI Risk Ontology through `lokf adapt`, the Microsoft 365 identity shape held in reserve, and who raises, decides and applies it."
 genre: explanation
 resource: skills/ktl-curator/references/domain-vocabularies.md
 sources:
@@ -12,7 +12,7 @@ sources:
   - resource: docs/architecture.md
 generated:
   by: process:ktl-librarian
-  at: "2026-11-12T14:46:38Z"
+  at: "2026-12-24T02:45:45Z"
 about: []
 references:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
@@ -54,7 +54,7 @@ When the `lokf` floor moves, or `.lokf/uv.lock` pins another `lokf` release, the
 
 The sidecar already depends on `lokf[build]`, so the LinkML generators are installed and a domain vocabulary costs one file, with nothing new to install. When the classes it needs amount to a model of the domain, that model is worth writing as a domain schema in a project of its own, with lint, tests and a docs site, which the linkml-sidecar skills install beside the bundle or around a schema the repository already holds; their linkml-author skill knows what `lokf validate` expects of a domain vocabulary. From lokf 0.9.0, `convert`, `query`, `serve` and `export` take `--schema` as `validate` does, so the graph names each class and slot the vocabulary declares under its own IRI. A key no schema declares still projects in LOKF's namespace, and from lokf 0.9.0 an undeclared type projects as `lokf:Concept` with the name kept in `schema:additionalType`.
 
-One domain vocabulary ships with the sidecar: `domain.yaml`, in ktl-sidecar's templates, for a bundle whose concepts are other bundles. The curator's `domain-bundle.md` is its page, and ktl-librarian's `references/domain-vocabulary.md` points a domain bundle at both.
+One domain vocabulary ships with the sidecar: `catalogue.yaml`, in ktl-sidecar's templates, for a bundle whose concepts are other bundles. The curator's `domain-bundle.md` is its page, and ktl-librarian's `references/domain-vocabulary.md` points a domain bundle at both.
 
 **When the domain already has a schema**, reuse it rather than re-describe it. For AI governance, the curator's guidance names IBM AI Atlas Nexus's [AI Risk Ontology](https://ibm.github.io/ai-atlas-nexus/ontology/), a LinkML schema covering risks, controls, obligations, taxonomies, incidents and evaluations. It also names [ai-linkmo](https://github.com/noelmcloughlin/ai-linkmo) as a reference implementation over it, with a LOKF sidecar beside it.
 

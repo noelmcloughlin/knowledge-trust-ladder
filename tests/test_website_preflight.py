@@ -280,15 +280,81 @@ def test_finds_a_schema_at_the_root_first_then_in_the_linkml_sidecar(tmp_path):
 
 def test_names_the_schema_site_toml_sets_and_else_the_domain_vocabulary(tmp_path):
     skeleton(tmp_path)
-    write(tmp_path / ".lokf" / "schema" / "domain.yaml", read(TEMPLATES / "domain.yaml"))
+    write(tmp_path / ".lokf" / "schema" / "domain.yaml", read(TEMPLATES / "catalogue.yaml"))
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* a Bundle schema line for \.lokf/schema/domain\.yaml, the domain vocabulary"), (
+        f"preflight did not offer the vocabulary under the name it had before: {result.out}"
+    )
+    write(tmp_path / ".lokf" / "schema" / "catalogue.yaml", read(TEMPLATES / "catalogue.yaml"))
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml .* a Bundle schema line for \.lokf/schema/catalogue\.yaml, the domain vocabulary"), (
         f"preflight did not offer a domain host's vocabulary: {result.out}"
     )
     write(tmp_path / "website" / "hugo.toml", "")
     write(tmp_path / "website" / "site.toml", 'schema = "pkg:acme/schema/acme.yaml"\n')
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^ok      schema +pkg:acme/schema/acme\.yaml: the Schema part"), f"preflight passed over site.toml's schema: {result.out}"
+
+
+def test_names_the_exhibit_the_home_page_leads_with_and_says_it_takes_the_schema_s_place(tmp_path):
+    skeleton(tmp_path)
+    write(tmp_path / "website" / "hugo.toml", "")
+    write(tmp_path / "website" / "site.toml", "")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^info    exhibit +no exhibit\.json - the home page leads with no tool"), result.out
+    for ignored in ("website/exhibit.json", "node_modules/x/exhibit.json", ".cache/exhibit.json"):
+        write(tmp_path / ignored, "{}")
+    write(tmp_path / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus."}')
+    write(tmp_path / "data" / "exhibit.json", "{}")  # a test's data, which the build's search passes over
+    write(tmp_path / "src" / "platform" / "schema" / "platform.yaml", "id: https://acme.example/platform\nname: platform\n")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    exhibit +timetable/exhibit\.json names pages that hold no index\.html and gives no build command - the build stops on it$"), result.out
+    write(tmp_path / "timetable" / "index.html", "<title>Timetable</title>")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it$"), result.out
+    assert matches(result.out, r"^ok      schema +src/platform/schema/platform\.yaml: .*, and the exhibit leads the home page in its place$"), result.out
+    write(tmp_path / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", "build": "bash make.sh"}')
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    exhibit +timetable/exhibit\.json gives a build command and its pages are not built - the build stops on it until site\.toml's exhibit names it, since the site builds the card it names alone$"), result.out
+    assert matches(result.out, r"^ok      schema +.*, and the home page leads with it$"), result.out
+    write(tmp_path / "timetable" / "dist" / "index.html", "<title>Made</title>")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^ok      exhibit +timetable/exhibit\.json: the page /exhibit/, .*, and the home page leads with it$"), result.out
+    write(tmp_path / "tides" / "exhibit.json", '{"title": "Tides", "lead": "The next tide."}')
+    write(tmp_path / "tides" / "index.html", "<title>Tides</title>")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    exhibit +tides/exhibit\.json, timetable/exhibit\.json are each the card of an exhibit - the home page leads with none until site\.toml's exhibit names one$"), result.out
+    assert matches(result.out, r"^ok      schema +.*, and the home page leads with it$"), result.out
+    for setting, line in (("tides/exhibit.json", r"^ok      exhibit +tides/exhibit\.json, which site\.toml's exhibit names"),
+                          ("gone/exhibit.json", r"^warn    exhibit +site\.toml's exhibit names gone/exhibit\.json, which is no file of the repository - the build stops on it$"),
+                          ("none", r"^info    exhibit +site\.toml's exhibit is none")):
+        write(tmp_path / "website" / "site.toml", f'exhibit = "{setting}"\n')
+        result = preflight(tmp_path)
+        assert result and matches(result.out, line), f"{setting}: {result.out}"
+
+
+def test_the_exhibit_line_is_what_the_build_s_own_search_answers(tmp_path):
+    """The preflight asks the copy of exhibit.py the skill ships, so its line agrees with the build on a path git would quote, a card among another card's pages, a card the build stops on, and each form site.toml may write the setting in."""
+    host = skeleton(tmp_path / "host")
+    write(host / "website" / "hugo.toml", "")
+    write(host / "website" / "site.toml", "")
+    Git(host).init()
+    write(host / "café" / "exhibit.json", '{"title": "Menu", "lead": "Today.", "pages": "dist"}')
+    write(host / "café" / "dist" / "index.html", "<title>Menu</title>")
+    write(host / "café" / "dist" / "exhibit.json", '{"lead": "Written by the build."}')
+    write(tmp_path / "elsewhere.json", '{"title": "Outside", "lead": "Not of the repository."}')
+    (host / "linked").mkdir()
+    (host / "linked" / "exhibit.json").symlink_to(tmp_path / "elsewhere.json")
+    result = preflight(host)
+    assert result and matches(result.out, r"^ok      exhibit +café/exhibit\.json: the page /exhibit/"), f"one card, whose pages hold the card its build wrote, beside a link out of the repository: {result.out}"
+    for setting in ('exhibit = "café/exhibit.json" # the demo', "exhibit = 'café/exhibit.json'", '  exhibit = "café/exhibit.json"'):
+        write(host / "website" / "site.toml", f"[params]\n{setting}\n")
+        result = preflight(host)
+        assert result and matches(result.out, r"^ok      exhibit +café/exhibit\.json, which site\.toml's exhibit names"), f"{setting}: {result.out}"
+    write(host / "website" / "site.toml", "")
+    write(host / "café" / "exhibit.json", '{"title": "Menu", "lead": "Today.", "pages": 5}')
+    result = preflight(host)
+    assert result and matches(result.out, r"^warn    exhibit +the exhibit's card café/exhibit\.json .* - the build stops on it$"), f"a card the build stops on: {result.out}"
 
 
 def test_names_a_domain_host_by_its_federation_workflow(tmp_path):

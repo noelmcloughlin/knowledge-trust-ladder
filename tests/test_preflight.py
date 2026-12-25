@@ -15,6 +15,10 @@ run under sh stops on one line that names bash.
 
 The rows the sidecar's prerequisites page must carry for each preflight line
 stay in the contract script: that is a fact about this repository's own pages.
+
+Stand-ins for gh and curl come first on the PATH of every test here, so a
+run asks no forge and no index: gh is logged in as test-person, and every
+address answers.
 """
 
 from __future__ import annotations
@@ -28,6 +32,17 @@ import pytest
 from conftest import REPO, SCRIPTS, TEMPLATES, WORKFLOWS, Git, bash, matches, mirror_uv, run, write
 
 PREFLIGHT = SCRIPTS / "knowledge-preflight.sh"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def no_network(tmp_path_factory):
+    stubs = tmp_path_factory.mktemp("stubs")
+    write(stubs / "gh", '#!/bin/sh\ncase "$1 $2" in\n  "auth status") exit 0 ;;\n  "api user") echo test-person ;;\n  *) exit 1 ;;\nesac\n').chmod(0o755)
+    write(stubs / "curl", "#!/bin/sh\nexit 0\n").chmod(0o755)
+    was = os.environ["PATH"]
+    os.environ["PATH"] = f"{stubs}{os.pathsep}{was}"
+    yield
+    os.environ["PATH"] = was
 
 
 def preflight(*args, cwd=None, env=None):
@@ -61,8 +76,7 @@ def test_names_the_repository_s_own_rules_for_a_commit(tmp_path):
     """A session's own tool may add a trailer to each commit, so the preflight names the files that say how a commit is made here, and says to stop where the two disagree."""
 
     def warned(out):
-        # The identity and network lines each come from a live request, so either may differ between two runs.
-        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"]) and line.split()[1] not in ("identity", "network")]
+        return [line.split()[1] for line in out.splitlines() if line.split()[:1] in (["warn"], ["missing"])]
 
     write(tmp_path / ".lokf" / "knowledge" / "index.md", "# Acme\n")
     result = preflight(tmp_path)
@@ -519,8 +533,8 @@ SCHEMA_FILE = "id: https://acme.example/schema/{0}\nname: {0}\nimports:\n  - lin
 @pytest.mark.parametrize("files, line, want", [
     ({".lokf/acme.yaml": "acme", ".lokf/lokf.yaml": "lokf"}, "acme.yaml", r"^info    schema +schema files at the root of \.lokf/: acme\.yaml lokf\.yaml - git mv them into \.lokf/schema/"),
     ({".lokf/schema/acme.yaml": "acme", ".lokf/schema/lokf.yaml": "lokf"}, "schema/acme.yaml", None),
-    ({".lokf/schema/domain.yaml": "domain", ".lokf/domain.yaml": "domain"}, "domain.yaml", r"^warn    schema +both \.lokf/ and \.lokf/schema/ hold domain\.yaml - keep the copy in schema/, git rm the other"),
-    ({".lokf/schema/domain.yaml": "domain", ".lokf/domain.yaml": "domain", ".lokf/acme.yaml": "acme"}, "schema/domain.yaml", r"^info    schema +schema files at the root of \.lokf/: acme\.yaml - git mv"),
+    ({".lokf/schema/catalogue.yaml": "domain", ".lokf/catalogue.yaml": "domain"}, "catalogue.yaml", r"^warn    schema +both \.lokf/ and \.lokf/schema/ hold catalogue\.yaml - keep the copy in schema/, git rm the other"),
+    ({".lokf/schema/catalogue.yaml": "domain", ".lokf/catalogue.yaml": "domain", ".lokf/acme.yaml": "acme"}, "schema/catalogue.yaml", r"^info    schema +schema files at the root of \.lokf/: acme\.yaml - git mv"),
     ({".lokf/lokf.yaml": "lokf"}, "../.linkml/src/acme/schema/acme.yaml", None),
     ({".lokf/lokf.yaml": "lokf", ".lokf/schema/lokf.yaml": "lokf"}, "../.linkml/src/acme/schema/acme.yaml", None),
 ], ids=["at the root", "in the folder", "a copy left behind", "a stray file beside a copy left behind", "a linkml-sidecar schema", "a linkml-sidecar schema beside a copy in the folder"])
@@ -537,6 +551,34 @@ def test_names_schema_files_outside_the_schema_folder(tmp_path, files, line, wan
     else:
         assert result and matches(result.out, want), f"preflight did not say {want}: {lines}"
         assert not any("ingest.yaml" in l for l in lines), f"preflight read the ingest manifest as a schema file: {lines}"
+
+
+@pytest.mark.parametrize("held, moved, federates, told", [("schema/domain.yaml", False, True, True), ("domain.yaml", False, True, True), ("schema/domain.yaml", True, True, False), ("schema/domain.yaml", False, False, False)],
+                         ids=["in schema/", "at the root of .lokf/", "beside catalogue.yaml", "a host that federates nothing"])
+def test_tells_a_domain_host_that_holds_domain_yaml_and_names_no_vocabulary(tmp_path, held, moved, federates, told):
+    """A domain host may hold the vocabulary under its earlier name while its justfile names none. The sync gives it no catalogue.yaml beside that file, so the preflight says the move is the host's own."""
+    write(tmp_path / ".lokf" / "justfile", 'bundle := "knowledge"\nschema := ""\n')
+    write(tmp_path / ".lokf" / held, SCHEMA_FILE.format("domain"))
+    if moved:
+        write(tmp_path / ".lokf" / "schema" / "catalogue.yaml", SCHEMA_FILE.format("catalogue"))
+    if federates:
+        write(tmp_path / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    result = preflight(tmp_path)
+    said = matches(result.out, rf"^info    schema +\.lokf/{re.escape(held)} is catalogue\.yaml under the name it had before - a sync adds no second vocabulary beside it; move to catalogue\.yaml by hand")
+    assert result and bool(said) == told, f"preflight {'did not name' if told else 'named'} the earlier name: {result.out}"
+
+
+@pytest.mark.parametrize("line, federates, told", [("schema/domain.yaml", True, True), ("domain.yaml", True, True), ("schema/domain.yaml", False, False), ("schema/catalogue.yaml", True, False)],
+                         ids=["a domain host on the earlier name", "at the root of .lokf/", "a host that federates nothing", "a domain host on catalogue.yaml"])
+def test_tells_a_domain_host_that_domain_yaml_is_the_earlier_name(tmp_path, line, federates, told):
+    """The sync adds no second vocabulary beside the one the justfile names, so a domain host still on domain.yaml is told the move is its own."""
+    write(tmp_path / ".lokf" / "justfile", f'bundle := "knowledge"\nschema := "{line}"\n')
+    write(tmp_path / ".lokf" / line, SCHEMA_FILE.format("domain"))
+    if federates:
+        write(tmp_path / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    result = preflight(tmp_path)
+    said = matches(result.out, rf"^info    schema +the justfile's schema line names {re.escape(line)}, the name catalogue\.yaml had before - a sync adds no second vocabulary beside it; move to catalogue\.yaml by hand")
+    assert result and bool(said) == told, f"preflight {'did not name' if told else 'named'} the earlier name: {result.out}"
 
 
 @pytest.mark.parametrize("line, table, warning", [

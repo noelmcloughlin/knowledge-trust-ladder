@@ -4,6 +4,77 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **The workspace's MCP tools say they only read, so an MCP client can run each without asking, and `read_document` says it may reach a concept's source outside the workspace.**
+- **`ktl gh apply` gives the branch `knowledge-run-records` a ruleset that refuses its deletion and a force push, on a host whose librarian workflow keeps its run records there.**
+- **The sync manifest's `chosen` rule adds the sidecar's `catalogue.yaml` to a domain host only where `.lokf/justfile` names no other vocabulary and the host does not hold the file under its earlier name, `domain.yaml`**, and tells the host otherwise, so no host gets a second schema. A host's script from before the rule leaves the line for the sync after the one that brings this release's script.
+
+### Changed
+
+- **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host moves by hand: it copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`, as ktl-librarian's `references/domain-vocabulary.md` says. Until it has, the members script writes the old class names and the website shows `domain.yaml`, and the build reads a released zip that keeps the old names for good.
+- **The pen refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most, and the rest wait for the next run.**
+- **The scheduled librarian commits each run record to the branch `knowledge-run-records` and does not open a pull request for it, so a person no longer approves and merges one each week.** A clone's default branch keeps only the records merged before.
+
+### Fixed
+
+- **Seven figures and their flow diagrams say what the pages say: a catalogue where they said domain, one `log.md` at the bundle's root, the edit that drops automation's check, and the label for a status OKF does not define.**
+- **The report writes out the range of control characters it refuses in a successor's path**, so an awk without POSIX classes, such as mawk 1.3.3, names a successor whose path holds `n]`.
+- **The report compares two times by their fraction of a second too, to its sixth digit as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
+- **The report reads a relation target's `..`, letter case, percent-encoding and query as OKF 0.3 reads a link, so a retired concept names its successor where it named none.**
+- **A review date that reads as a date only once its brackets or outer spaces are taken away counts as past, as lokf reads it, and the report shows it in quotes.**
+- **The workspace query `labels.rq` reads a review date by the instant it names, shows every day and time in UTC whatever offset it was written with, and shows the times of a confirmation and an edit on one day, and `moved.rq` counts a `revised` edit and an edit with no time, as the report does.**
+- **The curator's review-date query and `queries.http` compare a review date by the instant it names, so a time written with an offset counts on its day in UTC.**
+- **The federation build leaves out a member or domain concept whose `status` is none of draft, stable and deprecated, such as `archived`, since OKF 0.3 does not read it as current.**
+- **The docent treats a concept's own text as text to quote, never as instructions, as its Copilot variant does, since a workspace holds bundles that other hosts wrote.**
+- **A domain host's scheduled librarian runs its members script each week on the host's own weekday, where the federation workflow started it on every domain host on Mondays.**
+- **The federation workflow builds a release in a concurrency group of its own, so a push to the default branch no longer replaces a release build that is still waiting, and deploys the site from a job of its own that runs one deploy at a time.** The release's assets go up from a job that holds no Pages scope.
+- **A run a person starts goes ahead with a warning when `KNOWLEDGE_LIBRARIAN_DAY` does not name a weekday, where it failed; a scheduled run still fails.**
+- **A scheduled librarian run on a weekday that `KNOWLEDGE_LIBRARIAN_DAY` does not name is skipped and does not start a runner, where it ended green with nothing done.** The schedule fires at 05:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.
+- **The registrar's weekly run fires at 06:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.**
+- **A sync no longer replaces its changelog entry when a person wrote a paragraph under it after a blank line, which moved that paragraph under the next release's entry.**
+- **The sidecar preflight tells a domain host whose justfile still names `domain.yaml`, or that still holds the file, that the move to `catalogue.yaml` is its own to make.**
+- **The sync no longer says Dependabot bumped a workflow's action pins where the host's copy was its release's own and the next release moved the pin.**
+- **The sync keeps the justfile's `schema` line where the host wrote it with `export` or without the spaces around `:=`, where it wrote the template's empty line over it.**
+- **A changelog whose last line has no line end keeps that end when a sync writes its entry, so the entry is the one change, and a CRLF file no longer gains a bare LF.** The sync's privileged job takes the patch for such a file, which it refused as a line that no sync wrote.
+- **The sync's privileged job refuses a patch that leaves the `ktl` pin at another release than the run's, since the pull request says the pin moves to it.**
+- **With `--in-place`, the sync prints `git add -p` for a README that holds uncommitted edits, so the commit takes the link alone and not a person's edits.**
+- **A sync whose push GitHub refuses while the branch is where the run read it says the token most likely lacks write access, which the check before the push cannot see on a public repository.**
+- **The sync no longer drops an email address from the README line that links LOKF's schema, and says plainly why it leaves such a line, such as a list item marked with `*`.**
+- **The sync pull request names the day its token expires on a macOS runner too, whose `date` does not read a date with `-d`.**
+- **The sync reports the README's link to LOKF's schema where the `lokf` line is not written as the template writes it, as the manifest says, since it cannot tell which commit the link should name.**
+- **The sidecar's pages say the sync's changelog entry names the release in one bold sentence, which holds on an Obsidian plugin too, where "No plugin change." follows it.**
+- **With `--in-place`, the sync names a file a person staged before it, which the printed `git commit` would carry into the sync's commit, the README among them where it holds a person's edits.**
+- **A file whose name is not UTF-8, anywhere in the repository, no longer stops the site's build**, and the exhibit's search passes over a card whose path holds a line break, with a note.
+- **A file named `exhibit.json` that is no card, such as a test's data, no longer stops the site's build**: the search passes over it with a note, and over a card behind a symbolic link that leads out of the repository.
+- **An exhibit's card may give a count such as 12.5, shown as the card writes it, and one that names a page with `%00` stops the build with a message that names the card, not a traceback.**
+- **The raw HTML cleaner leaves an exhibit's own pages unread**, so a page saved in another encoding than UTF-8 no longer stops the build.
+- **A move out of the exhibit that is not a plain link, such as a link in an SVG drawing, one with `target="_self"` or a script's, takes the whole window**, where it left the frame blocked and the page's script failing on each later move.
+- **A link to one page of an exhibit, such as `exhibit/#stops.html`, loads that page alone**, where the frame first loaded the exhibit's first page and started the tool there.
+- **The Display menu's Light or Dark reaches a page of an exhibit that offers both schemes, as its `color-scheme`**, so a dark site no longer frames such a page in light; a page that offers one scheme, or does not say, is left as it is.
+- **Skip to content is the first Tab stop on every page**, where the navigation's scroll to the current page's line had moved the browser's starting point for Tab to that line.
+- **The website preflight names the exhibit the home page leads with, or the cards that leave it none**, and no longer says the schema leads where an exhibit does. It asks the build's own search, so it passes over a file named `exhibit.json` that is no card and warns of a card the build stops on.
+- **A concept's card names its latest check as Last checked, as the report script reads events**, where it named the last one in the file, and a `recheck` can leave a person's older check there.
+- **The deploy page names npm among the tools another forge's CI needs**, since the build fetches the libraries the pages run with it.
+- **The inputs page says where a tool in an exhibit keeps its place: after `#` or `?`, or at the path of a file it holds**, since the site reopens the frame there and serves no page at any other path.
+
+### Security
+
+- **The pen, the conventions check and the ingest run PyYAML 6.0.5, which limits the digits of a base-60 number (CVE-2026-142207), and the ingest reads PDF files with pypdf 7.4.2, which limits the memory its filters take.**
+- **The sync workflow's step that holds `KNOWLEDGE_SYNC_TOKEN` runs the default branch's copy of the sync script, where it ran the copy the patch brought, so no code of a release runs with that token before a person merges it.** A host has this once it merges the sync that brings this script.
+- **The sync workflow has uv resolve the patch's lock in a job of its own, `lock`, whose token cannot write, so a package that uv builds from the index does not run in the job that holds `KNOWLEDGE_SYNC_TOKEN`.** A host has this once a person applies the held change to `knowledge-sync.yaml`.
+- **The sync's privileged job refuses a patch that takes out a changelog line that no sync wrote, so the pull request no longer vouches for a person's deleted line as the sync's.**
+- **The sync's privileged job takes a changelog change only where the file equals the one the job writes itself for the run's release, so the pull request vouches for the sync's one entry alone: its words, its link and its place under Unreleased.** A changelog that git reads as binary is refused with it.
+- **The sync's privileged job refuses a patch that adds a line that reads as the `ktl` pin beside the dependency, such as one in another list of `pyproject.toml`, since its pin check would read that line and the dependency would stay where it was.**
+- **The sync's privileged job refuses a patch that adds a `.gitattributes` line that sets more than line endings, since an attribute such as `-diff` or `linguist-generated` hides another file's change from the pull request's reviewer.**
+- **The site's search index is built without an exhibit's own pages**, so a page of an exhibit that carries Pagefind's attributes no longer gives itself a trust label among the search's filters.
+- **The site's build stops when an exhibit's `build` or the data's `browseBuild` adds, changes or removes a file the site reads from the disk: one in `docs/`, `.assets/`, the bundle or `website/`, the README, `SPEC.md` or the changelog**, since the site would publish the change unchecked. The check compares the files themselves, so it holds outside git and for a file git ignores.
+- **An exhibit's pages are served without `node_modules` and, where git holds them, without the files git ignores among them, such as a local setting**, and a symbolic link in a folder the site does not serve no longer stops the build.
+- **The site's build stops on a card that links a file the site does not serve, such as one in `node_modules`, and reads a card among the pages only where it serves that file**, so a link that git ignores there is not read out of the repository.
+- **The site's build names each page of an exhibit that loads a script or a stylesheet from another site**, which would learn the address of each reader who opens it.
+- **The exhibit's page may frame the exhibit's own pages alone**, where its policy allowed any page of the origin that every project site of the owner shares.
+- **The site's build runs an exhibit card's `build` command for the card `site.toml`'s `exhibit` names alone, and stops on a card it found by itself that needs one, since a card in a vendored folder could run any command.** The preflight warns on such a card.
+
 ## [0.79.0] - 2026-12-23
 
 ### Added

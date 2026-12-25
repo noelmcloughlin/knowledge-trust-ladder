@@ -449,6 +449,7 @@ def test_prepare_stops_on_an_svg_that_could_run_and_on_a_site_toml_it_cannot_rea
         result = prepare(host, tmp_path)
         assert result.rc == 1 and f"  {planted}: {ACTIVE_SVG[name][1]}" in result.out and "lokf-export.py" not in result.out, f"prepare.sh went on past {name}: {result.out}"
         planted.unlink()
+    shutil.rmtree(site / "generated")
     write(site / "site.toml", read(site / "site.toml") + 'browse = "data"\nbrowseBuild = "just x"\nbrowseBuild = "touch pwned"\n')
     result = prepare(host, tmp_path)
     assert result.rc == 1 and "site-values:" in result.out and "cannot be read as TOML" in result.out and "lokf-export.py" not in result.out, f"prepare.sh read a site.toml that is not TOML: {result.out}"
@@ -702,6 +703,22 @@ def test_the_site_links_back_to_the_repository_from_the_header_and_the_narrow_me
     assert '"repo" "M6 3v12' in read(partials / "icon.html")
 
 
+def test_a_card_s_last_check_is_its_latest_by_time():
+    """Last checked names the check with the latest time, whatever its place in the file, and two checks in one second compare by their fraction, as the report script compares them. The smoke test builds the card."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    card = read(partials / "concept-card.html")
+    assert '{{- range $checks }}{{ $time := partial "event-time.html" .at }}{{ if gt $time $when }}{{ $when = $time }}{{ $latest = . }}{{ end }}{{ end -}}' in card, "the card takes the last check in the file"
+    assert "{{- with $latest }}Last checked {{ substr .at 0 10 }} by" in card
+    assert '.UTC.Format "2006-01-02T15:04:05.000000Z"' in read(partials / "event-time.html"), "a time is cut to the second, so of two checks in one second the first in the file wins"
+
+
+def test_the_site_reads_the_domain_vocabulary_under_the_name_it_had_before():
+    """A domain host moves from domain.yaml to catalogue.yaml by hand, and its site shows the vocabulary before the move as after it."""
+    site = WEBSITE_TEMPLATES / "website"
+    assert 'for model in "$root/.lokf/schema/catalogue.yaml" "$root/.lokf/schema/domain.yaml" "$core"; do' in read(site / "scripts" / "prepare.sh"), "prepare.sh passes over domain.yaml"
+    assert '"domain" (in (slice ".lokf/schema/catalogue.yaml" ".lokf/schema/domain.yaml") $path)' in read(site / "layouts" / "_partials" / "schema-file.html"), "the schema's page calls domain.yaml LOKF core"
+
+
 def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
     """LOKF core or a domain vocabulary, shown where the repository has no schema of its own, has no part of the navigation and no button."""
     partials = SITE_TEMPLATES / "layouts" / "_partials"
@@ -854,15 +871,16 @@ def timetable(host, folder="timetable", pages="dist", **card):
     write(host / folder / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus from each stop.", "pages": pages, **card}))
 
 
-def exhibit(host, tmp_path, setting=""):
-    """prepare.sh as far as `lokf export`, which it reaches once the exhibit is settled: its output, and the card the home page reads."""
+def exhibit(host, tmp_path, setting=None):
+    """prepare.sh as far as `lokf export`, which it reaches once the exhibit is settled: its output, and the card the home page reads. A setting names the card in site.toml, and "" takes the line out."""
     if not (host / "website").exists():
         write(host / ".lokf" / "knowledge" / "index.md", "---\nbase_iri: https://example.org/knowledge/\n---\n\n# Example\n")
         write(host / ".lokf" / "uv.lock", "version = 1\n")
         lay_down(host)
     site = host / "website"
-    if setting:
-        write(site / "site.toml", re.sub(r"(?m)^exhibit = .*\n", "", read(site / "site.toml")).replace("[params]\n", f"[params]\nexhibit = {json.dumps(setting)}\n", 1))
+    if setting is not None:
+        text = re.sub(r"(?m)^exhibit = .*\n", "", read(site / "site.toml"))
+        write(site / "site.toml", text.replace("[params]\n", f"[params]\nexhibit = {json.dumps(setting)}\n", 1) if setting else text)
     result = prepare(host, tmp_path)
     card = site / "generated" / "exhibit.json"
     return result.out, json.loads(read(card)) if card.is_file() else None
@@ -870,16 +888,19 @@ def exhibit(host, tmp_path, setting=""):
 
 def test_the_home_page_leads_with_the_one_exhibit_the_repository_holds(tmp_path):
     host = tmp_path / "host"
-    timetable(host, kind="Web app", counts=[{"number": 12, "label": "stops", "page": "stops.html"}], links=[{"label": "plan a trip", "page": "index.html#plan"}])
+    timetable(host, kind="Web app", counts=[{"number": 12, "label": "stops", "page": "stops.html"}, {"number": 12.5, "label": "minutes apart", "page": "stops.html"}],
+              links=[{"label": "plan a trip", "page": "index.html#plan"}])
     write(host / "timetable" / "dist" / ".env", "left=out")
     out, card = exhibit(host, tmp_path)
     assert "No module named 'lokf'" in out, f"prepare.sh goes on to the export: {out}"
     assert card == {"title": "Bus timetable", "lead": "The next bus from each stop.", "kind": "Web app",
-                    "counts": [{"label": "stops", "page": "stops.html", "number": "12"}], "links": [{"label": "plan a trip", "page": "index.html#plan"}]}
+                    "counts": [{"label": "stops", "page": "stops.html", "number": "12"}, {"label": "minutes apart", "page": "stops.html", "number": "12.5"}],
+                    "links": [{"label": "plan a trip", "page": "index.html#plan"}]}
     served = host / "website" / "generated" / "exhibit"
     assert sorted(p.name for p in served.iterdir()) == ["index.html", "stops.html"], "the pages are served, and no dot file"
     home = read(SITE_TEMPLATES / "layouts" / "home.html")
-    assert home.index('{{- with os.FileExists "generated/exhibit.json" }}') < home.index('{{- else with and (not (resources.Get "gendoc/core.txt")) (site.GetPage "/schema") }}'), "the schema leads where there is no exhibit"
+    assert home.index('{{- with site.GetPage "/exhibit" }}') < home.index('{{- else with and (not (resources.Get "gendoc/core.txt")) (site.GetPage "/schema") }}'), "the schema leads where there is no exhibit"
+    assert "generated/exhibit.json" not in home, "the home page reads the card from the exhibit's page, which the adapter makes of it"
 
 
 def test_a_repository_with_no_exhibit_or_with_exhibit_none_leads_as_before(tmp_path):
@@ -904,6 +925,48 @@ def test_with_two_cards_the_home_page_leads_with_the_one_site_toml_names(tmp_pat
     assert card is None and "names gone/exhibit.json, which is no file of the repository" in out and "lokf-export.py" not in out, out
 
 
+def test_the_search_reads_any_file_name_and_passes_over_a_card_whose_path_is_not_one_line(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    timetable(host, "time\ntable")
+    write(host / "docs" / "guide.md", "# Guide\n")
+    open(os.path.join(os.fsencode(host / "docs"), b"caf\xe9.txt"), "wb").close()
+    assert run(["git", "init", "-q", str(host)])
+    out, card = exhibit(host, tmp_path)
+    assert card and card["title"] == "Bus timetable" and "UnicodeDecodeError" not in out, out
+    assert "prepare.sh: time\\ntable/exhibit.json holds a line break or a byte that is not text in its path" in out, out
+
+
+def test_the_search_passes_over_a_file_of_the_card_s_name_that_is_no_card(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    write(host / "data" / "exhibit.json", "[]")
+    write(host / "tests" / "data" / "exhibit.json", json.dumps({"name": "a record"}))
+    write(host / "fixtures" / "exhibit.json", "{")
+    write(tmp_path / "outside" / "exhibit.json", json.dumps({"title": "Outside", "lead": "Not the repository's."}))
+    (host / "linked").mkdir()
+    (host / "linked" / "exhibit.json").symlink_to(tmp_path / "outside" / "exhibit.json")
+    out, card = exhibit(host, tmp_path)
+    assert card and card["title"] == "Bus timetable" and "each the card" not in out, out
+    for name, why in (("data/exhibit.json", "is no JSON object that gives a title, a lead, pages or a build"), ("tests/data/exhibit.json", "is no JSON object that gives"),
+                      ("fixtures/exhibit.json", "cannot be read as JSON"), ("linked/exhibit.json", "is a symbolic link that leads out of the repository")):
+        assert f"prepare.sh: {name} {why}" in out and "name it as exhibit in site.toml to have the build check it" in out, f"{name}: {out}"
+
+
+def test_the_build_names_each_page_of_the_exhibit_that_loads_code_from_another_site(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    write(host / "timetable" / "dist" / "index.html", '<script src="app.js"></script><script src=" https://cdn.example.net/lib.js"></script>'
+          '<link rel="stylesheet" href="//fonts.example.com/a.css"><link rel="icon" href="https://example.org/icon.png">'
+          '<style>@import url("https://fonts.example.com/b.css");</style><script src="\\\\cdn.example.net/c.js"></script>')
+    write(host / "timetable" / "dist" / "app.css", "@import 'local.css';\n@import url(https://fonts.example.com/d.css);\n")
+    out, card = exhibit(host, tmp_path)
+    assert card and "the exhibit's pages load code from another site, which then learns the address of each reader who opens them" in out and "No module named 'lokf'" in out, out
+    found = [line.strip() for line in out.splitlines() if " loads " in line]
+    assert found == ["app.css loads https://fonts.example.com/d.css", "index.html loads https://cdn.example.net/lib.js", "index.html loads //fonts.example.com/a.css",
+                     "index.html loads https://fonts.example.com/b.css", "index.html loads \\\\cdn.example.net/c.js"], out
+
+
 def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     """Pages a repository commits may hold the card their build wrote."""
     host = tmp_path / "host"
@@ -913,7 +976,59 @@ def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     assert card and card["title"] == "Bus timetable" and card["lead"] == "Written by the build." and "each the card" not in out, out
 
 
+def test_a_card_git_ignores_among_committed_pages_is_not_read(tmp_path):
+    """A card among the pages gives fresher values only as one of the files served, so a link git ignores there, which may lead out of the repository, is never read."""
+    host = tmp_path / "host"
+    timetable(host)
+    write(tmp_path / "elsewhere.json", json.dumps({"lead": "From outside the repository."}))
+    (host / "timetable" / "dist" / "exhibit.json").symlink_to(tmp_path / "elsewhere.json")
+    write(host / ".gitignore", "timetable/dist/exhibit.json\n")
+    assert run(["git", "init", "-q", str(host)]) and run(["git", "-C", str(host), "add", "timetable", ".gitignore"])
+    out, card = exhibit(host, tmp_path)
+    assert card and card["lead"] == "The next bus from each stop." and "exhibit.json" not in served(host), out
+
+
+def test_a_decimal_count_is_shown_as_the_card_writes_it(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    counts = '[{"number": 12.50, "label": "minutes apart", "page": "stops.html"}, {"number": %s, "label": "trips", "page": "stops.html"}]'
+    write(host / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", "counts": %s}' % (counts % "1E3"))
+    out, card = exhibit(host, tmp_path)
+    assert card and [count["number"] for count in card["counts"]] == ["12.50", "1E3"], out
+    write(host / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", "counts": %s}' % (counts % "1e400"))
+    out, card = exhibit(host, tmp_path)
+    assert card is None and "needs a number for trips" in out, f"a number past what a float holds is no count: {out}"
+
+
+def served(host):
+    folder = host / "website" / "generated" / "exhibit"
+    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
+
+
+def test_of_pages_git_holds_the_site_serves_none_that_git_ignores_and_no_node_modules(tmp_path):
+    """A card may lie among committed pages, and the build never runs then, so a file git ignores there is no page."""
+    host = tmp_path / "host"
+    write(host / "planner" / "exhibit.json", json.dumps({"title": "Planner", "lead": "Plan an upgrade."}))
+    for page in ("index.html", "steps.html", "package.json"):
+        write(host / "planner" / page, "<title>Planner</title>")
+    write(host / "planner" / "config.local.json", "{}")
+    write(host / "planner" / "node_modules" / "pkg" / "test.html", "<script>alert(1)</script>")
+    (host / "planner" / "node_modules" / "pkg" / "self").symlink_to(host / "planner")
+    write(host / "planner" / ".cache" / "kept", "x")
+    (host / "planner" / ".cache" / "link").symlink_to(tmp_path)
+    write(host / ".gitignore", "config.local.json\nnode_modules/\n")
+    assert run(["git", "init", "-q", str(host)]) and run(["git", "-C", str(host), "add", "planner", ".gitignore"])
+    out, card = exhibit(host, tmp_path)
+    assert card and served(host) == ["exhibit.json", "index.html", "package.json", "steps.html"], out
+    timetable(host, "tides")
+    write(host / "tides" / "dist" / "node_modules" / "pkg" / "test.html", "<script>alert(1)</script>")
+    write(host / ".gitignore", "config.local.json\nnode_modules/\ndist/\n")
+    out, card = exhibit(host, tmp_path, "tides/exhibit.json")
+    assert card and served(host) == ["index.html", "stops.html"], f"pages a build writes, which git ignores, are served but for node_modules: {out}"
+
+
 def test_a_card_s_build_writes_the_pages_and_may_write_fresher_values(tmp_path):
+    """The build runs for the card site.toml names alone: a card the search found could sit in a vendored folder, and its command would run on the runner."""
     host = tmp_path / "host"
     write(host / "timetable" / "exhibit.json", json.dumps({"pages": "dist", "build": "bash make.sh"}))
     write(host / "timetable" / "make.sh", """mkdir -p dist && echo made >> ../runs && echo '<title>Made</title>' > dist/index.html
@@ -922,10 +1037,135 @@ echo '{"title": "Made", "lead": "By its build.", "pages": "/etc", "counts": [{"n
     write(host / ".gitignore", "dist/\n")
     assert run(["git", "init", "-q", str(host)])
     out, card = exhibit(host, tmp_path)
+    assert card is None and not (host / "runs").exists(), f"a found card's build ran: {out}"
+    assert ('prepare.sh: the exhibit\'s card timetable/exhibit.json gives a build command, which the site runs for the card site.toml names alone: '
+            'add exhibit = "timetable/exhibit.json" under [params] in website/site.toml to build and show it, or exhibit = "none" to leave the exhibit out') in out, out
+    out, card = exhibit(host, tmp_path, "timetable/exhibit.json")
     assert "building the exhibit of timetable/exhibit.json with `bash make.sh`" in out, out
     assert card == {"title": "Made", "lead": "By its build.", "kind": "", "counts": [{"label": "trips", "page": "./", "number": "1,200"}], "links": []}, out
-    out, card = exhibit(host, tmp_path)
-    assert card and read(host / "runs") == "made\n", "pages that are there are not built again, and the ignored copy of the card is no second signal"
+    out, card = exhibit(host, tmp_path, "timetable/exhibit.json")
+    assert card and read(host / "runs") == "made\n", "pages that are there are not built again"
+    out, card = exhibit(host, tmp_path, "")
+    assert card and read(host / "runs") == "made\n", "a found card whose pages are there is shown without a build, and the ignored copy of the card is no second signal"
+
+
+def demo(host):
+    """A card in docs/ whose build writes its pages outside the folder, and a package with a README and a script-bearing SVG beside the card."""
+    write(host / "docs" / "demo" / "exhibit.json", json.dumps({"title": "Demo", "lead": "A demo.", "pages": "../../demo-site", "build": "bash make.sh"}))
+    write(host / "docs" / "demo" / "make.sh", f"""mkdir -p ../../demo-site node_modules/pkg && echo '<title>Demo</title>' > ../../demo-site/index.html
+echo '# A package' > node_modules/pkg/README.md && echo '{ACTIVE_SVG["UPPER.SVG"][0]}' > node_modules/pkg/x.svg
+""")
+
+
+def test_an_exhibit_s_build_that_writes_into_a_folder_the_site_serves_stops_the_build(tmp_path):
+    host = tmp_path / "host"
+    demo(host)
+    write(host / ".gitignore", "node_modules/\ndemo-site/\n")
+    assert run(["git", "init", "-q", str(host)])
+    write(host / "docs" / "draft.md", "# A page nobody has committed yet\n")
+    out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
+    assert card is None and "the exhibit's build for docs/demo/exhibit.json changed what the site reads from the disk" in out, out
+    assert "  docs/demo/node_modules/pkg/README.md\n  docs/demo/node_modules/pkg/x.svg\n" in out and "draft.md" not in out and "lokf-export.py" not in out, out
+    assert "have the build write outside docs/, .assets/, .lokf/knowledge/ and website/, or commit the files it writes" in out, out
+
+
+def guard(host, steps):
+    """prepare.sh's check on a build, run around the shell steps given in place of one, at the host's root."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    found = re.search(r"(?ms)^served=\(.*?\n^unwritten\(\) \{.*?\n^\}\n", script)
+    assert found, "prepare.sh keeps the check on a build in one place"
+    body = found.group(0) + f'before=$(seen)\n{steps}\nunwritten "\\`make data\\`" "$before"\necho "went on"\n'
+    return run(["bash", "-c", body], cwd=host, env={"root": str(host), "src_root": str(host), "source": "", "here": str(host / "website")})
+
+
+def test_the_data_s_build_that_writes_into_a_folder_the_site_serves_stops_the_build(tmp_path):
+    """The data's browseBuild runs after the SVG check, so a file it writes in docs/, .assets/ or the bundle would be served unchecked: prepare.sh stops, as it does for an exhibit's build."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    assert re.search(r'before=\$\(seen\)\n *\(cd "\$root" && bash -c "\$build"\)\n *unwritten ', script), "the data's build is checked"
+    assert re.search(r'before=\$\(seen\)\n.*\n *\(cd "\$root/\$\(dirname "\$card"\)" && bash -c "\$build"\)\n *unwritten ', script), "and the exhibit's"
+    host = tmp_path / "host"
+    write(host / "docs" / "index.md", "# Docs\n")
+    write(host / ".gitignore", "data/\n")
+    assert run(["git", "init", "-q", str(host)])
+    result = guard(host, 'mkdir -p data docs/charts && touch data/a.db && echo "<svg/>" > docs/charts/x.svg')
+    assert result.rc == 1 and "went on" not in result.out, result.out
+    assert "prepare.sh: `make data` changed what the site reads from the disk" in result.out and "  docs/charts/x.svg\n" in result.out and "a.db" not in result.out, result.out
+    quiet = guard(host, "touch data/b.db")
+    assert quiet.rc == 0 and "went on" in quiet.out, quiet.out
+
+
+def test_a_build_may_change_no_file_the_site_reads_with_git_or_without(tmp_path):
+    """The check lists each file the site reads with a checksum, so it needs no git, and it sees a file written again that git ignores or that was changed already."""
+    host = tmp_path / "host"
+    write(host / "docs" / "index.md", "# Docs\n")
+    write(host / "docs" / "local.md", "# A page git ignores\n")
+    write(host / "docs" / "old.md", "# A page the build removes\n")
+    write(host / "README.md", "# Example\n")
+    write(host / "website" / "static" / "robots.txt", "User-agent: *\n")
+    for steps, named in (
+        ("echo more >> docs/local.md", "  docs/local.md\n"),
+        ("rm docs/old.md", "  docs/old.md\n"),
+        ("echo more >> README.md", "  README.md\n"),
+        ("echo '<b>x</b>' > website/static/x.html", "  website/static/x.html\n"),
+        ("mkdir -p website/generated/knowledge && echo x > website/generated/knowledge/x.html", "  website/generated/knowledge/x.html\n"),
+        ("mkdir -p website/layouts && echo x > website/layouts/baseof.html", "  website/layouts/baseof.html\n"),
+        ("ln -s /etc/hostname docs/name.md", "  docs/name.md\n"),
+        ("echo x > SPEC.md", "  SPEC.md\n"),
+    ):
+        result = guard(host, steps)
+        assert result.rc == 1 and "went on" not in result.out and named in result.out, f"outside git, {steps}: {result.out}"
+        run(["rm", "-rf", "website/generated", "website/layouts", "website/static/x.html", "docs/name.md", "SPEC.md"], cwd=host)
+    write(host / "docs" / "old.md", "# A page the build removes\n")
+    write(host / ".gitignore", "local.md\n")
+    assert run(["git", "init", "-q", str(host)]) and run(["git", "-C", str(host), "add", "-A"])
+    result = guard(host, "echo more >> docs/local.md")
+    assert result.rc == 1 and "  docs/local.md\n" in result.out, f"a file git ignores, written again: {result.out}"
+    quiet = guard(host, "touch docs/index.md && mkdir -p build && echo x > build/out.txt && cp README.md README.copy && mv README.copy README.md")
+    assert quiet.rc == 0 and "went on" in quiet.out, f"a file written with what it held is no change: {quiet.out}"
+
+
+def test_the_check_on_a_build_covers_every_source_hugo_mounts():
+    """hugo.toml's mounts say what Hugo reads from the disk; a mount added there without a line in prepare.sh would be a folder a build could write into unseen."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    listed = re.search(r"(?ms)^disk=\((.*?)\)\n", script)
+    assert listed, "prepare.sh lists what the site reads from the disk"
+    paths = [p.replace("${source:+$source/}", "").replace("$web/", "website/").removeprefix("./") for p in re.findall(r'"?(\./[^"\s]+)"?', listed.group(1))]
+    mounts = re.findall(r'(?m)^source = "([^"]+)"$', read(SITE_TEMPLATES / "hugo.toml"))
+    assert len(mounts) > 10, mounts
+    for source in mounts:
+        path = source[3:] if source.startswith("../") else f"website/{source}"
+        assert any(path == listed_path or path.startswith(listed_path + "/") for listed_path in paths), f"hugo.toml mounts {source}, which the check on a build does not read: {paths}"
+
+
+def test_an_exhibit_s_build_is_held_to_the_rule_outside_git_too(tmp_path):
+    """The check reads the files themselves, so a build in a folder that is no git checkout, such as an unpacked archive, is stopped as well, before the SVG check."""
+    host = tmp_path / "host"
+    demo(host)
+    out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
+    assert card is None and "building the exhibit of docs/demo/exhibit.json" in out, out
+    assert "the exhibit's build for docs/demo/exhibit.json changed what the site reads from the disk" in out and "  docs/demo/node_modules/pkg/x.svg\n" in out, out
+    assert "holds a script element" not in out and "lokf-export.py" not in out, out
+
+
+def test_the_search_index_is_built_without_the_exhibit_s_pages(tmp_path):
+    """Pagefind takes any page that carries data-pagefind-body, with the filters the page names, and clean-html.py leaves the exhibit's pages as they are. So build.sh moves them aside while the index is built, in each of its three builds."""
+    build = read(SITE_TEMPLATES / "scripts" / "build.sh")
+    found = re.search(r"(?ms)^index\(\) \{.*?\n^\}\n", build)
+    assert found and build.count("python -m pagefind") == 1 and len(re.findall(r"(?m)^    index (dist|\.preview)\b", build)) == 3, "each build makes its index through index()"
+    site = tmp_path / "website"
+    write(site / "dist" / "index.html", "<main data-pagefind-body></main>")
+    write(site / "dist" / "exhibit" / "index.html", "<main data-pagefind-body></main>")
+    write(site / "dist" / "exhibit" / "pages" / "index.html", '<main data-pagefind-body data-pagefind-filter="Trust:Confirmed by a person"></main>')
+    write(site / "generated" / "aside" / "left.html", "from a build that was stopped")
+    stub = 'tool=()\npython() { echo "ran $*"; find dist -name "*.html" | LC_ALL=C sort; return "${FAIL:-0}"; }\n'
+    result = run(["bash", "-c", stub + found.group(0) + "index dist --output-path out; echo rc=$?"], cwd=site)
+    assert "ran -m pagefind --site dist --output-path out\ndist/exhibit/index.html\ndist/index.html\nrc=0" in result.out, result.out
+    assert read(site / "dist" / "exhibit" / "pages" / "index.html") and not (site / "generated" / "aside").exists(), "the pages are back where the site serves them"
+    result = run(["bash", "-c", stub + found.group(0) + "index dist; echo rc=$?"], cwd=site, env={"FAIL": "3"})
+    assert "rc=3" in result.out and (site / "dist" / "exhibit" / "pages" / "index.html").is_file(), f"and when Pagefind fails: {result.out}"
+    shutil.rmtree(site / "dist" / "exhibit" / "pages")
+    result = run(["bash", "-c", stub + found.group(0) + "index dist; echo rc=$?"], cwd=site)
+    assert "rc=0" in result.out and not (site / "dist" / "exhibit" / "pages").exists(), f"a site with no exhibit is indexed as it is: {result.out}"
 
 
 def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(tmp_path):
@@ -937,22 +1177,29 @@ def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(t
         ({"kind": 3}, "needs kind as one line of text"),
         ({"counts": {"number": 1}}, "needs counts as a list of objects"),
         ({"counts": [{"number": True, "label": "stops", "page": "stops.html"}]}, "needs a number for stops"),
+        ({"counts": [{"number": float("inf"), "label": "stops", "page": "stops.html"}]}, "needs a number for stops"),
         ({"links": [{"label": "away", "page": "https://example.org/"}]}, "links https://example.org/, which is no page of the exhibit"),
         ({"links": [{"label": "away", "page": "javascript:alert(1)"}]}, "links javascript:alert(1), which is no page"),
         ({"links": [{"label": "up", "page": "../exhibit.json"}]}, "links ../exhibit.json, which is no page"),
         ({"links": [{"label": "up", "page": "%2e%2e/exhibit.json"}]}, "links %2e%2e/exhibit.json, which is no page"),
         ({"links": [{"label": "gone", "page": "gone.html"}]}, "links gone.html, which is no page"),
+        ({"links": [{"label": "nul", "page": "stops%00.html"}]}, "links stops%00.html, which is no page"),
+        ({"links": [{"label": "left out", "page": ".cache/old.html"}]}, "links .cache/old.html, which is no page"),
+        ({"counts": [{"number": 1, "label": "left out", "page": "node_modules/pkg/"}]}, "links node_modules/pkg/, which is no page"),
         ({"pages": "../../outside"}, "names ../../outside as its pages, which must be a folder inside the repository"),
         ({"pages": str(tmp_path / "outside")}, "as its pages, which must be a folder inside the repository"),
         ({"pages": ".."}, "names .. as its pages, which must be a folder inside the repository and not the whole of it"),
         ({"pages": "empty"}, "has no index.html in timetable/empty"),
     ):
         timetable(host)
+        write(host / "timetable" / "dist" / ".cache" / "old.html", "<title>Old</title>")
+        write(host / "timetable" / "dist" / "node_modules" / "pkg" / "index.html", "<title>A package</title>")
         write(host / "timetable" / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", **card}))
         out, shown = exhibit(host, tmp_path)
         assert shown is None and f"prepare.sh: the exhibit's card timetable/exhibit.json " in out and why in out and "lokf-export.py" not in out, f"{card}: {out}"
     write(host / "timetable" / "exhibit.json", "{")
-    assert "cannot be read as JSON" in exhibit(host, tmp_path)[0]
+    out, shown = exhibit(host, tmp_path, "timetable/exhibit.json")
+    assert shown is None and "the exhibit's card timetable/exhibit.json cannot be read as JSON" in out and "lokf-export.py" not in out, out
     timetable(host)
     (host / "timetable" / "dist" / "more").symlink_to(tmp_path / "outside")
     assert "has a symbolic link among its pages, timetable/dist/more" in exhibit(host, tmp_path)[0]
@@ -985,13 +1232,14 @@ def test_the_exhibit_has_a_page_a_line_of_the_navigation_and_a_button_in_the_hea
     css = read(SITE_TEMPLATES / "assets" / "css" / "site.css")
     assert "  .top__exhibit { display: none; }" in css[css.index("@media (max-width: 56rem)"):], "on a narrow screen the menu alone has it"
     home = read(layouts / "home.html")
-    assert '<a href="{{ "exhibit/" | relURL }}">{{ $card.title }}</a>' in home and '<a href="{{ printf "exhibit/#%s" .page | relURL }}">' in home, "the home page's links open the exhibit in the site's frame"
+    assert '<a href="{{ .RelPermalink }}">{{ .Title }}</a>' in home and '<a href="{{ printf "exhibit/#%s" .page | relURL }}">' in home, "the home page's links open the exhibit in the site's frame"
+    assert '"params" (dict "description" $card.lead "kind" $card.kind "counts" $card.counts "links" $card.links)' in adapter, "the page carries the card's values"
 
 
-def test_the_exhibit_s_page_alone_may_hold_a_frame_and_of_this_site_alone():
+def test_the_exhibit_s_page_alone_may_hold_a_frame_and_of_the_exhibit_s_pages_alone():
     layouts = SITE_TEMPLATES / "layouts"
     base = read(layouts / "baseof.html")
-    assert "frame-src {{ if $exhibit }}'self'{{ else }}'none'{{ end }};" in base and base.count("frame-src") == 1
+    assert """frame-src {{ if $exhibit }}{{ "exhibit/pages/" | absURL }}{{ else }}'none'{{ end }};""" in base and base.count("frame-src") == 1, "not every page of the owner's origin"
     assert base.count("$exhibit :=") == 1 and '{{- $exhibit := eq .Layout "exhibit" }}' in base
     framed = [path.relative_to(layouts).as_posix() for path in layouts.rglob("*.html") if "<iframe" in read(path)]
     assert framed == ["exhibit.html"], framed
@@ -1005,39 +1253,167 @@ const first = "https://example.org/site/exhibit/pages/";
 const opened = [], kept = [], told = {}, clicks = [];
 globalThis.location = new URL("https://example.org/site/exhibit/" + process.env.PLACE);
 globalThis.history = { replaceState: (state, title, place) => { kept.push(place); location.href = new URL(place, location).href; } };
-const view = { location: { href: first, replace(href) { opened.push(href); this.href = href; } }, addEventListener: (type, call) => (told[type] = call),
-  document: { addEventListener: (type, call) => clicks.push(call) } };
+// A frame shows its first page once loaded, or the page it was last sent to: its address moves when that page loads, as a browser's does.
+const view = { location: { href: process.env.LOADED ? first : "about:blank", replace(href) { opened.push(href); this.sent = href; } }, addEventListener: (type, call) => (told[type] = call),
+  getComputedStyle: () => ({ colorScheme: "normal" }), document: { documentElement: { style: {} }, addEventListener: (type, call) => clicks.push(call) } };
+const load = () => { view.location.href = view.location.sent ?? first; told.load(); };
 const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
 document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+document.querySelector = (selector) => (selector === ".exhibit__frame" ? frame : element());
 // The page's own elements are named in plain words, as `nav` and `main` are. No page of the exhibit is an element.
+const named = document.getElementById;
+document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
+// The parser meeting the frame, which the script watches for from the page's head.
+const watching = [];
+globalThis.MutationObserver = class { constructor(call) { this.call = call; watching.push(this); } observe() { this.on = true; } disconnect() { this.on = false; } };
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  if (process.env.PARSED) for (const watch of watching.filter((watch) => watch.on)) watch.call([]);
+  await tell("window", "DOMContentLoaded");
+  // A frame that loaded before the script ran tells of no load.
+  if (!process.env.LOADED) load();
+  if (process.env.THEN) { location.hash = process.env.THEN; await tell("window", "hashchange"); }
+  view.location.href = first + "stops.html#late";
+  told.hashchange();
+  const link = (href) => { const a = { href, protocol: new URL(href).protocol, target: "" }; clicks.at(-1)({ target: { closest: () => a } }); return a.target; };
+  console.log(JSON.stringify({ opened, kept, watched: watching.length, targets: [link(first + "stops.html"), link("https://example.org/site/docs/"), link("mailto:a@example.org")] }));
+})();
+"""
+    site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
+    def at(place, then="", loaded="", parsed=""):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place, "THEN": then, "LOADED": loaded, "PARSED": parsed})
+        assert result, result.out
+        return json.loads(result.out)
+    pages = "https://example.org/site/exhibit/pages/"
+    for parsed in ("", "yes"):
+        assert at("#stops.html", parsed=parsed) == {"opened": [f"{pages}stops.html"], "kept": ["#stops.html#late"], "watched": 1, "targets": ["", "_top", ""]}, (
+            "the frame goes to the page the address names once, as the parser meets it or once the page is read, and a link that leaves the exhibit takes the whole window")
+        assert at("#index.html?day=2#plan", parsed=parsed)["opened"] == [f"{pages}index.html?day=2#plan"]
+        for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
+            assert at(place, parsed=parsed)["opened"] == [], f"{place} opened a page outside the exhibit"
+        for own in ("#nav", "#main"):
+            assert at(own, parsed=parsed)["opened"] == [] and at("", own, parsed=parsed)["opened"] == [], f"{own} is the menu's link or the skip link, and names no page of the exhibit"
+            assert at("#stops.html", own, parsed=parsed)["opened"] == [f"{pages}stops.html"], f"{own} leaves the frame on its page"
+    assert at("")["watched"] == 0, "with nothing after the # the script watches for no frame"
+    assert at("#nav", loaded="yes")["targets"] == ["", "_top", ""], "a frame that loaded first is listened to where the address opens no page"
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_move_that_leaves_the_exhibit_takes_the_whole_window_and_a_refused_frame_throws_nothing():
+    script = BROWSER + r"""
+const first = "https://example.org/site/exhibit/pages/";
+const told = {}, moves = {}, opened = [];
+globalThis.location = new URL("https://example.org/site/exhibit/");
+globalThis.history = { replaceState() {} };
+const view = { location: { href: first, replace(href) { opened.push(href); } }, addEventListener() {}, getComputedStyle: () => ({ colorScheme: "normal" }),
+  navigation: { addEventListener: (type, call) => (moves[type] = call) }, document: { documentElement: { style: {} }, addEventListener() {} } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: { readyState: "complete" }, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
 const named = document.getElementById;
 document.getElementById = (id) => (/^[a-z-]+$/.test(id) ? named(id) : null);
 (async () => {
   vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
   await tell("window", "DOMContentLoaded");
-  // A frame that loaded before the script ran tells of no load.
-  if (!process.env.LOADED) told.load();
-  if (process.env.THEN) { location.hash = process.env.THEN; await tell("window", "hashchange"); }
-  view.location.href = first + "stops.html#late";
-  told.hashchange();
-  const link = (href) => { const a = { href, protocol: new URL(href).protocol, target: "" }; clicks.at(-1)({ target: { closest: () => a } }); return a.target; };
-  console.log(JSON.stringify({ opened, kept, targets: [link(first + "stops.html"), link("https://example.org/site/docs/"), link("mailto:a@example.org")] }));
+  const go = (url, extra = {}) => {
+    let stopped = false;
+    moves.navigate({ cancelable: true, destination: { url }, formData: null, downloadRequest: null, preventDefault: () => (stopped = true), ...extra });
+    return stopped;
+  };
+  const stopped = [go(first + "stops.html"), go("https://example.com/"), go("mailto:a@example.org"), go("https://example.com/send", { formData: {} }),
+    go("https://example.com/file.zip", { downloadRequest: "" }), go("https://example.com/", { cancelable: false })];
+  const top = location.href;
+  // The browser's own page for an address the frame is refused: its address cannot be read, though the frame can still be sent elsewhere.
+  view.location = { get href() { throw new Error("SecurityError"); }, replace(href) { opened.push(href); } };
+  told.load();
+  location.hash = "#stops.html";
+  await tell("window", "hashchange");
+  console.log(JSON.stringify({ stopped, top, opened }));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": str(SITE_TEMPLATES / "assets" / "js" / "site.js")})
+    assert result, result.out
+    assert json.loads(result.out) == {"stopped": [False, True, False, False, False, False], "top": "https://example.com/",
+                                      "opened": ["https://example.org/site/exhibit/pages/stops.html"]}, result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_a_page_of_the_exhibit_that_tells_of_its_load_late_is_listened_to_once():
+    """The frame's page may be complete when the site's script runs and tell of its load after. A second reading took the scheme the first had set for the page's own, and the Display menu reached the page no more."""
+    script = BROWSER + r"""
+globalThis.location = new URL("https://example.org/site/exhibit/");
+globalThis.history = { replaceState() {} };
+globalThis.localStorage = { getItem: () => JSON.stringify({ theme: "dark" }), setItem() {} };
+const first = "https://example.org/site/exhibit/pages/";
+const told = {};
+const html = { style: { colorScheme: "" } };
+// A browser's computed value is the inline one once that is set.
+const view = { location: { href: first, replace() {} }, addEventListener() {}, getComputedStyle: () => ({ colorScheme: html.style.colorScheme || "light dark" }),
+  document: { documentElement: html, addEventListener() {}, readyState: "complete" } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: view.document, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+document.querySelector = (selector) => (selector === ".exhibit__frame" ? frame : element());
+const inputs = [["theme", "auto"], ["theme", "light"], ["theme", "dark"], ["size", "medium"]].map(([name, value]) => element({ name, value, addEventListener(type, call) { this[type] = call; } }));
+const menu = element({ querySelectorAll: (selector) => inputs.filter((input) => selector === "input" || selector.includes(`"${input.name}"`)) });
+const named = document.getElementById;
+document.getElementById = (id) => (id === "prefs" ? menu : named(id));
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  const seen = [html.style.colorScheme];
+  told.load();
+  for (const value of ["light", "auto"]) {
+    inputs.find((input) => input.value === value).change();
+    await settle();
+    seen.push(html.style.colorScheme);
+  }
+  console.log(JSON.stringify(seen));
+})();
+"""
+    result = run(["node", "-e", script], env={"SCRIPT": str(SITE_TEMPLATES / "assets" / "js" / "site.js")})
+    assert result and json.loads(result.out) == ["dark", "light", ""], result.out
+
+
+@pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")
+def test_the_display_menu_s_choice_reaches_a_page_of_the_exhibit_that_offers_both_schemes():
+    script = BROWSER + r"""
+globalThis.location = new URL("https://example.org/site/exhibit/");
+globalThis.history = { replaceState() {} };
+globalThis.localStorage = { getItem: () => JSON.stringify({ theme: process.env.THEME }), setItem() {} };
+const first = "https://example.org/site/exhibit/pages/";
+const told = {};
+const html = { style: { colorScheme: process.env.OWN } };
+const view = { location: { href: first, replace() {} }, addEventListener() {}, getComputedStyle: () => ({ colorScheme: process.env.DECLARED }),
+  document: { documentElement: html, addEventListener() {} } };
+const frame = element({ getAttribute: () => "/site/exhibit/pages/", contentWindow: view, contentDocument: view.document, addEventListener: (type, call) => (told[type] = call) });
+document.querySelectorAll = (selector) => (selector === ".exhibit__frame" ? [frame] : []);
+document.querySelector = (selector) => (selector === ".exhibit__frame" ? frame : element());
+// The Display menu, whose inputs the script reads and listens to.
+const inputs = [["theme", "auto"], ["theme", "light"], ["theme", "dark"], ["size", "medium"]].map(([name, value]) => element({ name, value, addEventListener(type, call) { this[type] = call; } }));
+const menu = element({ querySelectorAll: (selector) => inputs.filter((input) => selector === "input" || selector.includes(`"${input.name}"`)) });
+const named = document.getElementById;
+document.getElementById = (id) => (id === "prefs" ? menu : named(id));
+(async () => {
+  vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
+  await tell("window", "DOMContentLoaded");
+  told.load();
+  const seen = [html.style.colorScheme];
+  for (const value of ["light", "auto"]) {
+    inputs.find((input) => input.value === value).change();
+    await settle();
+    seen.push(html.style.colorScheme);
+  }
+  console.log(JSON.stringify(seen));
 })();
 """
     site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
-    def at(place, then="", loaded=""):
-        result = run(["node", "-e", script], env={"SCRIPT": site, "PLACE": place, "THEN": then, "LOADED": loaded})
+    def seen(declared, theme, own=""):
+        result = run(["node", "-e", script], env={"SCRIPT": site, "DECLARED": declared, "THEME": theme, "OWN": own})
         assert result, result.out
         return json.loads(result.out)
-    pages = "https://example.org/site/exhibit/pages/"
-    assert at("#stops.html") == {"opened": [f"{pages}stops.html"], "kept": ["#stops.html#late"], "targets": ["", "_top", ""]}, "a link that leaves the exhibit takes the whole window"
-    assert at("#index.html?day=2#plan")["opened"] == [f"{pages}index.html?day=2#plan"]
-    for place in ("", "#", "#//example.com/", "#https://example.com/", "#javascript:alert(1)", "#../", "#../../docs/", "#%2e%2e/%2e%2e/", "#/site/", "#\\\\example.com/", "#data:text/html,x", "#blob:https://example.org/x"):
-        assert at(place)["opened"] == [], f"{place} opened a page outside the exhibit"
-    for own in ("#nav", "#main"):
-        assert at(own)["opened"] == [] and at("", own)["opened"] == [], f"{own} is the menu's link or the skip link, and names no page of the exhibit"
-        assert at("#stops.html", own)["opened"] == [f"{pages}stops.html"], f"{own} leaves the frame on its page"
-    assert at("#nav", loaded="yes")["targets"] == ["", "_top", ""], "a frame that loaded first is listened to where the address opens no page"
+    assert seen("light dark", "dark") == ["dark", "light", ""], "a page that offers both takes the choice, and System gives it back its own"
+    assert seen("light dark", "dark", own="light dark") == ["dark", "light", "light dark"], "and its own inline value"
+    for declared in ("normal", "light", "only dark"):
+        assert seen(declared, "dark", own="x") == ["x", "x", "x"], f"a page whose color-scheme is {declared} is left as it is"
 
 
 def check_links(site, address="https://acme.github.io/acme-platform/"):
@@ -1242,6 +1618,15 @@ def test_the_raw_html_cleaner_stops_on_a_mark_with_no_end_and_on_a_build_with_no
     assert not result and "no page holds the build's mark" in result.out, result.out
 
 
+def test_the_raw_html_cleaner_does_not_read_the_exhibit_s_pages(tmp_path):
+    site = tmp_path / "dist"
+    write(site / "index.html", '<body><!--# raw 0123abcd --><p>Hi</p><!--# /raw 0123abcd --></body>')
+    (site / "exhibit" / "pages").mkdir(parents=True)
+    (site / "exhibit" / "pages" / "index.html").write_bytes('<meta charset="iso-8859-1"><p>Caf\xe9</p>'.encode("latin-1"))
+    result = clean_html(site)
+    assert result and "1 region(s) of raw HTML cleaned" in result.out, result.out
+
+
 def test_the_bundle_s_adapter_asks_for_no_label_where_the_report_prints_none():
     """index.md and log.md in any folder, and diataxis.md at the bundle's root, are not concepts, so a page for one would stop the build at trust.html."""
     adapter = read(SITE_TEMPLATES / "content" / "knowledge" / "_content.gotmpl")
@@ -1442,23 +1827,27 @@ const click = (onLink) => ({ target: { closest: (selector) => (selector === "a" 
 def test_a_page_with_no_line_of_its_own_marks_the_line_it_belongs_to_as_the_current_item():
     """A retelling, or a page of the schema the bundle is written in, marks the line data-retells names: the current item, not the current page."""
     script = BROWSER + r"""
-const link = (pathname) => element({ pathname, hash: "", scrollIntoView() {} });
-const lines = [link("/acme-platform/graph/"), link("/acme-platform/schema/")];
+// Two lines of a navigation that shows 100 pixels: the first in view, the second below it.
+const link = (pathname, top) => element({ pathname, hash: "", getBoundingClientRect: () => ({ top, bottom: top + 20 }) });
+const lines = [link("/acme-platform/graph/", 10), link("/acme-platform/schema/", 150)];
 document.querySelectorAll = (selector) => (selector === "#nav a" ? lines : []);
 globalThis.location = new URL("https://acme.example" + process.env.HERE);
 ids.main = element({ dataset: process.env.RETELLS ? { retells: process.env.RETELLS } : {} });
+ids.nav = element({ scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 100 }) });
 (async () => {
   vm.runInThisContext(fs.readFileSync(process.env.SCRIPT, "utf8"));
   await tell("window", "DOMContentLoaded");
   await settle();
-  console.log(JSON.stringify(lines.map((a) => a.attributes["aria-current"] ?? null)));
+  console.log(JSON.stringify([...lines.map((a) => a.attributes["aria-current"] ?? null), ids.nav.scrollTop]));
 })();
 """
     site = str(SITE_TEMPLATES / "assets" / "js" / "site.js")
     own = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/graph/"})
-    assert own and json.loads(own.out) == ["page", None], own.out
+    assert own and json.loads(own.out) == ["page", None, 0], own.out
     element = run(["node", "-e", script], env={"SCRIPT": site, "HERE": "/acme-platform/schema/classes/Concept/", "RETELLS": "/acme-platform/schema/"})
-    assert element and json.loads(element.out) == [None, "true"], element.out
+    assert element and json.loads(element.out) == [None, "true", 70], f"the navigation scrolls the line into view: {element.out}"
+    # scrollIntoView moves the browser's starting point for Tab to the line, so the first Tab stop would be the line after it.
+    assert "scrollIntoView" not in read(SITE_TEMPLATES / "assets" / "js" / "site.js").replace("scrollIntoView would move", "")
 
 
 @pytest.mark.skipif(not have("node"), reason="node not installed locally - CI runs the site's script")

@@ -27,7 +27,7 @@ name: Docent eval
 # workflow artifact and the run's summary, never to the repository.
 on:
   schedule:
-    - cron: "0 7 * * 3" # Wednesdays at 07:00 UTC; Monday morning is the registrar's and the librarian's
+    - cron: "23 7 * * 3" # Wednesdays at 07:23 UTC, since GitHub delays scheduled runs most at the start of an hour; Monday morning is the registrar's, and the librarian runs on a weekday of its own
   workflow_dispatch:
 
 permissions: {} # deny by default; the one job requests read alone
@@ -58,7 +58,7 @@ jobs:
       # Same audit-mode egress monitor the other workflows use; this job
       # installs packages and runs a third-party agent.
       - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 

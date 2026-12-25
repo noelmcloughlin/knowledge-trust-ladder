@@ -395,10 +395,103 @@ for f in "$root"/src/*/schema/*.yaml "$root"/.linkml/src/*/schema/*.yaml; do
   [ "$(basename "${f%/schema/*}")" = "$name" ] || continue
   schema="${f#"$root"/}"; break
 done
+# The exhibit, as the site's scripts/exhibit.py finds it: the card site.toml's
+# exhibit names, or else each exhibit.json that git lists, or that the folder
+# holds outside git, but in the site's folder, node_modules and a folder whose
+# name starts with a dot. With one card the home page leads with the exhibit.
+named="$(sed -n -E "s/^[[:space:]]*exhibit[[:space:]]*=[[:space:]]*(\"([^\"]*)\"|'([^']*)')[[:space:]]*(#.*)?\$/\\2\\3/p" "$root/$site/site.toml" 2>/dev/null | head -n 1 || true)"
+# Where Python runs it, the build's own search answers: the copy of
+# exhibit.py this skill ships prints the card, and the build command of a
+# card whose pages are not there, or stops with the build's message. Its
+# last line then starts with "prepare.sh: ". A Python too old for the script
+# ends on another line, and the search below stands in for it.
+asked=0; said=""; stopped=""
+finder="$skill_dir/templates/website/scripts/exhibit.py"
+if [ -n "$py" ] && [ -f "$finder" ] && [ "$named" != none ]; then
+  if said="$("$py" -I "$finder" find "$root" "${site:-website}" "$named" 2>&1)"; then
+    asked=1
+  else
+    stopped="$(printf '%s\n' "$said" | tail -n 1)"
+    case "$stopped" in "prepare.sh: "*) asked=1; stopped="${stopped#prepare.sh: }" ;; *) stopped="" ;; esac
+  fi
+fi
+cards=""
+if [ -z "$named" ] && [ "$asked" = 0 ]; then
+  if [ "$ingit" = 1 ]; then
+    cards="$(git -C "$root" ls-files --cached --others --exclude-standard 2>/dev/null | grep -E '(^|/)exhibit\.json$' | grep -vE "^${site:-website}/|(^|/)\.|(^|/)node_modules/" || true)"
+  else
+    cards="$( (cd "$root" && find . -name exhibit.json -not -path '*/.*' -not -path '*/node_modules/*' -not -path "./${site:-website}/*" 2>/dev/null) | sed 's#^\./##' | sort)"
+  fi
+  # As the build's search: a file of that name that is no JSON object giving
+  # a title, a lead, pages or a build, such as a test's data, is no card.
+  if [ -n "$py" ] && [ -n "$cards" ]; then
+    cards="$(printf '%s\n' "$cards" | "$py" -I -c '
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for name in sys.stdin.read().splitlines():
+    try:
+        card = json.loads((root / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        continue
+    if isinstance(card, dict) and {"title", "lead", "pages", "build"} & card.keys():
+        print(name)
+' "$root" 2>/dev/null)"
+  fi
+fi
+count="$(printf '%s' "$cards" | grep -c . || true)"
+leads=0
+if [ "$named" = none ]; then
+  info exhibit "site.toml's exhibit is none - the home page leads with no exhibit"
+elif [ "$asked" = 1 ]; then
+  card="$(printf '%s\n' "$said" | sed -n 's/^card=//p' | head -n 1)"
+  each="$(printf '%s\n' "$said" | sed -n 's/^prepare\.sh: \(.*\) are each the card of an exhibit, so .*/\1/p' | head -n 1)"
+  needs="$(printf '%s\n' "$stopped" | sed -n "s/^the exhibit's card \(.*\) gives a build command, which the site runs for the card site\.toml names alone.*/\1/p")"
+  if [ -n "$needs" ]; then
+    # The site builds the card site.toml names alone, since a card in a vendored folder could run any command.
+    warn exhibit "$needs gives a build command and its pages are not built - the build stops on it until site.toml's exhibit names it, since the site builds the card it names alone"
+  elif [ -n "$stopped" ] && [ -n "$named" ] && [ "$stopped" = "site.toml's exhibit names $named, which is no file of the repository" ]; then
+    warn exhibit "site.toml's exhibit names $named, which is no file of the repository - the build stops on it"
+  elif [ -n "$stopped" ]; then
+    warn exhibit "$stopped - the build stops on it"
+  elif [ -n "$card" ] && printf '%s\n' "$said" | grep -qx 'build='; then
+    warn exhibit "$card names pages that hold no index.html and gives no build command - the build stops on it"
+  elif [ -n "$card" ] && [ -n "$named" ]; then
+    leads=1; ok exhibit "$named, which site.toml's exhibit names: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+  elif [ -n "$card" ]; then
+    leads=1; ok exhibit "$card: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+  elif [ -n "$each" ]; then
+    warn exhibit "$(printf '%s\n' "$each" | sed 's/ and /, /g') are each the card of an exhibit - the home page leads with none until site.toml's exhibit names one"
+  else
+    info exhibit "no exhibit.json - the home page leads with no tool of the repository's own (references/inputs.md)"
+  fi
+elif [ -n "$named" ] && [ -f "$root/$named" ]; then
+  leads=1; ok exhibit "$named, which site.toml's exhibit names: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+elif [ -n "$named" ]; then
+  warn exhibit "site.toml's exhibit names $named, which is no file of the repository - the build stops on it"
+elif [ "$count" = 1 ] && [ -n "$py" ] && "$py" -I - "$root" "$cards" 2>/dev/null <<'PY'
+import json, pathlib, sys
+root, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+card = json.load(open(root / name, encoding="utf-8"))
+pages = ((root / name).parent / (card.get("pages") or ".")).resolve()
+sys.exit(0 if isinstance(card.get("build"), str) and card["build"].strip() and not (pages / "index.html").is_file() else 1)
+PY
+then
+  # The site builds the card site.toml names alone, since a card in a vendored folder could run any command.
+  warn exhibit "$cards gives a build command and its pages are not built - the build stops on it until site.toml's exhibit names it, since the site builds the card it names alone"
+elif [ "$count" = 1 ]; then
+  leads=1; ok exhibit "$cards: the page /exhibit/, a line of the navigation and a button in the header, and the home page leads with it"
+elif [ "$count" -gt 1 ]; then
+  warn exhibit "$(printf '%s\n' "$cards" | sed '$!s/$/,/' | paste -sd ' ' -) are each the card of an exhibit - the home page leads with none until site.toml's exhibit names one"
+else
+  info exhibit "no exhibit.json - the home page leads with no tool of the repository's own (references/inputs.md)"
+fi
 if [ -n "$schema" ]; then
-  ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and the home page leads with it"
-elif [ -f "$root/.lokf/schema/domain.yaml" ]; then
-  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/domain.yaml, the domain vocabulary the bundle is written in, and the home page does not lead with it"
+  if [ "$leads" = 1 ]; then lead="the exhibit leads the home page in its place"; else lead="the home page leads with it"; fi
+  ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and $lead"
+elif [ -f "$root/.lokf/schema/catalogue.yaml" ] || [ -f "$root/.lokf/schema/domain.yaml" ]; then
+  # domain.yaml is the name catalogue.yaml had before, which the site still reads.
+  vocabulary=catalogue.yaml; [ -f "$root/.lokf/schema/$vocabulary" ] || vocabulary=domain.yaml
+  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/$vocabulary, the domain vocabulary the bundle is written in, and the home page does not lead with it"
 else
   info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for LOKF core, the schema the bundle is written in, and the home page does not lead with it"
 fi

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Copies the ktl-website templates into a throwaway host built from the
 # sidecar's dummy skeleton, as the skill's Steps 1 to 4 would. It builds
-# the site three times: once with a README, docs pages, a changelog,
+# the site four times: once with a README, docs pages, a changelog,
 # a root SPEC.md, figures, a LinkML schema, retellings, the federation
-# workflow, a mirrored
-# source and data, once with none of them, and once with a domain
-# vocabulary alone. No setting names any of those: the site must find each,
-# and show none of what is not there. This repository's own
-# site proves a fuller site.toml, and this test proves a bundle that is not
-# this repository's.
+# workflow, a mirrored source and data, once with none of them, once with
+# a domain vocabulary alone, and once with an exhibit's card and its pages.
+# No setting names any of those: the site must find each, and show none of
+# what is not there. This repository's own site proves a fuller site.toml,
+# and this test proves a bundle that is not this repository's.
 #
 # Usage: scripts/smoke-test-website.sh [--keep]   (--keep leaves the host behind)
-# Needs: uv, npm, git and python3, and the network for `uv lock`, for Hugo
-# and Pagefind from PyPI, and for the libraries npm fetches once.
+# Needs: uv, npm, git and python3, GNU grep and sed, as the workflow's runner
+# has, and the network for `uv lock`, for Hugo and Pagefind from PyPI, and
+# for the libraries npm fetches once.
 #
 # The host's toolkit is resolved as of the newest upload in this repository's
 # .lokf/uv.lock, never as of today, so a release uploaded since then cannot
@@ -153,6 +153,26 @@ MD
   # One tag written as plain text. OKF 0.3 reads it as a list of one tag and
   # the gate passes it, so the build must not stop at it.
   printf -- '---\ntype: Service\nid: https://acme.example/knowledge/services/one-tag\ntitle: One Tag\ndescription: A concept whose tags are one line of text.\ntags: one, two\n---\n\n# Overview\n\nA page.\n' > .lokf/knowledge/services/one-tag.md
+  # Three checks: the latest first in the file, and the last one with a time that does not read.
+  cat > .lokf/knowledge/services/two-checks.md <<'MD'
+---
+type: Service
+id: https://acme.example/knowledge/services/two-checks
+title: Two Checks
+description: A concept checked twice, the later check first in the file.
+verified:
+- by: human:ada
+  at: "2026-03-01T09:00:00+01:00"
+- by: process:librarian/1
+  at: "2026-01-15T10:00:00Z"
+- by: human:bob
+  at: next spring
+---
+
+# Overview
+
+A page.
+MD
   # A source the ingest mirrored, as its committed lock records it.
   mkdir -p .lokf/mirror/vendor
   printf -- '---\norigin: https://vendor.example/page\n---\n\nThe vendor page.\n' > .lokf/mirror/vendor/page.md
@@ -304,6 +324,8 @@ assert "a file of the bundle with no type gets no label and no page, and the bui
 assert "a concept whose tags are one line of text shows one tag, and the build does not stop at it" \
   "grep -q '<span class=\"\\?chip\"\\?>one, two</span>' \"$dist/knowledge/services/one-tag/index.html\""
 assert "a concept page carries its trust label" "grep -qi 'checked' \"$dist/knowledge/services/example-service-a/index.html\""
+assert "a concept's card names its latest check, as the report reads it, and not the last in the file" \
+  "grep -q 'Last checked 2026-03-01 by <code>ada</code>' \"$dist/knowledge/services/two-checks/index.html\" && grep -q 'Two Checks (services/two-checks.md) - confirmed by a person, 2026-03-01' \"$host/website/generated/labels.txt\""
 assert "a concept page links the graph opened on it" "grep -q 'graph/?concept=services%2fexample-service-a' \"$dist/knowledge/services/example-service-a/index.html\""
 assert "a concept page links its file's history at the built commit" \
   "grep -q 'https://github.com/acme/acme-platform/commits/[0-9a-f]\\{40\\}/.lokf/knowledge/services/example-service-a.md' \"$dist/knowledge/services/example-service-a/index.html\""
@@ -420,7 +442,7 @@ echo "Step 4 a third time: a domain host's vocabulary, and still no schema of th
 (
   cd "$host"
   mkdir -p .lokf/schema
-  cp "$sidecar/domain.yaml" .lokf/schema/domain.yaml
+  cp "$sidecar/catalogue.yaml" .lokf/schema/catalogue.yaml
   cp "$(uv run --project .lokf --frozen --quiet python -c 'import lokf, pathlib; print(next(pathlib.Path(lokf.__file__).parent.rglob("lokf.yaml")))')" .lokf/schema/lokf.yaml
   git add .lokf/schema
   git commit -q -m "a domain vocabulary"
@@ -428,8 +450,44 @@ echo "Step 4 a third time: a domain host's vocabulary, and still no schema of th
 build
 assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_root/build.log\""
 assert "the schema pages show the domain vocabulary from .lokf/schema/, served beside them, and say it adds to LOKF core" \
-  "grep -q 'Domain vocabulary' \"$dist/schema/index.html\" && grep -q 'the domain vocabulary its knowledge bundle is written in, which adds to LOKF' \"$dist/schema/index.html\" && grep -q 'blob/[^ >]*/\\.lokf/schema/domain\\.yaml' \"$dist/schema/index.html\" && [[ -f \"$dist/schema/domain.yaml\" && -f \"$dist/schema/lokf.yaml\" && -f \"$dist/schema/classes/MemberBundle/index.html\" ]]"
+  "grep -q 'Domain catalogue vocabulary' \"$dist/schema/index.html\" && grep -q 'the domain vocabulary its knowledge bundle is written in, which adds to LOKF' \"$dist/schema/index.html\" && grep -q 'blob/[^ >]*/\\.lokf/schema/catalogue\\.yaml' \"$dist/schema/index.html\" && [[ -f \"$dist/schema/catalogue.yaml\" && -f \"$dist/schema/lokf.yaml\" && -f \"$dist/schema/classes/MemberBundle/index.html\" ]]"
 assert "the home page does not lead with it, it is a line of the bundle's part, and its elements have no old addresses" "! grep -q 'On exhibit' \"$dist/index.html\" && ! grep -q '<details class=\"\\?section\"\\? data-part=\"\\?schema\"\\?' \"$dist/index.html\" && grep -q '>Bundle schema</a>' \"$dist/index.html\" && [[ ! -d \"$dist/elements\" ]]"
+
+echo ""
+echo "Step 4 a fourth time: an exhibit, a tool of the host's own whose card's build writes its two pages"
+(
+  cd "$host"
+  mkdir -p timetable
+  cat > timetable/exhibit.json <<'JSON'
+{"kind": "Timetable", "title": "Bus timetable", "lead": "The next bus from each stop.", "pages": "dist", "build": "bash make.sh",
+ "counts": [{"number": 12, "label": "stops", "page": "stops.html"}]}
+JSON
+  cat > timetable/make.sh <<'SH'
+mkdir -p dist
+printf '<!doctype html><title>Timetable</title><a href="stops.html">Stops</a>\n' > dist/index.html
+printf '<!doctype html><title>Stops</title><main data-pagefind-body><p data-pagefind-filter="Trust:Forged by the exhibit">Stops</p></main>\n' > dist/stops.html
+SH
+  printf 'timetable/dist/\n' >> .gitignore
+  # The site builds the card site.toml names alone.
+  sed -i '/^\[params\]$/a exhibit = "timetable/exhibit.json"' website/site.toml
+  git add -A
+  git commit -q -m "an exhibit"
+)
+build
+assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_root/build.log\""
+assert "the card's build ran, and both pages are served under exhibit/pages/" \
+  "grep -q 'building the exhibit of timetable/exhibit.json with' \"$test_root/build.log\" && [[ -f \"$dist/exhibit/pages/index.html\" && -f \"$dist/exhibit/pages/stops.html\" ]]"
+assert "the search index holds the site's own trust labels and nothing an exhibit's page names" \
+  "zcat -f \"$dist\"/pagefind/filter/*.pf_filter | grep -aq 'Trust' && ! zcat -f \"$dist\"/pagefind/filter/*.pf_filter | grep -aq 'Forged by the exhibit'"
+assert "the home page leads with the card: its kind, its title linking the exhibit's page, and its count linking a page of the exhibit" \
+  "grep -q 'On exhibit · Timetable' \"$dist/index.html\" && grep -q '<a href=\"\\?/acme-platform/exhibit/\"\\?>Bus timetable</a>' \"$dist/index.html\" && grep -q '<a href=\"\\?/acme-platform/exhibit/#stops.html\"\\?><b>12</b> <span>stops</span></a>' \"$dist/index.html\""
+assert "the navigation and the header name the exhibit by its kind" \
+  "grep -qz 'class=\"section--link section--exhibit\" href=\"\\?/acme-platform/exhibit/\"\\?><svg[^<]*<path[^<]*</svg>[[:space:]]*Timetable</a>' \"$dist/index.html\" && grep -qz 'class=\"top__button top__exhibit\" href=\"\\?/acme-platform/exhibit/\"\\?><svg[^<]*<path[^<]*</svg>[[:space:]]*<span>Timetable</span></a>' \"$dist/index.html\""
+assert "the exhibit's page frames the exhibit's first page" \
+  "grep -q '<iframe class=\"\\?exhibit__frame\"\\? src=\"\\?/acme-platform/exhibit/pages/\"\\?' \"$dist/exhibit/index.html\""
+assert "the exhibit's page alone may hold a frame, and of the exhibit's pages alone" \
+  "[[ \"\$(grep -rl --include='*.html' 'frame-src https://' \"$dist\")\" == \"$dist/exhibit/index.html\" ]] && grep -q 'frame-src https://acme.github.io/acme-platform/exhibit/pages/;' \"$dist/exhibit/index.html\" && grep -q \"frame-src 'none'\" \"$dist/index.html\""
+assert "nothing of the build is left to commit" "[[ -z \$(git -C \"$host\" status --porcelain) ]]"
 
 echo ""
 if [[ "$fail" -eq 0 ]]; then

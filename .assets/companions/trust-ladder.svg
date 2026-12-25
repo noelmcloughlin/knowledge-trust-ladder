@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 -44 1159 430" data-reader-fit="intrinsic-height" data-reader-fit-cards="" data-lifecycle-layout="main-path-v3" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-motion-choreography="walk" style="--flow-cycle: 5.456s; width: 1159px; height: 430px; min-width: 0px;" width="1159" height="430" xmlns="http://www.w3.org/2000/svg" data-theme="light">
+<svg viewBox="0 -44 1159 454" data-reader-fit="intrinsic-height" data-reader-fit-cards="" data-lifecycle-layout="main-path-v3" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-motion-choreography="walk" style="--flow-cycle: 5.456s; width: 1159px; height: 454px; min-width: 0px;" width="1159" height="454" xmlns="http://www.w3.org/2000/svg" data-theme="light">
 <!-- Drawn with Archify, https://github.com/tt-a1i/archify
 
 Archify
@@ -489,24 +489,24 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
   10.736% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   27.232%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-1 { 
+@keyframes archify-relay-comet-2 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.833% { opacity: var(--flow-peak, 0.9); }
   9.165% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   12.097%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-1 { 
+@keyframes archify-relay-wake-2 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   9.165% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   25.661%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-3 { 
+@keyframes archify-relay-comet-4 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.54% { opacity: var(--flow-peak, 0.9); }
   7.698% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   10.631%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-3 { 
+@keyframes archify-relay-wake-4 { 
   0%, 2.31% { opacity: 0; }
   7.698% { opacity: var(--flow-peak, 0.3); }
   24.195%, 100% { stroke-dashoffset: 0px; opacity: 0; }
@@ -536,7 +536,7 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
   94.135% { filter: var(--ambient-node-base-filter, none); }
 }
 :root, svg { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec; --text: #111827; --text-muted: #5b6474; --text-dim: #9aa3b2; --text-faint: #6b7280; --panel: #ffffff; --panel-border: #e5e7eb; --lane-fill: rgba(248, 250, 252, 0.65); --lane-stroke: #cbd5e1; --arrow: #64748b; --arrow-emphasis: #059669; --arrow-security: #b43b57; --arrow-dashed: #6d4fc2; --edge-label: #5b6474; --mask: #ffffff; --frontend-fill: rgba(34, 211, 238, 0.15); --frontend-stroke: #0891b2; --backend-fill: rgba(52, 211, 153, 0.18); --backend-stroke: #059669; --database-fill: rgba(167, 139, 250, 0.2); --database-stroke: #7c3aed; --cloud-fill: rgba(251, 191, 36, 0.18); --cloud-stroke: #d97706; --security-fill: rgba(251, 113, 133, 0.15); --security-stroke: #e11d48; --messagebus-fill: rgba(251, 146, 60, 0.15); --messagebus-stroke: #ea580c; --external-fill: rgba(148, 163, 184, 0.18); --external-stroke: #64748b; --toolbar-bg: rgba(255, 255, 255, 0.92); --toolbar-border: #cbd5e1; --toolbar-text: #334155; --toolbar-hover: #ffffff; --toolbar-menu-bg: #ffffff; --reader-accent: #077f9c; --flow-cycle: ; --flow-halo-peak: ; --flow-glow-peak: ; --flow-tail-peak: ; --flow-head-peak: ; --flow-wake-peak: ; --flow-ripple-peak: ; --flow-peak: ; }
-</style><rect x="0" y="-44" width="1159" height="430" fill="#f4f5f7"/><g transform="translate(0,-44)"><!-- ktl-brand:start --><g transform="translate(20,7) scale(0.46875)"><rect x="17.5" y="12" width="4.5" height="38" rx="2.25" fill="#A8A69D"/><rect x="42" y="12" width="4.5" height="38" rx="2.25" fill="#A8A69D"/><rect x="17.5" y="38" width="29" height="5" rx="2.5" fill="#5F5E5A"/><rect x="17.5" y="28.5" width="29" height="5" rx="2.5" fill="#7A4E0B"/><path d="M20 16 L29.5 23.5 L49.5 6.5" fill="none" stroke="#f4f5f7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 16 L29.5 23.5 L49.5 6.5" fill="none" stroke="#0C447C" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 49.5 C26 45 15 45 6.5 47.5 v9.5 C15 54.5 26 54.5 32 59 C38 54.5 49 54.5 57.5 57 v-9.5 C49 45 38 45 32 49.5 z" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1.7" stroke-linejoin="round"/><line x1="32" y1="49.5" x2="32" y2="59" stroke="#3B6D11" stroke-width="1.7"/><path d="M11 50.6 C16 49.6 22 49.8 27 51.6 M37 51.6 C42 49.8 48 49.6 53 50.6" fill="none" stroke="#3B6D11" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g><text x="56" y="20" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.9" fill="#4A4944">KNOWLEDGE</text><text x="56" y="32.5" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.9" fill="#4A4944">TRUST LADDER</text><!-- ktl-brand:end --></g><text x="579.5" y="-14" text-anchor="middle" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#1C1C1A">Trust stays visible</text><metadata id="archify-software-notices">NOTICE
+</style><rect x="0" y="-44" width="1159" height="454" fill="#f4f5f7"/><g transform="translate(0,-44)"><!-- ktl-brand:start --><g transform="translate(20,7) scale(0.46875)"><rect x="17.5" y="12" width="4.5" height="38" rx="2.25" fill="#A8A69D"/><rect x="42" y="12" width="4.5" height="38" rx="2.25" fill="#A8A69D"/><rect x="17.5" y="38" width="29" height="5" rx="2.5" fill="#5F5E5A"/><rect x="17.5" y="28.5" width="29" height="5" rx="2.5" fill="#7A4E0B"/><path d="M20 16 L29.5 23.5 L49.5 6.5" fill="none" stroke="#f4f5f7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 16 L29.5 23.5 L49.5 6.5" fill="none" stroke="#0C447C" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 49.5 C26 45 15 45 6.5 47.5 v9.5 C15 54.5 26 54.5 32 59 C38 54.5 49 54.5 57.5 57 v-9.5 C49 45 38 45 32 49.5 z" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1.7" stroke-linejoin="round"/><line x1="32" y1="49.5" x2="32" y2="59" stroke="#3B6D11" stroke-width="1.7"/><path d="M11 50.6 C16 49.6 22 49.8 27 51.6 M37 51.6 C42 49.8 48 49.6 53 50.6" fill="none" stroke="#3B6D11" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/></g><text x="56" y="20" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.9" fill="#4A4944">KNOWLEDGE</text><text x="56" y="32.5" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="8.5" font-weight="700" letter-spacing="0.9" fill="#4A4944">TRUST LADDER</text><!-- ktl-brand:end --></g><text x="579.5" y="-14" text-anchor="middle" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="18" font-weight="700" fill="#1C1C1A">Trust stays visible</text><metadata id="archify-software-notices">NOTICE
 Archify
 Copyright (c) 2026 tt-a1i (Archify)
 Copyright (c) 2025 Cocoon AI
@@ -903,7 +903,7 @@ License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
         <title id="archify-diagram-title">Trust stays visible</title>
-        <desc id="archify-diagram-description">Three rungs, left to right: nobody has checked this yet; checked by automation only; confirmed by a person, once a person's confirmation appends a human: event. A person can confirm from either lower rung. An edit after the confirmation drops the rung until a person confirms again. A question reopens the concept, and the rung stays.</desc>
+        <desc id="archify-diagram-description">Three rungs, left to right: nobody has checked this yet; checked by automation only; confirmed by a person, once a person's confirmation appends a human: event. A person can confirm from either lower rung. An edit after a check by automation drops the concept to the first rung, and one after a confirmation drops it until a person confirms again. A question reopens the concept, and the rung stays.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -931,142 +931,150 @@ opened. The complete license is preserved in
 
         <!-- Transition paths -->
         <g data-graph-role="automatic-crossover" style="--step:0">
-          <path data-graph-role="automatic-crossover-underlay" d="M 276 102 L 440 102" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="unchecked" data-edge-to="automation" data-edge-label="a check by automation" data-edge-key="0" data-edge-id="unchecked-automation" data-composition-points="276,102;440,102" data-composition-crossover="halo" data-composition-independent="true" d="M 276 102 L 440 102" class="a-emphasis" data-animate="edge" style="--step: 0;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 276 126 L 440 126" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="unchecked" data-edge-to="automation" data-edge-label="a check by automation" data-edge-key="0" data-edge-id="unchecked-automation" data-composition-points="276,126;440,126" data-composition-crossover="halo" data-composition-independent="true" d="M 276 126 L 440 126" class="a-emphasis" data-animate="edge" style="--step: 0;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 660 102 L 800 102" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="automation" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="1" data-edge-id="automation-confirmed" data-composition-points="660,102;800,102" data-composition-crossover="halo" data-composition-independent="true" d="M 660 102 L 800 102" class="a-emphasis" data-animate="edge" style="--step: 1;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 550 94 L 550 76 Q 550 64 538 64 L 191 64 Q 179 64 179 76 L 179 94" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="automation" data-edge-to="unchecked" data-edge-label="an edit after it" data-edge-key="1" data-edge-id="automation-unchecked" data-composition-points="550,94;550,64;179,64;179,94" data-composition-crossover="halo" data-composition-independent="true" d="M 550 94 L 550 76 Q 550 64 538 64 L 191 64 Q 179 64 179 76 L 179 94" class="a-dashed" data-animate="edge" style="--step: 1;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 166 70 L 166 52 Q 166 40 178 40 L 898 40 Q 910 40 910 52 L 910 70" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="unchecked" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="2" data-edge-id="unchecked-confirmed" data-composition-points="166,70;166,40;910,40;910,70" data-composition-crossover="halo" data-composition-independent="true" d="M 166 70 L 166 52 Q 166 40 178 40 L 898 40 Q 910 40 910 52 L 910 70" class="a-dashed" data-animate="edge" style="--step: 2;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 660 126 L 800 126" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="automation" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="2" data-edge-id="automation-confirmed" data-composition-points="660,126;800,126" data-composition-crossover="halo" data-composition-independent="true" d="M 660 126 L 800 126" class="a-emphasis" data-animate="edge" style="--step: 2;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 871 134 L 871 244" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="confirmed" data-edge-to="edited" data-edge-label="an edit after it" data-edge-key="3" data-edge-id="confirmed-edited" data-composition-points="871,134;871,244" data-composition-crossover="halo" data-composition-independent="true" d="M 871 134 L 871 244" class="a-dashed" data-animate="edge" style="--step: 3;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 153 94 L 153 52 Q 153 40 165 40 L 898 40 Q 910 40 910 52 L 910 94" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="unchecked" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="3" data-edge-id="unchecked-confirmed" data-composition-points="153,94;153,40;910,40;910,94" data-composition-crossover="halo" data-composition-independent="true" d="M 153 94 L 153 52 Q 153 40 165 40 L 898 40 Q 910 40 910 52 L 910 94" class="a-dashed" data-animate="edge" style="--step: 3;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 897 244 L 897 134" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="edited" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="4" data-edge-id="edited-confirmed" data-composition-points="897,244;897,134" data-composition-crossover="halo" data-composition-independent="true" d="M 897 244 L 897 134" class="a-default" data-animate="edge" style="--step: 4;" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 871 158 L 871 268" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="confirmed" data-edge-to="edited" data-edge-label="an edit after it" data-edge-key="4" data-edge-id="confirmed-edited" data-composition-points="871,158;871,268" data-composition-crossover="halo" data-composition-independent="true" d="M 871 158 L 871 268" class="a-dashed" data-animate="edge" style="--step: 4;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 923 134 L 923 174 Q 923 186 935 186 L 1008 186 Q 1020 186 1020 198 L 1020 244" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="confirmed" data-edge-to="reopened" data-edge-label="a question" data-edge-key="5" data-edge-id="confirmed-reopened" data-composition-points="923,134;923,186;1020,186;1020,244" data-composition-crossover="halo" data-composition-independent="true" d="M 923 134 L 923 174 Q 923 186 935 186 L 1008 186 Q 1020 186 1020 198 L 1020 244" class="a-dashed" data-animate="edge" style="--step: 5;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 897 268 L 897 158" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="edited" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="5" data-edge-id="edited-confirmed" data-composition-points="897,268;897,158" data-composition-crossover="halo" data-composition-independent="true" d="M 897 268 L 897 158" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.2" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1046 244 L 1046 180 Q 1046 168 1034 168 L 961 168 Q 949 168 949 156 L 949 134" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="reopened" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="6" data-edge-id="reopened-confirmed" data-composition-points="1046,244;1046,168;949,168;949,134" data-composition-crossover="halo" data-composition-independent="true" d="M 1046 244 L 1046 180 Q 1046 168 1034 168 L 961 168 Q 949 168 949 156 L 949 134" class="a-default" data-animate="edge" style="--step: 6;" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 923 158 L 923 198 Q 923 210 935 210 L 1008 210 Q 1020 210 1020 222 L 1020 268" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="confirmed" data-edge-to="reopened" data-edge-label="a question" data-edge-key="6" data-edge-id="confirmed-reopened" data-composition-points="923,158;923,210;1020,210;1020,268" data-composition-crossover="halo" data-composition-independent="true" d="M 923 158 L 923 198 Q 923 210 935 210 L 1008 210 Q 1020 210 1020 222 L 1020 268" class="a-dashed" data-animate="edge" style="--step: 6;" stroke-width="1.2" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:7">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1046 268 L 1046 204 Q 1046 192 1034 192 L 961 192 Q 949 192 949 180 L 949 158" fill="none" stroke="var(--mask)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="reopened" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="7" data-edge-id="reopened-confirmed" data-composition-points="1046,268;1046,192;949,192;949,158" data-composition-crossover="halo" data-composition-independent="true" d="M 1046 268 L 1046 204 Q 1046 192 1034 192 L 961 192 Q 949 192 949 180 L 949 158" class="a-default" data-animate="edge" style="--step: 7;" stroke-width="1.2" marker-end="url(#arrowhead)"/>
         </g>
 
 
         <!-- States -->
-        <g id="node-unchecked" data-node-id="unchecked" data-node-label="Nobody has checked this yet" tabindex="0" role="button" aria-label="Focus Nobody has checked this yet, verified has no event, Lifecycle state" aria-pressed="false" data-node-kind="start" data-node-sublabel="verified has no event" data-node-tag="unverified" data-node-context="Lifecycle state">
-          <title>Nobody has checked this yet · verified has no event · Lifecycle state · unverified</title>
-          <rect x="56" y="70" width="220" height="64" rx="8" class="c-mask"/>
-          <rect x="56" y="70" width="220" height="64" rx="8" class="c-frontend" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-lifecycle-initial-marker=""><circle cx="30" cy="102" r="4.5" style="fill: var(--arrow-emphasis)"/><path d="M 34.5 102 L 49 102" class="a-emphasis" stroke-width="1.4"/><path d="M 48 98.5 L 55 102 L 48 105.5 Z" style="fill: var(--arrow-emphasis)"/></g>
+        <g id="node-unchecked" data-node-id="unchecked" data-node-label="Nobody has checked this yet" tabindex="0" role="button" aria-label="Focus Nobody has checked this yet, verified has no current event, Lifecycle state" aria-pressed="false" data-node-kind="start" data-node-sublabel="verified has no current event" data-node-tag="unverified" data-node-context="Lifecycle state">
+          <title>Nobody has checked this yet · verified has no current event · Lifecycle state · unverified</title>
+          <rect x="56" y="94" width="220" height="64" rx="8" class="c-mask"/>
+          <rect x="56" y="94" width="220" height="64" rx="8" class="c-frontend" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-lifecycle-initial-marker=""><circle cx="30" cy="126" r="4.5" style="fill: var(--arrow-emphasis)"/><path d="M 34.5 126 L 49 126" class="a-emphasis" stroke-width="1.4"/><path d="M 48 122.5 L 55 126 L 48 129.5 Z" style="fill: var(--arrow-emphasis)"/></g>
           
-          <text x="79" y="84" class="t-frontend" font-size="8" font-weight="700">1</text>
-          <text data-node-label="" x="166" y="103" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Nobody has checked this yet</text>
-          <text x="166" y="116.6" class="t-muted" font-size="9" text-anchor="middle">verified has no event</text>
-          <text x="166" y="128.3" class="t-frontend" font-size="8" text-anchor="middle">unverified</text>
+          <text x="79" y="108" class="t-frontend" font-size="8" font-weight="700">1</text>
+          <text data-node-label="" x="166" y="127" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Nobody has checked this yet</text>
+          <text x="166" y="140.6" class="t-muted" font-size="9" text-anchor="middle">verified has no current event</text>
+          <text x="166" y="152.3" class="t-frontend" font-size="8" text-anchor="middle">unverified</text>
         </g>
 
         <g id="node-automation" data-node-id="automation" data-node-label="Checked by automation only" tabindex="0" role="button" aria-label="Focus Checked by automation only, none by a human: actor, Lifecycle state" aria-pressed="false" data-node-kind="waiting" data-node-sublabel="none by a human: actor" data-node-tag="machine-confirmed" data-node-context="Lifecycle state">
           <title>Checked by automation only · none by a human: actor · Lifecycle state · machine-confirmed</title>
-          <rect x="440" y="70" width="220" height="64" rx="8" class="c-mask"/>
-          <rect x="440" y="70" width="220" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="waiting" class="semantic-sigil s-cloud" transform="translate(446 76) scale(0.6875)">
+          <rect x="440" y="94" width="220" height="64" rx="8" class="c-mask"/>
+          <rect x="440" y="94" width="220" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="waiting" class="semantic-sigil s-cloud" transform="translate(446 100) scale(0.6875)">
             <path d="M4 2.5h8M4 13.5h8M5 3c0 2.8 2 3.2 3 5-1 1.8-3 2.2-3 5M11 3c0 2.8-2 3.2-3 5 1 1.8 3 2.2 3 5"/>
           </g>
-          <text x="463" y="84" class="t-cloud" font-size="8" font-weight="700">2</text>
-          <text data-node-label="" x="550" y="103" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Checked by automation only</text>
-          <text x="550" y="116.6" class="t-muted" font-size="9" text-anchor="middle">none by a human: actor</text>
-          <text x="550" y="128.3" class="t-cloud" font-size="8" text-anchor="middle">machine-confirmed</text>
+          <text x="463" y="108" class="t-cloud" font-size="8" font-weight="700">2</text>
+          <text data-node-label="" x="550" y="127" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Checked by automation only</text>
+          <text x="550" y="140.6" class="t-muted" font-size="9" text-anchor="middle">none by a human: actor</text>
+          <text x="550" y="152.3" class="t-cloud" font-size="8" text-anchor="middle">machine-confirmed</text>
         </g>
 
-        <g id="node-confirmed" data-node-id="confirmed" data-node-label="Confirmed by a person" tabindex="0" role="button" aria-label="Focus Confirmed by a person, an event by a human: actor, Lifecycle state" aria-pressed="false" data-node-kind="success" data-node-sublabel="an event by a human: actor" data-node-tag="human-reviewed" data-node-context="Lifecycle state">
-          <title>Confirmed by a person · an event by a human: actor · Lifecycle state · human-reviewed</title>
-          <rect x="800" y="70" width="220" height="64" rx="8" class="c-mask"/>
-          <rect x="800" y="70" width="220" height="64" rx="8" class="c-backend" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="success" class="semantic-sigil s-backend" transform="translate(806 76) scale(0.6875)">
+        <g id="node-confirmed" data-node-id="confirmed" data-node-label="Confirmed by a person" tabindex="0" role="button" aria-label="Focus Confirmed by a person, a current event by a human: actor, Lifecycle state" aria-pressed="false" data-node-kind="success" data-node-sublabel="a current event by a human: actor" data-node-tag="human-reviewed" data-node-context="Lifecycle state">
+          <title>Confirmed by a person · a current event by a human: actor · Lifecycle state · human-reviewed</title>
+          <rect x="800" y="94" width="220" height="64" rx="8" class="c-mask"/>
+          <rect x="800" y="94" width="220" height="64" rx="8" class="c-backend" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="success" class="semantic-sigil s-backend" transform="translate(806 100) scale(0.6875)">
             <circle cx="8" cy="8" r="5.3"/>
             <path d="m5.2 8 1.8 1.8 3.8-4"/>
           </g>
-          <text x="823" y="84" class="t-backend" font-size="8" font-weight="700">3</text>
-          <text data-node-label="" x="910" y="103" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Confirmed by a person</text>
-          <text x="910" y="116.6" class="t-muted" font-size="9" text-anchor="middle">an event by a human: actor</text>
-          <text x="910" y="128.3" class="t-backend" font-size="8" text-anchor="middle">human-reviewed</text>
+          <text x="823" y="108" class="t-backend" font-size="8" font-weight="700">3</text>
+          <text data-node-label="" x="910" y="127" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Confirmed by a person</text>
+          <text x="910" y="140.6" class="t-muted" font-size="9" text-anchor="middle">a current event by a human: actor</text>
+          <text x="910" y="152.3" class="t-backend" font-size="8" text-anchor="middle">human-reviewed</text>
         </g>
 
         <g id="node-edited" data-node-id="edited" data-node-label="Edited since confirmed" tabindex="0" role="button" aria-label="Focus Edited since confirmed, until a person confirms again, Lifecycle state" aria-pressed="false" data-node-kind="waiting" data-node-sublabel="until a person confirms again" data-node-context="Lifecycle state">
           <title>Edited since confirmed · until a person confirms again · Lifecycle state</title>
-          <rect x="699" y="244" width="220" height="64" rx="8" class="c-mask"/>
-          <rect x="699" y="244" width="220" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 4; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="waiting" class="semantic-sigil s-cloud" transform="translate(705 250) scale(0.6875)">
+          <rect x="699" y="268" width="220" height="64" rx="8" class="c-mask"/>
+          <rect x="699" y="268" width="220" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="waiting" class="semantic-sigil s-cloud" transform="translate(705 274) scale(0.6875)">
             <path d="M4 2.5h8M4 13.5h8M5 3c0 2.8 2 3.2 3 5-1 1.8-3 2.2-3 5M11 3c0 2.8-2 3.2-3 5 1 1.8 3 2.2 3 5"/>
           </g>
-          <text data-node-label="" x="797.8" y="271" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Edited since confirmed</text>
-          <text x="809" y="289" class="t-muted" font-size="9" text-anchor="middle">until a person confirms again</text>
+          <text data-node-label="" x="797.8" y="295" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Edited since confirmed</text>
+          <text x="809" y="313" class="t-muted" font-size="9" text-anchor="middle">until a person confirms again</text>
         </g>
 
         <g id="node-reopened" data-node-id="reopened" data-node-label="Reopened" tabindex="0" role="button" aria-label="Focus Reopened, the rung stays, Lifecycle state" aria-pressed="false" data-node-kind="waiting" data-node-sublabel="the rung stays" data-node-tag="a question waits" data-node-context="Lifecycle state">
           <title>Reopened · the rung stays · Lifecycle state · a question waits</title>
-          <rect x="963" y="244" width="140" height="64" rx="8" class="c-mask"/>
-          <rect x="963" y="244" width="140" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 6;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="waiting" class="semantic-sigil s-cloud" transform="translate(969 250) scale(0.6875)">
+          <rect x="963" y="268" width="140" height="64" rx="8" class="c-mask"/>
+          <rect x="963" y="268" width="140" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 7;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="waiting" class="semantic-sigil s-cloud" transform="translate(969 274) scale(0.6875)">
             <path d="M4 2.5h8M4 13.5h8M5 3c0 2.8 2 3.2 3 5-1 1.8-3 2.2-3 5M11 3c0 2.8-2 3.2-3 5 1 1.8 3 2.2 3 5"/>
           </g>
-          <text data-node-label="" x="1032.2" y="267" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Reopened</text>
-          <text x="1033" y="284" class="t-muted" font-size="9" text-anchor="middle">the rung stays</text>
-          <text x="1033" y="299" class="t-cloud" font-size="8" text-anchor="middle">a question waits</text>
+          <text data-node-label="" x="1032.2" y="291" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Reopened</text>
+          <text x="1033" y="308" class="t-muted" font-size="9" text-anchor="middle">the rung stays</text>
+          <text x="1033" y="323" class="t-cloud" font-size="8" text-anchor="middle">a question waits</text>
         </g>
 
         <!-- Transition labels -->
         <g data-edge-from="unchecked" data-edge-to="automation" data-edge-label="a check by automation" data-edge-key="0" data-edge-id="unchecked-automation">
-          <rect x="289" y="80" width="138" height="16" rx="4" class="c-mask"/>
-          <text x="358" y="91.5" class="t-edge-emphasis" font-size="10" text-anchor="middle">a check by automation</text>
+          <rect x="289" y="104" width="138" height="16" rx="4" class="c-mask"/>
+          <text x="358" y="115.5" class="t-edge-emphasis" font-size="10" text-anchor="middle">a check by automation</text>
         </g>
-        <g data-edge-from="automation" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="1" data-edge-id="automation-confirmed">
-          <rect x="673" y="80" width="114" height="16" rx="4" class="c-mask"/>
-          <text x="730" y="91.5" class="t-edge-emphasis" font-size="10" text-anchor="middle">a person confirms</text>
+        <g data-edge-from="automation" data-edge-to="unchecked" data-edge-label="an edit after it" data-edge-key="1" data-edge-id="automation-unchecked">
+          <rect x="310.5" y="56" width="108" height="16" rx="4" class="c-mask"/>
+          <text x="364.5" y="67.5" class="t-edge-dashed" font-size="10" text-anchor="middle">an edit after it</text>
         </g>
-        <g data-edge-from="unchecked" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="2" data-edge-id="unchecked-confirmed">
-          <rect x="481" y="32" width="114" height="16" rx="4" class="c-mask"/>
-          <text x="538" y="43.5" class="t-edge-dashed" font-size="10" text-anchor="middle">a person confirms</text>
+        <g data-edge-from="automation" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="2" data-edge-id="automation-confirmed">
+          <rect x="673" y="104" width="114" height="16" rx="4" class="c-mask"/>
+          <text x="730" y="115.5" class="t-edge-emphasis" font-size="10" text-anchor="middle">a person confirms</text>
         </g>
-        <g data-edge-from="confirmed" data-edge-to="edited" data-edge-label="an edit after it" data-edge-key="3" data-edge-id="confirmed-edited">
-          <rect x="757" y="181" width="108" height="16" rx="4" class="c-mask"/>
-          <text x="811" y="192.5" class="t-edge-dashed" font-size="10" text-anchor="middle">an edit after it</text>
+        <g data-edge-from="unchecked" data-edge-to="confirmed" data-edge-label="a person confirms" data-edge-key="3" data-edge-id="unchecked-confirmed">
+          <rect x="474.5" y="32" width="114" height="16" rx="4" class="c-mask"/>
+          <text x="531.5" y="43.5" class="t-edge-dashed" font-size="10" text-anchor="middle">a person confirms</text>
         </g>
-        <g data-edge-from="edited" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="4" data-edge-id="edited-confirmed">
-          <rect x="903" y="191" width="102" height="16" rx="4" class="c-mask"/>
-          <text x="954" y="202.5" class="t-muted" font-size="10" text-anchor="middle">confirmed again</text>
+        <g data-edge-from="confirmed" data-edge-to="edited" data-edge-label="an edit after it" data-edge-key="4" data-edge-id="confirmed-edited">
+          <rect x="757" y="205" width="108" height="16" rx="4" class="c-mask"/>
+          <text x="811" y="216.5" class="t-edge-dashed" font-size="10" text-anchor="middle">an edit after it</text>
         </g>
-        <g data-edge-from="confirmed" data-edge-to="reopened" data-edge-label="a question" data-edge-key="5" data-edge-id="confirmed-reopened">
-          <rect x="942" y="217" width="72" height="16" rx="4" class="c-mask"/>
-          <text x="978" y="228.5" class="t-edge-dashed" font-size="10" text-anchor="middle">a question</text>
+        <g data-edge-from="edited" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="5" data-edge-id="edited-confirmed">
+          <rect x="903" y="215" width="102" height="16" rx="4" class="c-mask"/>
+          <text x="954" y="226.5" class="t-muted" font-size="10" text-anchor="middle">confirmed again</text>
         </g>
-        <g data-edge-from="reopened" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="6" data-edge-id="reopened-confirmed">
-          <rect x="955" y="143" width="102" height="16" rx="4" class="c-mask"/>
-          <text x="1006" y="154.5" class="t-muted" font-size="10" text-anchor="middle">confirmed again</text>
+        <g data-edge-from="confirmed" data-edge-to="reopened" data-edge-label="a question" data-edge-key="6" data-edge-id="confirmed-reopened">
+          <rect x="942" y="241" width="72" height="16" rx="4" class="c-mask"/>
+          <text x="978" y="252.5" class="t-edge-dashed" font-size="10" text-anchor="middle">a question</text>
+        </g>
+        <g data-edge-from="reopened" data-edge-to="confirmed" data-edge-label="confirmed again" data-edge-key="7" data-edge-id="reopened-confirmed">
+          <rect x="955" y="167" width="102" height="16" rx="4" class="c-mask"/>
+          <text x="1006" y="178.5" class="t-muted" font-size="10" text-anchor="middle">confirmed again</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="">
-          <text x="40" y="334" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="start" data-legend-x="40" data-legend-baseline="354" data-legend-width="186">
-            <circle cx="44.5" cy="350.5" r="4.5" style="fill: var(--arrow-emphasis)"/><path d="M 49 350.5 L 58 350.5" class="a-emphasis" stroke-width="1.4"/><path d="M 57 347 L 64 350.5 L 57 354 Z" style="fill: var(--arrow-emphasis)"/>
-            <text x="74" y="354" class="t-muted" font-size="10" font-weight="500">nobody has checked it</text>
+          <text x="40" y="358" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="start" data-legend-x="40" data-legend-baseline="378" data-legend-width="186">
+            <circle cx="44.5" cy="374.5" r="4.5" style="fill: var(--arrow-emphasis)"/><path d="M 49 374.5 L 58 374.5" class="a-emphasis" stroke-width="1.4"/><path d="M 57 371 L 64 374.5 L 57 378 Z" style="fill: var(--arrow-emphasis)"/>
+            <text x="74" y="378" class="t-muted" font-size="10" font-weight="500">nobody has checked it</text>
           </g>
-          <g data-legend-semantic-kind="waiting" data-legend-x="248" data-legend-baseline="354" data-legend-width="316">
-            <rect x="248" y="346" width="14" height="9" rx="2" class="c-cloud" stroke-width="1"/>
-            <text x="270" y="354" class="t-muted" font-size="10" font-weight="500">checked by automation, or waits for a person</text>
+          <g data-legend-semantic-kind="waiting" data-legend-x="248" data-legend-baseline="378" data-legend-width="316">
+            <rect x="248" y="370" width="14" height="9" rx="2" class="c-cloud" stroke-width="1"/>
+            <text x="270" y="378" class="t-muted" font-size="10" font-weight="500">checked by automation, or waits for a person</text>
           </g>
-          <g data-legend-semantic-kind="success" data-legend-x="586" data-legend-baseline="354" data-legend-width="223">
-            <rect x="586" y="346" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-            <text x="608" y="354" class="t-muted" font-size="10" font-weight="500">a named person vouches for it</text>
+          <g data-legend-semantic-kind="success" data-legend-x="586" data-legend-baseline="378" data-legend-width="223">
+            <rect x="586" y="370" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
+            <text x="608" y="378" class="t-muted" font-size="10" font-weight="500">a named person vouches for it</text>
           </g>
         </g>
       </svg>
