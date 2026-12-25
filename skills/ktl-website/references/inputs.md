@@ -133,3 +133,4 @@ A file the repository lacks is passed over without a setting: its mount finds no
 ## What search leaves out
 
 - The release pages, the schema's slots and types, and a concept's record card apart from its definition. The card's type, genre and trust label are the Type, Genre and Trust filters beside the search box.
+- The exhibit's own pages, which the site did not write, so none of them can name itself in a filter. The site's page at `exhibit/` is found by the exhibit's title and lead.

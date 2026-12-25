@@ -1147,6 +1147,27 @@ def test_an_exhibit_s_build_is_held_to_the_rule_outside_git_too(tmp_path):
     assert "holds a script element" not in out and "lokf-export.py" not in out, out
 
 
+def test_the_search_index_is_built_without_the_exhibit_s_pages(tmp_path):
+    """Pagefind takes any page that carries data-pagefind-body, with the filters the page names, and clean-html.py leaves the exhibit's pages as they are. So build.sh moves them aside while the index is built, in each of its three builds."""
+    build = read(SITE_TEMPLATES / "scripts" / "build.sh")
+    found = re.search(r"(?ms)^index\(\) \{.*?\n^\}\n", build)
+    assert found and build.count("python -m pagefind") == 1 and len(re.findall(r"(?m)^    index (dist|\.preview)\b", build)) == 3, "each build makes its index through index()"
+    site = tmp_path / "website"
+    write(site / "dist" / "index.html", "<main data-pagefind-body></main>")
+    write(site / "dist" / "exhibit" / "index.html", "<main data-pagefind-body></main>")
+    write(site / "dist" / "exhibit" / "pages" / "index.html", '<main data-pagefind-body data-pagefind-filter="Trust:Confirmed by a person"></main>')
+    write(site / "generated" / "aside" / "left.html", "from a build that was stopped")
+    stub = 'tool=()\npython() { echo "ran $*"; find dist -name "*.html" | LC_ALL=C sort; return "${FAIL:-0}"; }\n'
+    result = run(["bash", "-c", stub + found.group(0) + "index dist --output-path out; echo rc=$?"], cwd=site)
+    assert "ran -m pagefind --site dist --output-path out\ndist/exhibit/index.html\ndist/index.html\nrc=0" in result.out, result.out
+    assert read(site / "dist" / "exhibit" / "pages" / "index.html") and not (site / "generated" / "aside").exists(), "the pages are back where the site serves them"
+    result = run(["bash", "-c", stub + found.group(0) + "index dist; echo rc=$?"], cwd=site, env={"FAIL": "3"})
+    assert "rc=3" in result.out and (site / "dist" / "exhibit" / "pages" / "index.html").is_file(), f"and when Pagefind fails: {result.out}"
+    shutil.rmtree(site / "dist" / "exhibit" / "pages")
+    result = run(["bash", "-c", stub + found.group(0) + "index dist; echo rc=$?"], cwd=site)
+    assert "rc=0" in result.out and not (site / "dist" / "exhibit" / "pages").exists(), f"a site with no exhibit is indexed as it is: {result.out}"
+
+
 def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(tmp_path):
     host = tmp_path / "host"
     write(tmp_path / "outside" / "index.html", "<title>Outside</title>")

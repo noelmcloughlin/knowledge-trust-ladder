@@ -10,8 +10,9 @@
 # and this test proves a bundle that is not this repository's.
 #
 # Usage: scripts/smoke-test-website.sh [--keep]   (--keep leaves the host behind)
-# Needs: uv, npm, git and python3, and the network for `uv lock`, for Hugo
-# and Pagefind from PyPI, and for the libraries npm fetches once.
+# Needs: uv, npm, git and python3, GNU grep and sed, as the workflow's runner
+# has, and the network for `uv lock`, for Hugo and Pagefind from PyPI, and
+# for the libraries npm fetches once.
 #
 # The host's toolkit is resolved as of the newest upload in this repository's
 # .lokf/uv.lock, never as of today, so a release uploaded since then cannot
@@ -464,7 +465,7 @@ JSON
   cat > timetable/make.sh <<'SH'
 mkdir -p dist
 printf '<!doctype html><title>Timetable</title><a href="stops.html">Stops</a>\n' > dist/index.html
-printf '<!doctype html><title>Stops</title>\n' > dist/stops.html
+printf '<!doctype html><title>Stops</title><main data-pagefind-body><p data-pagefind-filter="Trust:Forged by the exhibit">Stops</p></main>\n' > dist/stops.html
 SH
   printf 'timetable/dist/\n' >> .gitignore
   # The site builds the card site.toml names alone.
@@ -476,6 +477,8 @@ build
 assert "the link check passed" "grep -q 'check-links: .* 0 broken link' \"$test_root/build.log\""
 assert "the card's build ran, and both pages are served under exhibit/pages/" \
   "grep -q 'building the exhibit of timetable/exhibit.json with' \"$test_root/build.log\" && [[ -f \"$dist/exhibit/pages/index.html\" && -f \"$dist/exhibit/pages/stops.html\" ]]"
+assert "the search index holds the site's own trust labels and nothing an exhibit's page names" \
+  "zcat -f \"$dist\"/pagefind/filter/*.pf_filter | grep -aq 'Trust' && ! zcat -f \"$dist\"/pagefind/filter/*.pf_filter | grep -aq 'Forged by the exhibit'"
 assert "the home page leads with the card: its kind, its title linking the exhibit's page, and its count linking a page of the exhibit" \
   "grep -q 'On exhibit · Timetable' \"$dist/index.html\" && grep -q '<a href=\"\\?/acme-platform/exhibit/\"\\?>Bus timetable</a>' \"$dist/index.html\" && grep -q '<a href=\"\\?/acme-platform/exhibit/#stops.html\"\\?><b>12</b> <span>stops</span></a>' \"$dist/index.html\""
 assert "the navigation and the header name the exhibit by its kind" \
