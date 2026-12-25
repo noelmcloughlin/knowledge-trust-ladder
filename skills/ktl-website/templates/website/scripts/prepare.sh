@@ -48,6 +48,7 @@ disk=("./${source:+$source/}.assets" "./${source:+$source/}docs" "./${source:+$s
 # checksum of where it leads. It needs no git, and it sees a file that git
 # ignores, or that was already changed, written again.
 seen() {
+  # shellcheck disable=SC2016 # the inner sh's own $link, not this shell's
   (cd "$root" && find "${disk[@]}" \( -type f -exec cksum {} + \) -o \( -type l -exec sh -c 'for link do printf "%s %s\n" "$(readlink "$link" | cksum)" "$link"; done' sh {} + \)) 2>/dev/null | LC_ALL=C sort || :
 }
 # Stop when a build, which $1 names, added, changed or removed a file the
