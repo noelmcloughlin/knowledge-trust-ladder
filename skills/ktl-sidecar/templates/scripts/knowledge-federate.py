@@ -1911,13 +1911,40 @@ def link_counts(links: list[dict]) -> list[dict]:
     return [{"from": f, "to": t, "slot": s, "count": n} for (f, t, s), n in sorted(counts.items())]
 
 
-#: SPARQL that binds ?t to the time ?at holds, as lokf reads one: an RFC 3339
-#: date, as its midnight in UTC, or a date and time with an offset. The
-#: variable ?t stays unbound for any other value, a day the calendar lacks
-#: included, since the cast to xsd:dateTime fails for it.
+#: SPARQL that binds ?t to the time ?at holds, in UTC, as lokf reads one: an
+#: RFC 3339 date, as its midnight in UTC, or a date and time with Z or an
+#: offset. The variable ?t stays unbound for any other value: a day the
+#: calendar lacks, an hour past 23, a year before 1 or past 9999, in UTC too.
+#: knowledge-report.sh reads a time the same way in norm(). The offset is
+#: taken away here in whole numbers, since SPARQL 1.1 has no function that
+#: moves a time to UTC, and a cast alone refuses an offset past 14 hours,
+#: which RFC 3339 allows. So a day read from ?t is the day in UTC. A fraction
+#: of a second keeps its first six digits, which are all lokf keeps. Each sum
+#: that mixes a minus and a plus is in brackets, since pyoxigraph 0.5 reads
+#: a - b + c as a - (b + c).
 TIME_OF_AT = """BIND(UCASE(STR(?at)) AS ?atText)
-    BIND(IF(REGEX(?atText, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?atText, "T00:00:00Z")),
-         IF(REGEX(?atText, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"), xsd:dateTime(?atText), ?none)) AS ?t)"""
+    BIND(REGEX(?atText, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$") AS ?atReads)
+    BIND(IF(?atReads, xsd:integer(SUBSTR(?atText, 1, 4)), ?none) AS ?atY)
+    BIND(xsd:integer(SUBSTR(?atText, 6, 2)) AS ?atMo)
+    BIND(xsd:integer(SUBSTR(?atText, 9, 2)) AS ?atD)
+    BIND(STRLEN(?atText) > 10 AS ?atTimed)
+    BIND(IF(?atTimed && !STRENDS(?atText, "Z"), SUBSTR(?atText, STRLEN(?atText) - 5), "+00:00") AS ?atOff)
+    BIND(IF(STRSTARTS(?atOff, "-"), -1, 1) AS ?atSign)
+    BIND(IF(?atTimed, xsd:integer(SUBSTR(?atText, 15, 2)), 0) - (?atSign * xsd:integer(SUBSTR(?atOff, 5, 2))) AS ?atMinutes)
+    BIND(IF(?atMinutes < 0, -1, IF(?atMinutes > 59, 1, 0)) AS ?atCarry)
+    BIND((IF(?atTimed, xsd:integer(SUBSTR(?atText, 12, 2)), 0) + ?atCarry) - (?atSign * xsd:integer(SUBSTR(?atOff, 2, 2))) AS ?atHours)
+    BIND(IF(?atHours < 0, -1, IF(?atHours > 23, 1, 0)) AS ?atShift)
+    BIND(REGEX(SUBSTR(?atText, 1, 4), "^(([02468][048]|[13579][26])00|[0-9]{2}(0[48]|[2468][048]|[13579][26]))$") AS ?atLeap)
+    BIND(IF(?atMo = 2, IF(?atLeap, 29, 28), IF(?atMo IN (4, 6, 9, 11), 30, 31)) AS ?atLength)
+    BIND(IF(?atMo = 3, IF(?atLeap, 29, 28), IF(?atMo IN (5, 7, 10, 12), 30, 31)) AS ?atBefore)
+    BIND(?atD + ?atShift AS ?atNext)
+    BIND(IF(?atNext < 1, ?atMo - 1, IF(?atNext > ?atLength, ?atMo + 1, ?atMo)) AS ?atMonth)
+    BIND(IF(?atMonth < 1, ?atY - 1, IF(?atMonth > 12, ?atY + 1, ?atY)) AS ?atYear)
+    BIND(IF(?atTimed, REPLACE(REPLACE(SUBSTR(?atText, 18), "(Z|[+-][0-9]{2}:[0-9]{2})$", ""), "^(..[.][0-9]{6}).*$", "$1"), "00") AS ?atSeconds)
+    BIND(IF(?atY >= 1 && ?atMo >= 1 && ?atMo <= 12 && ?atD >= 1 && ?atD <= ?atLength && ?atYear >= 1 && ?atYear <= 9999,
+            xsd:dateTime(CONCAT(SUBSTR(STR(10000 + ?atYear), 2), "-", SUBSTR(STR(100 + IF(?atMonth < 1, 12, IF(?atMonth > 12, 1, ?atMonth))), 2), "-",
+                                SUBSTR(STR(100 + IF(?atNext < 1, ?atBefore, IF(?atNext > ?atLength, 1, ?atNext))), 2), "T",
+                                SUBSTR(STR(100 + (?atHours - (24 * ?atShift))), 2), ":", SUBSTR(STR(100 + (?atMinutes - (60 * ?atCarry))), 2), ":", ?atSeconds, "Z")), ?none) AS ?t)"""
 
 QUERIES = {
     "labels.rq": """# Each concept's trust label, with the bundle that asserted it (GRAPH ?g binds its base_iri).
@@ -1930,10 +1957,10 @@ QUERIES = {
 # so. A status that OKF does not define is flagged, since OKF 0.3 reads its concept as
 # not stable, and is shown when it is one word of at most 40 letters, digits, dots,
 # underscores and hyphens. A review date whose instant falls on today in UTC or earlier is
-# named, as is one that does not read as a date, which OKF 0.3 never reads as fresh. Such a
-# date shows by its day when it is in UTC and as written otherwise. A confirmation, or a
-# check, and an edit on one day show their times, as knowledge-report.sh shows them. One
-# row per concept.
+# named, as is one that does not read as a date, which OKF 0.3 never reads as fresh. Each
+# day and each time is shown in UTC, whatever offset the value was written with. A
+# confirmation, or a check, and an edit on one day show their times, as
+# knowledge-report.sh shows them. One row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
 PREFIX lokf: <https://w3id.org/lokf/>
@@ -1955,15 +1982,12 @@ SELECT ?g ?c ?title ?label WHERE {
     GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . FILTER(REGEX(STR(?vby), "^([^\\\\s:/]+:\\\\S+|[^\\\\s/]+/[^\\\\s/]+)$")) }
     TIME_OF_AT
   } GROUP BY ?g ?c }
-  OPTIONAL { SELECT ?g ?c (MIN(?due) AS ?raw) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
-  BIND(UCASE(STR(?raw)) AS ?r)
-  BIND(COALESCE(REGEX(?r, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
-                && STR(xsd:date(SUBSTR(?r, 1, 10))) != "", false) AS ?dated)
-  BIND(REPLACE(REPLACE(STR(?raw), "[\\\\s()]", " "), " {2,}", " ") AS ?shown)
-  BIND(?dated && REGEX(?r, "^.{10}(T[^Z+-]*(Z|[+-]00:00))?$") AS ?utc)
-  BIND(IF(?dated, xsd:dateTime(IF(STRLEN(?r) = 10, CONCAT(?r, "T00:00:00Z"), ?r)), ?none) AS ?dueAt)
-  BIND(IF(?utc, SUBSTR(?r, 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
-  BIND(COALESCE(?dueAt <= xsd:dateTime(CONCAT(SUBSTR(STR(NOW()), 1, 10), "T23:59:59.999999Z")), true) AS ?due)
+  OPTIONAL { SELECT ?g ?c (MIN(?due) AS ?at) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
+  TIME_OF_AT
+  BIND(BOUND(?t) AS ?dated)
+  BIND(REPLACE(REPLACE(STR(?at), "[\\\\s()]", " "), " {2,}", " ") AS ?shown)
+  BIND(IF(?dated, SUBSTR(STR(?t), 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
+  BIND(COALESCE(?t <= xsd:dateTime(CONCAT(SUBSTR(STR(NOW()), 1, 10), "T23:59:59.999999Z")), true) AS ?due)
   BIND(REPLACE(REPLACE(REPLACE(STR(?confirmed), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?confirmedAt)
   BIND(REPLACE(REPLACE(REPLACE(STR(?edited), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?editedAt)
   BIND(REPLACE(REPLACE(REPLACE(STR(?checkedAt), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?checkedText)
@@ -1986,7 +2010,7 @@ SELECT ?g ?c ?title ?label WHERE {
          "nobody has checked this yet")))),
          IF(?state = "draft", IF(?person, ", reopened", ", still a draft"),
          IF(?state = "" || ?state = "stable", "", CONCAT(", status ", ?named))),
-         IF(BOUND(?raw) && (!?dated || ?due), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
+         IF(BOUND(?at) && (!?dated || ?due), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
 }
 ORDER BY ?g ?c
 """,

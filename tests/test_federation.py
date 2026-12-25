@@ -930,7 +930,7 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. A review date is past from its instant, so a time written with an offset counts on its day in UTC, and shows as written. A confirmation or a check and an edit on one day show their times. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. A review date is past from its instant, so a time written with an offset counts on its day in UTC, and every day and time shows in UTC, as knowledge-report.sh shows them, an offset past 14 hours included. A confirmation or a check and an edit on one day show their times. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
@@ -971,6 +971,13 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
                                       "verified": [{"by": "process:registrar", "at": "2026-01-03T10:00:00Z"}]},
         "glossary/east.md": {**base, "title": "East", "stale_after": f"{tomorrow}T00:10:00+23:59"},
         "glossary/utc.md": {**base, "title": "UTC review", "stale_after": f"{today}T10:00:00Z"},
+        "glossary/west.md": {**base, "title": "West", "stale_after": "2999-01-01T00:00:00-15:00"},
+        "glossary/far-east.md": {**base, "title": "Far east", "stale_after": "2026-02-01T10:00:00+15:00"},
+        "glossary/day-before.md": {**base, "title": "Day before", "verified": [{"by": "human:ann", "at": "2026-01-03T00:30:00+02:00"}]},
+        "glossary/one-day-offset.md": {**base, "title": "One day offset", "generated": {"by": "process:librarian", "at": "2026-01-04T01:00:00.50+02:00"},
+                                       "verified": [{"by": "human:ann", "at": "2026-01-03T10:00:00Z"}]},
+        "glossary/year-end.md": {**base, "title": "Year end", "generated": {"by": "process:librarian", "at": "2025-12-31T20:00:00-05:00"},
+                                 "verified": [{"by": "process:registrar", "at": "2026-01-01T09:00:00+09:00"}]},
     })
     a_zip = tmp_path / "a.zip"
     host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
@@ -986,7 +993,7 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["Retired", "retired"],
         ["Draft", "checked by automation only, still a draft"],
         ["Twice", "confirmed by a person, 2026-01-04"],
-        ["Offset", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-01)"],
+        ["Offset", "edited since a person last confirmed it (confirmed 2026-01-01T23:30:00Z, edited 2026-01-01T23:45:00Z)"],
         ["Unchecked", "nobody has checked this yet"],
         ["Checked before", "edited since automation last checked it (checked 2025-12-31, edited 2026-01-01)"],
         ["Revised", "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)"],
@@ -1006,9 +1013,22 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["Login", "checked by automation only"],
         ["One day", "edited since a person last confirmed it (confirmed 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
         ["One day check", "edited since automation last checked it (checked 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
-        ["East", f"confirmed by a person, 2026-01-02, past its review date ({tomorrow}T00:10:00+23:59)"],
+        ["East", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
         ["UTC review", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
+        ["West", "confirmed by a person, 2026-01-02"],
+        ["Far east", "confirmed by a person, 2026-01-02, past its review date (2026-01-31)"],
+        ["Day before", "confirmed by a person, 2026-01-02"],
+        ["One day offset", "edited since a person last confirmed it (confirmed 2026-01-03T10:00:00Z, edited 2026-01-03T23:00:00.5Z)"],
+        ["Year end", "edited since automation last checked it (checked 2026-01-01T00:00:00Z, edited 2026-01-01T01:00:00Z)"],
     ]), r.out
+    # The report gives the same label to each concept whose times carry an offset.
+    shutil.copytree(a, tmp_path / "read" / ".lokf" / "knowledge")
+    r = run(["bash", SCRIPTS / "knowledge-report.sh", "--root", tmp_path / "read", "labels"], cwd=tmp_path)
+    assert r.rc == 0, r.out
+    by_title = dict(rows)
+    for title in ("Offset", "East", "West", "Far east", "Day before", "One day offset", "Year end"):
+        line = next(line for line in r.out.splitlines() if line.startswith(f"- {title} ("))
+        assert line.split(") - ", 1)[1] == by_title[title], f"the report and labels.rq disagree on {title}: {line}"
 
 
 def test_a_person_confirmed_a_concept_as_lokf_reads_its_tier(tmp_path):
