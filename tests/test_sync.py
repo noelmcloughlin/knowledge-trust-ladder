@@ -895,6 +895,35 @@ def test_a_changelog_with_crlf_endings_keeps_them(tmp_path, skills, checks):
     checks.ok(b"## [Unreleased]\r\n\r\n### Changed\r\n\r\n" + ENTRY_START.encode() in raw, "the entry sits under Unreleased and Changed", raw.decode())
 
 
+OPEN_ENDED = {
+    "a release below": (["# Changelog", "", "## [Unreleased]", "", "## [1.0.0] - 2026-01-01", "", "### Added", "", "- The thing."], 0),
+    "Unreleased last": (["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change."], 1),
+    "the heading last": (["# Changelog", "", "## [Unreleased]"], 1),
+    "an earlier entry last": (["# Changelog", "", "## [Unreleased]", "", "### Changed", "", "- Our own change.", sync_entry("v1.0.0", "v0.9.0")], 1),
+}
+
+
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+@pytest.mark.parametrize("shape", list(OPEN_ENDED))
+def test_a_changelog_with_no_final_newline_keeps_its_end(tmp_path, skills, checks, eol, shape):
+    """A newline the sync added at the end would be a second change in the pull request, and in a CRLF file it was a bare LF. The last line takes a line end only where the entry follows it, and the file still ends with none."""
+    lines, rewritten = OPEN_ENDED[shape]
+    host = make_host(tmp_path, skills, changelog=eol.join(lines))
+    result = sync(host, skills)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    raw = (host / "CHANGELOG.md").read_bytes()
+    checks.ok(ENTRY_START.encode() in raw, "the entry is written", raw.decode())
+    checks.ok(not raw.endswith((b"\n", b"\r")), "the file still ends with no line end", repr(raw[-40:]))
+    rest = raw.replace(b"\r\n", b"") if eol == "\r\n" else raw
+    checks.ok(b"\r" not in rest and (eol == "\n" or b"\n" not in rest), "every other line ends as the file's lines do", repr(raw))
+    counts = Git(host)("diff", "--numstat", "--", "CHANGELOG.md").split()
+    checks.ok(counts[1] == str(rewritten), "no line is rewritten but a last line the entry follows, or the earlier entry", " ".join(counts))
+    if shape == "Unreleased last":
+        checks.ok(raw.startswith((eol.join(lines) + eol).encode() + ENTRY_START.encode()), "the entry follows the last line, which gains its line end", repr(raw))
+    if shape == "the heading last":
+        checks.ok(raw.startswith(eol.join(lines + ["", "### Changed", "", ""]).encode() + ENTRY_START.encode()), "the heading gains its line end, and Changed and the entry follow", repr(raw))
+
+
 def test_a_sync_to_an_older_release_says_so(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     write(host / PYPROJECT, read(host / PYPROJECT).replace('"ktl==1.0.0"', '"ktl==1.2.0"'))
@@ -2512,17 +2541,34 @@ def test_the_publish_step_does_not_count_a_last_line_that_gains_its_newline_as_r
 @needs_jq
 @pytest.mark.parametrize("unreleased", ["", f"### Changed\n\n{EARLIER}\n\n"], ids=["nothing under Unreleased", "an earlier entry"])
 def test_a_changelog_whose_last_line_is_the_next_heading_with_no_newline_takes_the_entry(tmp_path, skills, checks, unreleased):
-    """The entry goes in above the file's last line, which gains its newline, so git shows that line taken out and added again under the entry. The line is kept, and the sync's own patch goes on."""
+    """The entry goes in above the file's last line, which keeps its end, so the entry is the one change and the sync's own patch goes on."""
     host = make_host(tmp_path, skills, changelog=f"# Changelog\n\n## [Unreleased]\n\n{unreleased}## [1.0.0] - 2026-01-01")
     job = Runner(tmp_path, skills, host)
     synced(job)
     result = job.step("apply", "v1.1.0")
     checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
     log = read(host / "CHANGELOG.md")
-    checks.ok("[v1.1.0]" in log and EARLIER not in log and log.endswith("\n\n## [1.0.0] - 2026-01-01\n"), "with the entry above the release's heading", log)
+    checks.ok("[v1.1.0]" in log and EARLIER not in log and log.endswith("\n\n## [1.0.0] - 2026-01-01"), "with the entry above the release's heading, which still ends the file with no line end", log)
     result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
     body = read(job.temp / "body.md")
     checks.ok(result.rc == 0 and "takes lines out" not in body, "and the pull request names no line taken out", body)
+
+
+@needs_jq
+@pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
+@pytest.mark.parametrize("shape", list(OPEN_ENDED))
+def test_apply_takes_the_entry_of_a_changelog_with_no_final_newline(tmp_path, skills, checks, eol, shape):
+    """The privileged job writes the entry itself and compares what git stores, so it takes the sync's patch whatever the file's last line is. A last line that gains its line end is no line taken out, with a CR or without."""
+    host = make_host(tmp_path, skills, changelog=eol.join(OPEN_ENDED[shape][0]))
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
+    checks.ok(not (host / "CHANGELOG.md").read_bytes().endswith((b"\n", b"\r")), "and still ends with no line end")
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    body = read(job.temp / "body.md")
+    checks.ok(result.rc == 0 and "takes lines out" not in body, "and the pull request names no line taken out", body)
+    checks.ok(("replaces what earlier syncs wrote" in body) == (shape == "an earlier entry last"), "but an earlier entry it replaced", body)
 
 
 @needs_jq

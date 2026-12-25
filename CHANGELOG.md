@@ -34,7 +34,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sidecar preflight tells a domain host whose justfile still names `domain.yaml` that the move to `catalogue.yaml` is its own to make.**
 - **The sync no longer says Dependabot bumped a workflow's action pins where the host's copy was its release's own and the next release moved the pin.**
 - **The sync keeps the justfile's `schema` line where the host wrote it with `export` or without the spaces around `:=`, where it wrote the template's empty line over it.**
-- **The sync's privileged job takes the sync's own patch where the changelog's last line is the next release's heading with no newline after it, which it refused as a line that no sync wrote.**
+- **A changelog whose last line has no line end keeps that end when a sync writes its entry, so the entry is the one change, and a CRLF file no longer gains a bare LF.** The sync's privileged job takes the patch for such a file, which it refused as a line that no sync wrote.
 - **The sync's privileged job refuses a patch that leaves the `ktl` pin at another release than the run's, since the pull request says the pin moves to it.**
 - **With `--in-place`, the sync prints `git add -p` for a README that holds uncommitted edits, so the commit takes the link alone and not a person's edits.**
 - **A sync whose push GitHub refuses while the branch is where the run read it says the token most likely lacks write access, which the check before the push cannot see on a public repository.**

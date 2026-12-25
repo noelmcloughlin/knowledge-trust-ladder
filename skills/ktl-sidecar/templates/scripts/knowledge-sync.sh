@@ -453,43 +453,42 @@ own_entry() {
 # there, at the first one's line, or else at the end of the "### Changed"
 # section, which is added at the end of Unreleased when it is missing. A
 # file with CRLF line endings keeps them, and the added lines get them too.
-# Return 3 when the file has no "## [Unreleased]" heading.
+# A file whose last line has no line end still has none after, so the entry
+# is the one change. Return 3 when the file has no "## [Unreleased]" heading.
 add_entry() {
-  local file="$1" entry="$2" tmp
+  local file="$1" entry="$2" tmp open=0
   tmp="$(mktemp)"
-  if OWN="$own_entry_re" awk -v entry="$entry" "$own_awk"'
+  if [[ -s "$file" && -n "$(tail -c 1 "$file")" ]]; then open=1; fi
+  if OWN="$own_entry_re" awk -v entry="$entry" -v open="$open" "$own_awk"'
+    function emit(text) { out[++n] = text }
     { line[NR] = $0; key[NR] = $0; sub(/\r$/, "", key[NR]) }
     END {
       u = 0; e = NR + 1; s = 0; o = 0; nl = ""
       for (i = 1; i <= NR; i++) if (key[i] == "## [Unreleased]") { u = i; break }
       if (u == 0) exit 3
-      if (line[u] ~ /\r$/) nl = "\r"
+      if (line[u] ~ /\r$/ || (open && u == NR && line[1] ~ /\r$/)) nl = "\r"
+      # The last line takes the line end it lacked, as a line may follow it.
+      if (open) line[NR] = line[NR] nl
       for (i = u + 1; i <= NR; i++) if (key[i] ~ /^## /) { e = i; break }
       mark_own()
       for (i = u + 1; i < e; i++) if (own[i]) { o = i; break }
-      if (o) {
-        for (i = 1; i <= NR; i++) if (i == o) { print entry nl } else if (!own[i]) { print line[i] }
-        exit 0
-      }
       for (i = u + 1; i < e; i++) if (key[i] ~ /^### Changed[ \t]*$/) { s = i; break }
-      if (s) {
-        t = e
-        for (i = s + 1; i < e; i++) if (key[i] ~ /^### /) { t = i; break }
-        last = s
-        for (i = s + 1; i < t; i++) if (key[i] !~ /^[ \t]*$/) last = i
-        for (i = 1; i <= last; i++) print line[i]
-        if (last == s) print nl
-        print entry nl
+      if (o) {
+        for (i = 1; i <= NR; i++) if (i == o) { emit(entry nl) } else if (!own[i]) { emit(line[i]) }
       } else {
-        last = u
-        for (i = u + 1; i < e; i++) if (key[i] !~ /^[ \t]*$/) last = i
-        for (i = 1; i <= last; i++) print line[i]
-        print nl
-        print "### Changed" nl
-        print nl
-        print entry nl
+        t = e; last = (s ? s : u)
+        if (s) for (i = s + 1; i < e; i++) if (key[i] ~ /^### /) { t = i; break }
+        for (i = last + 1; i < t; i++) if (key[i] !~ /^[ \t]*$/) last = i
+        for (i = 1; i <= last; i++) emit(line[i])
+        if (!s) { emit(nl); emit("### Changed" nl) }
+        if (!s || last == s) emit(nl)
+        emit(entry nl)
+        for (i = last + 1; i <= NR; i++) emit(line[i])
       }
-      for (i = last + 1; i <= NR; i++) print line[i]
+      # The file ends as it did: with a line end, or with none.
+      if (open) sub(/\r$/, "", out[n])
+      for (i = 1; i < n; i++) print out[i]
+      printf "%s%s", out[n], (open ? "" : "\n")
     }' "$file" > "$tmp"; then
     cat "$tmp" > "$file"
     rm -f "$tmp"
@@ -583,8 +582,8 @@ staged_lines() { git diff --cached -U0 -- "$1" | awk 'body && /^[-+]/ { print; n
 # The lines a staged change takes out of the changelog, one a line: "own"
 # for an entry an earlier sync wrote, as mark_own finds them in the
 # committed file, or else "other", then a tab, the line's number there, a
-# tab and the line: <changelog>. A last line that only gains the newline
-# it lacked is not taken out.
+# tab and the line: <changelog>. A last line that only gains the line end
+# it lacked, since the entry now follows it, is not taken out.
 removed_lines() {
   local old own
   old="$(mktemp)"
@@ -598,7 +597,7 @@ removed_lines() {
     !body { next }
     /^-/ { k++; text[k] = substr($0, 2); at[k] = n++; was = "-"; next }
     /^\\/ { if (was == "-") last = k; was = "\\"; next }
-    /^\+/ { if (last && !kept && substr($0, 2) == text[last]) kept = last; was = "+"; next }
+    /^\+/ { t = substr($0, 2); sub(/\r$/, "", t); if (last && !kept && t == text[last]) kept = last; was = "+"; next }
     { n++; was = " " }
     END {
       for (i = 1; i <= k; i++) {
@@ -610,7 +609,7 @@ removed_lines() {
 }
 
 # The lines a staged change adds to the changelog, one a line, without
-# their CR: <changelog>. A last line that only gains the newline it lacked
+# their CR: <changelog>. A last line that only gains the line end it lacked
 # is not added.
 added_lines() {
   git diff --cached -U0 --no-color --no-ext-diff --no-textconv -- "$1" | awk '
@@ -618,7 +617,7 @@ added_lines() {
     !body { next }
     /^-/ { last = substr($0, 2); was = "-"; next }
     /^\\/ { if (was == "-") { gained = last; has = 1 } was = "\\"; next }
-    /^\+/ { t = substr($0, 2); was = "+"; if (has && !got && t == gained) { got = 1; next } sub(/\r$/, "", t); print t; next }
+    /^\+/ { t = substr($0, 2); sub(/\r$/, "", t); was = "+"; if (has && !got && t == gained) { got = 1; next } print t; next }
     { was = " " }'
 }
 
