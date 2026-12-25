@@ -424,6 +424,11 @@ def read_domain(knowledge: pathlib.Path):
     return bundle, domains, members
 
 
+def nested_type(top) -> str:
+    """The class that types a member which is a catalogue in turn, by the name the host's own vocabulary has for it: a host whose top concept is still a Domain has not moved to catalogue.yaml, and its schema declares MemberDomain alone."""
+    return "MemberDomain" if top.type == "Domain" else "MemberCatalogue"
+
+
 def top_domain(bundle, domains):
     """The one Catalogue concept no other Catalogue in the bundle contains: the top of a build that starts here, whatever catalogue names this bundle in turn."""
     if not domains:
@@ -2289,7 +2294,7 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
         if sub_domains:
             member.is_domain = True
             if not member.declared_domain:
-                say(f"{member.slug}: its zip is a domain; type the concept MemberCatalogue, so that `members` names the workspace that domain releases")
+                say(f"{member.slug}: its zip is a domain; type the concept MemberCatalogue, or MemberDomain where the vocabulary is still domain.yaml, so that `members` names the workspace that domain releases")
             if depth >= max_depth:
                 raise Failed(f"{member.slug}: a domain at tier {depth}, and this domain's max_depth is {max_depth}; set max_depth on the Catalogue concept to follow it")
             sub_top = top_domain(sub_bundle, sub_domains)
@@ -3177,7 +3182,7 @@ def served_slug(base_iri: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (parts[-1] if parts else parsed.netloc.split(".")[0]).lower()).strip("-") or "member"
 
 
-def served_add(spec: str, knowledge: pathlib.Path, domain_iri: str, cache: pathlib.Path, book: pathlib.Path, args, taken: dict, ops: list[dict], handoff: list[str]) -> None:
+def served_add(spec: str, knowledge: pathlib.Path, domain_iri: str, nested: str, cache: pathlib.Path, book: pathlib.Path, args, taken: dict, ops: list[dict], handoff: list[str]) -> None:
     """Draft a member concept for a bundle that releases no zip, from the concepts.jsonld its site serves at this address, as a create for the pen."""
     url = spec if spec.endswith(".jsonld") else spec.rstrip("/") + "/concepts.jsonld"
     folder = url.rsplit("/", 1)[0]
@@ -3213,7 +3218,7 @@ def served_add(spec: str, knowledge: pathlib.Path, domain_iri: str, cache: pathl
     body = (f"# Overview\n\nThis member is the knowledge bundle the site at <{folder}/> serves, which releases no zip.{quoted}"
             f" Its site served `{dist['name']}`, every concept's frontmatter and body as lokf export writes them, on {day};"
             f" the build fetches that file, checks it against the checksum here, and writes it out as the bundle. Its {count} concepts are in the namespace `{base}`.{in_turn}\n")
-    fm = {"type": "MemberCatalogue" if sub_domains else "MemberBundle", "genre": "reference", "title": title,
+    fm = {"type": nested if sub_domains else "MemberBundle", "genre": "reference", "title": title,
           "description": f"The bundle the site at {folder}/ serves, as its concepts.jsonld on {day}.", "resource": folder + "/",
           "base_iri": base, "version": day, "release": folder + "/", "distribution": [dist], "isPartOf": [domain_iri]}
     ops.append({"op": "create", "path": where, "frontmatter": fm, "body": body,
@@ -3388,7 +3393,7 @@ def _members(args, tmp: pathlib.Path) -> int:
     added = 0
     for spec in args.add or []:
         if spec.startswith(("http://", "https://")):
-            served_add(spec, knowledge, domain_iri, cache, book, args, taken, ops, handoff)
+            served_add(spec, knowledge, domain_iri, nested_type(top), cache, book, args, taken, ops, handoff)
             added += 1
             continue
         owner, _, repo = spec.partition("/")
@@ -3446,7 +3451,7 @@ def _members(args, tmp: pathlib.Path) -> int:
                 + f", and the release workflow attached the bundle as `{zip_asset['name']}`, with a `.sha256` file and a build attestation"
                 + (f", and the bundle's schema as `{probe.schema_name}`" if probe.schema_url else "")
                 + f". Its concepts are in the namespace `{base_iri}`.{in_turn}\n")
-        fm = {"type": "MemberCatalogue" if sub_domains else "MemberBundle", "genre": "reference", "title": title, "description": description, "resource": release_url,
+        fm = {"type": nested_type(top) if sub_domains else "MemberBundle", "genre": "reference", "title": title, "description": description, "resource": release_url,
               "base_iri": base_iri, "version": tag, "release": release_url, "distribution": distribution, "isPartOf": [domain_iri]}
         ops.append({"op": "create", "path": path, "frontmatter": fm, "body": body,
                     "log": f"**Added**: {title}, {owner}/{repo} at {tag}; a person confirms the member to admit it."})

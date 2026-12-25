@@ -3116,6 +3116,17 @@ def test_a_lokf_command_run_in_the_build_s_process_fails_as_a_process_would(tmp_
     assert got["cwd_kept"], "the build's working directory was not put back after a command run in another"
 
 
+def test_members_add_types_a_catalogue_by_the_name_the_host_s_vocabulary_has(released):
+    """The script reaches a domain host with a sync, before the host moves to catalogue.yaml by hand, and its schema declares MemberDomain alone until then."""
+    host = released["host"]
+    own = host / ".lokf" / "knowledge" / "domains" / "federation.md"
+    own.write_text(own.read_text(encoding="utf-8").replace("type: Catalogue\n", "type: Domain\n", 1), encoding="utf-8")
+    r = members_run(released, "--add", "acme/f")
+    assert r.rc == 0, r.out
+    created = [op for op in yaml.safe_load(read(host / ".lokf" / "patch.yaml"))["ops"] if op["op"] == "create" and op["path"] == "members/f.md"]
+    assert created and created[0]["frontmatter"]["type"] == "MemberDomain", f"a host still on the old names got a class its schema lacks: {created}"
+
+
 def test_the_build_reads_a_catalogue_under_the_schema_s_old_names(tmp_path, federation):
     """A zip released before the schema was named catalogue.yaml types its concepts Domain and MemberDomain, and a host migrates to the new names by hand: the build reads both names in the host's own bundle and in a member's zip, and moved.rq lists a member of either type."""
     f = federation
