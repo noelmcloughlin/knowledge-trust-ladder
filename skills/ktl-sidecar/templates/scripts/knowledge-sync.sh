@@ -1562,7 +1562,7 @@ main() {
   # Read the manifest as data, in the release's order. A copy path must stay
   # in the host's tree and use the templates' plain characters. An unknown
   # rule is kept to report; a line with a field missing stops the sync.
-  local pairs=() titled=() chosen=() earlier=() pinned_pairs=() core_pairs=() floored_pairs=() always=() needs=() unknown=() rule a b rest line former
+  local pairs=() titled=() chosen=() earlier_copies=() pinned_pairs=() core_pairs=() floored_pairs=() always=() needs=() unknown=() rule a b rest line former
   while IFS= read -r line; do
     line="${line%%#*}"
     read -r rule a b rest <<< "$line" || true
@@ -1604,7 +1604,7 @@ main() {
             if [[ ! "$former" =~ ^[A-Za-z0-9._/@+-]+$ || "$former" == /* || "$former" == *..* ]]; then
               die "$tag's $manifest names an earlier copy outside the host, or with a character no template uses: $line"
             fi
-            earlier+=("$a:$former")
+            earlier_copies+=("$a:$former")
           done
         fi ;;
       always) always+=("$a|$b${rest:+ $rest}") ;;
@@ -1693,7 +1693,7 @@ main() {
     local t line named former q="'"
     for t in ${chosen[@]+"${chosen[@]}"}; do
       [[ "$t" == "$1" ]] || continue
-      for former in ${earlier[@]+"${earlier[@]}"}; do
+      for former in ${earlier_copies[@]+"${earlier_copies[@]}"}; do
         if [[ "${former%%:*}" == "$1" && -f "$host/${former#*:}" ]]; then echo "was:${former#*:}"; return 0; fi
       done
       line="$(grep -m 1 -E "$schema_re" "$host/$justfile" 2>/dev/null || true)"
