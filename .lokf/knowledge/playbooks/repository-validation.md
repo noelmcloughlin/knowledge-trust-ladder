@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T02:45:45Z"
+  at: "2026-12-25T10:10:46Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -48,6 +48,15 @@ sources:
     id: lychee.toml
     excerpt: retried here; validate.yml checks the links a second time instead.
   - resource: tests/test_conformance.py
+  - resource: scripts/validate-repository.sh
+    id: validate-repository-shellcheck-severity
+    excerpt: if shellcheck "$s"; then
+  - resource: .github/workflows/validate.yml
+    id: validate-yml-actionlint-ignore
+    excerpt: "args: -color -ignore copilot-requests"
+  - resource: pytest.ini
+    id: pytest-ini-no-warnings
+    excerpt: addopts = -ra -p no:cacheprovider
 verified:
   - by: process:ktl-librarian
     at: "2026-11-26T02:26:42Z"
@@ -109,7 +118,7 @@ The `validate-skills` job sets up `uv` and Node.js 22, runs `scripts/validate-re
 
 The `test-scripts` job runs on two runners side by side, one per part of a matrix: `tests/test_federation.py` alone, and the rest of `tests/`. The federation builds are CPU-bound, so the second runner adds CPUs of its own. Each part sets up `uv` and Node.js 22. It installs the `just` that `.lokf/uv.lock` pins through `uv sync --locked --project .lokf`, with that command alone linked onto PATH. It installs the test packages into an environment of their own with `uv pip install --require-hashes -r tests/requirements.txt`. Each file is checked against its hash there, which `uv run --with-requirements` does not do. It then runs `pytest -n auto` on its own paths, with one worker per CPU.
 
-`tests/requirements.in` pins `pytest==9.2.0`, `pytest-xdist==3.9.0`, `pyyaml==6.0.5` and `pypdf==7.4.2`, and `uv pip compile --generate-hashes` writes `tests/requirements.txt` from it. `pytest.ini` points pytest at `tests/`. `publish.yml` makes the same install and runs `pytest -n auto` over all of `tests/` before a release, with one worker per CPU, in its read-only `verify` job (`CHANGELOG.md`).
+`tests/requirements.in` pins `pytest==9.2.0`, `pytest-xdist==3.9.0`, `pyyaml==6.0.5` and `pypdf==7.4.2`, and `uv pip compile --generate-hashes` writes `tests/requirements.txt` from it. `pytest.ini` points pytest at `tests/`, sets no `filterwarnings` and gives `addopts` no `-W`, so a Python warning does not fail the job, and a test `pytest` skips does not either.[^pytest-ini-no-warnings] `publish.yml` makes the same install and runs `pytest -n auto` over all of `tests/` before a release, with one worker per CPU, in its read-only `verify` job (`CHANGELOG.md`).
 
 The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-prose/scripts/` and `skills/ktl-website/` on throwaway bundles and repositories. Each module says which contract check it carries:
 
@@ -161,8 +170,8 @@ Every subprocess runs under an isolated git config, so a global `commit.gpgsign=
 
 # The other jobs
 
-- `lint-scripts` runs ShellCheck on the whole tree.
-- `lint-workflows` runs `actionlint`, pointed by path at this repository's workflows and at the workflow templates that get copied into other repositories: the sidecar's `knowledge-librarian.yaml`, `knowledge-registrar.yaml`, `knowledge-release.yaml`, `knowledge-federation.yaml`, `knowledge-sync.yaml` and `knowledge-ingest.yaml`, and ktl-website's `knowledge-website.yaml`. It would otherwise look only under `.github/workflows/`. It ignores the `copilot-requests` permission, which actionlint 1.7.12 predates. The job also checks that every `uses:` in this repository's workflows and those templates names a commit SHA or image digest rather than a floating tag or branch.
+- `lint-scripts` runs ShellCheck on the whole tree at its default severity, so a finding down to style fails the job.[^validate-repository-shellcheck-severity]
+- `lint-workflows` runs `actionlint`, pointed by path at this repository's workflows and at the workflow templates that get copied into other repositories: the sidecar's `knowledge-librarian.yaml`, `knowledge-registrar.yaml`, `knowledge-release.yaml`, `knowledge-federation.yaml`, `knowledge-sync.yaml` and `knowledge-ingest.yaml`, and ktl-website's `knowledge-website.yaml`. It would otherwise look only under `.github/workflows/`. It ignores the `copilot-requests` permission, which actionlint 1.7.12 predates, and fails the job on every other finding.[^validate-yml-actionlint-ignore] The job also checks that every `uses:` in this repository's workflows and those templates names a commit SHA or image digest rather than a floating tag or branch.
 - `smoke-test` installs the skills from the checkout into a throwaway consumer repository through `scripts/smoke-test-install.sh`. It checks that ktl-docent's two scripts come with the install. It also checks that, run from where the installer put them, they label a concept and record a gap in a reader's repository.
 - `smoke-test-website` builds the ktl-website template on a host made from the sidecar's dummy skeleton through `scripts/smoke-test-website.sh`, four times. One build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. Another has none of them, since the site finds each with no setting, the third has a domain vocabulary alone, and the fourth an exhibit's card and its pages. The fuller build gives each database a page and serves SQLite's two files under the names the page asks for, each matching the part of its hash in its address. The empty build does not serve SQLite. The fuller build also makes a database of the schema's example and one of its counter-example, says which conforms, and links a table named after a class to the class's page. The fuller build's home page has no buttons, names its part above the README and leads on to a docs page, and the empty build's has no quick start and no page to lead on to.[^smoke-test-website-home] This repository's own site, which `knowledge-website.yaml` builds, proves a fuller `site.toml`.
 - `validate-markdown` runs markdownlint, lychee, and codespell. A failed lychee pass waits a minute and checks every link again, and only the second pass fails the job. Lychee itself retries a timeout or a 429 but never a failed connection.[^lychee.toml] Codespell skips `knowledge_bundle`, the link to `.lokf/knowledge`, which it already checks at its real path.
@@ -176,3 +185,6 @@ The schedule runs weekly because otherwise link rot, an upstream `gh skill` chan
 [^test_ingest.py]: tests/test_ingest.py, the tests of a git entry and of a confidential entry
 [^test_website_template.py]: tests/test_website_template.py, the test of the home page
 [^smoke-test-website-home]: scripts/smoke-test-website.sh, the home page's assertions
+[^validate-repository-shellcheck-severity]: scripts/validate-repository.sh, the lint-scripts check's `shellcheck` call, run with no severity flag
+[^validate-yml-actionlint-ignore]: .github/workflows/validate.yml, the actionlint step's `args` line
+[^pytest-ini-no-warnings]: pytest.ini, the file's only two settings

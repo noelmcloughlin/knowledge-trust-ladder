@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+* **From reader feedback**: repository validation now says ShellCheck runs at its default severity, that actionlint fails on every finding but the ignored `copilot-requests` message, and that pytest has no `filterwarnings` or `-W` setting, so a Python warning or a skipped test does not fail CI.
+* **From reader feedback**: portability now names what a host inherits from the skills repository's own tests, and the three things that stay the host's own to test, as `skills/ktl-sidecar/references/portability.md` says under *What is tested before a release, and what stays yours*.
 * **Changed**: Threat model names the sync workflow's `lock` job, which resolves the patch's lock again so that `publish` does not run uv, as `knowledge-sync.yaml` has it. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: ktl-sidecar skill gives the sync workflow its four jobs, with the lock check in `lock` and not in `publish`, and the build's swap its two renames, as `knowledge-sync.yaml` and `knowledge-federate.py` have them. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: ktl-librarian skill names the pen's limit of ten deletions to a patch, as `references/patch.md` now lists it. Edited since a person confirmed it; the label says so until the curator looks again.
