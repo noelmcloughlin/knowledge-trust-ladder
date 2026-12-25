@@ -2409,6 +2409,22 @@ def test_the_publish_step_does_not_count_a_last_line_that_gains_its_newline_as_r
 
 
 @needs_jq
+@pytest.mark.parametrize("unreleased", ["", f"### Changed\n\n{EARLIER}\n\n"], ids=["nothing under Unreleased", "an earlier entry"])
+def test_a_changelog_whose_last_line_is_the_next_heading_with_no_newline_takes_the_entry(tmp_path, skills, checks, unreleased):
+    """The entry goes in above the file's last line, which gains its newline, so git shows that line taken out and added again under the entry. The line is kept, and the sync's own patch goes on."""
+    host = make_host(tmp_path, skills, changelog=f"# Changelog\n\n## [Unreleased]\n\n{unreleased}## [1.0.0] - 2026-01-01")
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    result = job.step("apply", "v1.1.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   CHANGELOG.md"), "the changelog is staged", result.out)
+    log = read(host / "CHANGELOG.md")
+    checks.ok("[v1.1.0]" in log and EARLIER not in log and log.endswith("\n\n## [1.0.0] - 2026-01-01\n"), "with the entry above the release's heading", log)
+    result = job.step("publish", "v1.1.0", SYNC_TOKEN="t", SYNC_FROM="v1.0.0")
+    body = read(job.temp / "body.md")
+    checks.ok(result.rc == 0 and "takes lines out" not in body, "and the pull request names no line taken out", body)
+
+
+@needs_jq
 def test_the_publish_step_runs_the_default_branchs_script_and_commits_the_patchs(tmp_path, skills, checks):
     """The step that holds the sync token runs after the patch is on, and a patch may bring another copy of the script, so the apply step keeps the default branch's copy in the checkout."""
     host = make_host(tmp_path, skills)

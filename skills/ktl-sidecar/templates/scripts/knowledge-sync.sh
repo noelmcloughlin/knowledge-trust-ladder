@@ -598,7 +598,7 @@ removed_lines() {
     !body { next }
     /^-/ { k++; text[k] = substr($0, 2); at[k] = n++; was = "-"; next }
     /^\\/ { if (was == "-") last = k; was = "\\"; next }
-    /^\+/ { if (last && !got) { got = 1; if (substr($0, 2) == text[last]) kept = last } was = "+"; next }
+    /^\+/ { if (last && !kept && substr($0, 2) == text[last]) kept = last; was = "+"; next }
     { n++; was = " " }
     END {
       for (i = 1; i <= k; i++) {
@@ -618,7 +618,7 @@ added_lines() {
     !body { next }
     /^-/ { last = substr($0, 2); was = "-"; next }
     /^\\/ { if (was == "-") { gained = last; has = 1 } was = "\\"; next }
-    /^\+/ { t = substr($0, 2); was = "+"; if (has && !got) { got = 1; if (t == gained) next } sub(/\r$/, "", t); print t; next }
+    /^\+/ { t = substr($0, 2); was = "+"; if (has && !got && t == gained) { got = 1; next } sub(/\r$/, "", t); print t; next }
     { was = " " }'
 }
 
@@ -732,25 +732,11 @@ apply_patch() {
   # that entry once, the "### Changed" heading where Unreleased lacked it,
   # and blank lines; the pull request vouches for no other added line.
   if ! git diff --cached --quiet -- "$changelog"; then
-    lines="$(removed_lines "$changelog" | awk -F'\t' '$1 != "own" { print "   refused  line " $2 ": " $3 }')"
-    if [[ -n "$lines" ]]; then
-      printf '%s\n' "$lines" >&2
-      git reset --quiet --hard
-      die "the patch takes lines out of $changelog that no sync wrote, and a sync takes out only its own earlier entries under the Unreleased heading"
-    fi
-    lines="$(added_lines "$changelog" | OWN="$own_entry_re" awk '
-      $0 ~ ENVIRON["OWN"] { if (entries++) print "   refused  " $0; next }
-      $0 == "### Changed" || $0 ~ /^[ \t]*$/ { next }
-      { print "   refused  " $0 }')"
-    if [[ -n "$lines" ]]; then
-      printf '%s\n' "$lines" >&2
-      git reset --quiet --hard
-      die "the patch adds lines to $changelog that a sync does not write: a sync adds its one entry, a \"### Changed\" heading and blank lines alone"
-    fi
-    # The two checks above name a line. This one is exact: the staged file
-    # is the default branch's with the entry this copy of the script writes
-    # for <tag>, so the entry's words, link and place are the script's own.
-    # It compares what git stores, whatever line endings the checkout has.
+    # The staged file is the default branch's with the entry this copy of
+    # the script writes for <tag>, so the entry's words, link and place are
+    # the script's own. The compare is of what git stores, whatever line
+    # endings the checkout has, and it alone decides: the two checks under
+    # it name the lines of a patch it refuses.
     local want; want="$(mktemp)"
     if git show "HEAD:$changelog" > "$want" 2>/dev/null; then
       now="$(git show "HEAD:$pyproject" 2>/dev/null | pinned || true)"
@@ -758,6 +744,21 @@ apply_patch() {
     fi
     if ! git show ":$changelog" | cmp -s - "$want"; then
       rm -f "$want"
+      lines="$(removed_lines "$changelog" | awk -F'\t' '$1 != "own" { print "   refused  line " $2 ": " $3 }')"
+      if [[ -n "$lines" ]]; then
+        printf '%s\n' "$lines" >&2
+        git reset --quiet --hard
+        die "the patch takes lines out of $changelog that no sync wrote, and a sync takes out only its own earlier entries under the Unreleased heading"
+      fi
+      lines="$(added_lines "$changelog" | OWN="$own_entry_re" awk '
+        $0 ~ ENVIRON["OWN"] { if (entries++) print "   refused  " $0; next }
+        $0 == "### Changed" || $0 ~ /^[ \t]*$/ { next }
+        { print "   refused  " $0 }')"
+      if [[ -n "$lines" ]]; then
+        printf '%s\n' "$lines" >&2
+        git reset --quiet --hard
+        die "the patch adds lines to $changelog that a sync does not write: a sync adds its one entry, a \"### Changed\" heading and blank lines alone"
+      fi
       git reset --quiet --hard
       die "the patch changes $changelog other than a sync to $tag does: it writes one entry, which names $tag and links $repo_url, under the Unreleased heading"
     fi
