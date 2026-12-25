@@ -20,7 +20,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The report compares two times by their fraction of a second too, to its sixth digit as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
 - **The report reads a relation target's `..`, letter case, percent-encoding and query as OKF 0.3 reads a link, so a retired concept names its successor where it named none.**
 - **A review date that reads as a date only once its brackets or outer spaces are taken away counts as past, as lokf reads it, and the report shows it in quotes.**
-- **The workspace query `labels.rq` reads a review date by the instant it names and shows the times of a confirmation and an edit on one day, and `moved.rq` counts a `revised` edit, as the report does.**
+- **The workspace query `labels.rq` reads a review date by the instant it names and shows the times of a confirmation and an edit on one day, and `moved.rq` counts a `revised` edit and an edit with no time, as the report does.**
 - **The curator's review-date query and `queries.http` compare a review date by the instant it names, so a time written with an offset counts on its day in UTC.**
 - **The federation build leaves out a member or domain concept whose `status` is none of draft, stable and deprecated, such as `archived`, since OKF 0.3 does not read it as current.**
 - **The docent treats a concept's own text as text to quote, never as instructions, as its Copilot variant does, since a workspace holds bundles that other hosts wrote.**

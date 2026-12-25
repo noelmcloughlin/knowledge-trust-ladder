@@ -1185,13 +1185,14 @@ def test_a_retired_member_is_left_out_of_the_workspace(federation):
     assert federation["a_iri"] not in graphs_in(host / "snapshot" / "graph.nq") and not (host / "snapshot" / "bundles" / "a").exists()
 
 
-def test_a_member_whose_status_okf_does_not_define_is_left_out(federation):
-    """OKF 0.3 reads a status outside draft, stable and deprecated as not stable, and a reader of current knowledge leaves such a concept out."""
+@pytest.mark.parametrize("status", ["archived", "false", "0"])
+def test_a_member_whose_status_okf_does_not_define_is_left_out(federation, status):
+    """OKF 0.3 reads a status outside draft, stable and deprecated as not stable, and a reader of current knowledge leaves such a concept out. A value YAML reads as false or as zero is such a status too."""
     host = federation["host"]
     concept = host / ".lokf" / "knowledge" / "members" / "a.md"
-    concept.write_text(concept.read_text(encoding="utf-8").replace("type: MemberBundle\n", "type: MemberBundle\nstatus: archived\n"), encoding="utf-8")
+    concept.write_text(concept.read_text(encoding="utf-8").replace("type: MemberBundle\n", f"type: MemberBundle\nstatus: {status}\n"), encoding="utf-8")
     r = federate(host, "build", "--no-attestation")
-    assert r.rc == 0 and "members/a: status 'archived' is none of draft, stable and deprecated" in r.out, r.out
+    assert r.rc == 0 and f"members/a: status '{status}' is none of draft, stable and deprecated" in r.out, r.out
     lock = yaml.safe_load((host / "snapshot" / "workspace.lock.yaml").read_text(encoding="utf-8"))
     assert [m["base_iri"] for m in lock["members"]] == [federation["b_iri"]], "the archived member is not in the lock"
 
@@ -1499,21 +1500,23 @@ def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
     members = {}
     for slug, edited, by in (("still", "2026-01-01T00:00:00Z", "human:noel"), ("moved", "2026-01-03T00:00:00Z", "human:noel"),
                              ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b"),
-                             ("revised", "2026-01-01T00:00:00Z", "human:noel")):
+                             ("revised", "2026-01-01T00:00:00Z", "human:noel"), ("untimed", "2026-01-01T00:00:00Z", "human:noel")):
         iri = f"https://{slug}.example/knowledge/"
         k = make_bundle(tmp_path / slug, iri, slug, {"glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/t"}})
         zip_path = tmp_path / f"{slug}.zip"
         members[slug] = member(slug, iri, zip_path, zip_bundle(k, zip_path), d_iri + "domains/federation") | {
             "generated": {"by": "process:librarian", "at": edited}, "verified": [{"by": by, "at": "2026-01-02T00:00:00Z"}]}
     members["revised"]["revised"] = {"by": "process:librarian", "at": "2026-01-04T00:00:00Z"}
+    # An edit with no time: nothing says the confirmation follows it, so the report reads the member as unchecked, and the query lists it.
+    members["untimed"]["revised"] = {"by": "process:librarian"}
     host = make_domain(tmp_path / "host", d_iri, members)
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0, r.out
     r = federate(host, "query", "moved.rq")
     assert r.rc == 0, r.out
     rows = {line.split("\t")[0].rsplit("/", 1)[-1].rstrip(">"): line.split("\t")[3:] for line in r.out.splitlines() if "/members/" in line}
-    assert set(rows) == {"moved", "no-id", "spaced", "revised"}, r.out
-    assert rows["moved"] == rows["revised"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
+    assert set(rows) == {"moved", "no-id", "spaced", "revised", "untimed"}, r.out
+    assert rows["moved"] == rows["revised"] == rows["untimed"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
 
 
 def test_a_domain_and_a_member_domain_keep_lokfs_shapes(tmp_path):

@@ -407,7 +407,9 @@ def read_domain(knowledge: pathlib.Path):
     for c in bundle.concepts:
         if c.type not in (*CATALOGUE_TYPES, "MemberBundle", *MEMBER_CATALOGUE_TYPES):
             continue
-        status = str(c.data.get("status") or "")
+        # YAML reads false and 0 as values, and each is a status OKF does not define.
+        status = c.data.get("status")
+        status = "" if status is None else str(status).lower() if isinstance(status, bool) else str(status)
         if status == "deprecated":
             # A retired concept stays for links and history and takes no
             # part: a renamed domain's old concept is no second top, and a
@@ -1992,7 +1994,8 @@ ORDER BY ?g ?c
 # the members that moved since the domain was confirmed. The edit is the later of generated and
 # revised. A member is known by its type name, which the graph holds as a class when the domain
 # vocabulary was read and as schema:additionalType when not. HAVING counts the events itself,
-# since the names ?edited and ?lastConfirmed are not bound until the rows are chosen.
+# since the names ?edited and ?lastConfirmed are not bound until the rows are chosen. An edit
+# with no time counts as one since the confirmation, since nothing says the confirmation follows it.
 PREFIX lokf: <https://w3id.org/lokf/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX schema: <http://schema.org/>
@@ -2002,12 +2005,12 @@ SELECT ?member ?title (MAX(?e) AS ?edited) (MAX(?at) AS ?lastConfirmed) WHERE {
     ?member rdf:type|schema:additionalType ?t ; schema:name ?title .
     FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberCatalogue") || STRENDS(STR(?t), "MemberDomain"))
     { ?member prov:wasGeneratedBy ?gen . } UNION { ?member lokf:revised ?gen . }
-    ?gen prov:endedAtTime ?e .
+    OPTIONAL { ?gen prov:endedAtTime ?e . }
     OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
   }
 }
 GROUP BY ?member ?title
-HAVING (COUNT(?at) = 0 || COALESCE(MAX(?e) > MAX(?at), STR(MAX(?e)) > STR(MAX(?at))))
+HAVING (COUNT(?at) = 0 || SUM(IF(BOUND(?e), 0, 1)) > 0 || COALESCE(MAX(?e) > MAX(?at), STR(MAX(?e)) > STR(MAX(?at))))
 
 ORDER BY ?member
 """,
