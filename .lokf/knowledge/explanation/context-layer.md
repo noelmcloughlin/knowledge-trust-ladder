@@ -1,8 +1,8 @@
 ---
 type: Explanation
 id: https://w3id.org/ktl/knowledge/explanation/context-layer
-title: "The curated context layer: one bundle, and a federation of bundles"
-description: "What a context layer is, and why one KTL bundle is already one repository's context layer and where it stops. How bundles federate into one: domain catalogues as thin LOKF bundles that select releases, tiers of domains and the diamond rule, a workspace with one named graph per bundle served over SPARQL and MCP, and the products it can use."
+title: "The curated context layer: one bundle, and a federation of domain catalogues"
+description: "What a context layer is, and why one KTL bundle is already one repository's context layer and where it stops. How bundles federate into one through domain catalogues: thin LOKF bundles that select releases, tiers as catalogues of catalogues and the diamond rule, a workspace with one named graph per bundle served over SPARQL and MCP, and the products it can use."
 genre: explanation
 resource: docs/context-layer.md
 sources:
@@ -32,7 +32,7 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T02:45:45Z"
+  at: "2026-12-25T21:52:39Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -41,7 +41,7 @@ verified:
 
 # Overview
 
-Three pages place Knowledge Trust Ladder (KTL) in the industry's talk of a **context layer**: a governed layer between an organisation's sources and whoever consumes them, a person or an agent, that persists from one task to the next. `docs/context-layer.md` says what a context layer is, what one bundle provides and why KTL federates bundles. `docs/federation.md` says how a federation is built and run, and `docs/context-layer-technology.md` names the products a workspace can use. The architecture page links the first from "Why libraries have catalogues" and from "Prose, Structure, Meaning, Context". [ktl-federation](https://w3id.org/ktl/federation/) is the first domain host.
+Three pages place Knowledge Trust Ladder (KTL) in the industry's talk of a **context layer**: a governed layer between an organisation's sources and whoever consumes them, a person or an agent, that persists from one task to the next. `docs/context-layer.md` says what a context layer is, what one bundle provides and why KTL federates bundles through domain catalogues. `docs/federation.md`, *A federation of domain catalogues*, says how a federation is built and run, and `docs/context-layer-technology.md`, *What the workspace integrates with*, names the products a workspace can use. The architecture page links the first from "Why libraries have catalogues" and from "Prose, Structure, Meaning, Context". [ktl-federation](https://w3id.org/ktl/federation/) is the first domain host.
 
 # One bundle is one repository's context layer
 
@@ -49,7 +49,7 @@ Unblocked names four properties of a context layer: "heterogeneous source ingest
 
 A table on the page sets those properties against a bundle. The librarian derives each concept from a source it names, and a reader opens `index.md` first. The curator records a person's verdict on a conflict inside one bundle, and between bundles a domain's owner arbitrates. Every concept carries `generated` and `verified` events, and each trust label is computed on read. The bundle has no permissions of its own, since the repository's access control is the bundle's. So one bundle is already one repository's context layer, with per-query permission left to whatever hosts it.
 
-# Many bundles federated into one layer
+# Many bundles federated into one layer through domain catalogues
 
 OKF says nothing about one bundle naming another, a catalogue of bundles, or what a reader may see across a trust boundary, and its trackers ask for all three. Section 11 of the LOKF specification answers with a registry of bundles keyed by `base_iri`, through which any IRI resolves to the bundle that owns it by the longest match. The toolkit's `lokf registry` commands keep the registry offline, and the sidecar's `knowledge-federate.py` supplies the federated store of section 11.4. KTL adds who answers for the set:
 
@@ -59,7 +59,7 @@ OKF says nothing about one bundle naming another, a catalogue of bundles, or wha
 
 The federation page sorts what exists from what remains a design. Section 11.5 leaves fetching a member from a private repository to a later version. On GitHub, `gh` fetches the release of a private or internal repository with a credential the host holds, and a private bundle on another forge joins from a local path, in a build a person runs with `--allow-local`.[^federation-private-member-fetch] Per-query permission stays with the store and the artifact repository. An adopter decides whether to pin or float, how pinning compounds across tiers, how to keep IRIs stable, who arbitrates, what vocabulary fits, what a member adds, and who may see what. The `sensitivity` gate of section 11.5 admits an internal member only to a workspace built in a private or internal repository, and a confidential one to none.
 
-# What a workspace can use
+# What the workspace integrates with
 
 `docs/context-layer-technology.md` maps each role to what KTL does today and where a product fits. Any artifact repository that stores a file and sends a webhook on arrival can hold the releases. The workspace's `graph.nq` loads with its named graphs into every SPARQL 1.1 store the page surveyed, among them Oxigraph, Apache Jena Fuseki, GraphDB, Stardog, OpenLink Virtuoso and Amazon Neptune. Managed SPARQL exists on AWS, and natively on neither Azure nor Google Cloud.[^context-layer-technology-managed-sparql] Catalogues that take tables read what `lokf tables` writes. The agent surface is the sidecar's MCP server or a store's own. Graph-building retrieval frameworks extract a graph of their own from text and consume no bundle's graph, though they can read its Markdown.
 

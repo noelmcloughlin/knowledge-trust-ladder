@@ -22,7 +22,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T01:21:08Z"
+  at: "2026-12-25T21:52:39Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -37,4 +37,4 @@ One bundle is one repository's context layer. `docs/context-layer.md` places Kno
 
 [^architecture-context-layer-missing]: docs/architecture.md, the paragraph that opens "Knowledge already exists"
 [^context-layer-definition]: docs/context-layer.md, the first paragraph
-[^context-layer-domain-owner]: docs/context-layer.md, the second paragraph under "Many bundles federated into one context layer: the design"
+[^context-layer-domain-owner]: docs/context-layer.md, the paragraph that opens "Section 11 of the LOKF specification answers", under "Many bundles federated into one context layer through domain catalogues"

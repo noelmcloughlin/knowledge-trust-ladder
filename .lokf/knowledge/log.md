@@ -2,6 +2,11 @@
 
 ## 2026-12-25
 
+* **Changed**: the context layer explanation names a federation of domain catalogues and the pages' new headings, as `docs/context-layer.md`, `docs/federation.md` and `docs/context-layer-technology.md` now title them.
+* **Changed**: the context layer term's footnote names the heading `docs/context-layer.md` now gives its section, and the paragraph by its opening words.
+* **Changed**: the source map's row for the three context layer pages uses their new titles and says domain catalogues where it said domains. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the domain bundle playbook says catalogue where the curator's `domain-bundle.md` does: its title, the catalogue a domain host keeps, a member that is a domain catalogue, the diamond rule and the workspace index.
+* **Changed**: the sidecar playbook calls a member that federates others a domain catalogue in turn, as `references/automation.md` now does. Edited since a person confirmed it; the label says so until the curator looks again.
 * **From reader feedback**: repository validation now says ShellCheck runs at its default severity, that actionlint fails on every finding but the ignored `copilot-requests` message, and that pytest has no `filterwarnings` or `-W` setting, so a Python warning or a skipped test does not fail CI.
 * **From reader feedback**: portability now names what a host inherits from the skills repository's own tests, and the three things that stay the host's own to test, as `skills/ktl-sidecar/references/portability.md` says under *What is tested before a release, and what stays yours*.
 * **Changed**: Threat model names the sync workflow's `lock` job, which resolves the patch's lock again so that `publish` does not run uv, as `knowledge-sync.yaml` has it. Edited since a person confirmed it; the label says so until the curator looks again.
