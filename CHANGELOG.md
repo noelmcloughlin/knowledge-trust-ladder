@@ -17,6 +17,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **The report writes out the range of control characters it refuses in a successor's path**, so an awk without POSIX classes, such as mawk 1.3.3, names a successor whose path holds `n]`.
 - **The report compares two times by their fraction of a second too, to its sixth digit as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
 - **The report reads a relation target's `..`, letter case, percent-encoding and query as OKF 0.3 reads a link, so a retired concept names its successor where it named none.**
 - **A review date that reads as a date only once its brackets or outer spaces are taken away counts as past, as lokf reads it, and the report shows it in quotes.**

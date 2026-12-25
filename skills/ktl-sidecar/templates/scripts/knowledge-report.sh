@@ -1291,8 +1291,10 @@ function otherstatus(  v) {
   return "status " (v ~ /^[A-Za-z0-9._-]+$/ && length(v) <= 40 ? v : "that does not read")
 }
 # A successor is named only when its path holds no round bracket and no
-# control character, for the same reason as a revision below.
-function nameable(p) { return p !~ /[()]/ && p !~ /[[:cntrl:]]/ }
+# control character, for the same reason as a revision below. The range is
+# written out, since an awk without POSIX classes reads [[:cntrl:]] as a set
+# of letters.
+function nameable(p) { return p !~ /[()]/ && p !~ /[\001-\037\177]/ }
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.

@@ -1452,10 +1452,12 @@ def test_superseded_by_is_a_path_read_as_lokf_reads_it(tmp_path, version, value,
         ("x/b.md", "b.md?v=1#part", "x/b.md"),
         ("x/b.md", "b%2Emd", "x/b.md"),
         ("x/a (2).md", "a%20(2).md", None),
+        ("x/a\x1bb.md", "a%1Bb.md", None),
+        ("x/scan].md", "scan%5D.md", "x/scan].md"),
     ],
 )
 def test_a_successor_path_is_read_as_a_link_is(tmp_path, name, value, want):
-    """OKF 0.3 section 6: a path keeps its letter case, loses its query and its fragment, and has a percent-encoded character decoded. A successor whose path holds a round bracket is not named, since the website finds a concept by the last ` (<path>.md) - ` of a label line."""
+    """OKF 0.3 section 6: a path keeps its letter case, loses its query and its fragment, and has a percent-encoded character decoded. A successor whose path holds a round bracket or a control character is not named, since the website finds a concept by the last ` (<path>.md) - ` of a label line. One that holds `n]` is named, which an awk that reads [[:cntrl:]] as a set of letters refused."""
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", '---\nokf_version: "0.3"\nbase_iri: https://acme.example/knowledge/\n---\n')
     write(kk / name, "---\ntype: Dataset\ntitle: New\n---\n")
