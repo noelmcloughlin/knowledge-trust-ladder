@@ -349,10 +349,19 @@ if [ -n "$loose" ]; then
   info schema "schema files at the root of .lokf/: $loose - git mv them into .lokf/schema/ and point the schema line and [tool.lokf] schema into schema/"
 fi
 # domain.yaml is the name the domain catalogue vocabulary had before. A domain
-# host that still names it keeps its build, and the sync adds no second
-# vocabulary beside it, so the move to catalogue.yaml is the host's to make.
-if [ "${jschema##*/}" = domain.yaml ] && [ -f "$root/.github/workflows/knowledge-federation.yaml" ]; then
-  info schema "the justfile's schema line names $jschema, the name catalogue.yaml had before - a sync adds no second vocabulary beside it; move to catalogue.yaml by hand, as ktl-librarian's references/domain-vocabulary.md says"
+# host that still names it, or holds it and names no catalogue.yaml, keeps
+# its build, and the sync adds no second vocabulary beside it, so the move to
+# catalogue.yaml is the host's to make.
+if [ -f "$root/.github/workflows/knowledge-federation.yaml" ]; then
+  if [ "${jschema##*/}" = domain.yaml ]; then
+    info schema "the justfile's schema line names $jschema, the name catalogue.yaml had before - a sync adds no second vocabulary beside it; move to catalogue.yaml by hand, as ktl-librarian's references/domain-vocabulary.md says"
+  elif [ ! -f "$root/.lokf/schema/catalogue.yaml" ]; then
+    for f in schema/domain.yaml domain.yaml; do
+      [ -f "$root/.lokf/$f" ] || continue
+      info schema ".lokf/$f is catalogue.yaml under the name it had before - a sync adds no second vocabulary beside it; move to catalogue.yaml by hand, as ktl-librarian's references/domain-vocabulary.md says"
+      break
+    done
+  fi
 fi
 # The gate, the release and the scheduled librarian install the toolkit with
 # `uv sync --locked`, which fails when git holds no lock to install from.

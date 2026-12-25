@@ -1562,7 +1562,7 @@ main() {
   # Read the manifest as data, in the release's order. A copy path must stay
   # in the host's tree and use the templates' plain characters. An unknown
   # rule is kept to report; a line with a field missing stops the sync.
-  local pairs=() titled=() chosen=() pinned_pairs=() core_pairs=() floored_pairs=() always=() needs=() unknown=() rule a b rest line
+  local pairs=() titled=() chosen=() earlier=() pinned_pairs=() core_pairs=() floored_pairs=() always=() needs=() unknown=() rule a b rest line former
   while IFS= read -r line; do
     line="${line%%#*}"
     read -r rule a b rest <<< "$line" || true
@@ -1598,7 +1598,15 @@ main() {
         fi
         pairs+=("$a:$b")
         [[ "$rule" != titled ]] || titled+=("$a")
-        [[ "$rule" != chosen ]] || chosen+=("$a") ;;
+        if [[ "$rule" == chosen ]]; then
+          chosen+=("$a")
+          for former in $rest; do
+            if [[ ! "$former" =~ ^[A-Za-z0-9._/@+-]+$ || "$former" == /* || "$former" == *..* ]]; then
+              die "$tag's $manifest names an earlier copy outside the host, or with a character no template uses: $line"
+            fi
+            earlier+=("$a:$former")
+          done
+        fi ;;
       always) always+=("$a|$b${rest:+ $rest}") ;;
       needs) needs+=("$a:$b:${rest:-is here}") ;;
     esac
@@ -1673,16 +1681,21 @@ main() {
       if [[ "$t" == "$1" && ( -f "$host/$copy" || -f "$work/after/$copy" ) ]]; then echo "$copy $why"; return; fi
     done
   }
-  # The file the host's justfile names as its bundle's vocabulary, where
-  # <template> is a chosen one and that file is not its copy at <copy>;
-  # otherwise nothing. The line is read as just takes it: with or without
-  # spaces around `:=`, in either kind of quotes, with a comment after the
-  # value. A value the sync cannot read, such as an expression, is "?",
-  # since the host may name another vocabulary there.
+  # Where the host has its vocabulary when <template> is a chosen one and
+  # the host lacks its copy at <copy>; otherwise nothing. "was:" and a path
+  # is a copy under a name the template had before. Any other path is the
+  # file the host's justfile names as its bundle's vocabulary, where that is
+  # not <copy>. The line is read as just takes it: with or without spaces
+  # around `:=`, in either kind of quotes, with a comment after the value. A
+  # value the sync cannot read, such as an expression, is "?", since the
+  # host may name another vocabulary there.
   chosen_elsewhere() {
-    local t line named q="'"
+    local t line named former q="'"
     for t in ${chosen[@]+"${chosen[@]}"}; do
       [[ "$t" == "$1" ]] || continue
+      for former in ${earlier[@]+"${earlier[@]}"}; do
+        if [[ "${former%%:*}" == "$1" && -f "$host/${former#*:}" ]]; then echo "was:${former#*:}"; return 0; fi
+      done
       line="$(grep -m 1 -E "$schema_re" "$host/$justfile" 2>/dev/null || true)"
       [[ -n "$line" ]] || return 0
       if ! grep -q -E "${schema_re}[[:space:]]*(\"[^\"]*\"|${q}[^${q}]*${q})[[:space:]]*(#.*)?\$" <<< "$line"; then echo "?"; return 0; fi
@@ -1730,7 +1743,7 @@ main() {
       }' "$@" "$copy")
   }
 
-  local copied=() same=() added=() absent=() withheld=() declined=() pins_only=() overwrote=() pair src dst why want was elsewhere
+  local copied=() same=() added=() absent=() withheld=() declined=() renamed=() pins_only=() overwrote=() pair src dst why want was elsewhere
   for pair in "${pairs[@]}"; do
     src="${pair%%:*}"; dst="${pair##*:}"
     [[ -f "$new_t/$src" ]] || continue  # a template this release did not have yet
@@ -1740,9 +1753,14 @@ main() {
         absent+=("$dst")
         continue
       fi
-      # A vocabulary the sidecar ships is added only where the justfile
-      # names no other: a bundle validates against one.
+      # A vocabulary the sidecar ships is added only where the host holds
+      # it under no earlier name and the justfile names no other: a bundle
+      # validates against one.
       elsewhere="$(chosen_elsewhere "$src" "$dst")"
+      if [[ "$elsewhere" == was:* ]]; then
+        renamed+=("$dst|${elsewhere#was:}")
+        continue
+      fi
       if [[ -n "$elsewhere" ]]; then
         declined+=("$dst|$elsewhere")
         continue
@@ -2013,6 +2031,7 @@ main() {
       echo "   absent   ${f%%|*} (not added: $justfile names ${f##*|} as the bundle's vocabulary, and the sync does not add a second one)"
     fi
   done
+  for f in ${renamed[@]+"${renamed[@]}"}; do echo "   absent   ${f%%|*} (not added: ${f##*|} is that vocabulary under the name it had before, and the move to the new name is the host's to make)"; done
   for f in ${pins_only[@]+"${pins_only[@]}"}; do echo "   pins     $f differed only on its action pins, which Dependabot bumped here first; the template's pins are back until the skills repository bumps them"; done
   for f in ${unknown[@]+"${unknown[@]}"}; do echo "   unknown  $f: a manifest rule this copy of knowledge-sync.sh does not know; it is left for the next sync, once the copy $tag brings is merged"; done
   for f in ${unlisted[@]+"${unlisted[@]}"}; do echo "   unlisted $f: no line of $tag's manifest names it, so the sync left it as it is"; done
@@ -2207,6 +2226,10 @@ main() {
           echo "- \`${f%%|*}\`: that line names \`${f##*|}\`"
         fi
       done
+    fi
+    if [[ ${#renamed[@]} -gt 0 ]]; then
+      echo; echo "Not added, since the host holds the vocabulary under the name it had before, and the move to the new name is the host's to make:"; echo
+      for f in "${renamed[@]}"; do echo "- \`${f%%|*}\`: the host holds it as \`${f##*|}\`"; done
     fi
     if [[ ${#cored[@]} -gt 0 || ${#core_edited[@]} -gt 0 || ${#core_left[@]} -gt 0 ]]; then
       echo; echo "LOKF core, which the domain vocabulary imports, from the lokf release \`$lock\` pins:"; echo

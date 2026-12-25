@@ -17,12 +17,14 @@
 #   titled <template> <copy>
 #       As copy, but the host keeps its own first line, which names the
 #       host, and its own `schema :=` line, which names its domain vocabulary.
-#   chosen <template> <copy>
+#   chosen <template> <copy> [<earlier copy>...]
 #       As copy, for a vocabulary the sidecar ships. A host that lacks the
 #       copy, and that an always or a needs line would give it, gets it
 #       only where the `schema :=` line of its justfile names no other
 #       file: that line names the vocabulary its bundle validates against,
-#       and the sync does not add a second one. The host is told instead.
+#       and the sync does not add a second one. A host that holds an
+#       <earlier copy>, the vocabulary under a name it had before, has it
+#       already and gets no second file. The host is told instead.
 #   pinned <template> <copy>
 #       The host keeps the file and its own lines: name, description, index
 #       and the rest. The template's `requires-python` and its lokf and
@@ -86,7 +88,7 @@ copy   github/knowledge-ingest.yaml            .github/workflows/knowledge-inges
 copy   github/knowledge-ingest-pull-request.md .github/PULL_REQUEST_TEMPLATE/knowledge-ingest.md
 copy   scripts/knowledge-ingest.sh             .lokf/scripts/knowledge-ingest.sh
 copy   scripts/knowledge-ingest.py             .lokf/scripts/knowledge-ingest.py
-chosen catalogue.yaml                          .lokf/schema/catalogue.yaml
+chosen catalogue.yaml                          .lokf/schema/catalogue.yaml .lokf/schema/domain.yaml .lokf/domain.yaml
 copy   m365/knowledge-m365.sh                  .lokf/m365/knowledge-m365.sh
 copy   m365/ktl-docent-m365.md                 .lokf/m365/ktl-docent-m365.md
 copy   gitattributes                           .lokf/.gitattributes

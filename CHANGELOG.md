@@ -8,7 +8,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The workspace's MCP tools say they only read, so an MCP client can run each without asking, and `read_document` says it may reach a concept's source outside the workspace.**
 - **`ktl gh apply` gives the branch `knowledge-run-records` a ruleset that refuses its deletion and a force push, on a host whose librarian workflow keeps its run records there.**
-- **The sync manifest's `chosen` rule adds the sidecar's `catalogue.yaml` to a domain host only where `.lokf/justfile` names no other vocabulary**, and tells the host otherwise, so a host still on `domain.yaml` gets no second schema. A host's script from before the rule leaves the line for the sync after the one that brings this release's script.
+- **The sync manifest's `chosen` rule adds the sidecar's `catalogue.yaml` to a domain host only where `.lokf/justfile` names no other vocabulary and the host does not hold the file under its earlier name, `domain.yaml`**, and tells the host otherwise, so no host gets a second schema. A host's script from before the rule leaves the line for the sync after the one that brings this release's script.
 
 ### Changed
 
@@ -31,7 +31,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A scheduled librarian run on a weekday that `KNOWLEDGE_LIBRARIAN_DAY` does not name is skipped and does not start a runner, where it ended green with nothing done.** The schedule fires at 05:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.
 - **The registrar's weekly run fires at 06:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.**
 - **A sync no longer replaces its changelog entry when a person wrote a paragraph under it after a blank line, which moved that paragraph under the next release's entry.**
-- **The sidecar preflight tells a domain host whose justfile still names `domain.yaml` that the move to `catalogue.yaml` is its own to make.**
+- **The sidecar preflight tells a domain host whose justfile still names `domain.yaml`, or that still holds the file, that the move to `catalogue.yaml` is its own to make.**
 - **The sync no longer says Dependabot bumped a workflow's action pins where the host's copy was its release's own and the next release moved the pin.**
 - **The sync keeps the justfile's `schema` line where the host wrote it with `export` or without the spaces around `:=`, where it wrote the template's empty line over it.**
 - **A changelog whose last line has no line end keeps that end when a sync writes its entry, so the entry is the one change, and a CRLF file no longer gains a bare LF.** The sync's privileged job takes the patch for such a file, which it refused as a line that no sync wrote.

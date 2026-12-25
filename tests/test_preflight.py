@@ -553,6 +553,21 @@ def test_names_schema_files_outside_the_schema_folder(tmp_path, files, line, wan
         assert not any("ingest.yaml" in l for l in lines), f"preflight read the ingest manifest as a schema file: {lines}"
 
 
+@pytest.mark.parametrize("held, moved, federates, told", [("schema/domain.yaml", False, True, True), ("domain.yaml", False, True, True), ("schema/domain.yaml", True, True, False), ("schema/domain.yaml", False, False, False)],
+                         ids=["in schema/", "at the root of .lokf/", "beside catalogue.yaml", "a host that federates nothing"])
+def test_tells_a_domain_host_that_holds_domain_yaml_and_names_no_vocabulary(tmp_path, held, moved, federates, told):
+    """A domain host may hold the vocabulary under its earlier name while its justfile names none. The sync gives it no catalogue.yaml beside that file, so the preflight says the move is the host's own."""
+    write(tmp_path / ".lokf" / "justfile", 'bundle := "knowledge"\nschema := ""\n')
+    write(tmp_path / ".lokf" / held, SCHEMA_FILE.format("domain"))
+    if moved:
+        write(tmp_path / ".lokf" / "schema" / "catalogue.yaml", SCHEMA_FILE.format("catalogue"))
+    if federates:
+        write(tmp_path / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    result = preflight(tmp_path)
+    said = matches(result.out, rf"^info    schema +\.lokf/{re.escape(held)} is catalogue\.yaml under the name it had before - a sync adds no second vocabulary beside it; move to catalogue\.yaml by hand")
+    assert result and bool(said) == told, f"preflight {'did not name' if told else 'named'} the earlier name: {result.out}"
+
+
 @pytest.mark.parametrize("line, federates, told", [("schema/domain.yaml", True, True), ("domain.yaml", True, True), ("schema/domain.yaml", False, False), ("schema/catalogue.yaml", True, False)],
                          ids=["a domain host on the earlier name", "at the root of .lokf/", "a host that federates nothing", "a domain host on catalogue.yaml"])
 def test_tells_a_domain_host_that_domain_yaml_is_the_earlier_name(tmp_path, line, federates, told):

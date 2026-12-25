@@ -2687,6 +2687,40 @@ def test_a_chosen_vocabulary_is_added_only_where_the_justfile_names_no_other(tmp
     checks.ok(not copy.exists(), "and nothing is added")
 
 
+@pytest.mark.parametrize(
+    ("held", "named"),
+    [(".lokf/schema/domain.yaml", 'schema := ""'), (".lokf/domain.yaml", 'schema := ""'), (".lokf/schema/domain.yaml", 'schema := "acme.yaml"')],
+    ids=["in schema/, and the justfile names none", "at the root of .lokf/", "and the justfile names another"],
+)
+def test_a_chosen_vocabulary_is_not_added_beside_a_copy_under_its_earlier_name(tmp_path, skills, checks, held, named):
+    """The manifest's chosen line names the paths catalogue.yaml had before. A host that holds one has the vocabulary already, whatever its justfile names, so the sync adds no second file and says the move is the host's."""
+    host = make_host(tmp_path, skills)
+    justfile = host / ".lokf" / "justfile"
+    write(justfile, re.sub(r"(?m)^schema := .*$", lambda _: named, read(justfile)))
+    write(host / held, "id: https://w3id.org/ktl/schema/domain\nname: domain\n")
+    write(host / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    Git(host)("add", "-A")
+    Git(host)("commit", "-qm", "a domain host that holds the vocabulary under its earlier name")
+    report = tmp_path / "report.md"
+    result = sync(host, skills, "--report", report)
+    checks.ok(result.rc == 0, "exit 0", result.out)
+    checks.ok(has_line(result.out, f"   absent   .lokf/schema/catalogue.yaml (not added: {held} is that vocabulary under the name it had before, and the move to the new name is the host's to make)"), "the host is told", result.out)
+    checks.ok("Not added, since the host holds the vocabulary under the name it had before, and the move to the new name is the host's to make:" in read(report)
+              and f"- `.lokf/schema/catalogue.yaml`: the host holds it as `{held}`" in read(report), "in the report too, which the job's summary shows", read(report))
+    checks.ok(not (host / ".lokf" / "schema" / "catalogue.yaml").exists() and (host / held).is_file(), "nothing is added, and the earlier file stays")
+
+
+def test_a_manifest_whose_chosen_line_names_an_earlier_copy_outside_the_host_is_refused(tmp_path, skills, checks):
+    """An earlier copy is only looked for, never written, and the manifest still names it by a path inside the host."""
+    host = make_host(tmp_path, skills)
+    with (skills / "skills" / "ktl-sidecar" / "templates" / "knowledge-sync.manifest").open("a") as f:
+        f.write("chosen catalogue.yaml .lokf/schema/catalogue.yaml ../outside.yaml\n")
+    skills.release("1.2.0")
+    result = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 2 and "names an earlier copy outside the host" in result.out, "the manifest is refused before anything is written", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the host is untouched")
+
+
 def test_a_chosen_vocabulary_a_host_carries_is_held_to_the_template(tmp_path, skills, checks):
     """The chosen rule gates the add alone: a host that carries catalogue.yaml keeps it at the release's bytes, as a copy, whatever its justfile names."""
     host = make_host(tmp_path, skills)
