@@ -68,6 +68,7 @@ on:
       - ".lokf/knowledge/**"
       - ".lokf/schema/**"
       - ".lokf/catalogue.yaml"
+      - ".lokf/domain.yaml"
       - ".lokf/lokf.yaml"
       - ".lokf/justfile"
       - ".lokf/pyproject.toml"

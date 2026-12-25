@@ -348,6 +348,12 @@ fi
 if [ -n "$loose" ]; then
   info schema "schema files at the root of .lokf/: $loose - git mv them into .lokf/schema/ and point the schema line and [tool.lokf] schema into schema/"
 fi
+# domain.yaml is the name the domain catalogue vocabulary had before. A domain
+# host that still names it keeps its build, and the sync adds no second
+# vocabulary beside it, so the move to catalogue.yaml is the host's to make.
+if [ "${jschema##*/}" = domain.yaml ] && [ -f "$root/.github/workflows/knowledge-federation.yaml" ]; then
+  info schema "the justfile's schema line names $jschema, the name catalogue.yaml had before - a sync adds no second vocabulary beside it; move to catalogue.yaml by hand, as ktl-librarian's references/domain-vocabulary.md says"
+fi
 # The gate, the release and the scheduled librarian install the toolkit with
 # `uv sync --locked`, which fails when git holds no lock to install from.
 if [ "$ingit" = 1 ] && [ "$tracked" = tracked ] && [ -f "$root/.lokf/pyproject.toml" ] && [ -f "$root/.github/workflows/knowledge-registrar.yaml" ] \

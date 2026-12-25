@@ -29,6 +29,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A scheduled librarian run on a weekday that `KNOWLEDGE_LIBRARIAN_DAY` does not name is skipped and does not start a runner, where it ended green with nothing done.** The schedule fires at 05:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.
 - **The registrar's weekly run fires at 06:17 UTC, away from the start of the hour, when GitHub delays scheduled runs most.**
 - **A sync no longer replaces its changelog entry when a person wrote a paragraph under it after a blank line, which moved that paragraph under the next release's entry.**
+- **The sidecar preflight tells a domain host whose justfile still names `domain.yaml` that the move to `catalogue.yaml` is its own to make.**
 - **The sync no longer says Dependabot bumped a workflow's action pins where the host's copy was its release's own and the next release moved the pin.**
 - **The sync keeps the justfile's `schema` line where the host wrote it with `export` or without the spaces around `:=`, where it wrote the template's empty line over it.**
 - **The sync's privileged job takes the sync's own patch where the changelog's last line is the next release's heading with no newline after it, which it refused as a line that no sync wrote.**

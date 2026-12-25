@@ -553,6 +553,19 @@ def test_names_schema_files_outside_the_schema_folder(tmp_path, files, line, wan
         assert not any("ingest.yaml" in l for l in lines), f"preflight read the ingest manifest as a schema file: {lines}"
 
 
+@pytest.mark.parametrize("line, federates, told", [("schema/domain.yaml", True, True), ("domain.yaml", True, True), ("schema/domain.yaml", False, False), ("schema/catalogue.yaml", True, False)],
+                         ids=["a domain host on the earlier name", "at the root of .lokf/", "a host that federates nothing", "a domain host on catalogue.yaml"])
+def test_tells_a_domain_host_that_domain_yaml_is_the_earlier_name(tmp_path, line, federates, told):
+    """The sync adds no second vocabulary beside the one the justfile names, so a domain host still on domain.yaml is told the move is its own."""
+    write(tmp_path / ".lokf" / "justfile", f'bundle := "knowledge"\nschema := "{line}"\n')
+    write(tmp_path / ".lokf" / line, SCHEMA_FILE.format("domain"))
+    if federates:
+        write(tmp_path / ".github" / "workflows" / "knowledge-federation.yaml", "name: federation\n")
+    result = preflight(tmp_path)
+    said = matches(result.out, rf"^info    schema +the justfile's schema line names {re.escape(line)}, the name catalogue\.yaml had before - a sync adds no second vocabulary beside it; move to catalogue\.yaml by hand")
+    assert result and bool(said) == told, f"preflight {'did not name' if told else 'named'} the earlier name: {result.out}"
+
+
 @pytest.mark.parametrize("line, table, warning", [
     ("", 'schema = "acme.yaml"', r"the justfile's schema line is empty - the recipes check against it, the release and the librarian do not"),
     ("other.yaml", "schema = 'acme.yaml'", r"the justfile's schema line is other\.yaml - the recipes check against the line"),
