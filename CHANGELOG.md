@@ -54,7 +54,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A concept's card names its latest check as Last checked, as the report script reads events**, where it named the last one in the file, and a `recheck` can leave a person's older check there.
 - **The deploy page names npm among the tools another forge's CI needs**, since the build fetches the libraries the pages run with it.
 - **The inputs page says where a tool in an exhibit keeps its place: after `#` or `?`, or at the path of a file it holds**, since the site reopens the frame there and serves no page at any other path.
-- **The website's build stops when the data's `browseBuild` writes into `docs/`, `.assets/` or the bundle, as it stops for an exhibit's build, since it runs after the SVG check and the site would serve what it wrote unchecked.**
 
 ### Security
 
@@ -65,7 +64,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync's privileged job takes a changelog change only where the file equals the one the job writes itself for the run's release, so the pull request vouches for the sync's one entry alone: its words, its link and its place under Unreleased.** A changelog that git reads as binary is refused with it.
 - **The sync's privileged job refuses a patch that adds a line that reads as the `ktl` pin beside the dependency, such as one in another list of `pyproject.toml`, since its pin check would read that line and the dependency would stay where it was.**
 - **The sync's privileged job refuses a patch that adds a `.gitattributes` line that sets more than line endings, since an attribute such as `-diff` or `linguist-generated` hides another file's change from the pull request's reviewer.**
-- **The site's build stops when an exhibit's build writes into `docs/`, `.assets/` or the bundle, and its SVG check reads the files that build wrote**, since the site published both unchecked.
+- **The site's build stops when an exhibit's `build` or the data's `browseBuild` adds, changes or removes a file the site reads from the disk: one in `docs/`, `.assets/`, the bundle or `website/`, the README, `SPEC.md` or the changelog**, since the site would publish the change unchecked. The check compares the files themselves, so it holds outside git and for a file git ignores.
 - **An exhibit's pages are served without `node_modules` and, where git holds them, without the files git ignores among them, such as a local setting**, and a symbolic link in a folder the site does not serve no longer stops the build.
 - **The site's build stops on a card that links a file the site does not serve, such as one in `node_modules`, and reads a card among the pages only where it serves that file**, so a link that git ignores there is not read out of the repository.
 - **The site's build names each page of an exhibit that loads a script or a stylesheet from another site**, which would learn the address of each reader who opens it.

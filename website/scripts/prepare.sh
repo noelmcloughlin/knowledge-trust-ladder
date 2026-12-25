@@ -36,21 +36,32 @@ src_root="$root${source:+/$source}"
 # The repository's folders that Hugo serves from the disk as they are,
 # whether git tracks a file or not.
 served=("$src_root/.assets" "$src_root/docs" "$root/.lokf/knowledge")
-# What git sees in those folders: each file it does not track, an ignored
-# one too, and each change to a file it tracks. Outside git, nothing.
-seen() { { GIT_OPTIONAL_LOCKS=0 git -C "$root" -c core.quotePath=false status --porcelain --ignored --untracked-files=all -- "${served[@]}" 2>/dev/null || :; } | LC_ALL=C sort; }
-# Stop when a build, which $1 names, changed what git sees in a served
-# folder since $2, what seen() printed before it ran: the site would publish
-# what it wrote there unchecked.
+# Everything the site reads from the disk as it is, by its path from the
+# repository's root: those folders, the other sources of hugo.toml's mounts,
+# the site's own folders and settings, and generated/, which the steps below
+# fill.
+web=${here##*/}
+disk=("./${source:+$source/}.assets" "./${source:+$source/}docs" "./${source:+$source/}README.md" "./${source:+$source/}SPEC.md" "./${source:+$source/}CHANGELOG.md"
+  ./.lokf/knowledge ./.lokf/ingest.lock.yaml ./.github/workflows/knowledge-federation.yaml
+  "./$web/content" "./$web/layouts" "./$web/assets" "./$web/static" "./$web/data" "./$web/i18n" "./$web/hugo.toml" "./$web/site.toml" "./$web/generated")
+# Each file there with a checksum of what it holds, and each link with a
+# checksum of where it leads. It needs no git, and it sees a file that git
+# ignores, or that was already changed, written again.
+seen() {
+  (cd "$root" && find "${disk[@]}" \( -type f -exec cksum {} + \) -o \( -type l -exec sh -c 'for link do printf "%s %s\n" "$(readlink "$link" | cksum)" "$link"; done' sh {} + \)) 2>/dev/null | LC_ALL=C sort || :
+}
+# Stop when a build, which $1 names, added, changed or removed a file the
+# site reads since $2, what seen() printed before it ran: the site would
+# publish the change unchecked.
 unwritten() {
   local wrote count
-  wrote=$(LC_ALL=C comm -13 <(printf '%s\n' "$2") <(seen) | cut -c4-)
+  wrote=$(LC_ALL=C comm -3 <(printf '%s\n' "$2") <(seen) | sed -e $'s/^\t//' -e '/^$/d' | cut -d' ' -f3- | sed 's#^\./##' | LC_ALL=C sort -u)
   [ -n "$wrote" ] || return 0
-  echo "prepare.sh: $1 wrote into a folder the site serves from the disk, so the site would publish these files unchecked:" >&2
+  echo "prepare.sh: $1 changed what the site reads from the disk, so the site would publish these files unchecked:" >&2
   head -n 5 <<<"$wrote" | sed 's/^/  /' >&2
   count=$(wc -l <<<"$wrote")
   [ "$count" -le 5 ] || echo "  and $((count - 5)) more" >&2
-  echo "prepare.sh: have the build write outside ${source:+$source/}docs/, ${source:+$source/}.assets/ and .lokf/knowledge/, or commit what it writes there" >&2
+  echo "prepare.sh: have the build write outside ${source:+$source/}docs/, ${source:+$source/}.assets/, .lokf/knowledge/ and $web/, or commit the files it writes" >&2
   exit 1
 }
 
@@ -61,11 +72,10 @@ mkdir -p "$out/knowledge"
 # own, found by their card, a file named exhibit.json. site.toml's exhibit
 # names the card where there are several, and "none" leaves it out. The build
 # command of the card site.toml names runs in the card's folder when its
-# pages are not there, before the SVG check, which then reads what it wrote.
-# exhibit.py stops on a found card that needs one, since a card in a vendored
-# folder could run any command. The build stops when the command changes
-# what git sees in a served folder, since the site would publish what it
-# wrote there.
+# pages are not there. exhibit.py stops on a found card that needs one, since
+# a card in a vendored folder could run any command. The build stops when
+# the command changes a file the site reads from the disk, since the site
+# would publish the change.
 exhibit=$(value exhibit)
 card=
 if [ "$exhibit" != none ]; then

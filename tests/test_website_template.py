@@ -1064,37 +1064,87 @@ def test_an_exhibit_s_build_that_writes_into_a_folder_the_site_serves_stops_the_
     assert run(["git", "init", "-q", str(host)])
     write(host / "docs" / "draft.md", "# A page nobody has committed yet\n")
     out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
-    assert card is None and "the exhibit's build for docs/demo/exhibit.json wrote into a folder the site serves from the disk" in out, out
+    assert card is None and "the exhibit's build for docs/demo/exhibit.json changed what the site reads from the disk" in out, out
     assert "  docs/demo/node_modules/pkg/README.md\n  docs/demo/node_modules/pkg/x.svg\n" in out and "draft.md" not in out and "lokf-export.py" not in out, out
-    assert "have the build write outside docs/, .assets/ and .lokf/knowledge/, or commit what it writes there" in out, out
+    assert "have the build write outside docs/, .assets/, .lokf/knowledge/ and website/, or commit the files it writes" in out, out
+
+
+def guard(host, steps):
+    """prepare.sh's check on a build, run around the shell steps given in place of one, at the host's root."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    found = re.search(r"(?ms)^served=\(.*?\n^unwritten\(\) \{.*?\n^\}\n", script)
+    assert found, "prepare.sh keeps the check on a build in one place"
+    body = found.group(0) + f'before=$(seen)\n{steps}\nunwritten "\\`make data\\`" "$before"\necho "went on"\n'
+    return run(["bash", "-c", body], cwd=host, env={"root": str(host), "src_root": str(host), "source": "", "here": str(host / "website")})
 
 
 def test_the_data_s_build_that_writes_into_a_folder_the_site_serves_stops_the_build(tmp_path):
     """The data's browseBuild runs after the SVG check, so a file it writes in docs/, .assets/ or the bundle would be served unchecked: prepare.sh stops, as it does for an exhibit's build."""
     script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
-    found = re.search(r"(?ms)^served=\(.*?\n^unwritten\(\) \{.*?\n^\}\n", script)
-    assert found, "prepare.sh keeps the served folders' check in one function"
     assert re.search(r'before=\$\(seen\)\n *\(cd "\$root" && bash -c "\$build"\)\n *unwritten ', script), "the data's build is checked"
     assert re.search(r'before=\$\(seen\)\n.*\n *\(cd "\$root/\$\(dirname "\$card"\)" && bash -c "\$build"\)\n *unwritten ', script), "and the exhibit's"
     host = tmp_path / "host"
     write(host / "docs" / "index.md", "# Docs\n")
     write(host / ".gitignore", "data/\n")
     assert run(["git", "init", "-q", str(host)])
-    steps = found.group(0) + 'before=$(seen)\nmkdir -p data docs/charts && touch data/a.db && echo "<svg/>" > docs/charts/x.svg\nunwritten "\\`make data\\`" "$before"\necho "went on"\n'
-    result = run(["bash", "-c", steps], cwd=host, env={"root": str(host), "src_root": str(host), "source": ""})
+    result = guard(host, 'mkdir -p data docs/charts && touch data/a.db && echo "<svg/>" > docs/charts/x.svg')
     assert result.rc == 1 and "went on" not in result.out, result.out
-    assert "prepare.sh: `make data` wrote into a folder the site serves from the disk" in result.out and "  docs/charts/x.svg\n" in result.out and "a.db" not in result.out, result.out
-    quiet = run(["bash", "-c", found.group(0) + 'before=$(seen)\ntouch data/b.db\nunwritten "\\`make data\\`" "$before"\necho "went on"\n'], cwd=host, env={"root": str(host), "src_root": str(host), "source": ""})
+    assert "prepare.sh: `make data` changed what the site reads from the disk" in result.out and "  docs/charts/x.svg\n" in result.out and "a.db" not in result.out, result.out
+    quiet = guard(host, "touch data/b.db")
     assert quiet.rc == 0 and "went on" in quiet.out, quiet.out
 
 
-def test_the_svg_check_reads_what_an_exhibit_s_build_wrote(tmp_path):
-    """Without git the build cannot tell what the command wrote, and the SVG check, which runs after it, still stops on a script."""
+def test_a_build_may_change_no_file_the_site_reads_with_git_or_without(tmp_path):
+    """The check lists each file the site reads with a checksum, so it needs no git, and it sees a file written again that git ignores or that was changed already."""
+    host = tmp_path / "host"
+    write(host / "docs" / "index.md", "# Docs\n")
+    write(host / "docs" / "local.md", "# A page git ignores\n")
+    write(host / "docs" / "old.md", "# A page the build removes\n")
+    write(host / "README.md", "# Example\n")
+    write(host / "website" / "static" / "robots.txt", "User-agent: *\n")
+    for steps, named in (
+        ("echo more >> docs/local.md", "  docs/local.md\n"),
+        ("rm docs/old.md", "  docs/old.md\n"),
+        ("echo more >> README.md", "  README.md\n"),
+        ("echo '<b>x</b>' > website/static/x.html", "  website/static/x.html\n"),
+        ("mkdir -p website/generated/knowledge && echo x > website/generated/knowledge/x.html", "  website/generated/knowledge/x.html\n"),
+        ("mkdir -p website/layouts && echo x > website/layouts/baseof.html", "  website/layouts/baseof.html\n"),
+        ("ln -s /etc/hostname docs/name.md", "  docs/name.md\n"),
+        ("echo x > SPEC.md", "  SPEC.md\n"),
+    ):
+        result = guard(host, steps)
+        assert result.rc == 1 and "went on" not in result.out and named in result.out, f"outside git, {steps}: {result.out}"
+        run(["rm", "-rf", "website/generated", "website/layouts", "website/static/x.html", "docs/name.md", "SPEC.md"], cwd=host)
+    write(host / "docs" / "old.md", "# A page the build removes\n")
+    write(host / ".gitignore", "local.md\n")
+    assert run(["git", "init", "-q", str(host)]) and run(["git", "-C", str(host), "add", "-A"])
+    result = guard(host, "echo more >> docs/local.md")
+    assert result.rc == 1 and "  docs/local.md\n" in result.out, f"a file git ignores, written again: {result.out}"
+    quiet = guard(host, "touch docs/index.md && mkdir -p build && echo x > build/out.txt && cp README.md README.copy && mv README.copy README.md")
+    assert quiet.rc == 0 and "went on" in quiet.out, f"a file written with what it held is no change: {quiet.out}"
+
+
+def test_the_check_on_a_build_covers_every_source_hugo_mounts():
+    """hugo.toml's mounts say what Hugo reads from the disk; a mount added there without a line in prepare.sh would be a folder a build could write into unseen."""
+    script = read(SITE_TEMPLATES / "scripts" / "prepare.sh")
+    listed = re.search(r"(?ms)^disk=\((.*?)\)\n", script)
+    assert listed, "prepare.sh lists what the site reads from the disk"
+    paths = [p.replace("${source:+$source/}", "").replace("$web/", "website/").removeprefix("./") for p in re.findall(r'"?(\./[^"\s]+)"?', listed.group(1))]
+    mounts = re.findall(r'(?m)^source = "([^"]+)"$', read(SITE_TEMPLATES / "hugo.toml"))
+    assert len(mounts) > 10, mounts
+    for source in mounts:
+        path = source[3:] if source.startswith("../") else f"website/{source}"
+        assert any(path == listed_path or path.startswith(listed_path + "/") for listed_path in paths), f"hugo.toml mounts {source}, which the check on a build does not read: {paths}"
+
+
+def test_an_exhibit_s_build_is_held_to_the_rule_outside_git_too(tmp_path):
+    """The check reads the files themselves, so a build in a folder that is no git checkout, such as an unpacked archive, is stopped as well, before the SVG check."""
     host = tmp_path / "host"
     demo(host)
     out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
-    assert card is None and "building the exhibit of docs/demo/exhibit.json" in out and f"  {host / 'docs' / 'demo' / 'node_modules' / 'pkg' / 'x.svg'}: holds a script element" in out, out
-    assert "lokf-export.py" not in out, out
+    assert card is None and "building the exhibit of docs/demo/exhibit.json" in out, out
+    assert "the exhibit's build for docs/demo/exhibit.json changed what the site reads from the disk" in out and "  docs/demo/node_modules/pkg/x.svg\n" in out, out
+    assert "holds a script element" not in out and "lokf-export.py" not in out, out
 
 
 def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(tmp_path):
