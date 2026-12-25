@@ -8,7 +8,7 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T22:52:12Z"
+  at: "2026-12-25T23:43:10Z"
   revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 definedBy: []
 about:
@@ -31,7 +31,7 @@ references:
 
 # Overview
 
-The labels restate OKF v0.2 section 5's trust fields in words a non-specialist can act on. `knowledge-report.sh` computes them each time from `verified`, `status`, `generated.at`, `revised.at` and `stale_after`. The last edit of a concept is the later of `generated.at` and `revised.at`, because LOKF 0.9.0 lets a producer record a later edit as `revised.at` and leave `generated.at` alone. It also uses the relation fields for reliance. It computes each one from frontmatter and git history, *doesn't fit the known vocabulary* and *not tied to a signed commit* among them.
+The labels restate OKF 0.3 section 5's trust fields in words a non-specialist can act on. `knowledge-report.sh` computes them each time from `verified`, `status`, `generated.at`, `revised.at` and `stale_after`. The last edit of a concept is the later of `generated.at` and `revised.at`, because LOKF lets a producer record a later edit as `revised.at` and leave `generated.at` alone. It also uses the relation fields for reliance. It computes each one from frontmatter and git history, *doesn't fit the known vocabulary* and *not tied to a signed commit* among them.
 
 - Any `verified` actor prefixed `human:` means confirmed by a person.
 - Events by non-human actors alone mean checked by automation.

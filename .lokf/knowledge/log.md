@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+* **Changed**: the trust label term cites OKF 0.3 section 5, as `references/trust-fields.md` does, and no longer dates `revised.at` to a LOKF release. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin confirmed none, cleared the notes on 4 concepts the librarian re-derived from them (the threat model, the ktl-librarian skill, the ktl-sidecar skill and knowledge sources), and sent back 1: the trust label term, on two points, a stale LOKF 0.9.0 mention and OKF v0.2 where its source cites OKF 0.3. A stale release mention came back for the second time today, after the ktl-librarian skill's.
 * **Changed**: the librarian playbook says a list item that changes in one source sends the run through the bundle too, as step 4 of `skills/ktl-librarian/SKILL.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the trust label term no longer dates an event's `revision` to lokf 0.9.0, which `references/trust-fields.md` does not do. Edited since a person confirmed it; the label says so until the curator looks again.
