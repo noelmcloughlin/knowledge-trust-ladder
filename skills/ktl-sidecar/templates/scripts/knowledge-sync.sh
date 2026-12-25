@@ -1737,9 +1737,12 @@ main() {
         cat "$host/$dst" > "$was"
       fi
       # A copy that differs only on `uses:` lines was bumped by Dependabot;
-      # the template's pins win, and the report says so. awk reads the whole
-      # diff and decides, since diff exits 1 and would fail a pipeline.
-      if awk '/^[<>]/ { if (/uses: /) pin = 1; else other = 1 } END { exit (pin && !other) ? 0 : 1 }' <(diff "$want" "$host/$dst"); then
+      # the template's pins win, and the report says so. A copy that is the
+      # host's release's own differs because this release moved a pin, and
+      # is a plain copy. awk reads the whole diff and decides, since diff
+      # exits 1 and would fail a pipeline.
+      if { [[ -z "$old_dir" ]] || edited_here "$host/$dst" "$was"; } \
+         && awk '/^[<>]/ { if (/uses: /) pin = 1; else other = 1 } END { exit (pin && !other) ? 0 : 1 }' <(diff "$want" "$host/$dst"); then
         pins_only+=("$dst")
         copied+=("$dst")
       elif edited_here "$host/$dst" "$was"; then

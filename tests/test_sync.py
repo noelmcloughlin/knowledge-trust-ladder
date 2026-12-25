@@ -1043,6 +1043,18 @@ def test_a_copy_bumped_by_dependabot_is_reported(tmp_path, skills, checks):
     checks.ok(matches(result.out, r"^   pins     \.github/workflows/knowledge-release\.yaml differed only on its action pins"), "the report names the bump", result.out)
 
 
+def test_a_pin_the_release_moves_is_not_called_a_dependabot_bump(tmp_path, skills, checks):
+    """The host's copy is its release's own, so the one who moved the pin is the next release, and the copy is a plain one."""
+    host = make_host(tmp_path, skills)
+    template = skills / "skills" / "ktl-sidecar" / "templates" / "github" / "knowledge-release.yaml"
+    line = next(l for l in read(template).split("\n") if "uses: actions/checkout@" in l)
+    write(template, read(template).replace(line, line.replace("actions/checkout@", "actions/checkout@0000000000000000000000000000000000000000 # v9.9.9 was "), 1))
+    skills.release("1.2.0")
+    result = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env)
+    checks.ok(result.rc == 0 and has_line(result.out, "   copied   .github/workflows/knowledge-release.yaml"), "the copy takes the release's pin", result.out)
+    checks.ok("Dependabot" not in result.out, "and no line says Dependabot bumped it", result.out)
+
+
 def test_a_copy_that_differs_on_another_line_is_not_called_a_pin_bump(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     copy = host / ".github" / "workflows" / "knowledge-release.yaml"
