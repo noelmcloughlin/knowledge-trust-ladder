@@ -703,6 +703,15 @@ def test_the_site_links_back_to_the_repository_from_the_header_and_the_narrow_me
     assert '"repo" "M6 3v12' in read(partials / "icon.html")
 
 
+def test_a_card_s_last_check_is_its_latest_by_time():
+    """Last checked names the check with the latest time, whatever its place in the file, and two checks in one second compare by their fraction, as the report script compares them. The smoke test builds the card."""
+    partials = SITE_TEMPLATES / "layouts" / "_partials"
+    card = read(partials / "concept-card.html")
+    assert '{{- range $checks }}{{ $time := partial "event-time.html" .at }}{{ if gt $time $when }}{{ $when = $time }}{{ $latest = . }}{{ end }}{{ end -}}' in card, "the card takes the last check in the file"
+    assert "{{- with $latest }}Last checked {{ substr .at 0 10 }} by" in card
+    assert '.UTC.Format "2006-01-02T15:04:05.000000Z"' in read(partials / "event-time.html"), "a time is cut to the second, so of two checks in one second the first in the file wins"
+
+
 def test_the_site_reads_the_domain_vocabulary_under_the_name_it_had_before():
     """A domain host moves from domain.yaml to catalogue.yaml by hand, and its site shows the vocabulary before the move as after it."""
     site = WEBSITE_TEMPLATES / "website"
