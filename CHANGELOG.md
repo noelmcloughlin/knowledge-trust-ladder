@@ -12,7 +12,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Changed
 
-- **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host moves by hand: it copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`, as ktl-librarian's `references/domain-vocabulary.md` says. The build still reads a released zip that keeps the old names.
+- **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host moves by hand: it copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`, as ktl-librarian's `references/domain-vocabulary.md` says. The build still reads a released zip that keeps the old names, and the website shows the vocabulary under either file name.
 - **The scheduled librarian commits each run record to the branch `knowledge-run-records` and does not open a pull request for it, so a person no longer approves and merges one each week.** A clone's default branch keeps only the records merged before.
 
 ### Fixed

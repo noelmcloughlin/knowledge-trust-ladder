@@ -703,6 +703,13 @@ def test_the_site_links_back_to_the_repository_from_the_header_and_the_narrow_me
     assert '"repo" "M6 3v12' in read(partials / "icon.html")
 
 
+def test_the_site_reads_the_domain_vocabulary_under_the_name_it_had_before():
+    """A domain host moves from domain.yaml to catalogue.yaml by hand, and its site shows the vocabulary before the move as after it."""
+    site = WEBSITE_TEMPLATES / "website"
+    assert 'for model in "$root/.lokf/schema/catalogue.yaml" "$root/.lokf/schema/domain.yaml" "$core"; do' in read(site / "scripts" / "prepare.sh"), "prepare.sh passes over domain.yaml"
+    assert '"domain" (in (slice ".lokf/schema/catalogue.yaml" ".lokf/schema/domain.yaml") $path)' in read(site / "layouts" / "_partials" / "schema-file.html"), "the schema's page calls domain.yaml LOKF core"
+
+
 def test_the_schema_the_bundle_is_written_in_is_a_line_of_the_bundle_s_part():
     """LOKF core or a domain vocabulary, shown where the repository has no schema of its own, has no part of the navigation and no button."""
     partials = SITE_TEMPLATES / "layouts" / "_partials"
