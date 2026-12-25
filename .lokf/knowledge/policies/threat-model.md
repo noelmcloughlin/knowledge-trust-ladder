@@ -159,7 +159,3 @@ The lines travel inside the patch file, and the pen in `apply` takes them out of
 **A skills repository.** A skills repository is the case where the content the librarian scrapes is all instructions, since every `SKILL.md` is written for an agent to follow. The same guards hold there. The librarian reads each source as data, writes only `patch.yaml` through the pen, and holds `contents: read` in a scheduled run. An instruction in a source can still shape what a concept says. Only the person reviewing the pull request catches that, since the pen checks a patch's form and never its truth.
 
 [^docs-threat-model.md]: docs/threat-model.md, the opening, Repository hardening, Schema builds and releases, The sync workflow, The website, The ingest workflow, The docent eval and Human attribution
-
-## Open questions
-
-- 2026-12-25, human:noelmcloughlin: sent back on three points where this text and `docs/threat-model.md` disagree. 1. It says `keep` adds the run record to a pull request of its own; the source says `keep` commits it to the branch `knowledge-run-records` and opens no pull request. 2. The sync workflow paragraph says the `publish` job runs `uv lock` and refuses a patch whose lock differs; the source gives that check to the read-only `lock` job and says `publish` does not install uv or reach an index, as this text's own earlier bullet does. 3. The same paragraph lists what `publish` accepts without the README's link to LOKF's schema, which the source counts.

@@ -48,3 +48,7 @@ A `revision` on an event is shown beside that event's date. Its absence means un
 Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*, so those five add up to the number of concepts. A concept edited since its confirmation is not counted as confirmed, because the person confirmed an earlier text. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
 
 A question asked after a confirmation reopens a concept and flags what waits. It never drops the rung: only an edit after the confirmation does that. The health line counts the two apart: *Drafts* for a concept no person has confirmed, and *Reopened* for one a person confirmed and a question has since put back to `status: draft`.
+
+## Open questions
+
+- 2026-12-25, human:noelmcloughlin: sent back on two points in the paragraph that opens "The labels restate". 1. It says "because LOKF 0.9.0 lets a producer record a later edit as `revised.at`"; `skills/ktl-curator/references/trust-fields.md` says "LOKF lets a producer record a later edit as `revised.at`", with no release. 2. It says the labels restate "OKF v0.2 section 5's trust fields"; the source cites OKF 0.3 throughout.

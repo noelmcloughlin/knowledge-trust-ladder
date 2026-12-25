@@ -149,7 +149,3 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 [^changelog-convention-15]: CHANGELOG.md, the *Added* entry that says every concept names where it came from
 [^ktl-librarian-skill.md]: skills/ktl-librarian/SKILL.md, Writing a concept
 [^references-ingest.md]: skills/ktl-librarian/references/ingest.md, When a source goes away
-
-## Open questions
-
-- 2026-12-25, human:noelmcloughlin: sent back on two points. 1. This text says `references/patch.md` gives eight operations; `skills/ktl-librarian/references/patch.md` and `knowledge-apply.sh --format` define ten: create, patch, rewrite, retype, question, resolve, recheck, repin, reindex and delete. `skills/ktl-librarian/SKILL.md` also says eight, which is a fault in the host's text for a person to fix. 2. Four statements name lokf releases that the skill and its references no longer state: exclusions "(lokf 0.9.0 and later)", "`lokf adapt`, released in lokf 0.9.0", "what lokf enforces from 0.8.0", and "The field arrived in lokf 0.9.0, and the 0.8.0 validator rejects it. So the key is left out on an older toolkit". `skills/ktl-librarian/references/golden-rules.md` now leaves `revision` out only for a file with uncommitted changes, a file not under version control, or a source not read that run, and the sidecar's floor is lokf 0.12.0.
