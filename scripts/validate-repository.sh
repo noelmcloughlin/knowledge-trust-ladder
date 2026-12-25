@@ -589,10 +589,13 @@ done
 # The Python halves install their packages through `uv run`, from a
 # dependency block that names one release of each, so a gate never runs a
 # parser nobody reviewed. Each release is the one tests/requirements.in pins,
-# since Dependabot updates that file and never a script header.
+# since Dependabot updates that file and never a script header. The block
+# is one line that ends at its bracket, which is the form this check reads.
 header_pins=0; pins_bad=0
 for f in "$templates"/scripts/*.py skills/ktl-prose/scripts/*.py; do
   grep -q '^# /// script$' "$f" || continue
+  grep -q '^# dependencies = \[.*\]$' "$f" \
+    || { pins_bad=1; err "$f has a script header with no dependency block on one line, as '# dependencies = [\"<package>==<version>\"]', so its pins are not checked"; continue; }
   for pin in $(sed -n 's/^# dependencies = \[\(.*\)\]$/\1/p' "$f" | tr -d '" ' | tr ',' ' '); do
     header_pins=$((header_pins + 1))
     grep -qixF "$pin" tests/requirements.in \
