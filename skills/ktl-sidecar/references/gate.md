@@ -12,7 +12,7 @@ Its three jobs, in the order a pull request meets them:
 
 ## The `validate` job
 
-It runs on every pull request touching `.lokf/**` (or the workflow itself), weekly on Mondays at 06:00 UTC, and on demand. It holds `contents: read` only, and a newer run on the same ref cancels the older one. Keep it green: the bar is that the projected graph describes the repository as it is today.
+It runs on every pull request touching `.lokf/**` (or the workflow itself), weekly on Mondays at 06:17 UTC, and on demand. It holds `contents: read` only, and a newer run on the same ref cancels the older one. Keep it green: the bar is that the projected graph describes the repository as it is today.
 
 It runs two checks:
 
