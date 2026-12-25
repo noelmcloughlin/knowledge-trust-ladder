@@ -8,6 +8,7 @@ resource: .
 generated:
   by: process:ktl-librarian
   at: "2026-12-25T21:52:39Z"
+status: draft
 verified:
   - by: human:noelmcloughlin
     at: "2026-09-10T00:00:00Z"
@@ -139,3 +140,7 @@ exclusions:
 [^threat-model-docent-holdout]: docs/threat-model.md, The docent eval
 
 [^changelog-daily-sync]: CHANGELOG.md, 0.70.3, Changed
+
+## Open questions
+
+- 2026-12-25, human:noelmcloughlin: sent back on one point. Check 11w in `scripts/validate-repository.sh` says three files belong to each host once written: `site.toml`, `README.md` and `assets/css/custom.css`. The `skills/ktl-website/templates/` row says every file but the template's `README.md` and `site.toml` is copied to `website/` byte for byte, which leaves out `custom.css`, and the `website/` row says check 11w holds both copies byte-identical, which leaves out all three.

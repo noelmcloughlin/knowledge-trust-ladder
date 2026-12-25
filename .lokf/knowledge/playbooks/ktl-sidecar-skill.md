@@ -8,6 +8,7 @@ resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
   at: "2026-12-25T21:52:39Z"
+status: draft
 hasPart:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
@@ -188,3 +189,7 @@ The preflight also lists KTL skills installed for one user, under `~/.copilot/sk
 [^knowledge-federation.yaml]: skills/ktl-sidecar/templates/github/knowledge-federation.yaml, the `build` line of its header
 [^ktl-sidecar-prerequisites.md]: skills/ktl-sidecar/references/prerequisites.md, the `ingest`, `toolkit` and `schema` rows
 [^knowledge-sync.yaml]: skills/ktl-sidecar/templates/github/knowledge-sync.yaml, the schedule
+
+## Open questions
+
+- 2026-12-25, human:noelmcloughlin: sent back on one point. The paragraph on the sync's `lock` job lists what a patch may touch as the sidecar's copies, the site's copies, LOKF core, `CHANGELOG.md` and the pin's two files. `skills/ktl-sidecar/references/automation.md` has the `apply` step, whose checks `lock` makes, also take one list item in `.lokf/README.md`, the link to LOKF's schema at a commit with the `lokf` floor, and this text never mentions that link.

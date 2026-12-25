@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+* **Curation**: human:noelmcloughlin sent back 4 concepts, confirmed none: the threat model (three points), the ktl-sidecar skill (one), knowledge sources (one) and the ktl-librarian skill (two). The same miss came up twice: the threat model and the ktl-sidecar skill both leave the README's link to LOKF's schema out of what the sync's `lock` and `publish` jobs accept, a sign the librarian's instructions need a look.
 * **Changed**: the context layer explanation names a federation of domain catalogues and the pages' new headings, as `docs/context-layer.md`, `docs/federation.md` and `docs/context-layer-technology.md` now title them.
 * **Changed**: the context layer term's footnote names the heading `docs/context-layer.md` now gives its section, and the paragraph by its opening words.
 * **Changed**: the source map's row for the three context layer pages uses their new titles and says domain catalogues where it said domains. Edited since a person confirmed it; the label says so until the curator looks again.
