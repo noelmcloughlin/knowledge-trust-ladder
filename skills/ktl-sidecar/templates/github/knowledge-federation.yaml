@@ -610,7 +610,10 @@ jobs:
   # never run at once. It holds one waiting job: a third deploy takes the
   # place of the one waiting, and the dropped run reads as cancelled, with
   # its release assets already attached. The site then shows the newest
-  # tree of the two, and the next push or release deploys again.
+  # tree of the two, and the next push or release deploys again. A push's
+  # build that read the releases before a release attached its workspace,
+  # and whose deploy comes after that release's, serves the workspace of the
+  # release before until then.
   deploy:
     name: Deploy the site (privileged)
     needs: build
