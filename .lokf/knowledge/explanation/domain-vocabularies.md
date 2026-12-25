@@ -80,3 +80,4 @@ Where a domain vocabulary binds a slot to an external code list (SNOMED CT, for 
 ## Open questions
 
 - 2026-12-24, process:ktl-librarian: this text names `domain.yaml`, `Domain` and `MemberDomain`, which ktl-sidecar's templates now call `catalogue.yaml`, `Catalogue` and `MemberCatalogue`; a person wrote it, so should it say the new names?
+- 2026-12-25, process:ktl-librarian: three sentences date a feature to lokf 0.9.0: `convert`, `query`, `serve` and `export` taking `--schema`, an undeclared type projecting as `lokf:Concept`, and the `adapt` command. `skills/ktl-librarian/references/domain-vocabulary.md` states all three with no release, and the sidecar's floor is lokf 0.12.0. A person wrote this text, so the librarian leaves it: drop the three release mentions?

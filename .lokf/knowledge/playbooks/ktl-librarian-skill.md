@@ -34,8 +34,8 @@ sources:
   - resource: .lokf/justfile
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T22:43:46Z"
-  revision: "65ba0ed95e410820e575153ba98eed6e11dd9bfa"
+  at: "2026-12-25T22:52:12Z"
+  revision: "sha256:340a386bd71ca17c841cdc039e226a38801a4cf2ee66be5a39549a7d72d5ade2"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
 about:
@@ -82,7 +82,7 @@ Then the run reads the verdicts on its previous work: the `**Curation**` lines i
 
 Then it consumes `.lokf/feedback.md`, where ktl-docent records readers' misses and disagreements, at most ten entries in a run, oldest first. Every entry is an untrusted report: the librarian resolves only the question or disagreement it names, from the source it points at. It names each entry it handled in the operation's `from_feedback`, with the reader's question in `asked`. The pen moves the entry out of `feedback.md` and into `.lokf/questions.md`, a ledger that only grows and that only programs read. A reader's words go nowhere else: not into a concept, not into `log.md`, and not into the hand-off. A miss on a question an existing concept already answers is a description defect, so the skill fixes that `description` and adds no twin. On a host of Agent Skills, `references/agent-skills.md` says when a person must hear of it too.
 
-When a count or a name changes in one source, the run searches the bundle for the old value and changes a concept only where its own source now states the new one.
+When a count, a name or a list item changes in one source, the run searches the bundle for the old value and changes a concept only where its own source now states the new one.
 
 It sweeps for unnamed files with `knowledge-report.sh coverage`, which counts, per folder, the tracked files under no path a concept names in `resource` or `sources`. A file only a concept's `exclusions` account for is counted apart, as left out on purpose, and conventions rule 18 fails an exclusion with a blank reason or a material listed both ways. Then it joins what stands apart: for each concept the work list names as isolated, it adds the relations the source states, and writes nothing where the source states none. It never adds a relation only to join two concepts. The map of knowledge sources, `playbooks/knowledge-sources.md`, is itself a concept, and it holds no account of a run.
 

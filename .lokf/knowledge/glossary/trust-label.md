@@ -8,7 +8,8 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-11-19T22:04:36Z"
+  at: "2026-12-25T22:52:12Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 definedBy: []
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -42,7 +43,7 @@ The labels restate OKF v0.2 section 5's trust fields in words a non-specialist c
 
 It reads `.lokf/feedback.md` for the label *a reader disputed this*: a waiting `**Disagreement**` that names the concept, never on a retired concept. It reads a retired concept's `isReplacedBy` for the successor it names, and a `**Deprecation**` line in `log.md` names none. It reads `derivedFrom` for the label *derived from a concept edited since its confirmation*.
 
-A `revision` on an event (lokf 0.9.0 and later) is shown beside that event's date. Its absence means unrecorded, never unchanged, so it changes no label. When a confirmation carries a `revision` that names a commit this history holds, the script compares the concept's `resource` with that commit for the label *a source moved since the confirmation*. When the `revision` is a `sha256:` digest, the script compares it with the file as the newest commit holds it, so a `resource` changed after the person was shown it has moved, whichever commit changed it. It compares every other source with the commit that recorded the confirmation.
+A `revision` on an event is shown beside that event's date. Its absence means unrecorded, never unchanged, so it changes no label. When a confirmation carries a `revision` that names a commit this history holds, the script compares the concept's `resource` with that commit for the label *a source moved since the confirmation*. When the `revision` is a `sha256:` digest, the script compares it with the file as the newest commit holds it, so a `resource` changed after the person was shown it has moved, whichever commit changed it. It compares every other source with the commit that recorded the confirmation.
 
 Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*, so those five add up to the number of concepts. A concept edited since its confirmation is not counted as confirmed, because the person confirmed an earlier text. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
 

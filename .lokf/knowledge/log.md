@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+* **Changed**: the librarian playbook says a list item that changes in one source sends the run through the bundle too, as step 4 of `skills/ktl-librarian/SKILL.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the trust label term no longer dates an event's `revision` to lokf 0.9.0, which `references/trust-fields.md` does not do. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Question**: the domain vocabularies explanation dates three features to lokf 0.9.0, which its sources no longer do; the text is a person's, so it waits for the curator.
+* **Question**: the curator playbook dates `revision` to lokf 0.9.0 and leaves it out on an older toolkit, which `references/review-session.md` no longer says; the text is a person's, so it waits for the curator.
 * **Changed**: the threat model says that `keep` commits the run record to the branch `knowledge-run-records` and opens no pull request, that the sync's read-only `lock` job runs `uv lock` while `publish` runs no uv, and that `publish` also takes the README's link to LOKF's schema, as `docs/threat-model.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the sidecar playbook says that the sync points the link to LOKF's schema in `.lokf/README.md` at the `lokf` floor, and that the `lock` job's checks take that one list item, as `references/automation.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the source map's two website rows name the three files check 11w leaves to each host, `site.toml`, `README.md` and `assets/css/custom.css`, as `scripts/validate-repository.sh` says. Edited since a person confirmed it; the label says so until the curator looks again.
