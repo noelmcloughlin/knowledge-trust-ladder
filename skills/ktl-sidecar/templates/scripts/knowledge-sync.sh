@@ -655,6 +655,22 @@ apply_patch() {
     die "the patch does more than edit and add plain files"
   fi
   git apply --index --whitespace=nowarn -- "$patch"
+  # A .gitattributes line can have git and a forge show another file's
+  # change as binary or as generated, which hides it from the review. A
+  # sync's own line sets line endings alone. The lines are read as text and
+  # without a NUL byte, which hides a file's lines from git's diff.
+  while IFS= read -r f; do
+    [[ "${f##*/}" == .gitattributes ]] || continue
+    lines="$(git diff --cached -U0 --text --no-color --no-ext-diff --no-textconv -- "$f" | tr -d '\000' \
+      | awk 'body && /^\+/ { print substr($0, 2); next } /^@@/ { body = 1 }' \
+      | grep -vE '^[[:space:]]*(#.*)?$' \
+      | grep -vE '^[^[:space:]]+([[:space:]]+(-?text|text=auto|eol=(lf|crlf)))+[[:space:]]*$' || true)"
+    if [[ -n "$lines" ]]; then
+      printf '%s\n' "$lines" | sed 's/^/   refused  /' >&2
+      git reset --quiet --hard
+      die "the patch adds a line to $f that sets more than line endings, and such a line can hide another file's change from a reviewer"
+    fi
+  done <<< "$paths"
   # pyproject.toml: the lines the `pinned` rule writes, as it writes them.
   # Each kind (the ktl pin, the floor, the lokf and the rust-just
   # dependency) comes as one line in, over at most one line out; the pin is

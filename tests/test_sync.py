@@ -1848,6 +1848,22 @@ def test_apply_refuses_a_pin_line_beside_the_dependency(tmp_path, skills, checks
     checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
 
 
+def test_apply_refuses_a_gitattributes_line_that_hides_a_change(tmp_path, skills, checks):
+    """The pull request shows each change, so an attribute that has git or a forge show a copy's change as binary or as generated is refused, and one that sets line endings goes on."""
+    host = make_host(tmp_path, skills)
+    attributes = host / ".lokf" / ".gitattributes"
+    hidden = tmp_path / "hidden.patch"
+    hidden.write_text(hand_patch(host, lambda h, g: write(attributes, read(attributes) + "scripts/knowledge-report.sh -diff linguist-generated\n")))
+    result = apply(host, skills, hidden, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 2 and "adds a line to .lokf/.gitattributes that sets more than line endings" in result.out, "an attribute that hides a diff is refused", result.out)
+    checks.ok(has_line(result.out, "   refused  scripts/knowledge-report.sh -diff linguist-generated"), "and the line is named", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
+    endings = tmp_path / "endings.patch"
+    endings.write_text(hand_patch(host, lambda h, g: write(attributes, read(attributes) + "# Windows scripts keep CRLF.\n*.cmd text eol=crlf\n")))
+    result = apply(host, skills, endings, tmp_path / "workflows.patch", "v1.0.0")
+    checks.ok(result.rc == 0 and has_line(result.out, "   staged   .lokf/.gitattributes"), "a line that sets line endings goes on", result.out)
+
+
 def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     patch = tmp_path / "git.patch"
