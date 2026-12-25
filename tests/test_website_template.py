@@ -967,6 +967,30 @@ def test_a_card_among_another_card_s_pages_is_no_second_exhibit(tmp_path):
     assert card and card["title"] == "Bus timetable" and card["lead"] == "Written by the build." and "each the card" not in out, out
 
 
+def test_a_card_git_ignores_among_committed_pages_is_not_read(tmp_path):
+    """A card among the pages gives fresher values only as one of the files served, so a link git ignores there, which may lead out of the repository, is never read."""
+    host = tmp_path / "host"
+    timetable(host)
+    write(tmp_path / "elsewhere.json", json.dumps({"lead": "From outside the repository."}))
+    (host / "timetable" / "dist" / "exhibit.json").symlink_to(tmp_path / "elsewhere.json")
+    write(host / ".gitignore", "timetable/dist/exhibit.json\n")
+    assert run(["git", "init", "-q", str(host)]) and run(["git", "-C", str(host), "add", "timetable", ".gitignore"])
+    out, card = exhibit(host, tmp_path)
+    assert card and card["lead"] == "The next bus from each stop." and "exhibit.json" not in served(host), out
+
+
+def test_a_decimal_count_is_shown_as_the_card_writes_it(tmp_path):
+    host = tmp_path / "host"
+    timetable(host)
+    counts = '[{"number": 12.50, "label": "minutes apart", "page": "stops.html"}, {"number": %s, "label": "trips", "page": "stops.html"}]'
+    write(host / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", "counts": %s}' % (counts % "1E3"))
+    out, card = exhibit(host, tmp_path)
+    assert card and [count["number"] for count in card["counts"]] == ["12.50", "1E3"], out
+    write(host / "timetable" / "exhibit.json", '{"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", "counts": %s}' % (counts % "1e400"))
+    out, card = exhibit(host, tmp_path)
+    assert card is None and "needs a number for trips" in out, f"a number past what a float holds is no count: {out}"
+
+
 def served(host):
     folder = host / "website" / "generated" / "exhibit"
     return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
@@ -1080,12 +1104,16 @@ def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(t
         ({"links": [{"label": "up", "page": "%2e%2e/exhibit.json"}]}, "links %2e%2e/exhibit.json, which is no page"),
         ({"links": [{"label": "gone", "page": "gone.html"}]}, "links gone.html, which is no page"),
         ({"links": [{"label": "nul", "page": "stops%00.html"}]}, "links stops%00.html, which is no page"),
+        ({"links": [{"label": "left out", "page": ".cache/old.html"}]}, "links .cache/old.html, which is no page"),
+        ({"counts": [{"number": 1, "label": "left out", "page": "node_modules/pkg/"}]}, "links node_modules/pkg/, which is no page"),
         ({"pages": "../../outside"}, "names ../../outside as its pages, which must be a folder inside the repository"),
         ({"pages": str(tmp_path / "outside")}, "as its pages, which must be a folder inside the repository"),
         ({"pages": ".."}, "names .. as its pages, which must be a folder inside the repository and not the whole of it"),
         ({"pages": "empty"}, "has no index.html in timetable/empty"),
     ):
         timetable(host)
+        write(host / "timetable" / "dist" / ".cache" / "old.html", "<title>Old</title>")
+        write(host / "timetable" / "dist" / "node_modules" / "pkg" / "index.html", "<title>A package</title>")
         write(host / "timetable" / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", **card}))
         out, shown = exhibit(host, tmp_path)
         assert shown is None and f"prepare.sh: the exhibit's card timetable/exhibit.json " in out and why in out and "lokf-export.py" not in out, f"{card}: {out}"

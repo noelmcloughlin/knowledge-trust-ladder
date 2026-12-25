@@ -43,7 +43,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **With `--in-place`, the sync names a file a person staged before it, which the printed `git commit` would carry into the sync's commit, the README among them where it holds a person's edits.**
 - **A file whose name is not UTF-8, anywhere in the repository, no longer stops the site's build**, and the exhibit's search passes over a card whose path holds a line break, with a note.
 - **A file named `exhibit.json` that is no card, such as a test's data, no longer stops the site's build**: the search passes over it with a note, and over a card behind a symbolic link that leads out of the repository.
-- **An exhibit's card may give a count such as 12.5, and one that names a page with `%00` stops the build with a message that names the card, not a traceback.**
+- **An exhibit's card may give a count such as 12.5, shown as the card writes it, and one that names a page with `%00` stops the build with a message that names the card, not a traceback.**
 - **The raw HTML cleaner leaves an exhibit's own pages unread**, so a page saved in another encoding than UTF-8 no longer stops the build.
 - **A move out of the exhibit that is not a plain link, such as a link in an SVG drawing, one with `target="_self"` or a script's, takes the whole window**, where it left the frame blocked and the page's script failing on each later move.
 - **A link to one page of an exhibit, such as `exhibit/#stops.html`, loads that page alone**, where the frame first loaded the exhibit's first page and started the tool there.
@@ -65,6 +65,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The sync's privileged job refuses a patch that adds a `.gitattributes` line that sets more than line endings, since an attribute such as `-diff` or `linguist-generated` hides another file's change from the pull request's reviewer.**
 - **The site's build stops when an exhibit's build writes into `docs/`, `.assets/` or the bundle, and its SVG check reads the files that build wrote**, since the site published both unchecked.
 - **An exhibit's pages are served without `node_modules` and, where git holds them, without the files git ignores among them, such as a local setting**, and a symbolic link in a folder the site does not serve no longer stops the build.
+- **The site's build stops on a card that links a file the site does not serve, such as one in `node_modules`, and reads a card among the pages only where it serves that file**, so a link that git ignores there is not read out of the repository.
 - **The site's build names each page of an exhibit that loads a script or a stylesheet from another site**, which would learn the address of each reader who opens it.
 - **The exhibit's page may frame the exhibit's own pages alone**, where its policy allowed any page of the origin that every project site of the owner shares.
 - **The site's build runs an exhibit card's `build` command for the card `site.toml`'s `exhibit` names alone, and stops on a card it found by itself that needs one, since a card in a vendored folder could run any command.** The preflight warns on such a card.

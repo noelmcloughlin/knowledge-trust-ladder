@@ -23,7 +23,7 @@ no page, and is left out too.
 The pages run their own scripts at the site's address, so the card names
 only what the repository holds: a path that leads out of it, the whole
 repository and a symbolic link among the pages each stop the build, and so
-does a link of the card that names no file of the pages.
+does a link of the card that names no file the copy serves.
 """
 
 from __future__ import annotations
@@ -128,9 +128,18 @@ def cards(root: Path, site: str) -> list[str]:
     return sorted(found)
 
 
+class Written(float):
+    """A decimal number of a card, with the text the card writes it in, which is what the home page shows."""
+
+    def __new__(cls, text: str):
+        number = super().__new__(cls, text)
+        number.text = text
+        return number
+
+
 def load(path: Path, shown) -> dict:
     try:
-        card = json.loads(path.read_text(encoding="utf-8"))
+        card = json.loads(path.read_text(encoding="utf-8"), parse_float=Written)
     except (OSError, ValueError) as error:
         stop(shown, f"cannot be read as JSON: {error}")
     if not isinstance(card, dict):
@@ -156,8 +165,8 @@ def folder_of(root: Path, name: str, card: dict) -> Path:
     return folder
 
 
-def entries(card: dict, shown, field: str, pages: Path) -> list[dict]:
-    """The card's counts or links, each with a page that is a file of the exhibit."""
+def entries(card: dict, shown, field: str, pages: Path, served: set[Path]) -> list[dict]:
+    """The card's counts or links, each with a page that is one of the files the site serves for the exhibit."""
     listed = card.get(field, [])
     if not isinstance(listed, list) or not all(isinstance(entry, dict) for entry in listed):
         stop(shown, f"needs {field} as a list of objects")
@@ -169,7 +178,7 @@ def entries(card: dict, shown, field: str, pages: Path) -> list[dict]:
         try:
             file = (pages / unquote(parts.path)).resolve()
             file = file / "index.html" if file.is_dir() else file
-            there = file.is_relative_to(pages) and file.is_file()
+            there = file in served
         except (OSError, ValueError):
             there = False
         if parts.scheme or parts.netloc or parts.path.startswith("/") or not there:
@@ -179,7 +188,7 @@ def entries(card: dict, shown, field: str, pages: Path) -> list[dict]:
             number = entry.get("number")
             if isinstance(number, bool) or not isinstance(number, (int, float, str)) or (isinstance(number, float) and not math.isfinite(number)):
                 stop(shown, f"needs a number for {label}")
-            one["number"] = str(number)
+            one["number"] = getattr(number, "text", str(number))
         kept.append(one)
     return kept
 
@@ -250,16 +259,17 @@ def copy(root: Path, name: str, out: Path) -> None:
             elif path.is_symlink():
                 stop(name, f"has a symbolic link among its pages, {path.relative_to(root)}: put the file itself there")
         files += [Path(folder, part) for part in names]
+    # A card among the pages is read only as one of the files served, so one git ignores is not read.
     shown = name
-    if (pages / NAME).is_file() and pages / NAME != (root / name).resolve():
+    if pages / NAME in files and pages / NAME != (root / name).resolve():
         shown = (pages / NAME).relative_to(root)
         card = {**card, **load(pages / NAME, shown)}
     checked = {
         "title": words(card, shown, "title", True),
         "lead": words(card, shown, "lead", True),
         "kind": words(card, shown, "kind"),
-        "counts": entries(card, shown, "counts", pages),
-        "links": entries(card, shown, "links", pages),
+        "counts": entries(card, shown, "counts", pages, set(files)),
+        "links": entries(card, shown, "links", pages, set(files)),
     }
     # The site's own pages load nothing from another site, and the reader's browser would tell that site of each visit.
     foreign = elsewhere(pages, files)
