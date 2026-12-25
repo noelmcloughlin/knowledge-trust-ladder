@@ -43,7 +43,7 @@ Section 11 of the LOKF specification answers in linked-data terms: a registry of
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../.assets/ktl-federated-context-layer-dark.svg">
-    <img src="../.assets/ktl-federated-context-layer.svg" alt="Drawn bottom to top, from repository bundles to a context layer and its readers: four bundles, each released from its own repository into an artifact repository; domains as manifests that select releases and are confirmed by a person, labelled domains/domain1, domains/domain2 and domains/federation, where the build starts; one context layer built from domains/federation; and, at the top, the readers." width="720" />
+    <img src="../.assets/ktl-federated-context-layer.svg" alt="Drawn bottom to top, from repository bundles to a context layer and its readers: four bundles, each released from its own repository into an artifact repository; domain catalogues as manifests that select releases and are confirmed by a person, labelled domains/domain1, domains/domain2 and domains/federation, where the build starts; one context layer built from domains/federation; and, at the top, the readers." width="720" />
   </picture>
 </p>
 

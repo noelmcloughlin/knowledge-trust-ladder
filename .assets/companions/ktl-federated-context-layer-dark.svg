@@ -1035,7 +1035,7 @@ License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
         <title id="archify-diagram-title">Many bundles, one context layer</title>
-        <desc id="archify-diagram-description">Bottom to top. Four bundles, each in its own repository, release into an artifact repository. Domains are thin bundles that select releases, and a person confirms each member: domain1 selects A and B, domain2 selects C and D, and federation, the top domain, selects both. Each release of the top domain rebuilds the context layer, which readers read index first.</desc>
+        <desc id="archify-diagram-description">Bottom to top. Four bundles, each in its own repository, release into an artifact repository. Domain catalogues are thin bundles that select releases, and a person confirms each member: domain1 selects A and B, domain2 selects C and D, and federation, the top catalogue, selects both. Each release of the top catalogue rebuilds the context layer, which readers read index first.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -1080,7 +1080,7 @@ opened. The complete license is preserved in
         
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Domains: thin bundles that select releases" x="10" y="330" width="690" height="114" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Domain catalogues: thin bundles that select releases" x="10" y="330" width="690" height="114" rx="12" class="c-region" stroke-width="1"/>
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="Bundles: one per repository" x="10" y="650" width="689" height="114" rx="12" class="c-region" stroke-width="1"/>
 
@@ -1154,8 +1154,8 @@ opened. The complete license is preserved in
         <text x="355" y="236" class="t-security" font-size="7" text-anchor="middle">without an agent</text>
         </g>
 
-        <g id="node-domain1" data-node-id="domain1" data-node-label="domains/domain1" tabindex="0" role="button" aria-label="Focus domains/domain1, selects bundles A and B, Domains: thin bundles that select releases" aria-pressed="false" data-node-kind="external" data-node-sublabel="selects bundles A and B" data-node-context="Domains: thin bundles that select releases">
-          <title>domains/domain1 · selects bundles A and B · Domains: thin bundles that select releases</title>
+        <g id="node-domain1" data-node-id="domain1" data-node-label="domains/domain1" tabindex="0" role="button" aria-label="Focus domains/domain1, selects bundles A and B, Domain catalogues: thin bundles that select releases" aria-pressed="false" data-node-kind="external" data-node-sublabel="selects bundles A and B" data-node-context="Domain catalogues: thin bundles that select releases">
+          <title>domains/domain1 · selects bundles A and B · Domain catalogues: thin bundles that select releases</title>
           <rect x="40" y="360" width="150" height="64" rx="8" class="c-mask"/>
           <rect x="40" y="360" width="150" height="64" rx="8" class="c-external" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 366) scale(0.6875)">
@@ -1166,8 +1166,8 @@ opened. The complete license is preserved in
         <text x="115" y="406" class="t-muted" font-size="10.2" text-anchor="middle">selects bundles A and B</text>
         </g>
 
-        <g id="node-federation" data-node-id="federation" data-node-label="domains/federation" tabindex="0" role="button" aria-label="Focus domains/federation, selects both domains, Domains: thin bundles that select releases" aria-pressed="false" data-node-kind="external" data-node-sublabel="selects both domains" data-node-tag="the top domain" data-node-context="Domains: thin bundles that select releases">
-          <title>domains/federation · selects both domains · Domains: thin bundles that select releases · the top domain</title>
+        <g id="node-federation" data-node-id="federation" data-node-label="domains/federation" tabindex="0" role="button" aria-label="Focus domains/federation, selects both catalogues, Domain catalogues: thin bundles that select releases" aria-pressed="false" data-node-kind="external" data-node-sublabel="selects both catalogues" data-node-tag="the top catalogue" data-node-context="Domain catalogues: thin bundles that select releases">
+          <title>domains/federation · selects both catalogues · Domain catalogues: thin bundles that select releases · the top catalogue</title>
           <rect x="280" y="360" width="150" height="64" rx="8" class="c-mask"/>
           <rect x="280" y="360" width="150" height="64" rx="8" class="c-external" data-animate="node" style="--step: 7; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(286 366) scale(0.6875)">
@@ -1175,12 +1175,12 @@ opened. The complete license is preserved in
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" x="355" y="390" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">domains/federation</text>
-        <text x="355" y="406" class="t-muted" font-size="9" text-anchor="middle">selects both domains</text>
-        <text x="355" y="416" class="t-external" font-size="7" text-anchor="middle">the top domain</text>
+        <text x="355" y="406" class="t-muted" font-size="9" text-anchor="middle">selects both catalogues</text>
+        <text x="355" y="416" class="t-external" font-size="7" text-anchor="middle">the top catalogue</text>
         </g>
 
-        <g id="node-domain2" data-node-id="domain2" data-node-label="domains/domain2" tabindex="0" role="button" aria-label="Focus domains/domain2, selects bundles C and D, Domains: thin bundles that select releases" aria-pressed="false" data-node-kind="external" data-node-sublabel="selects bundles C and D" data-node-context="Domains: thin bundles that select releases">
-          <title>domains/domain2 · selects bundles C and D · Domains: thin bundles that select releases</title>
+        <g id="node-domain2" data-node-id="domain2" data-node-label="domains/domain2" tabindex="0" role="button" aria-label="Focus domains/domain2, selects bundles C and D, Domain catalogues: thin bundles that select releases" aria-pressed="false" data-node-kind="external" data-node-sublabel="selects bundles C and D" data-node-context="Domain catalogues: thin bundles that select releases">
+          <title>domains/domain2 · selects bundles C and D · Domain catalogues: thin bundles that select releases</title>
           <rect x="520" y="360" width="150" height="64" rx="8" class="c-mask"/>
           <rect x="520" y="360" width="150" height="64" rx="8" class="c-external" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(526 366) scale(0.6875)">
@@ -1191,15 +1191,15 @@ opened. The complete license is preserved in
         <text x="595" y="406" class="t-muted" font-size="10.2" text-anchor="middle">selects bundles C and D</text>
         </g>
 
-        <g id="node-artifacts" data-node-id="artifacts" data-node-label="Artifact repository" tabindex="0" role="button" aria-label="Focus Artifact repository, versioned releases of bundles and domains, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="versioned releases of bundles and domains" data-node-context="Architecture component">
-          <title>Artifact repository · versioned releases of bundles and domains · Architecture component</title>
+        <g id="node-artifacts" data-node-id="artifacts" data-node-label="Artifact repository" tabindex="0" role="button" aria-label="Focus Artifact repository, versioned releases of bundles and catalogues, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="versioned releases of bundles and catalogues" data-node-context="Architecture component">
+          <title>Artifact repository · versioned releases of bundles and catalogues · Architecture component</title>
           <rect x="40" y="520" width="630" height="64" rx="8" class="c-mask"/>
           <rect x="40" y="520" width="630" height="64" rx="8" class="c-cloud" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(46 526) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
           <text data-node-label="" x="355" y="550" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Artifact repository</text>
-        <text x="355" y="566" class="t-muted" font-size="10.5" text-anchor="middle">versioned releases of bundles and domains</text>
+        <text x="355" y="566" class="t-muted" font-size="10.5" text-anchor="middle">versioned releases of bundles and catalogues</text>
         </g>
 
         <g id="node-bundle_a" data-node-id="bundle_a" data-node-label="Bundle A" tabindex="0" role="button" aria-label="Focus Bundle A, repository A, Bundles: one per repository" aria-pressed="false" data-node-kind="backend" data-node-sublabel="repository A" data-node-tag="LOKF core" data-node-context="Bundles: one per repository">
@@ -1269,8 +1269,8 @@ opened. The complete license is preserved in
 
 
         <g data-edge-from="federation" data-edge-to="layer" data-edge-label="built on its release" data-edge-key="8" data-edge-id="builds">
-          <rect x="302" y="340" width="106" height="14" rx="3" class="c-mask"/>
-          <text x="355" y="350" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">built on its release</text>
+          <rect x="243" y="295" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="296" y="305" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">built on its release</text>
         </g>
         <g data-edge-from="layer" data-edge-to="readers" data-edge-label="index first, then on demand" data-edge-key="9" data-edge-id="reads">
           <rect x="285.2" y="160" width="139.6" height="14" rx="3" class="c-mask"/>
@@ -1278,9 +1278,9 @@ opened. The complete license is preserved in
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Domains: thin bundles that select releases">
-          <rect data-graph-role="structural-frame-label-mask" x="14" y="340" width="236.79999999999998" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="18" y="353" class="t-cloud" font-size="9" font-weight="600">Domains: thin bundles that select releases</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Domain catalogues: thin bundles that select releases">
+          <rect data-graph-role="structural-frame-label-mask" x="14" y="340" width="290.8" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="18" y="353" class="t-cloud" font-size="9" font-weight="600">Domain catalogues: thin bundles that select releases</text>
         </g>
 
         <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="Bundles: one per repository">
@@ -1307,9 +1307,9 @@ opened. The complete license is preserved in
             <rect x="40" y="829" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
             <text x="62" y="838" class="t-muted" font-size="10" font-weight="500">built and gated by a script, without an agent</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-x="384" data-legend-baseline="838" data-legend-width="205">
+          <g data-legend-semantic-kind="external" data-legend-x="384" data-legend-baseline="838" data-legend-width="223">
             <rect x="384" y="829" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="406" y="838" class="t-muted" font-size="10" font-weight="500">a domain a person confirms</text>
+            <text x="406" y="838" class="t-muted" font-size="10" font-weight="500">a catalogue a person confirms</text>
           </g>
         </g>
       </svg>

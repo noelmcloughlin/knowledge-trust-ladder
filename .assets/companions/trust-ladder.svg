@@ -965,15 +965,15 @@ opened. The complete license is preserved in
 
 
         <!-- States -->
-        <g id="node-unchecked" data-node-id="unchecked" data-node-label="Nobody has checked this yet" tabindex="0" role="button" aria-label="Focus Nobody has checked this yet, verified has no event, Lifecycle state" aria-pressed="false" data-node-kind="start" data-node-sublabel="verified has no event" data-node-tag="unverified" data-node-context="Lifecycle state">
-          <title>Nobody has checked this yet · verified has no event · Lifecycle state · unverified</title>
+        <g id="node-unchecked" data-node-id="unchecked" data-node-label="Nobody has checked this yet" tabindex="0" role="button" aria-label="Focus Nobody has checked this yet, verified has no current event, Lifecycle state" aria-pressed="false" data-node-kind="start" data-node-sublabel="verified has no current event" data-node-tag="unverified" data-node-context="Lifecycle state">
+          <title>Nobody has checked this yet · verified has no current event · Lifecycle state · unverified</title>
           <rect x="56" y="94" width="220" height="64" rx="8" class="c-mask"/>
           <rect x="56" y="94" width="220" height="64" rx="8" class="c-frontend" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
           <g aria-hidden="true" data-lifecycle-initial-marker=""><circle cx="30" cy="126" r="4.5" style="fill: var(--arrow-emphasis)"/><path d="M 34.5 126 L 49 126" class="a-emphasis" stroke-width="1.4"/><path d="M 48 122.5 L 55 126 L 48 129.5 Z" style="fill: var(--arrow-emphasis)"/></g>
           
           <text x="79" y="108" class="t-frontend" font-size="8" font-weight="700">1</text>
           <text data-node-label="" x="166" y="127" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Nobody has checked this yet</text>
-          <text x="166" y="140.6" class="t-muted" font-size="9" text-anchor="middle">verified has no event</text>
+          <text x="166" y="140.6" class="t-muted" font-size="9" text-anchor="middle">verified has no current event</text>
           <text x="166" y="152.3" class="t-frontend" font-size="8" text-anchor="middle">unverified</text>
         </g>
 
@@ -990,8 +990,8 @@ opened. The complete license is preserved in
           <text x="550" y="152.3" class="t-cloud" font-size="8" text-anchor="middle">machine-confirmed</text>
         </g>
 
-        <g id="node-confirmed" data-node-id="confirmed" data-node-label="Confirmed by a person" tabindex="0" role="button" aria-label="Focus Confirmed by a person, an event by a human: actor, Lifecycle state" aria-pressed="false" data-node-kind="success" data-node-sublabel="an event by a human: actor" data-node-tag="human-reviewed" data-node-context="Lifecycle state">
-          <title>Confirmed by a person · an event by a human: actor · Lifecycle state · human-reviewed</title>
+        <g id="node-confirmed" data-node-id="confirmed" data-node-label="Confirmed by a person" tabindex="0" role="button" aria-label="Focus Confirmed by a person, a current event by a human: actor, Lifecycle state" aria-pressed="false" data-node-kind="success" data-node-sublabel="a current event by a human: actor" data-node-tag="human-reviewed" data-node-context="Lifecycle state">
+          <title>Confirmed by a person · a current event by a human: actor · Lifecycle state · human-reviewed</title>
           <rect x="800" y="94" width="220" height="64" rx="8" class="c-mask"/>
           <rect x="800" y="94" width="220" height="64" rx="8" class="c-backend" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="success" class="semantic-sigil s-backend" transform="translate(806 100) scale(0.6875)">
@@ -1000,7 +1000,7 @@ opened. The complete license is preserved in
           </g>
           <text x="823" y="108" class="t-backend" font-size="8" font-weight="700">3</text>
           <text data-node-label="" x="910" y="127" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">Confirmed by a person</text>
-          <text x="910" y="140.6" class="t-muted" font-size="9" text-anchor="middle">an event by a human: actor</text>
+          <text x="910" y="140.6" class="t-muted" font-size="9" text-anchor="middle">a current event by a human: actor</text>
           <text x="910" y="152.3" class="t-backend" font-size="8" text-anchor="middle">human-reviewed</text>
         </g>
 

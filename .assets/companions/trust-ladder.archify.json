@@ -13,7 +13,7 @@
       "url": "https://github.com/noelmcloughlin/knowledge-trust-ladder.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "2df7b5d1a6ca43c340ea4d7efc0a94af2bdcb06a"
+      "revision": "313410e12a650bbbab22be8c284aace1ae93d62f"
     },
     "legend": {
       "entries": {
@@ -39,7 +39,7 @@
       "id": "unchecked",
       "type": "start",
       "label": "Nobody has checked this yet",
-      "sublabel": "verified has no event",
+      "sublabel": "verified has no current event",
       "tag": "unverified",
       "step": "1",
       "sources": [
@@ -50,7 +50,7 @@
         },
         {
           "path": "SPEC.md",
-          "line": 322,
+          "line": 331,
           "label": "the label's rule"
         }
       ]
@@ -79,7 +79,7 @@
       "id": "confirmed",
       "type": "success",
       "label": "Confirmed by a person",
-      "sublabel": "an event by a human: actor",
+      "sublabel": "a current event by a human: actor",
       "tag": "human-reviewed",
       "step": "3",
       "sources": [
@@ -90,7 +90,7 @@
         },
         {
           "path": "SPEC.md",
-          "line": 166,
+          "line": 175,
           "label": "Confirm appends a human: event"
         }
       ]
@@ -108,7 +108,7 @@
         },
         {
           "path": "SPEC.md",
-          "line": 326,
+          "line": 336,
           "label": "the label's rule"
         }
       ]
@@ -122,7 +122,7 @@
       "sources": [
         {
           "path": "SPEC.md",
-          "line": 324,
+          "line": 333,
           "label": "a draft a person has confirmed"
         },
         {

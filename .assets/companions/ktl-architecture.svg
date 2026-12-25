@@ -1030,7 +1030,7 @@ License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
         <title id="archify-diagram-title">Who writes the bundle, and what checks it</title>
-        <desc id="archify-diagram-description">Every write goes one of four ways: the librarian writes only patch.yaml, which the pen applies; the curator writes a verdict directly; ktl-prose rewords; the KTL Registrar plugin writes a related block. The docent does not write in the bundle; knowledge-feedback.sh records a reader's entry in feedback.md. The gate checks each pull request, and the report computes every label on each read.</desc>
+        <desc id="archify-diagram-description">Every write goes one of four ways: the librarian writes patch.yaml, which the pen applies; the curator writes a verdict directly; ktl-prose rewords; the Registrar plugin writes a related block and diataxis.md. The docent does not write in the bundle; knowledge-feedback.sh records a reader's entry in feedback.md. The gate checks each pull request; the report computes every label on each read.</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
