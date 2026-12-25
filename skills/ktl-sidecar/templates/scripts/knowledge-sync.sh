@@ -76,9 +76,9 @@
 #                     lock the pin again from the index and compare, and move
 #                     every workflow change into --held for a person to apply
 #   --held <file>     where --apply writes the held workflow changes
-#   --workflow <step> run one step of knowledge-sync.yaml (read, sync, apply
-#                     or publish), with its inputs in the job's environment;
-#                     only read may leave out the tag
+#   --workflow <step> run one step of knowledge-sync.yaml (read, sync, lock,
+#                     apply or publish), with its inputs in the job's
+#                     environment; only read may leave out the tag
 #
 # KNOWLEDGE_SYNC_INDEX_WAIT, a number of seconds, keeps asking the index for
 # a release it does not show yet, for a sync asked right after the release:
@@ -632,7 +632,7 @@ added_lines() {
 # token runs on that push with the repository's secrets, so every workflow
 # change goes to <held>, a patch a person applies on top.
 apply_patch() {
-  local patch="$1" held="$2" tag="$3" paths wrong f full lane lines err changelog now
+  local patch="$1" held="$2" tag="$3" lock_checked="${4:-}" paths wrong f full lane lines err changelog now
   [[ -f "$patch" ]] || die "no such patch: $patch"
   [[ -z "$(git status --porcelain)" ]] || die "the checkout has changes of its own; --apply takes a clean one"
   paths="$(git -c core.quotePath=false apply --numstat -- "$patch" | cut -f3-)" || die "$patch is not a patch git can read"
@@ -776,7 +776,12 @@ apply_patch() {
     git reset --quiet --hard
     die "the patch leaves the ktl pin $where, not at $tag, which this run syncs to"
   fi
-  if ! git diff --cached --quiet -- "$pyproject" "$lock"; then
+  # uv resolves the pin again from the index, and the patch's lock is the
+  # one it writes. To read what a package needs, uv may build it, which runs
+  # that package's code. So the workflow makes this check in its `lock` job,
+  # whose token cannot write, and the job that holds the sync token is told
+  # the check is made and does not run uv.
+  if [[ "$lock_checked" != true ]] && ! git diff --cached --quiet -- "$pyproject" "$lock"; then
     if ! command -v uv >/dev/null 2>&1; then
       git reset --quiet --hard
       die "uv is not installed, and the lock the patch brings is checked with it"
@@ -942,13 +947,41 @@ workflow_sync() {
     [[ -z "$path" ]] || g add -- "$path"
   done < "$changed"
   g diff --cached --binary --no-ext-diff --no-textconv > "$RUNNER_TEMP/sync.patch"
+  output digest "$(sha256_of "$RUNNER_TEMP/sync.patch")"
+}
+
+# The SHA-256 of a file, with the tool the runner has: <file>.
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# Stop unless the patch is the one the `sync` job wrote, by the SHA-256 that
+# job gave: a job between the two could put another in the run's artifact.
+# A workflow from before the digest gives none, and the patch is taken.
+same_patch() {
+  [[ -n "${SYNC_PATCH_SHA256:-}" ]] || return 0
+  [[ "$(sha256_of "$1")" == "$SYNC_PATCH_SHA256" ]] \
+    || die "the patch is not the one the sync job wrote: its SHA-256 differs from the one that job gave"
+}
+
+# The `lock` job: every check of the patch, the one uv makes among them, in
+# a job whose token cannot write. Nothing it writes leaves the job but its
+# word that the checks passed: <tag>.
+workflow_lock() {
+  same_patch "$RUNNER_TEMP/sync.patch"
+  apply_patch "$RUNNER_TEMP/sync.patch" "$RUNNER_TEMP/workflows.patch" "$1"
+  output checked true
 }
 
 # The `publish` job, without the token: check and apply the patch, and hold
 # the workflow changes: <tag>.
 workflow_apply() {
-  local held="$RUNNER_TEMP/workflows.patch" self=".lokf/scripts/knowledge-sync.sh"
-  apply_patch "$RUNNER_TEMP/sync.patch" "$held" "$1"
+  local held="$RUNNER_TEMP/workflows.patch" self=".lokf/scripts/knowledge-sync.sh" checked=""
+  same_patch "$RUNNER_TEMP/sync.patch"
+  # The `lock` job's word counts for the patch its SHA-256 names, and for no
+  # other: with no SHA-256 given, this step has uv check the lock itself.
+  [[ -z "${SYNC_PATCH_SHA256:-}" ]] || checked="${SYNC_LOCK_CHECKED:-}"
+  apply_patch "$RUNNER_TEMP/sync.patch" "$held" "$1" "$checked"
   # The job's next step runs this script with the sync token, and the patch
   # may bring another copy of it. So the checkout keeps the default branch's
   # copy, and the index, which the commit is made from, keeps the patch's:
@@ -1197,9 +1230,10 @@ workflow_step() {
   case "$step" in
     read) workflow_read "$tag" ;;
     sync) workflow_sync "$tag" ;;
+    lock) workflow_lock "$tag" ;;
     apply) workflow_apply "$tag" ;;
     publish) workflow_publish "$tag" ;;
-    *) die "--workflow takes read, sync, apply or publish, not '$step'" ;;
+    *) die "--workflow takes read, sync, lock, apply or publish, not '$step'" ;;
   esac
 }
 

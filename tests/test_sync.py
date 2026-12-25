@@ -68,6 +68,7 @@ import sys
 import zipfile
 
 import pytest
+import yaml
 
 from conftest import REPO, SCRIPTS, TEMPLATES, WEBSITE_TEMPLATES, WORKFLOWS, Git, has_line, have, matches, read, run, write
 
@@ -1176,7 +1177,9 @@ def test_every_job_takes_its_runner_and_its_package_index_from_a_repository_vari
         assert lines and set(lines) == {runner}, f"{path.name}: {set(lines) - {runner}}"
         jobs = re.split(r"(?m)^  [a-z][a-z0-9-]*:\n(?=    )", text.split("\njobs:\n", 1)[1])
         for job in jobs:
-            if "uv " not in job and "setup-uv" not in job:
+            # A comment may name uv in a job that runs none.
+            said = "\n".join(line for line in job.split("\n") if not line.lstrip().startswith("#"))
+            if "uv " not in said and "setup-uv" not in said:
                 continue
             assert "- name: Find uv on the runner" in job, f"{path.name}: a job runs uv without looking for it"
             assert job.index("- name: Read the package index the repository names") < job.index("- name: Find uv on the runner"), f"{path.name}: the index is read before uv is found"
@@ -2214,6 +2217,7 @@ def test_the_sync_step_writes_the_patch_and_says_when_nothing_changed(tmp_path, 
     checks.ok(result.rc == 0 and job.outputs.get("changed") == "true", "a sync that changed files says so", result.out)
     patch = read(job.temp / "sync.patch")
     checks.ok('+    "ktl==1.1.0",' in patch and "a line the next release adds" in patch, "the patch carries the pin and the copies", patch[:400])
+    checks.ok(job.outputs.get("digest") == hashlib.sha256((job.temp / "sync.patch").read_bytes()).hexdigest(), "and the step gives the patch's SHA-256", str(job.outputs))
     checks.ok(job.summary.startswith("## Knowledge sync to v1.1.0\n\nBrings the sidecar copies"), "the report is the job's summary", job.summary[:200])
     git = Git(host)
     git("add", "-A")
@@ -2232,6 +2236,80 @@ def synced(job, tag="v1.1.0"):
     git = Git(job.host)
     git("reset", "-q", "--hard")
     git("clean", "-qfd")
+
+
+def test_the_lock_step_checks_the_lock_so_the_apply_step_runs_no_uv(tmp_path, skills, checks):
+    """To read what a package needs, uv may build it, which runs that package's code. So the job with the token takes the lock job's word and runs no uv."""
+    host = make_host(tmp_path, skills)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    git = Git(host)
+    digest = job.outputs["digest"]
+    result = job.step("lock", "v1.1.0", SYNC_PATCH_SHA256=digest)
+    checks.ok(result.rc == 0 and job.outputs.get("checked") == "true", "the lock step passes the patch the sync wrote", result.out)
+    git("reset", "-q", "--hard")
+    git("clean", "-qfd")
+    # A uv that fails and leaves a line for each call.
+    calls = job.temp / "uv.calls"
+    write(job.bin / "uv", f'#!/bin/sh\necho "$@" >> "{calls}"\nexit 1\n').chmod(0o755)
+    result = job.step("apply", "v1.1.0", SYNC_PATCH_SHA256=digest, SYNC_LOCK_CHECKED="true")
+    checks.ok(result.rc == 0 and not calls.exists(), "the apply step takes the lock job's word and runs no uv", result.out)
+    checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT) and f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "and puts the pin and its lock on")
+    git("reset", "-q", "--hard")
+    git("clean", "-qfd")
+    result = job.step("apply", "v1.1.0", SYNC_PATCH_SHA256=digest)
+    checks.ok(result.rc == 2 and calls.exists() and "uv could not lock the patch's pin" in result.out, "with no word from the lock job the apply step asks uv itself", result.out)
+    checks.ok(not git("status", "--porcelain"), "and puts the checkout back")
+    calls.unlink()
+    result = job.step("apply", "v1.1.0", SYNC_LOCK_CHECKED="true")
+    checks.ok(result.rc == 2 and calls.exists(), "and so it does on that word with no SHA-256 to name the patch", result.out)
+
+
+def test_the_lock_and_apply_steps_take_only_the_patch_the_sync_job_wrote(tmp_path, skills, checks):
+    """The patch reaches each job as an artifact of the run, and the SHA-256 as the sync job's output, so a patch another job put there is refused."""
+    host = make_host(tmp_path, skills)
+    job = Runner(tmp_path, skills, host)
+    synced(job)
+    git = Git(host)
+    patch = job.temp / "sync.patch"
+    for step in ("lock", "apply"):
+        (job.temp / "output.txt").unlink(missing_ok=True)
+        result = job.step(step, "v1.1.0", SYNC_PATCH_SHA256="0" * 64, SYNC_LOCK_CHECKED="true")
+        checks.ok(result.rc == 2 and "the patch is not the one the sync job wrote" in result.out, f"the {step} step refuses a patch with another SHA-256", result.out)
+        checks.ok(not job.outputs and not git("status", "--porcelain"), f"and the {step} step writes no output and leaves the checkout alone", str(job.outputs))
+    # The lock step is where uv compares the lock, so a lock with another hash stops there.
+    text = read(patch)
+    assert skills.hash("1.1.0") in text
+    patch.write_text(text.replace(skills.hash("1.1.0"), "0" * 64))
+    (job.temp / "output.txt").unlink(missing_ok=True)
+    result = job.step("lock", "v1.1.0", SYNC_PATCH_SHA256=hashlib.sha256(patch.read_bytes()).hexdigest())
+    checks.ok(result.rc == 2 and "differs from the one uv resolves from the index" in result.out, "the lock step refuses a lock the index does not give", result.out)
+    checks.ok("checked" not in job.outputs and not git("status", "--porcelain"), "and gives no word that it checked", str(job.outputs))
+
+
+def test_the_job_with_the_sync_token_runs_no_uv_and_reads_no_index():
+    """The lock job holds every step that reaches the index after the sync, and no token that can write."""
+    jobs = yaml.safe_load(read(WORKFLOW))["jobs"]
+    assert list(jobs) == ["earlier", "sync", "lock", "publish"], list(jobs)
+    lock, publish = jobs["lock"], jobs["publish"]
+    assert lock["permissions"] == {"contents": "read"} and "KNOWLEDGE_SYNC_TOKEN" not in str(lock), "the lock job holds a token that can write"
+    assert lock["outputs"] == {"checked": "${{ steps.check.outputs.checked }}"}, lock["outputs"]
+    check = next(step for step in lock["steps"] if step.get("id") == "check")
+    assert check["run"] == 'bash .lokf/scripts/knowledge-sync.sh --workflow lock "$TAG"', check["run"]
+    assert check["env"]["SYNC_PATCH_SHA256"] == "${{ needs.sync.outputs.digest }}", "the lock job takes the patch without its SHA-256"
+    assert jobs["sync"]["outputs"]["digest"] == "${{ steps.run.outputs.digest }}", jobs["sync"]["outputs"]
+    assert publish["needs"] == ["earlier", "sync", "lock"], "the publish job runs before the lock job has checked the patch"
+    steps = publish["steps"]
+    assert not any("setup-uv" in str(step.get("uses", "")) for step in steps), "the job with the sync token installs uv"
+    assert "UV_" not in str(steps) and "KNOWLEDGE_UV_INDEX" not in str(steps), "the job with the sync token reads a package index"
+    apply_step = next(step for step in steps if step.get("id") == "check")
+    assert apply_step["env"] == {
+        "TAG": "${{ needs.earlier.outputs.tag }}",
+        "SYNC_PATCH_SHA256": "${{ needs.sync.outputs.digest }}",
+        "SYNC_LOCK_CHECKED": "${{ needs.lock.outputs.checked }}",
+    }, apply_step["env"]
+    assert [name for name, job in jobs.items() if "KNOWLEDGE_SYNC_TOKEN" in str(job)] == ["publish"]
+    assert [step["name"] for step in steps if "KNOWLEDGE_SYNC_TOKEN" in str(step)] == [steps[-1]["name"]], "the sync token reaches a step before the last"
 
 
 @needs_jq
@@ -2518,7 +2596,7 @@ def test_a_workflow_step_runs_only_inside_the_workflow(tmp_path, skills, checks)
     checks.ok(result.rc == 2 and "runs as a step of knowledge-sync.yaml, and GITHUB_OUTPUT is not set" in result.out, "a step with no job around it is refused", result.out)
     job = Runner(tmp_path, skills, host)
     odd = job.step("deploy", "v1.1.0")
-    checks.ok(odd.rc == 2 and "takes read, sync, apply or publish" in odd.out, "and so is a step the script does not have", odd.out)
+    checks.ok(odd.rc == 2 and "takes read, sync, lock, apply or publish" in odd.out, "and so is a step the script does not have", odd.out)
     checks.ok(not Git(host)("status", "--porcelain"), "the host is untouched")
 
 
