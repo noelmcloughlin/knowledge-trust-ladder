@@ -16,13 +16,13 @@ Keep the OKF/LOKF mechanics: one Markdown file per concept, frontmatter, the tru
 
 ## You already have the tooling
 
-The scaffolded sidecar depends on `lokf[build]`. That `[build]` extra pulls in the `linkml` package: the full generator suite, not just the runtime. So a domain vocabulary does not need a new installation. From `.lokf/schema/`, where its files sit:
+The scaffolded sidecar depends on `lokf[build]`. That `[build]` extra pulls in the `linkml` package: the full generator suite, not just the runtime. So a domain vocabulary does not need a new installation. From `.lokf/schema/`, where its files sit, with the vocabulary in `<slug>.yaml`:
 
 ```bash
-uv run gen-json-schema catalogue.yaml > domain.schema.json   # what validators check
-uv run gen-pydantic    catalogue.yaml > domain_models.py     # typed Python models
-uv run gen-doc -d docs catalogue.yaml                        # browsable reference docs
-uv run gen-shacl       catalogue.yaml                        # shapes for the projected graph
+uv run gen-json-schema <slug>.yaml > <slug>.schema.json   # what validators check
+uv run gen-pydantic    <slug>.yaml > <slug>_models.py     # typed Python models
+uv run gen-doc -d docs <slug>.yaml                        # browsable reference docs
+uv run gen-shacl       <slug>.yaml                        # shapes for the projected graph
 ```
 
 The same file serves the people who think in JSON, Python, or docs pages and the people who think in graphs. That is the point of writing it in LinkML rather than in any one of those. If your sidecar pins plain `lokf` without the `[build]` extra, add the extra rather than installing `linkml` separately, so the two stay version-compatible. When the classes you need amount to a model of the domain, write that model as a *domain schema*, in a LinkML project of its own with lint, tests and a docs site, and adapt it into the bundle. The [linkml-sidecar](https://github.com/lmodel/schema-sidecar) skills install such a project, at the root of a new repository or beside the bundle, or around a schema the repository already holds. A domain schema never imports LOKF: once it is published, `lokf adapt` writes the bundle's copy from it.
