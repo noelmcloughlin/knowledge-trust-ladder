@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+* **Changed**: the threat model says that `keep` commits the run record to the branch `knowledge-run-records` and opens no pull request, that the sync's read-only `lock` job runs `uv lock` while `publish` runs no uv, and that `publish` also takes the README's link to LOKF's schema, as `docs/threat-model.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the sidecar playbook says that the sync points the link to LOKF's schema in `.lokf/README.md` at the `lokf` floor, and that the `lock` job's checks take that one list item, as `references/automation.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the source map's two website rows name the three files check 11w leaves to each host, `site.toml`, `README.md` and `assets/css/custom.css`, as `scripts/validate-repository.sh` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the librarian playbook says the pen has ten operations, as `references/patch.md` lists them, and drops four mentions of lokf 0.8.0 and 0.9.0 that the skill no longer makes. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin sent back 4 concepts, confirmed none: the threat model (three points), the ktl-sidecar skill (one), knowledge sources (one) and the ktl-librarian skill (two). The same miss came up twice: the threat model and the ktl-sidecar skill both leave the README's link to LOKF's schema out of what the sync's `lock` and `publish` jobs accept, a sign the librarian's instructions need a look.
 * **Changed**: the context layer explanation names a federation of domain catalogues and the pages' new headings, as `docs/context-layer.md`, `docs/federation.md` and `docs/context-layer-technology.md` now title them.
 * **Changed**: the context layer term's footnote names the heading `docs/context-layer.md` now gives its section, and the paragraph by its opening words.
