@@ -4,20 +4,63 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-12-25
+
 ### Added
 
+- **A retired concept's `superseded_by`, the successor OKF 0.3 names, comes before its `isReplacedBy` in the label, and the pen refuses an agent's change to it as it refuses one to `isReplacedBy`.**
+- **A concept whose `status` is none of `draft`, `stable` and `deprecated` says so on its label, as *status archived* for a value of one word, since OKF 0.3 reads such a concept as not stable.**
 - **The workspace's MCP tools say they only read, so an MCP client can run each without asking, and `read_document` says it may reach a concept's source outside the workspace.**
 - **`ktl gh apply` gives the branch `knowledge-run-records` a ruleset that refuses its deletion and a force push, on a host whose librarian workflow keeps its run records there.**
 - **The sync manifest's `chosen` rule adds the sidecar's `catalogue.yaml` to a domain host only where `.lokf/justfile` names no other vocabulary and the host does not hold the file under its earlier name, `domain.yaml`**, and tells the host otherwise, so no host gets a second schema. A host's script from before the rule leaves the line for the sync after the one that brings this release's script.
 
 ### Changed
 
+- **Only a `verified` event with `by` and `at`, not earlier than the concept's last edit, sets its rung, as OKF 0.3 sets the trust tier, so a concept edited since automation last checked it says so.**
+- **A file or folder whose name starts with a dot, such as an Obsidian vault's `.trash/`, is not part of the bundle for the report, the conventions, the pen or the federation build, as in OKF 0.3.**
+- **An event counts only when its `by` is an actor as OKF writes one, and only `human:` with an id is a person, in the report, the federation build and the curator's queries, as lokf reads it.**
+- **A Markdown file with no `type` is not a concept, as in OKF 0.3: the report lists it apart, the website does not make its page, and the gate still refuses one named `README.md` or without frontmatter.**
+- **The curator's Retire writes the successor as `superseded_by`, the key OKF 0.3 gives a retired concept, in place of `isReplacedBy`, so a reader that knows only OKF finds the replacement.**
+- **The pen refuses a `recheck` of a concept that the same patch writes, so a check by automation is always a later run's, as OKF's guidance to a writing agent has it.**
+- **The report reads a time only in the forms OKF 0.3 allows, as lokf does: an offset with no colon, a time with no seconds and an hour past 23 do not read.**
+- **The provenance gate and the registrar take an event by any actor OKF allows, such as `team:finance`, which they refused as frontmatter they could not read.**
+- **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
 - **The federation schema is `catalogue.yaml`, the domain catalogue vocabulary, with the classes `Catalogue` and `MemberCatalogue` in place of `Domain` and `MemberDomain`, since a domain host's bundle is a catalogue of bundles and every host's own schema is a domain vocabulary.** A domain host moves by hand: it copies the new file into `.lokf/schema/`, points the justfile's `schema` line at it, retypes its concepts with the pen and removes `domain.yaml`, as ktl-librarian's `references/domain-vocabulary.md` says. Until it has, the members script writes the old class names and the website shows `domain.yaml`, and the build reads a released zip that keeps the old names for good.
 - **The pen refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most, and the rest wait for the next run.**
 - **The scheduled librarian commits each run record to the branch `knowledge-run-records` and does not open a pull request for it, so a person no longer approves and merges one each week.** A clone's default branch keeps only the records merged before.
 
 ### Fixed
 
+- **The scheduled librarian runs on each repository's own weekday, so hosts sharing one agent account no longer exhaust its usage limit together; `KNOWLEDGE_LIBRARIAN_DAY` picks the day.**
+- **A tab inside a title, a status or a file's name no longer moves the cells of a concept's label, which let a concept nobody had checked read as confirmed by a person.**
+- **The federation's `query` prints a tab or a line end inside a value as a space, so a member's title cannot move a label into another cell.**
+- **The provenance gate and the registrar refuse a tab inside an `id`, a `revision` or a time, which moved the actor out of the cell they check, so an unsigned confirmation by a person passed both.**
+- **The federation's workspace index and release notes write a member's version, title and fetch error as one plain line, so text nobody confirmed cannot add lines to what the MCP server gives as its instructions.**
+- **A label leaves out a confirmation's `revision` that holds a space or a round bracket, so a revision cannot read as the label line of another concept on the website.**
+- **Conventions rule 10 refuses a line inside a value that reads as a key, and a `status`, `stale_after` or `type` the report cannot read from one line, which let an edited or retired concept keep a better label.**
+- **Conventions rule 10 refuses a tab anywhere in a frontmatter block, since the line readers cut their rows at tabs and a tab inside a value moved the cells a gate or a label is read from.**
+- **Conventions rule 10 refuses a value that spans lines inside `verified`, `generated` or `revised`, a plain value where an event belongs and a list for `generated` or `revised`, each of which the report read as more than lokf does.**
+- **The exhibit's page keeps its frame on its page when a reader follows Skip to content, Menu or Close the menu, each of which loaded a missing page into the frame.**
+- **A scheduled librarian run takes its weekday from the cron line that started it, so a run that starts a day late, or that a person runs again later, still goes ahead for its own repository.**
+- **The librarian script refuses a run whose agent adds a file to a folder git does not track**, which it missed when the folder already held an untracked file.
+- **The website's workflow builds the site for a change to an exhibit's card, `exhibit.json`**, so a pull request that breaks the card fails its own build.
+- **The exhibit's example card installs before it builds, with `npm ci && npm run build`**, since the workflow's checkout does not hold `node_modules` and the shorter command failed there.
+- **The sync pull request's checklist and the librarian's audit page give a command that prints the commit of a `lokf` tag**, where the old one printed nothing, since lokf's newer tags are not annotated.
+- **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
+- **`ktl gh` with `--repo` stops when GitHub does not serve one of the workflows, which it read as empty, so `prune` could remove a retired variable or secret that workflow still reads.**
+- **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
+- **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
+- **The pen keeps the keys it does not know in a concept's `generated` record when it stamps the concept again, as OKF 0.3 requires of a writer.**
+- **The report does not read a file that a symlink takes out of the bundle, and reads a null `status` as an absent one.**
+- **The report reads an event's `by` and `at` only at the event's own level, so a key nested in a value, which OKF 0.3 lets a producer add, does not turn a check by automation into a person's.**
+- **The report reads `by:human:ada`, with no space after its colon, as no event, and a `revised` that does not hold a time of its own as a change of unknown time, as lokf reads both.**
+- **The report reads a flow form on the line below its key, a flow item that runs over lines and a comment inside a flow form as lokf reads each.**
+- **The report script does not write to the repository's git folder, where `git status` saved file times under a lock that a git command run beside it could fail on.**
+- **`knowledge-report.sh changes` counts only concepts, so a `README.md` with no `type` is not a concept added or changed in the librarian's pull request.**
+- **The website builds when `tags`, `sources` or `verified` holds one value where a list is usual, and marks only `human:` with an id as a person.**
+- **The pen's `recheck` keeps the keys it does not know in its event, and a quoted string that YAML 1.2 reads as a number, such as `"1e5"`, keeps its quotes.**
+- **The federation's label query shows a line end in a review date as a space, and shows a `status` only when it is one word, so one value cannot start a row of its own or read as a rung.**
+- **The workspace query `moved.rq` lists the members edited since a person last confirmed them.** It did not match a member in a built workspace, and its row filter let through every member it matched.
 - **Seven figures and their flow diagrams say what the pages say: a catalogue where they said domain, one `log.md` at the bundle's root, the edit that drops automation's check, and the label for a status OKF does not define.**
 - **The report writes out the range of control characters it refuses in a successor's path**, so an awk without POSIX classes, such as mawk 1.3.3, names a successor whose path holds `n]`.
 - **The report compares two times by their fraction of a second too, to its sixth digit as lokf does, so a confirmation less than a second before an edit no longer reads as confirmed by a person.**
@@ -74,58 +117,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The site's build names each page of an exhibit that loads a script or a stylesheet from another site**, which would learn the address of each reader who opens it.
 - **The exhibit's page may frame the exhibit's own pages alone**, where its policy allowed any page of the origin that every project site of the owner shares.
 - **The site's build runs an exhibit card's `build` command for the card `site.toml`'s `exhibit` names alone, and stops on a card it found by itself that needs one, since a card in a vendored folder could run any command.** The preflight warns on such a card.
-
-## [0.79.0] - 2026-12-23
-
-### Added
-
-- **A retired concept's `superseded_by`, the successor OKF 0.3 names, comes before its `isReplacedBy` in the label, and the pen refuses an agent's change to it as it refuses one to `isReplacedBy`.**
-- **A concept whose `status` is none of `draft`, `stable` and `deprecated` says so on its label, as *status archived* for a value of one word, since OKF 0.3 reads such a concept as not stable.**
-
-### Changed
-
-- **Only a `verified` event with `by` and `at`, not earlier than the concept's last edit, sets its rung, as OKF 0.3 sets the trust tier, so a concept edited since automation last checked it says so.**
-- **A file or folder whose name starts with a dot, such as an Obsidian vault's `.trash/`, is not part of the bundle for the report, the conventions, the pen or the federation build, as in OKF 0.3.**
-- **An event counts only when its `by` is an actor as OKF writes one, and only `human:` with an id is a person, in the report, the federation build and the curator's queries, as lokf reads it.**
-- **A Markdown file with no `type` is not a concept, as in OKF 0.3: the report lists it apart, the website does not make its page, and the gate still refuses one named `README.md` or without frontmatter.**
-- **The curator's Retire writes the successor as `superseded_by`, the key OKF 0.3 gives a retired concept, in place of `isReplacedBy`, so a reader that knows only OKF finds the replacement.**
-- **The pen refuses a `recheck` of a concept that the same patch writes, so a check by automation is always a later run's, as OKF's guidance to a writing agent has it.**
-- **The report reads a time only in the forms OKF 0.3 allows, as lokf does: an offset with no colon, a time with no seconds and an hour past 23 do not read.**
-- **The provenance gate and the registrar take an event by any actor OKF allows, such as `team:finance`, which they refused as frontmatter they could not read.**
-- **The sidecar names `lokf[build,shacl]>=0.12.0`, the release that reads OKF 0.3, and the no-Python schema names its commit.**
-
-### Fixed
-
-- **The scheduled librarian runs on each repository's own weekday, so hosts sharing one agent account no longer exhaust its usage limit together; `KNOWLEDGE_LIBRARIAN_DAY` picks the day.**
-- **A tab inside a title, a status or a file's name no longer moves the cells of a concept's label, which let a concept nobody had checked read as confirmed by a person.**
-- **The federation's `query` prints a tab or a line end inside a value as a space, so a member's title cannot move a label into another cell.**
-- **The provenance gate and the registrar refuse a tab inside an `id`, a `revision` or a time, which moved the actor out of the cell they check, so an unsigned confirmation by a person passed both.**
-- **The federation's workspace index and release notes write a member's version, title and fetch error as one plain line, so text nobody confirmed cannot add lines to what the MCP server gives as its instructions.**
-- **A label leaves out a confirmation's `revision` that holds a space or a round bracket, so a revision cannot read as the label line of another concept on the website.**
-- **Conventions rule 10 refuses a line inside a value that reads as a key, and a `status`, `stale_after` or `type` the report cannot read from one line, which let an edited or retired concept keep a better label.**
-- **Conventions rule 10 refuses a tab anywhere in a frontmatter block, since the line readers cut their rows at tabs and a tab inside a value moved the cells a gate or a label is read from.**
-- **Conventions rule 10 refuses a value that spans lines inside `verified`, `generated` or `revised`, a plain value where an event belongs and a list for `generated` or `revised`, each of which the report read as more than lokf does.**
-- **The exhibit's page keeps its frame on its page when a reader follows Skip to content, Menu or Close the menu, each of which loaded a missing page into the frame.**
-- **A scheduled librarian run takes its weekday from the cron line that started it, so a run that starts a day late, or that a person runs again later, still goes ahead for its own repository.**
-- **The librarian script refuses a run whose agent adds a file to a folder git does not track**, which it missed when the folder already held an untracked file.
-- **The website's workflow builds the site for a change to an exhibit's card, `exhibit.json`**, so a pull request that breaks the card fails its own build.
-- **The exhibit's example card installs before it builds, with `npm ci && npm run build`**, since the workflow's checkout does not hold `node_modules` and the shorter command failed there.
-- **The sync pull request's checklist and the librarian's audit page give a command that prints the commit of a `lokf` tag**, where the old one printed nothing, since lokf's newer tags are not annotated.
-- **A run in which work waited and the agent did not write a patch file now carries its warning on the workflow's run page**, where the workflow's own quiet check had left the wrapper unable to tell that work waited.
-- **`ktl gh` with `--repo` stops when GitHub does not serve one of the workflows, which it read as empty, so `prune` could remove a retired variable or secret that workflow still reads.**
-- **A review date that does not read as a date is past, as OKF 0.3 says, and the label shows it as written.**
-- **The report, the federation build and the curator's queries read a time as lokf does: a day the calendar lacks, such as `2026-02-30`, does not read, and a lowercase `t` or `z` does.**
-- **The pen keeps the keys it does not know in a concept's `generated` record when it stamps the concept again, as OKF 0.3 requires of a writer.**
-- **The report does not read a file that a symlink takes out of the bundle, and reads a null `status` as an absent one.**
-- **The report reads an event's `by` and `at` only at the event's own level, so a key nested in a value, which OKF 0.3 lets a producer add, does not turn a check by automation into a person's.**
-- **The report reads `by:human:ada`, with no space after its colon, as no event, and a `revised` that does not hold a time of its own as a change of unknown time, as lokf reads both.**
-- **The report reads a flow form on the line below its key, a flow item that runs over lines and a comment inside a flow form as lokf reads each.**
-- **The report script does not write to the repository's git folder, where `git status` saved file times under a lock that a git command run beside it could fail on.**
-- **`knowledge-report.sh changes` counts only concepts, so a `README.md` with no `type` is not a concept added or changed in the librarian's pull request.**
-- **The website builds when `tags`, `sources` or `verified` holds one value where a list is usual, and marks only `human:` with an id as a person.**
-- **The pen's `recheck` keeps the keys it does not know in its event, and a quoted string that YAML 1.2 reads as a number, such as `"1e5"`, keeps its quotes.**
-- **The federation's label query shows a line end in a review date as a space, and shows a `status` only when it is one word, so one value cannot start a row of its own or read as a rung.**
-- **The workspace query `moved.rq` lists the members edited since a person last confirmed them.** It did not match a member in a built workspace, and its row filter let through every member it matched.
 
 ## [0.78.0] - 2026-12-17
 
