@@ -731,6 +731,17 @@ def test_in_place_names_work_staged_before_the_sync(tmp_path, skills, checks):
     checks.ok(again.rc == 0 and "Files staged before the sync" not in again.out, "with nothing staged, no such line", again.out)
 
 
+def test_in_place_names_a_readme_staged_with_edits_of_the_hosts_own(tmp_path, skills, checks):
+    """git add -p takes the link's hunk, and a README staged before the sync would still go whole into the printed commit, so it is named as the other staged files are."""
+    host = make_host(tmp_path, skills)
+    with_readme(host, readme_with(OLD_LINK))
+    write(host / README, readme_with(OLD_LINK).replace("Our own words", "Our own words, edited"))
+    Git(host)("add", README)
+    result = sync(host, skills, "--in-place")
+    checks.ok(result.rc == 0 and has_line(result.out, f"   git add -p {README}"), "the README is staged by hunk", result.out)
+    checks.ok(has_line(result.out, f"   Files staged before the sync, such as {README}, would go into the same commit: commit them first, or unstage them with git restore --staged."), "and named as staged before the sync", result.out)
+
+
 def test_in_place_leaves_other_work_alone_and_still_wants_its_own_files_clean(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     write(host / ".lokf" / "knowledge" / "index.md", "# Acme\n\nWork in progress.\n")

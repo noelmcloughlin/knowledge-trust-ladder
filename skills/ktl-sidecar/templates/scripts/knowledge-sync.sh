@@ -2261,10 +2261,12 @@ main() {
       [[ -z "$part" ]] || echo "   git add -p $part"
       echo "   git commit -m \"$subject\""
       # git commit takes whatever is staged, so work a person staged before
-      # the sync would go into its commit too.
+      # the sync would go into its commit too. The files the commands above
+      # stage whole are the sync's; a README staged with a person's edits is
+      # not, since git add -p takes the link's hunk alone.
       local prefix others
       prefix="$(git -C "$host" rev-parse --show-prefix 2>/dev/null || true)"
-      others="$(git -C "$host" diff --cached --name-only 2>/dev/null | grep -vxF -f <(printf '%s\n' "${staged[@]/#/$prefix}") || true)"
+      others="$(git -C "$host" diff --cached --name-only 2>/dev/null | grep -vxF -f <(for f in ${whole[@]+"${whole[@]}"}; do printf '%s\n' "$prefix$f"; done) || true)"
       if [[ -n "$others" ]]; then
         echo "   Files staged before the sync, such as $(sed -n 1p <<< "$others"), would go into the same commit: commit them first, or unstage them with git restore --staged."
       fi
