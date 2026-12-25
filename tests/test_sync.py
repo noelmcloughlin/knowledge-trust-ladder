@@ -1836,6 +1836,18 @@ def test_apply_refuses_a_readme_the_patch_adds_or_makes_executable_or_links_with
         checks.ok(not Git(at)("status", "--porcelain"), f"and the checkout is untouched ({name})")
 
 
+def test_apply_refuses_a_pin_line_beside_the_dependency(tmp_path, skills, checks):
+    """The pull request names one pin, so a line that reads as the pin in another list of the file is refused: the check would read it and the dependency would stay where it was."""
+    host = make_host(tmp_path, skills)
+    write(host / PYPROJECT, read(host / PYPROJECT).replace("dependencies = [", 'keywords = [\n    "knowledge",\n]\ndependencies = [', 1))
+    Git(host)("commit", "-qam", "a list of the host's own")
+    patch = tmp_path / "decoy.patch"
+    patch.write_text(hand_patch(host, lambda h, g: write(h / PYPROJECT, read(h / PYPROJECT).replace('    "knowledge",\n', '    "knowledge",\n    "ktl==1.1.0",\n'))))
+    result = apply(host, skills, patch, tmp_path / "workflows.patch", "v1.1.0")
+    checks.ok(result.rc == 2 and "the patch leaves the ktl pin at v1.0.0 and v1.1.0, not at v1.1.0" in result.out, "a pin line beside the dependency is refused", result.out)
+    checks.ok(not Git(host)("status", "--porcelain"), "the checkout is put back")
+
+
 def test_apply_refuses_a_git_folder(tmp_path, skills, checks):
     host = make_host(tmp_path, skills)
     patch = tmp_path / "git.patch"

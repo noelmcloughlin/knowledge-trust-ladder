@@ -749,10 +749,13 @@ apply_patch() {
   fi
   # The pull request says the pin moves to <tag>, so the pin is there once
   # the patch is on, also where the patch leaves pyproject.toml alone.
+  # Every line that reads as the pin is at <tag>: a second one, in another
+  # list of the file, could be the line this check and the pull request read
+  # while the dependency stays where it was.
   local where="out of $pyproject"
-  now="$(pinned "$pyproject" 2>/dev/null || true)"
+  now="$(sed -nE "s/$pin_re/\\1/p" "$pyproject" 2>/dev/null | sort -u || true)"
   if [[ "$now" != "${tag#v}" ]]; then
-    [[ -z "$now" ]] || where="at v$now"
+    [[ -z "$now" ]] || where="at v${now//$'\n'/ and v}"
     git reset --quiet --hard
     die "the patch leaves the ktl pin $where, not at $tag, which this run syncs to"
   fi
