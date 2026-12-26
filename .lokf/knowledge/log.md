@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+* **Changed**: the LOKF toolkit reference no longer cites the two wrappers that kept a root `diataxis.md` out of `lokf export`, since the next change to the skills deletes them.
 * **Prose**: cut three closing phrases that added no fact, two in repository validation and one in the LOKF toolkit reference. No link, number or frontmatter changed.
 * **Prose**: reworded 2 concept bodies in plain English, the LOKF toolkit reference and repository validation. No link, number or frontmatter changed.
 * **Changed**: the LOKF toolkit reference adds `--check-ids` to the check-refs recipe, and says that a source `id` is local to its concept, as `skills/ktl-sidecar/templates/justfile` and `references/gate.md` now say.
