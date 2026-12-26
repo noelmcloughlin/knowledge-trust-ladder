@@ -1522,31 +1522,6 @@ def run_lokf(args: list[str], cwd: pathlib.Path | None = None) -> subprocess.Com
     return subprocess.CompletedProcess(["lokf", *args], code, out.getvalue(), err.getvalue())
 
 
-def leave_out_root_map() -> bool:
-    """Have lokf read no concept from the diataxis.md at a bundle's root.
-
-    KTL Registrar keeps its map there, and the conventions, the report and
-    the pen read it as no concept. The toolkit reserves index.md and log.md
-    alone, so `lokf export` would write the map as a node. Each lokf command
-    looks `lokf.model.load_bundle` up by name when it runs, so wrapping the
-    function here is enough. A diataxis.md in a folder stays a concept.
-    """
-    import lokf.model
-
-    stock = lokf.model.load_bundle
-    if getattr(stock, "leaves_out_root_map", False):
-        return False
-
-    def load_bundle(path):
-        bundle = stock(path)
-        bundle.concepts = [c for c in bundle.concepts if c.concept_id != "diataxis"]
-        return bundle
-
-    load_bundle.leaves_out_root_map = True
-    lokf.model.load_bundle = load_bundle
-    return True
-
-
 def public_url(root: pathlib.Path, given: str | None) -> str:
     """Where the snapshot is served: --public-url, else the website's address + /workspace, else nothing.
 
@@ -2305,7 +2280,6 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
     # The lock is written after the gate, which adds the links between members.
 
     # 2. Register and export each bundle, the domain's among them, in base_iri order.
-    leave_out_root_map()
     export_root = new / "export"
     export_root.mkdir()
     public = public_url(root, args.public_url)

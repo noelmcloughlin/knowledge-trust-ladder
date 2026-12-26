@@ -337,8 +337,8 @@ assert "badge.json is a shields.io endpoint badge with KTL's mark and the count 
   "python3 -I -c 'import json, re, sys; d = json.load(open(sys.argv[1])); assert d[\"schemaVersion\"] == 1 and d[\"label\"] == \"KTL scorecard\" and re.fullmatch(r\"[0-9]+ of [0-9]+\", d[\"message\"]) and d[\"logoSvg\"].startswith(\"<svg\")' \"$dist/badge.json\""
 assert "the badge counts the bundle's concepts as the health line does" \
   "python3 -I -c 'import json, sys; assert open(sys.argv[2], encoding=\"utf-8\").read().startswith(\"Confirmed by a person: \" + json.load(open(sys.argv[1]))[\"message\"] + \" \")' \"$dist/badge.json\" \"$host/website/generated/health.txt\""
-assert "the root's diataxis.md and a group's log.md are no concepts: each is served as Markdown and has no page" \
-  "[[ -f \"$dist/knowledge/diataxis.md\" && ! -e \"$dist/knowledge/diataxis\" && -f \"$dist/knowledge/services/log.md\" && ! -e \"$dist/knowledge/services/log\" ]]"
+assert "the root's diataxis.md and a group's log.md are no concepts: each is served as Markdown and has no page, and the map is no node of the graph" \
+  "[[ -f \"$dist/knowledge/diataxis.md\" && ! -e \"$dist/knowledge/diataxis\" && -f \"$dist/knowledge/services/log.md\" && ! -e \"$dist/knowledge/services/log\" ]] && ! grep -q '/diataxis\"' \"$dist/knowledge/graph.json\""
 assert "the log feed is well-formed" "python3 -c 'import sys, xml.dom.minidom; xml.dom.minidom.parse(sys.argv[1])' \"$dist/knowledge/log.xml\""
 assert "every page names the log feed" "grep -q 'application/atom+xml[^>]*knowledge/log.xml' \"$dist/index.html\""
 assert "every page carries the policy that stops raw HTML running a script" "grep -q \"Content-Security-Policy.*script-src https://acme.github.io/acme-platform/js/\" \"$dist/docs/guide/index.html\""
