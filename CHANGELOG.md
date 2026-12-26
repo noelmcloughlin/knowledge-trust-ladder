@@ -9,7 +9,9 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A review date that carries a time is past from that instant, as OKF 0.3 and lokf read it, in the report, in `labels.rq` and in the curator's query.** A bare date is that day at 00:00 in UTC, as before.
 - **Conventions rule 16 and the pen hold a `sources` id to one resource and one excerpt within its concept, where lokf makes the source's node, so two concepts may give one id to different sources.**
 - **`just lokf-check-refs` passes `--check-ids`, so the gate fails two files that declare one IRI.**
-- **The website's build and the federation build run `lokf export` directly, since KTL Registrar 1.8.11 writes its root `diataxis.md` with no `type` and lokf leaves such a file out.** Refresh a map that an older plugin wrote, or it becomes a node of the graph.
+- **The federation build no longer relabels blank nodes itself, since lokf 0.12.0 labels them by RDFC-1.0.**
+- **The pen's `repin` also writes a first `revision` on a run's own record that has none, so a pin a refresh left out comes back without a day or a text change.**
+- **The website's build and the federation build run `lokf export` directly, since KTL Registrar 1.8.11 writes its root `diataxis.md` with no `type` and lokf leaves such a file out.** Refresh a map that an older plugin wrote, or it becomes a node of the graph. A host deletes its `website/scripts/lokf-export.py`, which the sync reports and leaves alone.
 
 ## [0.79.0] - 2026-12-25
 
