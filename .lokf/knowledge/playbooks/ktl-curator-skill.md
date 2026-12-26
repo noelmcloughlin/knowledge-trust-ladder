@@ -138,7 +138,3 @@ Accepting a member's move to a new release is the same confirm again. When the n
 [^review-session.md]: skills/ktl-curator/references/review-session.md, the curation policy template
 
 [^review-session-without-since]: skills/ktl-curator/references/review-session.md, the paragraph on running the conventions check before the push
-
-## Open questions
-
-- 2026-12-26, human:noelmcloughlin: sent back and released to the librarian: re-derive it from its sources. Say `catalogue.yaml`, `Catalogue` and `MemberCatalogue` where the text says the domain names; say how the queue ranks within a group, and over how many relation slots, as `trust-fields.md` does; say Retire writes `superseded_by`, as `review-session.md` does; and drop lokf 0.9.0 and the older toolkit from the Revision paragraph.
