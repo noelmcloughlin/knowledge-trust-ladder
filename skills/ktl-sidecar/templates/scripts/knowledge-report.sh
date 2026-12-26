@@ -1789,7 +1789,7 @@ changes() {
     echo "Changes: not compared here, since this folder has no git history"
     return 0
   fi
-  local line st path rel top pfx added=0 changed=0 removed=0 demoted="" ndemoted=0 hidden=0 was now wasrow nowrow does fb_was led_now led_was
+  local line st path rel top pfx added=0 changed=0 removed=0 demoted="" ndemoted=0 hidden=0 was is wasrow nowrow does fb_was led_now led_was
   # Git names each changed path from the top of the work tree, which is above
   # $root when the sidecar sits in a subfolder of a larger repository.
   top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" || top="$root"
@@ -1814,9 +1814,9 @@ changes() {
     was="$(printf '%s\n' "$wasrow" | awk -F'\t' "$label_fn$standing_fn")"
     case "$was" in ""|none) continue ;; esac
     ndemoted=$((ndemoted + 1))
-    now=""
-    [ -z "$nowrow" ] || now="$(printf '%s\n' "$nowrow" | awk -F'\t' "$label_fn$standing_fn")"
-    case "$st:$now" in
+    is=""
+    [ -z "$nowrow" ] || is="$(printf '%s\n' "$nowrow" | awk -F'\t' "$label_fn$standing_fn")"
+    case "$st:$is" in
       D*)          does="removed" ;;
       *:edited)    does="reads as edited since that confirmation" ;;
       *:confirmed) does="still reads as confirmed" ;;
