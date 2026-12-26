@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T10:10:46Z"
+  at: "2026-12-26T22:47:58Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -135,7 +135,7 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
   It checks that a name which turns private after the check is refused at the connection. It also checks that a member's move to another namespace waits under the namespace it is built at, and that a move the build would refuse leaves the member as it is.
 
-  It checks that every address that is not global counts as private, the shared address space included. It checks that through a proxy a member's name is checked once and the proxy resolves it.[^test_federation.py] It checks that the export labels blank nodes by RDFC-1.0 while the toolkit uses rdflib. It checks that a member's own words cut no quad and add no line to the workspace index, and that `labels.rq` reads review dates, status and the latest confirmation.
+  It checks that every address that is not global counts as private, the shared address space included. It checks that through a proxy a member's name is checked once and the proxy resolves it.[^test_federation.py] It checks that a member's own words cut no quad and add no line to the workspace index, and that `labels.rq` reads review dates, status and the latest confirmation.
 
   The module makes the sidecar's environment once, under a lock all parallel workers share, before any test runs uv in it. Without uv every test in it skips.
 

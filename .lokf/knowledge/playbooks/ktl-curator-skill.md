@@ -34,7 +34,7 @@ sources:
   - resource: skills/ktl-curator/references/queries.md
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-07T17:02:16Z"
+    at: "2026-12-26T22:47:58Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:13:17Z"
   - by: human:noelmcloughlin

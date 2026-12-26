@@ -7,8 +7,7 @@ genre: how-to
 resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T22:43:46Z"
-  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+  at: "2026-12-26T22:47:58Z"
 status: draft
 hasPart:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
@@ -52,6 +51,9 @@ sources:
   - resource: skills/ktl-sidecar/templates/github/knowledge-sync.yaml
     id: knowledge-sync.yaml
     excerpt: each day at 04:10 UTC, so a release reaches this host within a day
+  - resource: skills/ktl-sidecar/references/gate.md
+    id: gate-source-id-in-concept
+    excerpt: "Within a concept one `id` names one `resource` and at most one `excerpt`: lokf names the source's node `<concept IRI>#<id>`."
 verified:
   - by: process:ktl-librarian
     at: "2026-11-30T16:51:22Z"
@@ -110,7 +112,7 @@ The forge-free gate verifies GPG keys with their subkeys and SSH keys alike agai
 
 The conventions script's thirteenth convention fails an edit to a confirmed concept that leaves `generated` older than the confirmation. A move of the bundle's `base_iri` is no edit, since an id or relation target that moved with it still says the same. Its fourteenth, given a base commit with `--since`, fails a commit that records a person's confirmation and also changes the concept's claims, unless `generated.by` names that same person. The `validate` job passes the merge-base of the pull request's base and head, the commit the `provenance` job also uses, and the pull request's last commit as `--head`. The job checks out a merge of the pull request into its base, so `--head` keeps the sixth and the fourteenth to the pull request's own commits.
 
-The conventions script checks eighteen conventions.[^gate-conventions] Every workflow runs it with `--strict`, which fails the step when the script could not check a rule, so a runner without `uv` never passes. The fifteenth asks every concept to name where it came from, as a top-level `resource` or a `sources` entry. The sixteenth joins each footnote in a body to a `sources` entry by its `id`, and holds one `id` to one resource and one excerpt across the bundle. The seventeenth asks that each `**Added**` and `**Deprecation**` bullet in `log.md` names a concept the bundle holds. The sidecar's two example concepts carry a `resource`, so the skeleton keeps the fifteenth before anyone edits it. The eighteenth fails an `exclusions` entry with a blank reason, and a material that is both a source and an exclusion of one concept.[^changelog-exclusions]
+The conventions script checks eighteen conventions.[^gate-conventions] Every workflow runs it with `--strict`, which fails the step when the script could not check a rule, so a runner without `uv` never passes. The fifteenth asks every concept to name where it came from, as a top-level `resource` or a `sources` entry. The sixteenth joins each footnote in a body to a `sources` entry by its `id`, and holds one `id` to one resource and at most one excerpt within a concept.[^gate-source-id-in-concept] The seventeenth asks that each `**Added**` and `**Deprecation**` bullet in `log.md` names a concept the bundle holds. The sidecar's two example concepts carry a `resource`, so the skeleton keeps the fifteenth before anyone edits it. The eighteenth fails an `exclusions` entry with a blank reason, and a material that is both a source and an exclusion of one concept.[^changelog-exclusions]
 
 `gate.md` also carries what Step 5 points a curator at:
 
@@ -148,7 +150,7 @@ When `.lokf/justfile` names a schema on its `schema :=` line, the release attach
 
   The build downloads each zip, schema or served file to a temporary folder, and removes the folder when the run ends, unless `--cache <folder>` names a folder to keep them in. Only `.lokf/.cache/federation/validators.json`, what each served member's site last served, stays on a domain host, for a conditional request (`references/automation.md`, `templates/gitignore`).
 
-  It registers and exports each bundle with the toolkit, and loads one named graph per bundle. While the toolkit labels blank nodes with rdflib's canonicaliser, which slows with the square of their number, the export uses pyoxigraph's RDFC-1.0 instead. It gates every typed relation whose target is in no member's namespace, or names no concept of the member whose namespace holds it, as the domain's `unowned_targets` says, then moves `snapshot/` aside and renames `snapshot.new/` into its place. A member whose `sensitivity` is above what the top `Catalogue` concept clears stops the build. So does a confidential member always, and an internal one when the repository is neither private nor internal. A member whose zip is itself a domain is followed, tier by tier, as deep as the top `Catalogue` concept's `max_depth` allows (3 unless set). A bundle two domains name at one release joins once, and named at two releases it stops the build.
+  It registers and exports each bundle with the toolkit, and loads one named graph per bundle. The export relabels blank nodes, so the same releases give the same bytes. It gates every typed relation whose target is in no member's namespace, or names no concept of the member whose namespace holds it, as the domain's `unowned_targets` says, then moves `snapshot/` aside and renames `snapshot.new/` into its place. A member whose `sensitivity` is above what the top `Catalogue` concept clears stops the build. So does a confidential member always, and an internal one when the repository is neither private nor internal. A member whose zip is itself a domain is followed, tier by tier, as deep as the top `Catalogue` concept's `max_depth` allows (3 unless set). A bundle two domains name at one release joins once, and named at two releases it stops the build.
 
   The build takes each member as a person last confirmed it. A moved member no person has confirmed is built at the newest release the default branch held confirmed, while that confirmation stands, and a member no person confirmed is left out. The lock and the workspace index list both as waiting. A retired member or `Catalogue` concept is left out too, and the top `Catalogue` concept's `unowned_targets`, `max_depth` and `sensitivity` count only as a person confirmed them. `--verify-only` runs every step up to the gate in a temporary folder and writes nothing, and its gate judges the workspace the next release build would make.
 
@@ -184,6 +186,7 @@ The preflight warns on its `python` line when python3 is older than 3.11, and on
 The preflight also lists KTL skills installed for one user, under `~/.copilot/skills/`, `~/.claude/skills/` or `~/.agents/skills/`. Those serve that user's live sessions, but the scheduled librarian runs on a fresh runner and needs a copy in the repository (`references/prerequisites.md`).
 
 [^gate-conventions]: skills/ktl-sidecar/references/gate.md, "The eighteen conventions"
+[^gate-source-id-in-concept]: skills/ktl-sidecar/references/gate.md, convention 16
 [^changelog-exclusions]: CHANGELOG.md, 0.59.0, Added
 [^changelog-ingest-git]: CHANGELOG.md, 0.57.0, Security
 [^automation.md]: skills/ktl-sidecar/references/automation.md, the librarian's variables, the domain vocabulary beside the release, the `ingest` job, and the sync's Setting it up (quoted) and Workflow changes wait for a person

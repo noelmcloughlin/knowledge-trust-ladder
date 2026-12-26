@@ -56,7 +56,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
   - by: process:ktl-librarian
-    at: "2026-12-25T10:10:46Z"
+    at: "2026-12-26T22:47:58Z"
   - by: human:noelmcloughlin
     at: "2026-10-19T12:28:10Z"
   - by: human:noelmcloughlin
