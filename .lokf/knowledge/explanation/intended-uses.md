@@ -9,13 +9,17 @@ sources:
   - resource: docs/uses.md
     id: uses.md
     excerpt: KTL keeps knowledge about systems. It does not scan, enforce or run them.
+  - resource: docs/uses.md
+    id: uses-three-questions
+    excerpt: Good tools find uses their makers did not list. Three questions settle most of them
   - resource: README.md
   - resource: docs/architecture.md
   - resource: docs/skills-repositories.md
   - resource: docs/context-layer.md
 generated:
   by: process:ktl-librarian
-  at: "2026-11-17T19:01:39Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "98ec24d0a38840bdb944c624f91bca7df7227abb"
 status: draft
 relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/three-lines-of-defence
@@ -62,6 +66,8 @@ The page names six things: the source of truth, a judge of truth, a vector store
 
 ## Judging another use
 
-Three questions settle most uses the page does not list. Is there a source to point at? Does it matter who vouched for it? Does it change slowly enough for a person to confirm? A use that passes all three still needs someone to play the curator, a little and regularly.
+Three questions settle most uses the page does not list.[^uses-three-questions] Is there a source to point at? Does it matter who vouched for it? Does it change slowly enough for a person to confirm? A use that passes all three still needs someone to play the curator, a little and regularly.
 
 [^uses.md]: docs/uses.md, the second paragraph
+
+[^uses-three-questions]: docs/uses.md, the paragraph that introduces the three questions

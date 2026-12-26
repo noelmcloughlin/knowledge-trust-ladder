@@ -7,7 +7,8 @@ genre: how-to
 resource: .github/workflows/publish.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-06T23:57:33Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 status: draft
 dependsOn:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
@@ -27,15 +28,25 @@ sources:
   - resource: .github/workflows/semantic-release.yml
   - resource: .github/scripts/changelog-release.mjs
   - resource: .releaserc.json
+  - resource: .release/package.json
+    id: release-package-commit-analyzer
+    excerpt: '"@semantic-release/commit-analyzer": "14.0.0"'
+  - resource: .release/package.json
+    id: release-package-conventionalcommits
+    excerpt: '"conventional-changelog-conventionalcommits": "10.4.1"'
   - resource: .github/workflows/knowledge-release.yaml
     id: knowledge-release.yaml
     excerpt: It stops on a name two files define differently
   - resource: CHANGELOG.md
     id: changelog-major-release
     excerpt: "`.releaserc.json` names the Conventional Commits preset, so a `feat!:` commit no longer releases nothing"
-  - resource: https://github.com/semantic-release/commit-analyzer/blob/v13.0.1/README.md
-  - resource: https://github.com/semantic-release/commit-analyzer/blob/v13.0.1/lib/default-release-rules.js
-  - resource: https://github.com/conventional-changelog/conventional-changelog/blob/conventional-changelog-conventionalcommits-v8.0.0/packages/conventional-changelog-conventionalcommits/src/parser.js
+  - resource: https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/README.md
+  - resource: https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js
+    id: commit-analyzer-default-rules
+    excerpt: '{ breaking: true, release: "major" }, { revert: true, release: "patch" }, ... { type: "feat", release: "minor" }, { type: "fix", release: "patch" }, { type: "perf", release: "patch" },'
+  - resource: https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js
+    id: conventionalcommits-header-pattern
+    excerpt: "headerPattern: /^(\\w*)(?:\\((.*)\\))?!?: (.*)$/,"
   - resource: .github/workflows/pypi.yml
   - resource: .pypi
   - resource: docs/releasing.md
@@ -51,7 +62,7 @@ verified:
 
 # Overview
 
-A person no longer hand-picks the version, but two tools never race to tag it. `semantic-release.yml`'s `release` job runs on every push to `main`, behind the `release` GitHub Environment. `@semantic-release/commit-analyzer` computes the next version from Conventional Commits since the last *tag*, using `.releaserc.json`'s `releaseRules`. Those rules add one type, `security:`, as a patch. A commit they do not match falls to the analyzer's default rules, where `fix:`, `perf:` and a revert give a patch, `feat:` a minor release, and a `BREAKING CHANGE:` note a major one. `docs/releasing.md` counts a revert only as `git revert` writes it, and counts neither the revert nor the commit it reverts while that commit is still unreleased. The analyzer reads each commit with the Conventional Commits preset,[^changelog-major-release] which `.releaserc.json` names and `semantic-release.yml` pins as `conventional-changelog-conventionalcommits@8.0.0` beside `@semantic-release/commit-analyzer@13.0.1`. That preset's header pattern allows a `!` after the type, so a `feat!:` commit gives a major release, as `docs/releasing.md` says. The `plan` job counts such a commit as one that would release.
+A person no longer hand-picks the version, but two tools never race to tag it. `semantic-release.yml`'s `release` job runs on every push to `main`, behind the `release` GitHub Environment. `@semantic-release/commit-analyzer` computes the next version from Conventional Commits since the last *tag*, using `.releaserc.json`'s `releaseRules`. Those rules add one type, `security:`, as a patch. A commit they do not match falls to the analyzer's default rules, where `fix:`, `perf:` and a revert give a patch, `feat:` a minor release, and a `BREAKING CHANGE:` note a major one.[^commit-analyzer-default-rules] `docs/releasing.md` counts a revert only as `git revert` writes it, and counts neither the revert nor the commit it reverts while that commit is still unreleased. The analyzer reads each commit with the Conventional Commits preset,[^changelog-major-release] which `.releaserc.json` names. `semantic-release.yml` installs the release tools with `npm ci` from `.release/`, whose `package.json` pins `conventional-changelog-conventionalcommits` at 10.4.1[^release-package-conventionalcommits] beside `@semantic-release/commit-analyzer` at 14.0.0.[^release-package-commit-analyzer] That preset's header pattern allows a `!` after the type,[^conventionalcommits-header-pattern] so a `feat!:` commit gives a major release, as `docs/releasing.md` says. The `plan` job counts such a commit as one that would release.
 
 Semantic-release always runs with `--dry-run`, so it never writes, commits, tags, or publishes anything here. `@semantic-release/exec` calls `.github/scripts/changelog-release.mjs check` with the computed version, which refuses to proceed if `CHANGELOG.md`'s `## [Unreleased]` section is empty, and `notes`, which supplies the release notes.
 
@@ -121,3 +132,8 @@ Before the first upload to each index, a maintainer registers a pending publishe
 [^releasing-hosts-poll]: docs/releasing.md, the paragraph on keeping the hosts current (quoted)
 
 [^releasing-sync-commit]: docs/releasing.md, the paragraph on each host keeping itself current (quoted)
+
+[^release-package-conventionalcommits]: .release/package.json, the `dependencies` block
+[^release-package-commit-analyzer]: .release/package.json, the `dependencies` block
+[^commit-analyzer-default-rules]: https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js, the first rules of the exported list
+[^conventionalcommits-header-pattern]: https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js, the `headerPattern` line

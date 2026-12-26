@@ -25,7 +25,7 @@ sources:
     excerpt: "`gh skill publish --tag` tags the head of `main`, not the commit this run ... so `publish` stops unless `main` is still the commit `verify`"
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-30T16:51:22Z"
+    at: "2026-12-26T00:45:34Z"
 ---
 
 # Overview

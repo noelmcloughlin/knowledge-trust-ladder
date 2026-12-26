@@ -20,6 +20,9 @@ sources:
   - resource: skills/ktl-librarian/references/patch.md
     id: patch-md-exit-code-2
     excerpt: "`2`: no bundle, no patch file, a file that is not YAML, a `--handoff` file that cannot be written, or no runner"
+  - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-retired-successor-keys
+    excerpt: "`set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;"
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 relatedTo:
@@ -27,7 +30,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-09T14:36:01Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "5ebcfb7b854f1758f5f57e5f27b14c59a8ebcb8e"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -50,7 +54,7 @@ The pen:
 
 It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
 
-The pen also refuses a `question` or a `delete` on a concept a person retired, one with `status: deprecated`, and a `set` that touches its `isReplacedBy` or `relations`, since its successor is that person's word. It refuses a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person. It refuses a path that is `index.md` or `log.md`.
+The pen also refuses a `question` or a `delete` on a concept a person retired, one with `status: deprecated`, and a `set` or `unset` that touches its `isReplacedBy`, `superseded_by` or `relations`, since its successor is that person's word.[^patch-md-retired-successor-keys] It refuses a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person. It refuses a path that is `index.md` or `log.md`.
 
 The pen keeps the keys it stamps, such as `status` and `verified`, in any letter case. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person. With a folder's last concept, the pen removes the folder's section in the root index, its `index.md` and the folder itself, unless another index links the folder.
 
@@ -64,3 +68,5 @@ The pen is the librarian's only way to write the bundle, and the bundle has thre
 [^how-it-works-four-writers]: docs/how-it-works.md, the first paragraph under Who writes the bundle, and what checks it
 [^patch-md-feedback-ten-per-patch]: skills/ktl-librarian/references/patch.md, the comment on `from_feedback` in the format block
 [^patch-md-exit-code-2]: skills/ktl-librarian/references/patch.md, the `2` bullet under Exit codes
+
+[^patch-md-retired-successor-keys]: skills/ktl-librarian/references/patch.md, the refusal on a concept a person retired

@@ -7,7 +7,7 @@ genre: how-to
 resource: skills/ktl-curator/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:04:05Z"
+  at: "2026-12-26T00:45:34Z"
   revision: "f3a736da56a98e86a5e89c35cebc5425a49b8411"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
@@ -22,6 +22,9 @@ sources:
   - resource: skills/ktl-curator/references/review-session.md
     id: review-session.md
     excerpt: Step 1's report reads the `Independent re-check:` and `Automation re-check:` lines, ktl-docent reads `Evidence first:`, and ktl-librarian and ktl-prose read `Younger readers:`. All four are optional, and absent means off.
+  - resource: skills/ktl-curator/references/review-session.md
+    id: review-session-without-since
+    excerpt: Without `--since`, the script skips rule 14, and rule 6 does not ask whether a `revision` names a commit of this branch, so a run that passes here can still fail at the gate.
   - resource: skills/ktl-curator/references/trust-fields.md
   - resource: skills/ktl-curator/references/portability.md
   - resource: skills/ktl-curator/references/domain-bundle.md
@@ -103,17 +106,17 @@ On a host with no forge, the id is the account the platform's version history sh
 - **Retire**: `status: deprecated`, and the skill asks what replaced the concept. When the person names another concept, the skill writes its path from the bundle's root, with a leading `/`, as `superseded_by`, removes any `isReplacedBy`, so that the two cannot name different concepts, and links the successor after "replaced by" in the `**Deprecation**` line in `log.md`. `knowledge-report.sh` labels the retired concept *retired, replaced by* that path.
 - **Later**: keep or set `status: draft`, with an optional review date.
 
-There is no "confirm everything". After the session the skill prepends one `**Curation**` line with the counts to `log.md`, and prepares a pull request scoped to `.lokf/` that it opens only when the person says so. It commits the verdicts in a signed commit of their own, on top of the commit that changed the concepts and never amended into it, because conventions rule 14 reads each commit of the pull request and fails one that records a person's confirmation and also changes what the concept says; the squash merge afterwards is fine. Before the push it runs the conventions check as the gate does, with `--since` naming the merge-base with the pull request's base branch, since without `--since` the script skips rule 14 (0.55.1, `references/review-session.md`). Each named person must have approved that pull request or, when the pull request is their own, have signed its commits. An approval covers the concepts as they stood when it was given, so one given before a later push to a concept that carries their name is asked for again.
+There is no "confirm everything". After the session the skill prepends one `**Curation**` line with the counts to `log.md`, and prepares a pull request scoped to `.lokf/` that it opens only when the person says so. It commits the verdicts in a signed commit of their own, on top of the commit that changed the concepts and never amended into it, because conventions rule 14 reads each commit of the pull request and fails one that records a person's confirmation and also changes what the concept says; the squash merge afterwards is fine. Before the push it runs the conventions check as the gate does, with `--since` naming the merge-base with the pull request's base branch, since without `--since` the script skips rule 14 (`references/review-session.md`).[^review-session-without-since] Each named person must have approved that pull request or, when the pull request is their own, have signed its commits. An approval covers the concepts as they stood when it was given, so one given before a later push to a concept that carries their name is asked for again.
 
 **Revision.** A confirmation event also carries `revision`, the state of the source the person was shown. For a committed path it is the full commit hash of the last commit that touched the file, and for a file the branch changed it is `sha256:` plus the digest of the file as committed, because a squash merge or a rebase replaces the commits of a branch. For a URL it is the ETag, else a `sha256:` digest. The skill leaves it out when the file has uncommitted changes, where the host has no version control, and for a folder the branch changed. When a confirmation carries a `revision`, the report compares the concept's resource with the commit it names, where the history holds it, or with the file as the newest commit holds it, for a `sha256:` digest, so a resource changed while the pull request waited reads as moved (`references/trust-fields.md`).
 
 **A mirror.** A `resource` under `.lokf/mirror/` is a copy the ingest keeps of a page or document outside the repository. The skill quotes it as any source and shows the header above it: the origin, the version and the retrieval date. It offers the origin link to a person with access to it. The confirmation attests the concept against the copy as retrieved, and `revision` pins that state.
 
-**Releasing text a person wrote (0.51.0).** When a person sends back text they wrote, the skill asks whether to release it to the librarian. On a yes it changes `generated.by` to `process:ktl-curator` and keeps the time, so the librarian's next run rewrites the text from its sources instead of only adding a question. `verified` stays as it is, and the concept stays a draft until the person confirms the new text. The skill offers the release only to the person `generated.by` names, and only with an authenticated id. The gate reads a release as the removal of a person's record, so it needs that person's signed commit or their approval of the pull request.
+**Releasing text a person wrote.** When a person sends back text they wrote, the skill asks whether to release it to the librarian. On a yes it changes `generated.by` to `process:ktl-curator` and keeps the time, so the librarian's next run rewrites the text from its sources instead of only adding a question. `verified` stays as it is, and the concept stays a draft until the person confirms the new text. The skill offers the release only to the person `generated.by` names, and only with an authenticated id. The gate reads a release as the removal of a person's record, so it needs that person's signed commit or their approval of the pull request.
 
 ## The labels
 
-The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays, as 0.45.0 made it. A concept edited since its confirmation is counted once, under *Edited since confirmed*, and not as confirmed, because the person confirmed an earlier text. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
+The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*, and not as confirmed, because the person confirmed an earlier text. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
 
 ## Step 3: dig deeper
 
@@ -133,6 +136,8 @@ Accepting a member's move to a new release is the same confirm again. When the n
 
 [^ktl-curator-skill.md]: skills/ktl-curator/SKILL.md, Step 1, items 7 and 8
 [^review-session.md]: skills/ktl-curator/references/review-session.md, the curation policy template
+
+[^review-session-without-since]: skills/ktl-curator/references/review-session.md, the paragraph on running the conventions check before the push
 
 ## Open questions
 

@@ -31,7 +31,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/three-lines-of-defence
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-07T17:02:16Z"
+    at: "2026-12-26T00:45:34Z"
   - by: human:noelmcloughlin
     at: "2026-10-19T20:46:38Z"
   - by: human:noelmcloughlin

@@ -10,10 +10,14 @@ sources:
     id: ktl-librarian-skill.md
     excerpt: Give a `sources` entry an `id` and cite it with a footnote wherever a claim rests on a number, a name or a qualifier, and copy that passage into its `excerpt`
   - resource: skills/ktl-librarian/references/golden-rules.md
+    id: golden-rules-history-stays-out
+    excerpt: Leave out the day a fact changed, the release it arrived in, a "since" or "until" with a date, and the story of a layout or a rule that was tried and then retired.
   - resource: skills/ktl-librarian/references/bootstrap.md
   - resource: skills/ktl-librarian/references/audit.md
   - resource: skills/ktl-librarian/references/scheduled-task.md
   - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-retired-successor-keys
+    excerpt: "`set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;"
   - resource: skills/ktl-librarian/references/excerpts.md
   - resource: skills/ktl-librarian/references/ingest.md
     id: references-ingest.md
@@ -34,7 +38,7 @@ sources:
   - resource: .lokf/justfile
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T22:52:12Z"
+  at: "2026-12-26T00:45:34Z"
   revision: "sha256:340a386bd71ca17c841cdc039e226a38801a4cf2ee66be5a39549a7d72d5ade2"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
@@ -70,7 +74,7 @@ The librarian runs **often**, including on a schedule. It carries the seven LOKF
 
 It deals in **facts about the repository, never verdicts about truth**. It may record that it re-checked a concept against its source (`verified` by `process:ktl-librarian`), but only [ktl-curator](ktl-curator-skill.md) writes a `human:` confirmation. Concepts it creates start as `status: draft`, and a claim it cannot settle gets an `## Open questions` section instead of a guess.
 
-Each concept the librarian derives names where it came from, as a `resource` or a `sources` entry, and conventions rule 15 fails a concept that names neither[^changelog-convention-15]. Wherever a claim rests on a number, a name or a qualifier, the librarian gives the source's entry an `id` and cites it with a footnote, and copies the passage the claim rests on into the entry's `excerpt`. Conventions rule 16 checks the join[^ktl-librarian-skill.md]. `references/excerpts.md` says when to write an excerpt, how to copy it, and what to do when its file no longer holds it. `references/golden-rules.md` says how to choose the id and write the footnote. A body says what holds now: the day a fact changed, and a rule tried and then retired, belong in the log.
+Each concept the librarian derives names where it came from, as a `resource` or a `sources` entry, and conventions rule 15 fails a concept that names neither[^changelog-convention-15]. Wherever a claim rests on a number, a name or a qualifier, the librarian gives the source's entry an `id` and cites it with a footnote, and copies the passage the claim rests on into the entry's `excerpt`. Conventions rule 16 checks the join[^ktl-librarian-skill.md]. `references/excerpts.md` says when to write an excerpt, how to copy it, and what to do when its file no longer holds it. `references/golden-rules.md` says how to choose the id and write the footnote. A body says what holds now: the day a fact changed, the release it arrived in, and a rule tried and then retired, belong in the log.[^golden-rules-history-stays-out]
 
 ## A steady-state run
 
@@ -88,7 +92,7 @@ It sweeps for unnamed files with `knowledge-report.sh coverage`, which counts, p
 
 ## The pen
 
-The skill never edits a file under `knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and `knowledge-apply.sh`, the sidecar's script called the pen, checks every operation and writes the files. The pen stamps `generated` from the clock, keeps a `description` equal to its two index bullets, and files each log line under the day's heading. Its `unset` removes frontmatter keys, and its `retype` gives a concept another class of the schema while the id, the body and the index bullets stay. Its `repin` writes another `revision` on the librarian's own records and changes no day, no text and no person's event. The pen holds the new pin to what the gate asks: a commit in the history of `HEAD` that holds the `resource`, or the digest of the file as `HEAD` holds it. It refuses an operation that would name a person as its actor, rewrite text a person wrote, or delete a concept a person confirmed or left a note on. It also refuses a patch that would add, change or remove a `human:` event or a person's note, however its operations spell it, and one that handles more than ten feedback entries. It refuses a relation the patch adds that names no concept of the bundle, and a `delete` that leaves another concept's relation pointing at the deleted one. It refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most. It refuses a change to an exclusion a person decided, to its `resource` or its `reason`. It refuses a `question` or a `delete` on a concept a person retired, a `set` of its `isReplacedBy` or `relations`, and a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person.
+The skill never edits a file under `knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and `knowledge-apply.sh`, the sidecar's script called the pen, checks every operation and writes the files. The pen stamps `generated` from the clock, keeps a `description` equal to its two index bullets, and files each log line under the day's heading. Its `unset` removes frontmatter keys, and its `retype` gives a concept another class of the schema while the id, the body and the index bullets stay. Its `repin` writes another `revision` on the librarian's own records and changes no day, no text and no person's event. The pen holds the new pin to what the gate asks: a commit in the history of `HEAD` that holds the `resource`, or the digest of the file as `HEAD` holds it. It refuses an operation that would name a person as its actor, rewrite text a person wrote, or delete a concept a person confirmed or left a note on. It also refuses a patch that would add, change or remove a `human:` event or a person's note, however its operations spell it, and one that handles more than ten feedback entries. It refuses a relation the patch adds that names no concept of the bundle, and a `delete` that leaves another concept's relation pointing at the deleted one. It refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most. It refuses a change to an exclusion a person decided, to its `resource` or its `reason`. It refuses a `question` or a `delete` on a concept a person retired, a `set` or `unset` of its `isReplacedBy`, `superseded_by` or `relations`,[^patch-md-retired-successor-keys] and a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person.
 
 It also runs `lokf validate` on every concept it would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit, and says `schema not checked` when it cannot run that check. It looks for each `sources[].excerpt` in its file before it writes, with `--dry-run` too. It refuses an excerpt the file does not hold, and one that is empty or longer than 500 characters. `--dry-run --diff` shows each change as a unified diff before anything is written (`CHANGELOG.md`). `references/patch.md` gives the ten operations, and `knowledge-apply.sh --format` prints the same block, so the scheduled wrapper's prompt names no file of the skill.
 
@@ -149,3 +153,6 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 [^changelog-convention-15]: CHANGELOG.md, the *Added* entry that says every concept names where it came from
 [^ktl-librarian-skill.md]: skills/ktl-librarian/SKILL.md, Writing a concept
 [^references-ingest.md]: skills/ktl-librarian/references/ingest.md, When a source goes away
+
+[^golden-rules-history-stays-out]: skills/ktl-librarian/references/golden-rules.md, *History stays out of the body* under Rule 6
+[^patch-md-retired-successor-keys]: skills/ktl-librarian/references/patch.md, the refusal on a concept a person retired

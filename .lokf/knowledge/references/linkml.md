@@ -11,7 +11,7 @@ generated:
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-10-12T03:11:32Z"
+    at: "2026-12-26T00:45:34Z"
 sources:
   - resource: skills/ktl-librarian/references/domain-vocabulary.md
     id: domain-vocabulary-linkml-validate-schema

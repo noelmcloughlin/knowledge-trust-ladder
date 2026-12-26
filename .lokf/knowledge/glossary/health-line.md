@@ -12,7 +12,11 @@ sources:
     excerpt: The whole report runs the local half of that check and prints the *Not tied to a signed commit* count and the concepts behind it.
   - resource: skills/ktl-curator/SKILL.md
   - resource: skills/ktl-sidecar/templates/scripts/knowledge-report.sh
+    id: report-health-line-format
+    excerpt: "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Edited since confirmed: %d · Retired: %d"
   - resource: docs/architecture.md
+    id: architecture-rise-slowly
+    excerpt: It is meant to rise slowly, a handful of concepts in a sitting.
   - resource: CHANGELOG.md
 relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
@@ -20,7 +24,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-11-14T10:18:02Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -29,7 +34,7 @@ verified:
 
 # Overview
 
-The **health line** is one line for the whole bundle, which `knowledge-report.sh` computes so that it is not a model's arithmetic. It counts the concepts under eight [trust labels](trust-label.md): confirmed by a person, checked by automation only, nobody has checked, drafts, reopened, past review date, edited since confirmed, and retired. A retired concept is counted once, there. *Drafts* counts the concepts no person has confirmed, and *Reopened* those a person confirmed and a question since put back to `status: draft`. A reopened concept still counts as confirmed, because a question flags a concept and never drops it a rung.
+The **health line** is one line for the whole bundle, which `knowledge-report.sh` computes so that it is not a model's arithmetic. It counts the concepts under eight [trust labels](trust-label.md): confirmed by a person, checked by automation only, nobody has checked, drafts, reopened, past review date, edited since confirmed, and retired.[^report-health-line-format] A retired concept is counted once, there. *Drafts* counts the concepts no person has confirmed, and *Reopened* those a person confirmed and a question since put back to `status: draft`. A reopened concept still counts as confirmed, because a question flags a concept and never drops it a rung.
 
 The curator's report opens with the line as the script prints it, for example:
 
@@ -37,6 +42,9 @@ The curator's report opens with the line as the script prints it, for example:
 
 The last field, *Not tied to a signed commit*, counts the confirmations behind which git holds no signature. The whole report computes it, and drops the field when `.lokf/` is not git-tracked.[^trust-fields.md]
 
-It is the one number to watch over time: "confirmed by a person: *a* of *N*" rising is the bundle earning trust. It is derived every time and never stored, since the specification keeps scores out of frontmatter. The architecture page says the number is meant to rise slowly, a handful of concepts in a sitting.
+It is the one number to watch over time: "confirmed by a person: *a* of *N*" rising is the bundle earning trust. It is derived every time and never stored, since the specification keeps scores out of frontmatter. The architecture page says the number is meant to rise slowly, a handful of concepts in a sitting.[^architecture-rise-slowly]
 
 [^trust-fields.md]: skills/ktl-curator/references/trust-fields.md, *Checking a confirmation against git*, and the report template
+
+[^report-health-line-format]: skills/ktl-sidecar/templates/scripts/knowledge-report.sh, the `END` block of the health report
+[^architecture-rise-slowly]: docs/architecture.md, the paragraph on the number to watch
