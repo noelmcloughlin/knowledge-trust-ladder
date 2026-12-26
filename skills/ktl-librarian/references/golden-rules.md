@@ -92,7 +92,7 @@ In the body, write `[^id]` after the claim, and one definition line `[^id]: <res
 
 **An excerpt holds the words.** Copy the passage that supplies the number, the name or the qualifier into the entry's `excerpt`. The pen and the gate then find it in the file, so the claim keeps its ground or the check says it lost it. [excerpts.md](excerpts.md) says how to choose and copy one.
 
-**History stays out of the body.** The log records when a concept changed and why, and the changelog when the project did. A body says what holds now: the rule that stands and its reason. Leave out the day a fact changed, a "since" or "until" with a date, and the story of a layout or a rule that was tried and then retired. A reader who needs that history finds it in the log.
+**History stays out of the body.** The log records when a concept changed and why, and the changelog when the project did. A body says what holds now: the rule that stands and its reason. Leave out the day a fact changed, the release it arrived in, a "since" or "until" with a date, and the story of a layout or a rule that was tried and then retired. A reader who needs that history finds it in the log.
 
 **Actors** (`generated.by`, `verified[].by`, `exclusions[].by`, `sources[].author`) are plain OKF §7 literal strings (`<producer>/<version>`, `human:<id>`, `process:<id>`), carried verbatim and never coerced to IRIs. **Trust tiers derive from them and are never stored:** no `verified` event means *unverified*; only non-human actors mean *machine-confirmed*; any `human:` actor means *human-reviewed*. `knowledge-report.sh` computes each concept's label from these fields.
 

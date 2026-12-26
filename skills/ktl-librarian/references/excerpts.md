@@ -75,9 +75,22 @@ Run the pen with `--dry-run` first. It prints `Every local excerpt is in its res
 | --- | --- |
 | A file in the repository | is checked on every change |
 | A copy under `.lokf/mirror/`, which the ingest keeps of a page outside the repository | is checked like any file. Cite the copy and not the live address, so the passage is checked against what was retrieved |
-| A URL | is counted and never fetched. Copy it only from text you fetched in this run. It then records what the page said on the day of `generated.at` |
+| A URL | is counted and never fetched. Copy it only from text you fetched in this run. It then records what the page said on the day of `generated.at`. See [A passage on a URL](#a-passage-on-a-url) |
 | A folder, a pattern such as `docs/*.md`, or a description of a scope | fails the check. Name the one file that holds the passage |
 | A file that is not text | fails the check |
+
+## A passage on a URL
+
+Name the address your copied text came from. A paper's abstract page, its HTML page and its PDF are three addresses, and the abstract page does not hold a sentence from the paper's body.
+
+Nothing fetches the address after you write the excerpt. One step can look once, before you write it, and it is optional. Where the host has installed [linkml-reference-validator](https://github.com/linkml/linkml-reference-validator), run:
+
+```sh
+# A new --cache-dir folder makes it fetch the page again, and keeps the copy out of the repository.
+linkml-reference-validator validate text "<the passage>" "url:<the address>" --cache-dir "$(mktemp -d)"
+```
+
+It exits 0 and prints `Valid: True` when the page holds the passage, and exits 1 when the page does not. It leaves punctuation out of the comparison, Markdown marks included, so copy the source's own marks as for any excerpt. Do not install the program yourself.
 
 ## What not to quote
 

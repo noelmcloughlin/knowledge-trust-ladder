@@ -17,6 +17,11 @@ sources:
     excerpt: Required reviewers on it wait until releases have downstream users
   - resource: src/ktl
   - resource: skills/ktl-sidecar/references/repository-settings.json
+    id: settings-run-records-ruleset
+    excerpt: The branch holds the librarian's run records, which do not reach the default branch, so nobody can delete it or rewrite its history. The librarian's job still adds each record as a commit.
+  - resource: skills/ktl-sidecar/references/repository-settings.json
+    id: settings-librarian-day
+    excerpt: The weekday a scheduled librarian run goes ahead. Unset, the repository's ID picks one, so repositories that share an agent account run on different days.
   - resource: skills/ktl-website/references/repository-settings.json
   - resource: .github/repository-settings.json
     id: repository-settings.json
@@ -31,8 +36,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
 generated:
   by: process:ktl-librarian
-  at: "2026-12-10T11:58:11Z"
-  revision: "sha256:b475bba551e093b9cccab3983f3d366f505c56dc268b79f6b38e8032c613d741"
+  at: "2026-12-26T00:45:34Z"
+  revision: "6fad22b46bc25363c8da038d0c83de6112d251a8"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -69,9 +74,12 @@ Each verb that changes something prints the changes and asks first, unless `--ye
 
 A catalogue is a JSON file. It lists each variable, secret, Environment, setting and ruleset a set of workflows needs, with the reason. A `workflow` entry names an action that a workflow under `.github/workflows/` must use, since `ktl gh` writes no workflow itself. ktl-sidecar and ktl-website each carry one as `references/repository-settings.json`, and this repository describes its own workflows in `.github/repository-settings.json`. Each entry is `required`, `recommended` or `optional`.
 
-The sidecar's catalogue marks the hardening `recommended`: rulesets on the default branch and on `v*` tags, a read-only default workflow token, secret scanning and push protection, and, on a public repository, a workflow that publishes an OpenSSF Scorecard result. A required reviewer on a `release` Environment is `optional`. `plan` leaves that workflow to the person, and `check --strict` names a public repository without one. In this repository, required reviewers on `release` wait until releases have downstream users.[^docs-releasing.md] Its catalogue requires its Scorecard and CodeQL workflows, and recommends a required reviewer on the `pypi` and `testpypi` Environments, since a pushed tag runs its own copy of `pypi.yml`.[^repository-settings.json] `tests/test_gh.py` holds the catalogues to the templates, to the table of switches and secrets in `automation.md`, and to the retired names the changelog gives.
+The sidecar's catalogue marks the hardening `recommended`: rulesets on the default branch and on `v*` tags, a read-only default workflow token, secret scanning and push protection, and, on a public repository, a workflow that publishes an OpenSSF Scorecard result. A required reviewer on a `release` Environment is `optional`. The catalogue requires a ruleset on the branch `knowledge-run-records`, which holds the librarian's run records, so that nobody deletes the branch or rewrites its history,[^settings-run-records-ruleset] and it lists `KNOWLEDGE_LIBRARIAN_DAY`, an optional variable that names the weekday a scheduled librarian run goes ahead.[^settings-librarian-day] `plan` leaves that workflow to the person, and `check --strict` names a public repository without one. In this repository, required reviewers on `release` wait until releases have downstream users.[^docs-releasing.md] Its catalogue requires its Scorecard and CodeQL workflows, and recommends a required reviewer on the `pypi` and `testpypi` Environments, since a pushed tag runs its own copy of `pypi.yml`.[^repository-settings.json] `tests/test_gh.py` holds the catalogues to the templates, to the table of switches and secrets in `automation.md`, and to the retired names the changelog gives.
 
 [^ktl-readme.md]: src/ktl/README.md, the paragraph after the title
 [^repository-settings.md]: skills/ktl-sidecar/references/repository-settings.md, What each verb does, `apply`
 [^docs-releasing.md]: docs/releasing.md, the paragraph after the table of repositories
 [^repository-settings.json]: .github/repository-settings.json, the `pypi` and `testpypi` Environment entries
+
+[^settings-run-records-ruleset]: skills/ktl-sidecar/references/repository-settings.json, the `why` of the `run records` ruleset
+[^settings-librarian-day]: skills/ktl-sidecar/references/repository-settings.json, the `why` of the `KNOWLEDGE_LIBRARIAN_DAY` variable

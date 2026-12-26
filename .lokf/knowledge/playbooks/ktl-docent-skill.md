@@ -7,7 +7,8 @@ genre: how-to
 resource: skills/ktl-docent/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T02:45:45Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
 about:
@@ -24,6 +25,11 @@ verified:
     at: "2026-10-13T01:17:30Z"
 sources:
   - resource: skills/ktl-docent/SKILL.md
+    id: docent-skill-typed-relations
+    excerpt: follow its typed relations (`dependsOn`, `isPartOf`, `hasPart`, `about`, `references`, `derivedFrom`, `relatedTo`, `sameAs`, `definedBy`, `source`, `measures`, `memberOf`, `holder`, `isReplacedBy`, `superseded_by`) to the next concept before grepping.
+  - resource: skills/ktl-docent/SKILL.md
+    id: docent-skill-retired-successor
+    excerpt: A retired concept whose label names a successor sends you to that concept first.
   - resource: skills/ktl-docent/references/answering.md
   - resource: skills/ktl-docent/references/feedback.md
   - resource: skills/ktl-docent/references/obsidian.md
@@ -39,7 +45,7 @@ ktl-docent answers questions about a repository from its `.lokf/` knowledge bund
 ## The discipline
 
 1. Read `.lokf/knowledge/index.md`, its header and table of contents only, and open one to three candidate concepts chosen from the bullets and descriptions.
-2. Widen along the fourteen typed relations (`dependsOn`, `isPartOf`, `hasPart`, `about`, `references`, `derivedFrom`, `relatedTo`, `sameAs`, `definedBy`, `source`, `measures`, `memberOf`, `holder`, `isReplacedBy`) before grepping the repository.
+2. Widen along the fifteen typed relations (`dependsOn`, `isPartOf`, `hasPart`, `about`, `references`, `derivedFrom`, `relatedTo`, `sameAs`, `definedBy`, `source`, `measures`, `memberOf`, `holder`, `isReplacedBy`, `superseded_by`) before grepping the repository.[^docent-skill-typed-relations]
 3. Weigh each concept by its trust label.
 4. Verify exact values, such as versions, endpoints, numbers and paths, at the concept's `resource` before stating them, and say so.
 5. Answer with a footing: each concept by title and path with its label, and any source checked. Where the concept quotes its source in an `excerpt`, the docent gives that passage as the source's words. It writes "the bundle quotes" unless it opened the file for this answer and found the passage there, and when the file no longer holds the passage it answers from the file and records a Disagreement (`references/answering.md`).
@@ -57,7 +63,7 @@ The docent takes each label from its own copy of `knowledge-report.sh`, run from
 - *Checked by automation only*, and *nobody has checked this yet*.
 - *Still a draft*, for a draft no person has confirmed, and *Reopened*, for a draft a person has confirmed. For a reopened concept the docent says the confirmation first, then when it was reopened, by whom and how many questions wait.
 - *Past its review date*.
-- *Retired*, which carries no other label. Its label names the concept that replaced it when its `isReplacedBy` names one, and the docent opens that successor before it falls back to the repository.
+- *Retired*, which carries no other label. Its label names the concept that replaced it when the concept names a successor, and the docent opens that successor before it falls back to the repository.[^docent-skill-retired-successor]
 - *A reader disputed this on* a day, which means a reader's Disagreement names the concept and waits for the librarian. The docent checks the source before it relies on that concept.
 
 The docent never states a bundle claim as plain fact when its label is anything other than *confirmed by a person*, or when the concept was edited since that confirmation. It carries the label into the sentence instead.
@@ -92,3 +98,6 @@ The docent never carries a secret, credential, token or connection string into a
 **The Snyk W011 findings.** The first, on `.lokf/feedback.md`, is addressed: the docent never reads the file. The second, on the repository fallback, is acknowledged and contained by what the docent cannot do. It never edits `.lokf/knowledge/`, and its one write is a feedback entry through the script, which accepts only one line of one of the two kinds. The Copilot variant cannot write the file at all and hands the reader the line to paste. The [threat model](../policies/threat-model.md) lists this surface and what it does not cover.
 
 **The Gen Agent Trust Hub audit of 2026-10-04, addressed.** For command and dynamic execution, a trust label and a feedback entry each come from a script in the skill's own `scripts/` folder, so no label depends on the model's arithmetic and the model never opens `.lokf/feedback.md`. The scripts treat bundle and reader text as data only. For data exposure, the skill keeps only the asker's login from `gh` or `glab`, and an entry carries it only when the asker agreed. The threat model says where that stops: a repository that holds its own copy of the skill supplies the scripts as well.
+
+[^docent-skill-typed-relations]: skills/ktl-docent/SKILL.md, step 2 of the discipline
+[^docent-skill-retired-successor]: skills/ktl-docent/SKILL.md, step 6 of the discipline

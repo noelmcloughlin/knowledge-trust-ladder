@@ -7,7 +7,8 @@ genre: how-to
 resource: CONTRIBUTING.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-06T23:57:33Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "a419cb8119b4421b8b2ecbd3a01dc3e7397550c9"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/playbooks/repository-validation
@@ -21,6 +22,9 @@ sources:
   - resource: CONTRIBUTING.md
     id: contributing-checks-11-11a-11w
     excerpt: Checks 11, 11a and 11w name the pairs and hold each byte-identical.
+  - resource: CONTRIBUTING.md
+    id: contributing-dependabot-workflows-only
+    excerpt: Dependabot bumps the pinned action SHAs in `.github/workflows/` only; copy each bump into the workflow templates. CI fails an action that is not pinned to a commit.
   - resource: docs/signing-commits.md
     id: signing-required-for-human-event
     excerpt: "In the KTL repositories it is *required* for one thing: a pull request that adds or removes a `by: human:` verification event in `.lokf/knowledge/`."
@@ -45,7 +49,7 @@ Other repositories link deep into this repository's files, and their own link ch
 
 A change under a skill's `templates/` is copied over each of this repository's copies, ktl-docent's included, in the same pull request. Checks 11, 11a and 11w name the pairs and hold each byte-identical.[^contributing-checks-11-11a-11w]
 
-When the commits would release, the pull request title must release too: `feat:`, `fix:`, `perf:`, `security:`, or a revert's `Revert`. A squash merge takes its subject from the title, and the `plan` job refuses a mismatch. Pinned action SHAs are bumped by Dependabot, and CI fails an action that floats on a tag or branch instead of a commit. The pull request template's checklist is the short form of this list.
+When the commits would release, the pull request title must release too: `feat:`, `fix:`, `perf:`, `security:`, or a revert's `Revert`. A squash merge takes its subject from the title, and the `plan` job refuses a mismatch. Dependabot bumps the pinned action SHAs in `.github/workflows/` only, so a contributor copies each bump into the workflow templates, and CI fails an action that is not pinned to a commit.[^contributing-dependabot-workflows-only] The pull request template's checklist is the short form of this list.
 
 A change to what an agent should actually *do* needs its *why* in the pull request, and must keep the role boundary intact:
 
@@ -67,3 +71,5 @@ Signing a commit is required only for a pull request that adds or removes a `hum
 [^contributing-six-skills-one-tag]: CONTRIBUTING.md, the first paragraph of *Releasing (maintainers)*
 [^contributing-checks-11-11a-11w]: CONTRIBUTING.md, the `templates/` bullet of *Before opening a pull request*
 [^signing-required-for-human-event]: docs/signing-commits.md, the second paragraph
+
+[^contributing-dependabot-workflows-only]: CONTRIBUTING.md, the Dependabot bullet

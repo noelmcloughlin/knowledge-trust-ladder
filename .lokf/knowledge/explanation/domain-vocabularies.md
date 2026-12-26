@@ -2,7 +2,7 @@
 type: Explanation
 id: https://w3id.org/ktl/knowledge/explanation/domain-vocabularies
 title: "When the built-in vocabulary stops fitting: domain vocabularies"
-description: "How a bundle in a specialised or regulated domain goes beyond LOKF's core classes: the signs a domain vocabulary is due, a LinkML file importing LOKF's, kept in `.lokf/schema/`, named by one `schema` variable in the sidecar's justfile and checked with `lokf validate --schema`, a copy adapted there from a LinkML project's domain schema, the `domain.yaml` the sidecar ships for a bundle that federates other bundles, reusing a domain's own schema such as the AI Risk Ontology through `lokf adapt`, the Microsoft 365 identity shape held in reserve, and who raises, decides and applies it."
+description: "How a bundle in a specialised or regulated domain goes beyond LOKF's core classes: the signs a domain vocabulary is due, a LinkML file importing LOKF's, kept in `.lokf/schema/`, named by one `schema` variable in the sidecar's justfile and checked with `lokf validate --schema`, a copy adapted there from a LinkML project's domain schema, the `catalogue.yaml` the sidecar ships for a bundle that federates other bundles, reusing a domain's own schema such as the AI Risk Ontology through `lokf adapt`, the Microsoft 365 identity shape held in reserve, and who raises, decides and applies it."
 genre: explanation
 resource: skills/ktl-curator/references/domain-vocabularies.md
 sources:
@@ -19,8 +19,9 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
-  by: human:noelmcloughlin
-  at: "2026-11-14T13:03:09Z"
+  by: process:ktl-librarian
+  at: "2026-12-26T00:04:05Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 verified:
   - by: human:noelmcloughlin
     at: "2026-11-12T20:37:20Z"
@@ -30,8 +31,10 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-11-14T13:03:09Z"
     revision: "a59f341512edc066c35ae85005e11a47ece3719a"
-stale_after: 2028-11-12
-status: draft
+  - by: human:noelmcloughlin
+    at: "2026-12-26T00:13:17Z"
+    revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+stale_after: 2028-12-26
 ---
 
 # Overview
@@ -54,13 +57,13 @@ The two Obsidian plugins are told the new classes through their *Known LOKF type
 
 When the `lokf` floor moves, or `.lokf/uv.lock` pins another `lokf` release, the pinned `lokf.yaml` is refreshed from the installed package in the same change, and `just lokf-validate` is run again. The preflight's `core` line warns when the copy and the lock differ.
 
-The sidecar already depends on `lokf[build]`, so the LinkML generators are installed and a domain vocabulary costs one file, with nothing new to install. When the classes it needs amount to a model of the domain, that model is worth writing as a domain schema in a project of its own, with lint, tests and a docs site, which the linkml-sidecar skills install beside the bundle or around a schema the repository already holds; their linkml-author skill knows what `lokf validate` expects of a domain vocabulary. From lokf 0.9.0, `convert`, `query`, `serve` and `export` take `--schema` as `validate` does, so the graph names each class and slot the vocabulary declares under its own IRI. A key no schema declares still projects in LOKF's namespace, and from lokf 0.9.0 an undeclared type projects as `lokf:Concept` with the name kept in `schema:additionalType`.
+The sidecar already depends on `lokf[build]`, so the LinkML generators are installed and a domain vocabulary costs one file, with nothing new to install. When the classes it needs amount to a model of the domain, that model is worth writing as a domain schema in a project of its own, with lint, tests and a docs site, which the linkml-sidecar skills install beside the bundle or around a schema the repository already holds; their linkml-author skill knows what `lokf validate` expects of a domain vocabulary. `convert`, `query`, `serve` and `export` take `--schema` as `validate` does, so the graph names each class and slot the vocabulary declares under its own IRI. A key no schema declares still projects in LOKF's namespace, and an undeclared type projects as `lokf:Concept` with the name kept in `schema:additionalType`.
 
-One domain vocabulary ships with the sidecar: `domain.yaml`, in ktl-sidecar's templates, for a bundle whose concepts are other bundles. The curator's `domain-bundle.md` is its page, and ktl-librarian's `references/domain-vocabulary.md` points a domain bundle at both.
+One domain vocabulary ships with the sidecar: `catalogue.yaml`, in ktl-sidecar's templates, for a bundle whose concepts are other bundles. The curator's `domain-bundle.md` is its page, and ktl-librarian's `references/domain-vocabulary.md` points a domain bundle at both.
 
 **When the domain already has a schema**, reuse it rather than re-describe it. For AI governance, the curator's guidance names IBM AI Atlas Nexus's [AI Risk Ontology](https://ibm.github.io/ai-atlas-nexus/ontology/), a LinkML schema covering risks, controls, obligations, taxonomies, incidents and evaluations. It also names [ai-linkmo](https://github.com/noelmcloughlin/ai-linkmo) as a reference implementation over it, with a LOKF sidecar beside it.
 
-A domain vocabulary imports the copy of a published domain schema that `lokf adapt` makes, never the schema itself. LinkML merges every imported name into one namespace without a warning and keeps the last definition, so the schema's own `id`, `type`, `name` or `Person` would replace LOKF's. The copy brings the schema's classes in beside LOKF's, so a concept names a control or an obligation by the identifier the domain already uses. The `adapt` command, from lokf 0.9.0, writes a copy that sits beside `lokf.yaml`: it replaces the schema's identifier and type slots with LOKF's, renames every other shared name while keeping its IRI, and re-roots the schema's top classes on `Concept`. A host may import more than one such copy through a composite domain vocabulary, which the `schema :=` line names and the release attaches as one file with the copies merged in.
+A domain vocabulary imports the copy of a published domain schema that `lokf adapt` makes, never the schema itself. LinkML merges every imported name into one namespace without a warning and keeps the last definition, so the schema's own `id`, `type`, `name` or `Person` would replace LOKF's. The copy brings the schema's classes in beside LOKF's, so a concept names a control or an obligation by the identifier the domain already uses. The `adapt` command writes a copy that sits beside `lokf.yaml`: it replaces the schema's identifier and type slots with LOKF's, renames every other shared name while keeping its IRI, and re-roots the schema's top classes on `Concept`. A host may import more than one such copy through a composite domain vocabulary, which the `schema :=` line names and the release attaches as one file with the copies merged in.
 
 Such a schema usually lacks the bundle's half: who encoded a record, from which edition, who confirmed it, and when to look again. Whether those fields belong on the domain's own records is left to the domain's owners and to OKF as it evolves.
 
@@ -76,7 +79,3 @@ The shape waits for the curator's write path.
 Where a domain vocabulary binds a slot to an external code list (SNOMED CT, for example), neither LOKF's schema nor `lokf validate` checks that the term still exists. `linkml-term-validator` can, as an optional extra gate whose "service unreachable" counts as not passing.
 
 **Roles stay as they are.** The curator raises the question, as a report line and a conversation. The team decides whether a domain vocabulary, a small piece of governed software, is worth owning. The librarian applies it. Until then a misfit concept is still knowledge, just not yet checkable knowledge, since the spec says consumers MUST NOT reject unknown types. It is also still outside what `lokf validate` checks, so the registrar gate stays red.
-
-## Open questions
-
-- 2026-12-24, process:ktl-librarian: this text names `domain.yaml`, `Domain` and `MemberDomain`, which ktl-sidecar's templates now call `catalogue.yaml`, `Catalogue` and `MemberCatalogue`; a person wrote it, so should it say the new names?

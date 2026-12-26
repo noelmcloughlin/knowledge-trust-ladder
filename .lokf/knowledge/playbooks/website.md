@@ -7,8 +7,12 @@ genre: how-to
 resource: website/README.md
 sources:
   - resource: website/README.md
+    id: website-readme-two-parts
+    excerpt: "The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle."
   - resource: website
   - resource: .github/workflows/knowledge-website.yaml
+    id: knowledge-website-cron
+    excerpt: 'cron: "23 5 * * 1" # Mondays at 05:23 UTC'
   - resource: CHANGELOG.md
 dependsOn:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
@@ -18,7 +22,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T02:45:45Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -54,7 +59,7 @@ No setting names any of these, though `site.toml`'s `source` can move where the 
 
 The data is found too: the SQLite databases in `data/`, a database the build makes of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data/`. The site serves them under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser, and a database the build made says how many of its files conform to the schema. `browse` in `site.toml` names a folder to serve in place of `data/`, and `browse = "none"` serves no data.
 
-The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle. The navigation lists both, and a closed part says under its name what it holds. The guide's part lists the quick start under Home: a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names. A repository with none has no such line.
+The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle.[^website-readme-two-parts] The navigation lists both, and a closed part says under its name what it holds. The guide's part lists the quick start under Home: a docs page named `quick-start`, `quickstart` or `getting-started`, or the first heading of one of those names. A repository with none has no such line.
 
 The bundle's part of the navigation and its pages have a colour of their own, and each page of the guide or the bundle names its part above its title.
 
@@ -94,6 +99,9 @@ The two typefaces, Source Serif 4 for headings and Atkinson Hyperlegible Next fo
 
 # How it is published
 
-`knowledge-website.yaml` runs on a push and on a pull request that touch `website/`, `ktl-website/`, `.lokf/`, `knowledge_bundle/`, `README.md`, `SPEC.md`, `docs/`, `.assets/`, `CHANGELOG.md`, `.linkml/`, a schema under `src/*/schema/`, the workflow itself or `knowledge-federation.yaml`. It also runs every Monday at 05:23 UTC, and it can be run by hand. A push builds on the default branch only. A pull request gets the same build, link check included, and no deployment.
+`knowledge-website.yaml` runs on a push and on a pull request that touch `website/`, `ktl-website/`, `.lokf/`, `knowledge_bundle/`, `README.md`, `SPEC.md`, `docs/`, `.assets/`, `CHANGELOG.md`, `.linkml/`, a schema under `src/*/schema/`, the workflow itself or `knowledge-federation.yaml`. It also runs every Monday at 05:23 UTC,[^knowledge-website-cron] and it can be run by hand. A push builds on the default branch only. A pull request gets the same build, link check included, and no deployment.
 
 The workflow has two jobs, for least privilege. `build` checks out the whole history, since the health page's "a source moved" lines come from git. It finds the site's folder, installs `just` when the data is built with it, runs `scripts/build.sh` under a read-only token, and uploads the folder's `dist`. `deploy` runs harden-runner and GitHub's own deploy-pages action, holds the Pages scopes, and warns when a private repository's site is public. It runs for the default branch only, and the scheduled run deploys too, once the repository variable `KNOWLEDGE_WEBSITE_ENABLED` is `true`. Before setting the variable, a maintainer tells Pages once to take its site from Actions, under **Settings > Pages > Source**.
+
+[^website-readme-two-parts]: website/README.md, the paragraph on the site's two parts
+[^knowledge-website-cron]: .github/workflows/knowledge-website.yaml, the `schedule` trigger

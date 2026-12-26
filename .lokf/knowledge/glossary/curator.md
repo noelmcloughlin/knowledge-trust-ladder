@@ -8,6 +8,8 @@ genre: reference
 resource: docs/architecture.md
 sources:
   - resource: docs/architecture.md
+    id: architecture-roles-table-curator
+    excerpt: "[**Curator**](cast/curator.md), *holds the scales*"
   - resource: docs/cast/curator.md
     id: cast-curator.md
     excerpt: "The skill prints a one-screen report first: the health line, what is worth ten minutes today, and the questions that wait. A review session follows only when you say yes. It takes one concept at a time, shows the source before the claim, and records one verb."
@@ -23,7 +25,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/health-line
 generated:
   by: process:ktl-librarian
-  at: "2026-11-13T14:41:35Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "98ec24d0a38840bdb944c624f91bca7df7227abb"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -32,10 +35,12 @@ verified:
 
 # Overview
 
-The architecture page names a role after the museum profession: the **curator** *holds the scales*. Curator is the museum sense, the one who authenticates, weighs provenance and decides what goes on exhibit. It is not the data-management sense, which is the [librarian](librarian.md)'s job.
+The architecture page names a role after the museum profession: the **curator** *holds the scales*.[^architecture-roles-table-curator] Curator is the museum sense, the one who authenticates, weighs provenance and decides what goes on exhibit. It is not the data-management sense, which is the [librarian](librarian.md)'s job.
 
 The curator is always a person. The `ktl-curator` skill is that person's assistant. It prints a one-screen report first, and a review session follows only when the person says yes. The session takes one concept at a time, shows the source before the claim, and records one verb: confirm, send back, correct now, retire or later.[^cast-curator.md] It records judgements a person made, never facts it derived, and it runs a little, regularly ([ktl-curator skill](../playbooks/ktl-curator-skill.md)). In Obsidian, the KTL Curator plugin is the same assistant. The skill and the plugin that carry the name reach no verdict of their own.
 
 A verdict is a `verified` event in that person's name, or a change of `status` or review date, with one line in `log.md`. On a send-back of text that person wrote, `ktl-curator` asks whether to release it to the librarian. On a yes it sets `generated.by` to `process:ktl-curator`, which needs an authenticated id. A concept a person checked against its source reads *confirmed by a person*, the top [trust label](trust-label.md), and the [health line](health-line.md) counts how many do.
 
 [^cast-curator.md]: docs/cast/curator.md, *What a session looks like*
+
+[^architecture-roles-table-curator]: docs/architecture.md, the Curator row of the table of roles

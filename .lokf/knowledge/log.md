@@ -1,7 +1,55 @@
 # Change Log
 
+## 2026-12-26
+
+* **Curation**: human:noelmcloughlin confirmed 1, the SkillWiki explanation, again after its footnote addresses gained angle brackets.
+* **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed.
+* **Curation**: human:noelmcloughlin confirmed none, and cleared the answered note on the ktl-curator skill, which stays a draft.
+* **Curation**: human:noelmcloughlin confirmed 1, the SkillWiki explanation, clearing its note.
+* **Changed**: the SkillWiki explanation limits the recorded author to transitions made through SkillWiki's repository manager, and says `docs/how-it-works.md` describes the first three changes at work. Three claims about SkillWiki's code gained excerpts from the cited commit. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Curation**: human:noelmcloughlin confirmed none, cleared the answered note on the SkillWiki explanation, and sent it back for two sentences that say more than their sources and for three excerpts from SkillWiki's code.
+* **Changed**: the SkillWiki concept cites each of its four changes, the excerpt check, the paper's sentence on autonomy and LOKF's schema with an excerpt, as the curator's note asked. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the WikiSkill concept leaves the month of the reading out of its body, and cites the paper's index rule and ablation figure, the rule on declined items and the retrieval score with excerpts.
+* **Changed**: the docent reports a miss or a disagreement to the librarian, as `docs/three-lines.md` now says, quoted. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the registrar explanation quotes the architecture page on the registrar, the gate and the Obsidian plugins. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the architecture page now sends readers to `docs/context-layer.md` for why bundles federate through domain catalogues; three claims gained excerpts. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the curator term quotes the architecture page's table of roles.
+* **Changed**: the librarian term quotes the architecture page's table of roles.
+* **Changed**: the docent term quotes the skill's opening and the architecture page's table of roles.
+* **Changed**: the health line term quotes the script's format string for its eight counts and the architecture page on the pace.
+* **Changed**: the pen also refuses a `set` or `unset` of `superseded_by` on a retired concept, as `references/patch.md` says, quoted.
+* **Changed**: the docent widens along fifteen typed relations, `superseded_by` among them, and follows a retired concept's label to its successor, as `skills/ktl-docent/SKILL.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: a body also leaves out the release a fact arrived in, and the pen refuses `superseded_by` on a retired concept too, as the skill's references now say, quoted. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the curator playbook leaves out the releases its rules arrived in, as the golden rule on history says, and quotes the review-session page on `--since`. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: Dependabot bumps the action pins in `.github/workflows/` only, and a contributor copies each bump into the templates, as `CONTRIBUTING.md` now says, quoted.
+* **Changed**: the release tools are pinned in `.release/package.json`, commit-analyzer at 14.0.0 and the Conventional Commits preset at 10.4.1, each quoted, and the analyzer's default rules are cited at that version.
+* **Changed**: `.release/package.json` pins commit-analyzer at 14.0.0; the policy quotes the pins, the analyzer's default rules and the preset's header pattern. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the federation build belongs to a domain catalogue, as `docs/federation.md` now says; PyPI lists lokf 0.12.0; the schema floor and the `rust-just` pin are quoted.
+* **Changed**: the sidecar's catalogue requires a ruleset on the `knowledge-run-records` branch and lists the `KNOWLEDGE_LIBRARIAN_DAY` variable, both quoted.
+* **Changed**: the specification concept quotes section 6 on the eighteen conventions and the five stricter than the format.
+* **Changed**: the security policy quotes `SECURITY.md` on the templates it counts and the contract's word budgets. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the website playbook quotes the README on the site's two parts and the workflow's Monday schedule. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the uses explanation quotes the page's line on the three questions.
+* **Changed**: the hidden-folder explanation quotes the sidecar skill, the Obsidian page and the portability page on the doorway and on syncing. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Curation**: human:noelmcloughlin confirmed 1, the domain vocabularies explanation, clearing its note, and sent back 1: the SkillWiki explanation, for a footnote and an excerpt on each of four claims.
+* **Changed**: the SkillWiki explanation says what the reading changed and what the excerpt check does, without the month or the LOKF release, as golden rule 6 keeps history out of a body. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the domain vocabularies explanation names `catalogue.yaml`, as ktl-sidecar's templates and the curator's `references/domain-vocabularies.md` do, and states three lokf features without the release they arrived in. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the curator playbook names `catalogue.yaml`, `Catalogue` and `MemberCatalogue`, gives the queue's full order and the fifteen relation fields as `references/trust-fields.md` does, says Retire writes `superseded_by` as `references/review-session.md` does, and drops the toolkit release from the Revision paragraph. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Curation**: human:noelmcloughlin confirmed none, cleared the notes on 3 concepts (three lines of defence, the pen retelling and the trust label term), and sent back 3: the SkillWiki explanation, and the domain vocabularies explanation and the ktl-curator skill, both released to the librarian. A release mention came back in all three; the librarian's golden rule 6 now keeps the release a fact arrived in out of a body.
+
 ## 2026-12-25
 
+* **Changed**: the trust label term cites OKF 0.3 section 5, as `references/trust-fields.md` does, and no longer dates `revised.at` to a LOKF release. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Curation**: human:noelmcloughlin confirmed none, cleared the notes on 4 concepts the librarian re-derived from them (the threat model, the ktl-librarian skill, the ktl-sidecar skill and knowledge sources), and sent back 1: the trust label term, on two points, a stale LOKF 0.9.0 mention and OKF v0.2 where its source cites OKF 0.3. A stale release mention came back for the second time today, after the ktl-librarian skill's.
+* **Changed**: the librarian playbook says a list item that changes in one source sends the run through the bundle too, as step 4 of `skills/ktl-librarian/SKILL.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the trust label term no longer dates an event's `revision` to lokf 0.9.0, which `references/trust-fields.md` does not do. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Question**: the domain vocabularies explanation dates three features to lokf 0.9.0, which its sources no longer do; the text is a person's, so it waits for the curator.
+* **Question**: the curator playbook dates `revision` to lokf 0.9.0 and leaves it out on an older toolkit, which `references/review-session.md` no longer says; the text is a person's, so it waits for the curator.
+* **Changed**: the threat model says that `keep` commits the run record to the branch `knowledge-run-records` and opens no pull request, that the sync's read-only `lock` job runs `uv lock` while `publish` runs no uv, and that `publish` also takes the README's link to LOKF's schema, as `docs/threat-model.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the sidecar playbook says that the sync points the link to LOKF's schema in `.lokf/README.md` at the `lokf` floor, and that the `lock` job's checks take that one list item, as `references/automation.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the source map's two website rows name the three files check 11w leaves to each host, `site.toml`, `README.md` and `assets/css/custom.css`, as `scripts/validate-repository.sh` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the librarian playbook says the pen has ten operations, as `references/patch.md` lists them, and drops four mentions of lokf 0.8.0 and 0.9.0 that the skill no longer makes. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin sent back 4 concepts, confirmed none: the threat model (three points), the ktl-sidecar skill (one), knowledge sources (one) and the ktl-librarian skill (two). The same miss came up twice: the threat model and the ktl-sidecar skill both leave the README's link to LOKF's schema out of what the sync's `lock` and `publish` jobs accept, a sign the librarian's instructions need a look.
 * **Changed**: the context layer explanation names a federation of domain catalogues and the pages' new headings, as `docs/context-layer.md`, `docs/federation.md` and `docs/context-layer-technology.md` now title them.
 * **Changed**: the context layer term's footnote names the heading `docs/context-layer.md` now gives its section, and the paragraph by its opening words.
