@@ -2515,7 +2515,7 @@ def pinned(root, name, *front, resource="README.md"):
 
 
 def test_repin_writes_another_revision_on_the_run_s_own_records_and_nothing_else(ka):
-    """A squash replaces the commit a concept pinned, and the gate refuses the pin. A patch would repair it, and would stamp a day and end a person's confirmation for a source that is the same."""
+    """A squash replaces the commit a concept pinned, and the gate refuses the pin. A patch would repair it, and would stamp a day and end a person's confirmation for a source that is the same. A record that a refresh left with no pin takes a first one the same way."""
     kb = kb_of(ka)
     git = Git(ka)
     git.init()
@@ -2572,8 +2572,14 @@ def test_repin_writes_another_revision_on_the_run_s_own_records_and_nothing_else
     assert f'revision: "{changed}"' in read(kb / "playbooks" / "lost.md")
 
     pinned(ka, "persons", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', "verified:", "  - by: human:ada", '    at: "2026-02-02T00:00:00Z"', f'    revision: "{first}"')
-    refuses(ka, repin(changed, "playbooks/persons.md"), "a repin of a person's event",
-            "playbooks/persons.md: no record of process:ktl-librarian here carries a revision, so there is nothing to repin; a person's event is that person's to change, through ktl-curator")
+    result = applies(ka, repin(changed, "playbooks/persons.md"))
+    text = read(kb / "playbooks" / "persons.md")
+    assert text.count(f'revision: "{changed}"') == 1 and text.index(f'revision: "{changed}"') < text.index("verified:") and f'    revision: "{first}"' in text, f"a first pin goes on the run's own record, and the person's event keeps its own: {text}"
+    assert "did not compare" not in result.out, result.out
+    refuses(ka, repin(changed, "playbooks/persons.md"), "a repin to the pin every record of the run holds", f"playbooks/persons.md: the revision is {changed} already, so repin changes nothing")
+    pinned(ka, "theirs", "generated:", "  by: process:other", '  at: "2026-01-01T00:00:00Z"', "verified:", "  - by: human:ada", '    at: "2026-02-02T00:00:00Z"', f'    revision: "{first}"')
+    refuses(ka, repin(changed, "playbooks/theirs.md"), "a repin where the run's actor has no record",
+            "playbooks/theirs.md: no record of process:ktl-librarian here, so there is nothing to pin; a person's event is that person's to change, through ktl-curator")
     pinned(ka, "remote", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', "  revision: 'W/\"86d3\"'", resource="https://acme.example/spec")
     refuses(ka, repin(changed, "playbooks/remote.md"), "a repin of a source outside the repository", "playbooks/remote.md: repin is for a concept whose resource is a file or a folder of the repository")
     pinned(ka, "folder", "generated:", "  by: process:ktl-librarian", '  at: "2026-01-01T00:00:00Z"', f'  revision: "{head}"', resource="docs/")
