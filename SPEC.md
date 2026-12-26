@@ -254,7 +254,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 15. Every concept names where it came from: a top-level `resource`, or a `sources` list with an entry.
 
-16. A footnote joins a claim to a source. Each footnote in a body uses the `id` of one of the concept's `sources` entries, and each id is cited and defined. Its definition line holds that entry's `resource`. Across the bundle one id is one source node: it names one resource and at most one excerpt. An id holds what rule 8 allows in a path segment.
+16. A footnote joins a claim to a source. Each footnote in a body uses the `id` of one of the concept's `sources` entries, and each id is cited and defined. Its definition line holds that entry's `resource`. Within a concept one id is one source node: it names one resource and at most one excerpt. An id holds what rule 8 allows in a path segment.
 
 17. A logged write has a file behind it: each `**Added**` and `**Deprecation**` bullet in log.md names a concept the bundle holds. The rule reads the bullets added since `--since <commit>`, or without it those under the newest day heading. A `**Removal**` bullet under the same or a newer day that names the same concept excuses one.
 
@@ -335,9 +335,9 @@ A program reports the labels below. It computes each one on every read and does 
 | Status *value* | a `status` other than `draft`, `stable` and `deprecated`. A value of one word, of at most 40 letters, digits, `.`, `_` and `-`, is shown, and another reads *status that does not read*. OKF 0.3 reads the concept as not stable. The rung stays | `status` | `schema:creativeWorkStatus` |
 | Edited since a person last confirmed it | `generated.at`, or a later `revised.at`, later than the latest `human:` `verified[].at` | `generated`, `revised`, `verified` | `prov:wasGeneratedBy` -> `prov:endedAtTime` |
 | A source moved since the confirmation | the source's last commit comes after the commit that recorded the latest `human:` event. The concept's `resource` is compared with the commit that event's `revision` names instead, when this history holds it, or with the `sha256:` digest that `revision` gives. A source that is gone has moved, and so has one with an uncommitted edit the concept does not share. The concept's own body counts too, as *its own body*, when it says something other than the commit of that event held. A concept edited since its confirmation is not listed, and a URL is never compared | `resource`, `sources[].resource` + git history | - |
-| Past its review date | `stale_after` <= today, the date in UTC, or a `stale_after` that does not read as a date, which is shown as written | `stale_after` | `schema:expires` |
+| Past its review date | `stale_after` <= now, as an instant in UTC, or a `stale_after` that does not read as a date, which is shown as written | `stale_after` | `schema:expires` |
 | A reader disputed this | a waiting `**Disagreement**` in `.lokf/feedback.md` names the concept right after the kind; the newest day is shown. Never on a retired concept | `.lokf/feedback.md` | - |
-| Due soon | today < `stale_after` <= today + 30 days | `stale_after` | same |
+| Due soon | now < `stale_after`, and its day <= today + 30 days | `stale_after` | same |
 | *N* other concepts rely on this | count of other concepts whose typed relations target this concept's `id`, each counted once; a retired concept counts for none and is counted for none | the fifteen relation fields + `relations[].target` + a domain vocabulary's own slots | various |
 | Derived from a concept edited since its confirmation | a `derivedFrom` target, in the field or in `relations[]`, was last edited later than this concept's latest `human:` event. Only a concept confirmed by a person and not edited since is listed, and never for a retired target | `derivedFrom`, `relations`, `generated`, `verified` | `prov:wasDerivedFrom` |
 | Doesn't fit the known vocabulary | a `type` that is neither one of LOKF's core classes nor a class of the host's domain vocabulary; or a `status` other than `draft`, `stable` and `deprecated` | `type`, `status` | `@type` |
@@ -392,7 +392,7 @@ This section is informative, not normative. [The threat model](docs/threat-model
 
 ## 10. Conformance
 
-- **A bundle** conforms when the gate's two checks pass on it: `lokf validate --check-refs --check-excerpts --shacl`, with the bundle's domain vocabulary where it has one, and `knowledge-conventions.sh --strict`. On a pull request the second check is given the base and the last commit, as section 6 says.
+- **A bundle** conforms when the gate's two checks pass on it: `lokf validate --check-refs --check-excerpts --check-ids --shacl`, with the bundle's domain vocabulary where it has one, and `knowledge-conventions.sh --strict`. On a pull request the second check is given the base and the last commit, as section 6 says.
 
 - **A program that writes a bundle** conforms when it writes only the records that section 5 gives it, and does not change or remove a person's record.
 

@@ -80,8 +80,8 @@
 #      `sources` list with an entry.
 #  16. A footnote joins a claim to a source. Each footnote in a body uses the
 #      `id` of one of the concept's `sources` entries, and each id is cited
-#      and defined. Its definition line holds that entry's `resource`. Across
-#      the bundle one id is one source node: it names one resource and at most
+#      and defined. Its definition line holds that entry's `resource`. Within
+#      a concept one id is one source node: it names one resource and at most
 #      one excerpt. An id holds what rule 8 allows in a path segment.
 #  17. A logged write has a file behind it: each `**Added**` and
 #      `**Deprecation**` bullet in log.md names a concept the bundle holds. The

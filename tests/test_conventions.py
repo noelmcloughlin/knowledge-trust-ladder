@@ -336,7 +336,8 @@ def findings(tmp_path_factory) -> str:
     # Rule 16: a footnote whose label no id matches, a cited id with no
     # definition line, a definition that lacks its resource, an id no footnote
     # cites, an id with an upper-case letter, and one id naming two resources
-    # in two concepts. A concept whose footnotes are all in order, one of them
+    # or two passages in one concept. Two concepts may give one id to
+    # different resources or passages. A concept whose footnotes are all in order, one of them
     # quoting its resource inside backticks, must pass, and so must one whose
     # only footnote marks sit in a code fence and a code span.
     pin = "  - id: pin\n    resource: pinned.md\n"
@@ -349,8 +350,10 @@ def findings(tmp_path_factory) -> str:
     sourced(x, "fn-two-a", "  - id: shared\n    resource: pinned.md\n", "A claim.[^shared]\n\n[^shared]: pinned.md, line 1")
     sourced(x, "fn-two-b", "  - id: shared\n    resource: https://example.invalid/other\n", "A claim.[^shared]\n\n[^shared]: https://example.invalid/other, section 2")
     quoted = "  - id: {id}\n    resource: pinned.md\n    excerpt: {q}\n"
-    for name, label, quote in (("fn-quote-a", "quoted", "line one"), ("fn-quote-b", "quoted", "line two"), ("fn-same-a", "same", "line one"), ("fn-same-b", "same", "line one")):
+    for name, label, quote in (("fn-quote-a", "apart", "line one"), ("fn-quote-b", "apart", "line two"), ("fn-same-a", "same", "line one"), ("fn-same-b", "same", "line one")):
         sourced(x, name, quoted.format(id=label, q=quote), f"A claim.[^{label}]\n\n[^{label}]: pinned.md, line 1")
+    sourced(x, "fn-two-in-one", "  - id: twice\n    resource: pinned.md\n  - id: twice\n    resource: https://example.invalid/other\n", "A claim.[^twice]\n\n[^twice]: pinned.md, line 1")
+    sourced(x, "fn-quote-in-one", quoted.format(id="quoted", q="line one") + quoted.format(id="quoted", q="line two"), "A claim.[^quoted]\n\n[^quoted]: pinned.md, line 1")
     sourced(x, "fn-ok", pin + other, "A claim.[^pin] Another.[^other]\n\n[^pin]: `pinned.md`, line 1\n[^other]: https://example.invalid/other, section 2")
     sourced(x, "fn-code", "  - resource: pinned.md\n", "Write `[^id]` after the claim.\n\n```markdown\nA claim.[^example]\n\n[^example]: docs/x.md, line 1\n```")
     return bash(CONVENTIONS, k).out
@@ -413,13 +416,15 @@ REPORTED = [
     "fn-noresource.md: footnote definition [^pin] does not quote its resource pinned.md",
     "fn-uncited.md: sources[].id pin is cited by no footnote",
     'fn-upper.md: sources[].id "Pin" is not lowercase',
-    "id shared names more than one resource",
-    "id quoted carries more than one excerpt",
+    "fn-two-in-one.md: sources[].id twice names more than one resource",
+    "fn-quote-in-one.md: sources[].id quoted carries more than one excerpt",
 ]
 
 
-def test_rule_16_lets_concepts_share_an_id_for_the_same_passage(findings):
-    assert "id same carries" not in findings, f"rule 16 refused two concepts that quote one passage under one id:\n{findings}"
+def test_rule_16_lets_concepts_share_an_id(findings):
+    """lokf names a source's node `<concept IRI>#<id>`, so an id is local to its concept: two concepts may give one id to one passage, to two passages or to two resources."""
+    for label in ("same", "apart", "shared"):
+        assert f"sources[].id {label} names" not in findings and f"sources[].id {label} carries" not in findings, f"rule 16 refused two concepts that share the id {label}:\n{findings}"
 
 
 @pytest.mark.parametrize("want", REPORTED, ids=lambda w: w.pattern if isinstance(w, re.Pattern) else w)

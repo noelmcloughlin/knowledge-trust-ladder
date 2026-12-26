@@ -51,9 +51,10 @@
 #                                deprecated: OKF 0.3 (5.4) reads such a concept
 #                                as not stable. A value of one word is shown,
 #                                and another reads `status that does not read`
-#   past its review date         `stale_after` is today or earlier, or does
+#   past its review date         `stale_after` is now or earlier, or does
 #                                not read as a date, which is then shown as
-#                                written
+#                                written. A date with no time is that day
+#                                at 00:00 in UTC
 #   a reader disputed this       a reader's Disagreement that names the
 #                                concept waits in .lokf/feedback.md
 #   retired                      `status: deprecated`; no other label applies,
@@ -207,7 +208,8 @@ root="$(cd "$root" 2>/dev/null && pwd -P)" || { echo "no such directory: $root" 
 bundle="$root/.lokf/knowledge"
 [ -f "$bundle/index.md" ] || { echo "no bundle at $bundle - nothing to report on; ktl-sidecar can create one" >&2; exit 2; }
 
-today="$(date -u +%Y-%m-%d)"
+now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+today="${now%%T*}"
 have_git=0
 if command -v git >/dev/null 2>&1 && git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then have_git=1; fi
 # The bundle's real folder, since git names a concept by it and never through
@@ -574,9 +576,9 @@ function finish() {
     if (gen_at == "" || eat[i] >= gen_at) cn++
   }
   if (nochange) { hn = 0; cn = 0 }
-  # A review date is read by its day, in UTC where the value carries an
-  # offset. The specification makes a concept stale from that instant on,
-  # and LOKF types stale_after as a datetime. A value that does not read as
+  # A review date is an instant in UTC, as OKF 0.3 (5.5) and lokf read it,
+  # and a concept is stale from that instant on. A date with no time is that
+  # day at 00:00, and stays a day here. A value that does not read as
   # a date, a day the calendar lacks included, stays as written, and the
   # labels count it as past, since OKF 0.3 never reads it as fresh. Its round
   # brackets become spaces, so that it cannot pass for the path of a concept
@@ -584,7 +586,7 @@ function finish() {
   # a date where the value did not, so it is shown in quotes and stays
   # unread. A null or empty value is not a review date.
   st = norm(stale)
-  if (st != "" && real(st)) st = substr(st, 1, 10)
+  if (st != "" && real(st)) { if (substr(st, 11) == "T00:00:00Z") st = substr(st, 1, 10) }
   else if (blank(staleraw)) st = ""
   else { st = stale; gsub(/[\t()]/, " ", st); gsub(/  +/, " ", st); if (st ~ /[^ ]/) { sub(/^ /, "", st); sub(/ $/, "", st) }; if (norm(st) != "") st = "\"" st "\"" }
   human_full = human_rev
@@ -603,7 +605,7 @@ function finish() {
   for (i = 2; i <= hm; i++) { k = hum[i]; j = i - 1; while (j > 0 && eat[hum[j]] > eat[k]) { hum[j + 1] = hum[j]; j-- } hum[j + 1] = k }
   for (i = 1; i <= hm; i++) chk[hum[i]] = (i == 1 ? "first" : (eby[hum[i]] == eby[hum[1]] ? "same-person" : "second-person"))
   for (i = 2; i <= vn; i++) { k = ord[i]; j = i - 1; while (j > 0 && shown[ord[j]] > shown[k]) { ord[j + 1] = ord[j]; j-- } ord[j + 1] = k }
-  head = "V\t" cell(path) "\t" cell(ctype) "\t" cell(status) "\t" cell(st != "" ? st : stale) "\t" cell(topres != "" ? topres : firstres) "\t"
+  head = "V\t" cell(path) "\t" cell(ctype) "\t" cell(status) "\t" cell(st != "" ? rfc3339(st) : stale) "\t" cell(topres != "" ? topres : firstres) "\t"
   if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? rfc3339(made_at) : made_raw) "\t" cell(made_rev) "\t"
   for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(eat[k] != "" ? rfc3339(eat[k]) : eraw[k]) "\t" cell(erev[k]) "\t" chk[k] }
   if (!hasgen && vn == 0) print head "\t\t\t\t"
@@ -1251,16 +1253,19 @@ function day(t) { return substr(t, 1, 10) }
 # A time of a C line, in the shape RFC 3339 gives it: knowledge-report.sh
 # writes the digits of a fraction of a second after the Z, so times sort.
 function stamp(t,  f) { if (t !~ /Z[0-9]+$/) return t; f = t; sub(/^[^Z]*Z/, "", f); return substr(t, 1, 19) "." f "Z" }
-# A review date that does not read as a day of the calendar is never fresh
+# A review date is a day, or an instant in UTC as knowledge-report.sh
+# writes one. One that does not read as a day of the calendar is never fresh
 # (OKF 0.3, 5.5).
 function dated(t,  y, m, d, n) {
-  if (t !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return 0
+  if (t !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9](T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z[0-9]*)?$/) return 0
   y = substr(t, 1, 4) + 0; m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0
   n = (m == 2) ? ((y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 29 : 28) : ((m == 4 || m == 6 || m == 9 || m == 11) ? 30 : 31)
   return m >= 1 && m <= 12 && d >= 1 && d <= n
 }
-function due() { return $5 != "" && (!dated($5) || $5 <= today) }
-function review() { return dated($5) ? $5 : $5 ", which does not read as a date" }
+# A concept is past its review date from the instant the date names, and a
+# day is its first instant. The label shows the day.
+function due() { return $5 != "" && (!dated($5) || (length($5) == 10 ? $5 "T00:00:00Z" : $5) <= now) }
+function review() { return dated($5) ? day($5) : $5 ", which does not read as a date" }
 function edited() { return $9 > 0 && $7 != "" && $8 != "" && $7 > $8 }
 # The rung a concept stands on, which every label, count and sample starts from.
 function rung() { if ($4 == "deprecated") return "retired"; if (edited()) return "edited"; if ($9 > 0) return "person"; if ($10 > 0) return "automation"; return "none" }
@@ -1314,7 +1319,7 @@ function label(  s, r, o) {
 }'
 
 health() {  # [<the count of concepts not tied to a signed commit>]
-  printf '%s\n' "$all" | awk -F'\t' -v today="$today" -v unsigned="${1:-}" "$label_fn"'
+  printf '%s\n' "$all" | awk -F'\t' -v today="$today" -v now="$now" -v unsigned="${1:-}" "$label_fn"'
   $1 != "C" { next }
   { n++; r = rung() }
   r == "retired" { retired++; next }
@@ -1460,7 +1465,7 @@ disputed() {
 }
 
 labels() {  # [<path>...]
-  { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v want="$*" -v dir="$bundle" "$label_fn"'
+  { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v now="$now" -v want="$*" -v dir="$bundle" "$label_fn"'
   BEGIN { nw = split(want, w, " "); for (i = 1; i <= nw; i++) pick[w[i]] = 1 }
   $1 == "S" { if (!($2 in after)) after[$2] = $3; next }
   $1 == "G" { if (!($2 in disp)) disp[$2] = $3; next }
@@ -1476,7 +1481,7 @@ labels() {  # [<path>...]
 # Each line names the retired concept, its successor and the label of the
 # successor, as `labels` prints it.
 unconfirmed_successors() {
-  { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v dir="$bundle" "$label_fn"'
+  { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v now="$now" -v dir="$bundle" "$label_fn"'
   function full(p,  s) {  # the label `labels` prints for the concept at row p
     $0 = row[p]; s = label()
     if ($4 == "deprecated" && (p in after) && after[p] != p && nameable(after[p])) s = s ", replaced by " after[p]
@@ -1591,7 +1596,7 @@ repeats() {  # concepts the ledger names more than once: readers keep asking abo
 ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
   local base
   base="$(bundle_base)"
-  { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v base="$base" "$label_fn$resolve_fn"'
+  { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v now="$now" -v base="$base" "$label_fn$resolve_fn"'
   function jdn(d,  y, m, a) { y = substr(d, 1, 4) + 0; m = substr(d, 6, 2) + 0; a = int((14 - m) / 12); y += 4800 - a; m += 12 * a - 3
     return substr(d, 9, 2) + int((153 * m + 2) / 5) + 365 * y + int(y / 4) - int(y / 100) + int(y / 400) - 32045 }
   function also(s, t) { return s == "" ? t : s "; " t }
@@ -1658,7 +1663,7 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
       td = jdn(today)
       for (i = 1; i <= nc; i++) {
         p = order[i]; if (!(p in live)) continue; $0 = row[p]
-        if (dated($5) && $5 > today && jdn($5) - td <= 30) { ns++; soon = soon "- " p " (" $5 ")\n" }
+        if (dated($5) && !due() && jdn($5) - td <= 30) { ns++; soon = soon "- " p " (" day($5) ")\n" }
       }
       section("Due soon, a review date within 30 days", ns, soon)
       for (k = 1; k <= nd; k++) {

@@ -1275,57 +1275,31 @@ class Bundle:
         return findings
 
     def source_findings(self) -> list:
-        """Rule 16 across the bundle, for the `sources` entries this patch adds or changes: one id names one resource and one excerpt.
+        """Rule 16 within each concept this patch writes: one `sources` id names one resource and at most one excerpt.
 
-        A clash the patch did not make is left to the gate.
+        lokf names a source's node `<concept IRI>#<id>`, so an id is local
+        to its concept, and two concepts may give one id to different
+        sources. A clash the patch did not make is left to the gate.
         """
-        def entries(fm) -> set:
+        def entries(fm) -> list:
             found = fm.get("sources") if isinstance(fm, dict) else None
             found = [found] if isinstance(found, dict) else found if isinstance(found, list) else []
-            return {(str(e["id"]), material(e.get("resource")), e.get("excerpt") if isinstance(e.get("excerpt"), str) else None)
-                    for e in found if isinstance(e, dict) and e.get("id") is not None}
+            return [(str(e["id"]), material(e.get("resource")), e.get("excerpt") if isinstance(e.get("excerpt"), str) else None)
+                    for e in found if isinstance(e, dict) and e.get("id") is not None]
 
-        added = {path: entries(c.fm) - entries(getattr(c, "fm_read", {})) for path, c in self.concepts.items() if c.touched and not c.deleted}
-        added = {path: found for path, found in added.items() if found}
-        if not added:
-            return []
-        uses: dict = {}
-        for path, fm in self.standing().items():
-            for label, resource, excerpt in entries(fm):
-                uses.setdefault(label, []).append((path, resource, excerpt))
         findings = []
-        for path, found in sorted(added.items()):
-            for label, resource, excerpt in sorted(found, key=str):
-                for other, theirs, quoted in sorted(uses.get(label, []), key=str):
-                    if other == path:
-                        continue
-                    if theirs != resource:
-                        findings.append(f"{path}: sources id {label} names {resource} here and {theirs} in {other}; one id names one resource across the bundle, so give this entry an id of its own and use it in the footnote")
-                    elif excerpt is not None and quoted is not None and quoted != excerpt:
-                        findings.append(f"{path}: sources id {label} quotes another passage in {other}; one id is one source node across the bundle, which holds one excerpt, so give this entry an id named after its passage and use it in the footnote")
-                    else:
-                        continue
-                    break
-        return findings
-
-    def standing(self) -> dict:
-        """Each concept's frontmatter as the bundle would hold it after this patch, by path."""
-        standing = {}
-        for file in sorted(self.knowledge.rglob("*.md")):
-            path = file.relative_to(self.knowledge).as_posix()
-            if path in self.concepts or file.name in NOT_CONCEPTS or path == ROOT_MAP or hidden(path):
+        for path, c in sorted(self.concepts.items()):
+            if not c.touched or c.deleted:
                 continue
-            try:
-                split = split_frontmatter(file.read_text(encoding="utf-8"))
-                fm = read_yaml(split[0]) if split else None
-            except (OSError, UnicodeDecodeError, yaml.YAMLError):
-                continue  # a concept this script cannot read is refused when an operation names it
-            if isinstance(fm, dict):
-                standing[path] = fm
-        for path, c in self.concepts.items():
-            if not c.deleted:
-                standing[path] = c.fm
-        return standing
+            now, before = entries(c.fm), set(entries(getattr(c, "fm_read", {})))
+            for label in sorted({entry[0] for entry in now if entry not in before}):
+                resources = list(dict.fromkeys(str(resource) for name, resource, _ in now if name == label))
+                excerpts = list(dict.fromkeys(excerpt for name, _, excerpt in now if name == label and excerpt is not None))
+                if len(resources) > 1:
+                    findings.append(f"{path}: sources id {label} names {resources[0]} and {resources[1]}; one id names one resource in a concept, so give each resource an id of its own and use it in the footnotes")
+                elif len(excerpts) > 1:
+                    findings.append(f"{path}: sources id {label} quotes more than one passage; one id is one source node, which holds one excerpt, so give each other passage an id named after it")
+        return findings
 
     # ---- index, log, feedback -------------------------------------------
     def index_text(self, file: Path, default: str) -> str:

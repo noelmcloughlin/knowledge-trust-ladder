@@ -58,7 +58,7 @@ A docent guides visitors through an exhibition. This skill guides an agent throu
 | Nobody has checked this yet | no current event |
 | Still a draft / Reopened | `status: draft` with no `human:` `verified` event / with one: say the confirmation first, then when it was reopened, by whom, and how many questions wait |
 | Edited since a person last confirmed it | edited after the latest `human:` event |
-| Past its review date | `stale_after` is today or earlier, or unreadable |
+| Past its review date | `stale_after` is now or earlier, or unreadable |
 | Retired | `status: deprecated` |
 
 `knowledge-report.sh labels` applies this table and prints one line per concept, in the shape of the footer below, so two readers of one concept print one label. Quote its line. The table is what it applies, and what to apply by hand where the script is missing.

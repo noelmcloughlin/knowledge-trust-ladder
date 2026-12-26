@@ -92,7 +92,7 @@ RELATED_START, RELATED_END = "<!-- lokf:related -->", "<!-- /lokf:related -->"
 # it as an option.
 COMMIT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/~^-]*")
 # Rule 16's shape for a `sources[].id`: what rule 8 allows in a path segment,
-# since the id becomes the IRI of the source's node under the bundle base.
+# since the id becomes the fragment of the source's node under its concept.
 SOURCE_ID = re.compile(r"[a-z0-9][a-z0-9._-]*")
 # A frontmatter delimiter as LOKF section 5 reads one.
 LOKF_DELIMITER = re.compile(r"---[ \t]*")
@@ -634,8 +634,7 @@ def verdict_edits(bundle: Path, since: str, head: str = "HEAD") -> list[str]:
     return findings
 
 
-def footnotes(path: Path, frontmatter: dict, body: str, source_ids: dict[str, dict[str, list[Path]]],
-              source_quotes: dict[str, dict[str, list[Path]]]) -> list[str]:
+def footnotes(path: Path, frontmatter: dict, body: str) -> list[str]:
     """Rule 16: each footnote in the body joins a claim to one of the concept's `sources` entries, by that entry's `id`.
 
     A reference `[^label]` and a definition line `[^label]: text` each use
@@ -645,14 +644,17 @@ def footnotes(path: Path, frontmatter: dict, body: str, source_ids: dict[str, di
     the footnote cannot drift from its entry. A footnote mark in a code
     fence or a code span is an example, not a reference. OKF v0.2 section
     5.1 says a footnote whose label equals `id` attributes the claim to that
-    entry. Each id is recorded in `source_ids` with its resource, and in
-    `source_quotes` with its excerpt, for the checks across the bundle in
-    main: one id names one resource and one excerpt.
+    entry. Within the concept one id names one resource and at most one
+    excerpt: lokf names the source's node `<concept IRI>#<id>`, so two
+    entries with one id are one node, and LOKF's SHACL shapes allow a node
+    one excerpt. Two concepts may use the same id for different sources.
     """
     findings: list[str] = []
     sources = frontmatter.get("sources")
     entries = [sources] if isinstance(sources, dict) else sources if isinstance(sources, list) else []
     ids: dict[str, str] = {}
+    materials: dict[str, list[str]] = {}
+    quotes: dict[str, list[str]] = {}
     for entry in entries:
         if not isinstance(entry, dict) or entry.get("id") is None:
             continue
@@ -662,15 +664,30 @@ def footnotes(path: Path, frontmatter: dict, body: str, source_ids: dict[str, di
         if not SOURCE_ID.fullmatch(label):
             findings.append(
                 f"{path}: sources[].id {json.dumps(label)} is not lowercase a-z, 0-9, '.', '_', '-' - "
-                "the id mints the source's node under the bundle base, so write it as rule 8 has a path written"
+                "the id mints the source's node under its concept, so write it as rule 8 has a path written"
             )
         ids.setdefault(label, resource)
         # One material however it is written: `./docs/a.md` and `docs/a.md`
         # are one resource, as rule 18 reads them.
-        source_ids.setdefault(label, {}).setdefault(same_material(resource) or resource, []).append(path)
+        material = same_material(resource) or resource
+        if material not in materials.setdefault(label, []):
+            materials[label].append(material)
         # Compared as lokf compares them: the exact text, and only where given.
-        if isinstance(entry.get("excerpt"), str):
-            source_quotes.setdefault(label, {}).setdefault(entry["excerpt"], []).append(path)
+        if isinstance(entry.get("excerpt"), str) and entry["excerpt"] not in quotes.setdefault(label, []):
+            quotes[label].append(entry["excerpt"])
+    for label, named in sorted(materials.items()):
+        if len(named) > 1:
+            findings.append(
+                f"{path}: sources[].id {label} names more than one resource: {'; '.join(m or '(no resource)' for m in named)} - "
+                "one id names one resource in a concept, since the id mints one source node; give each resource an id of its own"
+            )
+    for label, quoted in sorted(quotes.items()):
+        if len(quoted) > 1:
+            shown = "; ".join(json.dumps(q[:40] + ("..." if len(q) > 40 else "")) for q in quoted)
+            findings.append(
+                f"{path}: sources[].id {label} carries more than one excerpt: {shown} - "
+                "one id is one source node, which holds one excerpt; give each other passage an id of its own"
+            )
     referenced: set[str] = set()
     defined: dict[str, str] = {}
     fenced = False
@@ -824,8 +841,6 @@ def check_file(
     ids: dict[str, list[Path]],
     entries: dict[Path, tuple[str, str]],
     titles: set[str],
-    source_ids: dict[str, dict[str, list[Path]]],
-    source_quotes: dict[str, dict[str, list[Path]]],
 ) -> list[str]:
     findings: list[str] = []
     raw = path.read_bytes()
@@ -966,7 +981,7 @@ def check_file(
         )
 
     # 16. each footnote joins a claim to a `sources` entry by its id.
-    findings.extend(footnotes(path, frontmatter, body, source_ids, source_quotes))
+    findings.extend(footnotes(path, frontmatter, body))
 
     return findings
 
@@ -989,8 +1004,6 @@ def main(argv: list[str]) -> int:
     ids: dict[str, list[Path]] = {}
     entries: dict[Path, tuple[str, str]] = {}
     titles: set[str] = set()
-    source_ids: dict[str, dict[str, list[Path]]] = {}
-    source_quotes: dict[str, dict[str, list[Path]]] = {}
     # 9. the toolkit reads a link as the file it points at, and the gates read
     #    it as the path it names, so its events would go unseen.
     for path in sorted(bundle.rglob("*")):
@@ -1002,7 +1015,7 @@ def main(argv: list[str]) -> int:
             continue
         if hidden(path, bundle) or reserved(path, bundle):
             continue
-        findings.extend(check_file(path, bundle, ids, entries, titles, source_ids, source_quotes))
+        findings.extend(check_file(path, bundle, ids, entries, titles))
 
     # 12. an index bullet that names a concept says what the concept says.
     #     ktl-docent chooses what to open from the bullets alone, so a bullet
@@ -1025,27 +1038,6 @@ def main(argv: list[str]) -> int:
             findings.append(
                 f"id {concept_id} is declared by more than one file: {files}- "
                 "a sync conflict copy or a pasted duplicate; keep one"
-            )
-
-    # 16. across the bundle, one id names one resource. Under LOKF's published
-    #     context a Source id, resolved against the bundle base, becomes the
-    #     IRI of the source's node, so one id for two resources merges them
-    #     into one RDF node, and a query then credits each claim to both.
-    for label, by_resource in sorted(source_ids.items()):
-        if len(by_resource) > 1:
-            where = "; ".join(f"{resource or '(no resource)'} in {' '.join(str(p) for p in paths)}" for resource, paths in by_resource.items())
-            findings.append(
-                f"id {label} names more than one resource: {where} - "
-                "one id names one resource across the bundle, since the id mints one source node under the bundle base"
-            )
-    # ... and one excerpt: the node holds every excerpt given under its id,
-    #     and LOKF's SHACL shapes allow it one (LOKF 0.10.0, section 9).
-    for label, by_quote in sorted(source_quotes.items()):
-        if len(by_quote) > 1:
-            where = "; ".join(f"{json.dumps(quote[:40] + ('...' if len(quote) > 40 else ''))} in {' '.join(str(p) for p in paths)}" for quote, paths in by_quote.items())
-            findings.append(
-                f"id {label} carries more than one excerpt: {where} - "
-                "one id is one source node across the bundle, which holds one excerpt; give each other passage an id of its own"
             )
 
     # 14. only with a base, which the registrar's gate sets to the pull

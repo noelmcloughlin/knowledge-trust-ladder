@@ -353,53 +353,6 @@ def test_a_build_locks_loads_gates_and_repeats(federation):
     assert again == first, "the same releases give the same bytes"
 
 
-def test_the_export_labels_blank_nodes_by_rdfc_while_the_toolkit_uses_rdflib(tmp_path):
-    """lokf 0.9.0 labels blank nodes with rdflib's to_canonical_graph, quadratic in blank nodes, so the build swaps in pyoxigraph's RDFC-1.0 until the toolkit does.
-
-    The swapped-in function keeps the graph and gives the same labels however
-    the input labels its nodes, a symmetric cycle included. The guard swaps
-    only a function that names to_canonical_graph, so it steps aside once
-    the lock pins a lokf that carries the change, and never swaps twice.
-    """
-    code = (
-        "import importlib.util, re\n"
-        "import lokf.rdf\n"
-        "from rdflib import BNode, Graph, Literal, URIRef\n"
-        "from rdflib.compare import isomorphic\n"
-        "from rdflib.namespace import XSD\n"
-        f"spec = importlib.util.spec_from_file_location('kf', {str(SCRIPT)!r})\n"
-        "kf = importlib.util.module_from_spec(spec); spec.loader.exec_module(kf)\n"
-        "P = URIRef('https://example.test/p')\n"
-        "def sample(names):\n"
-        "    g = Graph()\n"
-        "    a, b, c, d = (BNode(n) for n in names)\n"
-        "    for s, o in ((a, b), (b, c), (c, d), (d, a)):\n"
-        "        g.add((s, P, o))\n"
-        "    g.add((URIRef('https://example.test/x'), P, a))\n"
-        "    g.add((a, P, Literal('hello', lang='en')))\n"
-        "    g.add((b, P, Literal('2026-01-01T00:00:00Z', datatype=XSD.dateTime)))\n"
-        "    g.add((c, P, Literal('plain')))\n"
-        "    return g\n"
-        "one, two = sample('wxyz'), sample(['n9', 'n1', 'n7', 'n3'])\n"
-        "out1, out2 = kf.relabel_with_rdfc(one), kf.relabel_with_rdfc(two)\n"
-        "labels = sorted(str(t) for tr in out1 for t in tr if isinstance(t, BNode))\n"
-        "print('ISO', isomorphic(one, out1))\n"
-        "print('C14N', all(re.fullmatch(r'c14n[0-9]+', l) for l in labels) and len(set(labels)) == 4)\n"
-        "print('SAME', sorted(out1) == sorted(out2))\n"
-        "stock = 'to_canonical_graph' in lokf.rdf.relabel_bnodes.__code__.co_names\n"
-        "print('SWAP', kf.label_blank_nodes_fast() == stock, (lokf.rdf.relabel_bnodes is kf.relabel_with_rdfc) == stock)\n"
-        "print('TWICE', kf.label_blank_nodes_fast())\n"
-        "def fixed(g):\n"
-        "    return g\n"
-        "lokf.rdf.relabel_bnodes = fixed\n"
-        "print('FIXED', kf.label_blank_nodes_fast(), lokf.rdf.relabel_bnodes is fixed)\n"
-    )
-    r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-c", code], cwd=tmp_path)
-    assert r.rc == 0, r.out
-    for line in ("ISO True", "C14N True", "SAME True", "SWAP True True", "TWICE False", "FIXED False True"):
-        assert line in r.out.splitlines(), (line, r.out)
-
-
 def test_the_export_leaves_out_the_map_at_the_root_and_keeps_one_in_a_folder(tmp_path):
     """KTL Registrar's diataxis.md at the root is no concept to the report or the pages, and the toolkit would export it as a node."""
     k = tmp_path / "knowledge"
@@ -930,13 +883,14 @@ def test_a_member_page_opens_with_a_block_as_lokf_section_5_reads_one(tmp_path):
 
 
 def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_path):
-    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. A review date is past from its instant, so a time written with an offset counts on its day in UTC, and every day and time shows in UTC, as knowledge-report.sh shows them, an offset past 14 hours included. A confirmation or a check and an edit on one day show their times. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
+    """labels.rq knew no review date and no status, so a retired concept read as confirmed, and it gave a row for each event. A review date is past from its instant, whatever offset it is written with, and every day and time shows in UTC, as knowledge-report.sh shows them, an offset past 14 hours included. A confirmation or a check and an edit on one day show their times. Only an event at or after the last change counts, and a later `revised` is that change. An edit whose time does not read leaves no event current. A review date that does not read is never fresh, and its round brackets show as spaces, as knowledge-report.sh shows them. A status that OKF does not define follows the rung when it is one word, and reads "status that does not read" otherwise, as the report script has it. A null one is absent. A line end or a tab inside a review date shows as a space, so a label stays one line. An event counts when its actor has the shape OKF section 7 gives one, and is a person's when that actor is human: and an id."""
     a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
     made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
     base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
-    # A time one minute after midnight today in UTC, written on tomorrow's date with an offset of almost a day.
-    today = today_utc()
-    tomorrow = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()
+    # A review date is past from its instant: an hour ago is past, written in UTC or with an offset of almost a day, and an hour ahead is not.
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+    ago, ahead = now - dt.timedelta(hours=1), now + dt.timedelta(hours=1)
+    far_east = dt.timezone(dt.timedelta(hours=23, minutes=59))
     a = make_bundle(tmp_path / "a", a_iri, "A", {
         "glossary/stale.md": {**base, "title": "Past review", "stale_after": "2026-02-01"},
         "glossary/later.md": {**base, "title": "Review later", "stale_after": "2999-01-01"},
@@ -969,8 +923,9 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
                                 "verified": [{"by": "human:ann", "at": "2026-01-03T10:00:00Z"}]},
         "glossary/one-day-check.md": {**base, "title": "One day check", "generated": {"by": "process:librarian", "at": "2026-01-03T15:00:00Z"},
                                       "verified": [{"by": "process:registrar", "at": "2026-01-03T10:00:00Z"}]},
-        "glossary/east.md": {**base, "title": "East", "stale_after": f"{tomorrow}T00:10:00+23:59"},
-        "glossary/utc.md": {**base, "title": "UTC review", "stale_after": f"{today}T10:00:00Z"},
+        "glossary/east.md": {**base, "title": "East", "stale_after": ago.astimezone(far_east).isoformat()},
+        "glossary/utc.md": {**base, "title": "UTC review", "stale_after": ago.strftime("%Y-%m-%dT%H:%M:%SZ")},
+        "glossary/soon.md": {**base, "title": "Soon", "stale_after": ahead.astimezone(far_east).isoformat()},
         "glossary/west.md": {**base, "title": "West", "stale_after": "2999-01-01T00:00:00-15:00"},
         "glossary/far-east.md": {**base, "title": "Far east", "stale_after": "2026-02-01T10:00:00+15:00"},
         "glossary/day-before.md": {**base, "title": "Day before", "verified": [{"by": "human:ann", "at": "2026-01-03T00:30:00+02:00"}]},
@@ -1013,8 +968,9 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         ["Login", "checked by automation only"],
         ["One day", "edited since a person last confirmed it (confirmed 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
         ["One day check", "edited since automation last checked it (checked 2026-01-03T10:00:00Z, edited 2026-01-03T15:00:00Z)"],
-        ["East", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
-        ["UTC review", f"confirmed by a person, 2026-01-02, past its review date ({today})"],
+        ["East", f"confirmed by a person, 2026-01-02, past its review date ({ago.date().isoformat()})"],
+        ["UTC review", f"confirmed by a person, 2026-01-02, past its review date ({ago.date().isoformat()})"],
+        ["Soon", "confirmed by a person, 2026-01-02"],
         ["West", "confirmed by a person, 2026-01-02"],
         ["Far east", "confirmed by a person, 2026-01-02, past its review date (2026-01-31)"],
         ["Day before", "confirmed by a person, 2026-01-02"],
@@ -1026,7 +982,7 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
     r = run(["bash", SCRIPTS / "knowledge-report.sh", "--root", tmp_path / "read", "labels"], cwd=tmp_path)
     assert r.rc == 0, r.out
     by_title = dict(rows)
-    for title in ("Offset", "East", "West", "Far east", "Day before", "One day offset", "Year end"):
+    for title in ("Offset", "East", "UTC review", "Soon", "West", "Far east", "Day before", "One day offset", "Year end"):
         line = next(line for line in r.out.splitlines() if line.startswith(f"- {title} ("))
         assert line.split(") - ", 1)[1] == by_title[title], f"the report and labels.rq disagree on {title}: {line}"
 
