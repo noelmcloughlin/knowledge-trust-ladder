@@ -59,8 +59,9 @@ verified:
     at: "2026-12-25T10:10:46Z"
   - by: human:noelmcloughlin
     at: "2026-10-19T12:28:10Z"
-stale_after: 2027-04-19
-status: draft
+  - by: human:noelmcloughlin
+    at: "2026-12-26T01:03:15Z"
+stale_after: 2028-12-26
 ---
 
 # Overview
@@ -101,7 +102,3 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^skillwiki-repository-transition-author]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py, the `transition_state` method
 [^skillwiki-repository-replacement-skill]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py, the `deprecate` method
 [^skillwiki-evolution-pending-proposals]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py, the `_store_proposal` function
-
-## Open questions
-
-- 2026-12-26, human:noelmcloughlin: sent back for two sentences that say more than their sources, and for three excerpts. 1. "SkillWiki records each transition with `author="repository"`" is too strong: only transitions made through its repository manager (`skillwiki/skillwiki/layers/skill_repository/repository.py`) are recorded so, and other code changes a skill's state directly. Say "Transitions made through SkillWiki's repository manager are recorded with `author="repository"`". 2. "`docs/how-it-works.md` holds what KTL took from the paper" is too strong: its section *How readers and verdicts steer the next run* does not name SkillWiki and leaves out conventions rule 14. Say "`docs/how-it-works.md` describes the first three changes at work". 3. Give a footnote and an excerpt, from SkillWiki's code at commit `050d540`, to the recorded author, to `replacement_skill_id` (`skillwiki/skillwiki/models/skill_model.py`) and to a rejected proposal being raised again (`skillwiki/skillwiki/api/routes/evolution.py`).

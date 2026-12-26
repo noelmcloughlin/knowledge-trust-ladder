@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+* **Curation**: human:noelmcloughlin confirmed 1, the SkillWiki explanation, clearing its note.
 * **Changed**: the SkillWiki explanation limits the recorded author to transitions made through SkillWiki's repository manager, and says `docs/how-it-works.md` describes the first three changes at work. Three claims about SkillWiki's code gained excerpts from the cited commit. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin confirmed none, cleared the answered note on the SkillWiki explanation, and sent it back for two sentences that say more than their sources and for three excerpts from SkillWiki's code.
 * **Changed**: the SkillWiki concept cites each of its four changes, the excerpt check, the paper's sentence on autonomy and LOKF's schema with an excerpt, as the curator's note asked. Edited since a person confirmed it; the label says so until the curator looks again.
