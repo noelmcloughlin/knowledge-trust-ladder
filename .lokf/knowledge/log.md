@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+* **Changed**: the SkillWiki explanation says what the reading changed and what the excerpt check does, without the month or the LOKF release, as golden rule 6 keeps history out of a body. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the domain vocabularies explanation names `catalogue.yaml`, as ktl-sidecar's templates and the curator's `references/domain-vocabularies.md` do, and states three lokf features without the release they arrived in. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the curator playbook names `catalogue.yaml`, `Catalogue` and `MemberCatalogue`, gives the queue's full order and the fifteen relation fields as `references/trust-fields.md` does, says Retire writes `superseded_by` as `references/review-session.md` does, and drops the toolkit release from the Revision paragraph. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin confirmed none, cleared the notes on 3 concepts (three lines of defence, the pen retelling and the trust label term), and sent back 3: the SkillWiki explanation, and the domain vocabularies explanation and the ktl-curator skill, both released to the librarian. A release mention came back in all three; the librarian's golden rule 6 now keeps the release a fact arrived in out of a body.
 
 ## 2026-12-25

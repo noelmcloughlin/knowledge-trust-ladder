@@ -2,7 +2,7 @@
 type: Explanation
 id: https://w3id.org/ktl/knowledge/explanation/skillwiki
 title: What KTL took from SkillWiki
-description: "What Knowledge Trust Ladder (KTL) took from the SkillWiki paper (Huang et al., 2026) and its code: the four changes the reading made to the skills, the excerpt check that arrived with LOKF 0.9.0, and where the two designs part, such as who stands behind a decision."
+description: "What Knowledge Trust Ladder (KTL) took from the SkillWiki paper (Huang et al., 2026) and its code: the four changes the reading made to the skills, the check of each excerpt against its source, and where the two designs part, such as who stands behind a decision."
 genre: explanation
 resource: https://arxiv.org/abs/2606.16523
 sources:
@@ -19,7 +19,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T01:21:08Z"
+  at: "2026-12-26T00:04:05Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
@@ -39,14 +39,14 @@ SkillWiki turns trajectories, documents, API specifications, scripts, earlier sk
 
 # What KTL took from it
 
-Reading the paper in October 2026 changed the skills in four places, which `CHANGELOG.md` lists:
+Reading the paper changed the skills in four places, which `CHANGELOG.md` lists:
 
 - **A program counts reliance.** `knowledge-report.sh` prints how many other concepts rely on each one through a typed relation. It ranks the curator's queue, *Worth ten minutes today*, and `ktl-curator` quotes that queue.
 - **A retired concept names what replaced it.** A deprecated SkillWiki skill carries a `replacement_skill_id`. `ktl-curator` writes the successor in the concept's `superseded_by`, the key OKF gives a retired concept, and links it in the `**Deprecation**` line in `log.md`. The report's label reads *retired, replaced by* that path, and the docent opens the successor before it falls back to the repository.
 - **A reader's dispute shows on the concept.** SkillWiki defines a *Degraded* state for a released skill that keeps failing while it stays usable. Until the librarian handles a docent's Disagreement, the concept's label adds *a reader disputed this* and the day.
 - **A confirming commit records the verdict.** SkillWiki's structured diff sorts a change by what it touches before review. Conventions rule 14 reads each commit of a pull request. A commit that records a person's confirmation may change what the concept says only when `generated.by` names that person.
 
-One more change came with LOKF 0.9.0. SkillWiki's verifier specs check an output by program, and LOKF 0.9.0's `sources[].excerpt` lets a program check the exact passage a concept relies on against its source. `just lokf-check-refs` runs that check, `lokf validate --check-excerpts`, so the gate fails a quote that drifted from its source.
+One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs check an output by program, and `sources[].excerpt` lets a program check the exact passage a concept relies on against its source. `just lokf-check-refs` runs that check, `lokf validate --check-excerpts`, so the gate fails a quote that drifted from its source.
 
 `docs/how-it-works.md` holds what KTL took from the paper, under *How readers and verdicts steer the next run*.
 
