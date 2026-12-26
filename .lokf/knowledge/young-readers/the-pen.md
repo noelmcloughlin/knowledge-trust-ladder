@@ -20,7 +20,7 @@ generated:
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-25T10:10:46Z"
+    at: "2026-12-26T00:48:33Z"
 relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/registrar
 ---
