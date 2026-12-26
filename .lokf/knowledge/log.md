@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+* **Curation**: human:noelmcloughlin confirmed 1, the SkillWiki explanation, again after its footnote addresses gained angle brackets.
 * **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed.
 * **Curation**: human:noelmcloughlin confirmed none, and cleared the answered note on the ktl-curator skill, which stays a draft.
