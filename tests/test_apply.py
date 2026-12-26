@@ -1005,29 +1005,23 @@ def test_a_folder_index_another_index_links_outlives_its_last_concept(tmp_path):
     assert read(kk / "services" / "index.md") == "# Services\n", "the pen deleted a folder index the root links, or kept its bullet"
 
 
-def test_a_source_id_names_one_passage_across_the_bundle(tmp_path):
-    """The id resolves to one source node, which LOKF's shapes allow one excerpt."""
+def test_a_source_id_names_one_passage_in_its_concept(tmp_path):
+    """lokf names a source's node `<concept IRI>#<id>`, so an id is local to its concept: it names one resource and one excerpt there, and another concept may give the same id to another."""
     kk = tmp_path / ".lokf" / "knowledge"
-    write(tmp_path / "notes.md", "First line.\nSecond line.\n")
+    write(tmp_path / "notes.md", "First line.\nSecond line.\nThird line.\n")
+    write(tmp_path / "other.md", "First line.\n")
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
     stamp = "generated:\n  by: process:ktl-librarian\n  at: 2026-01-01T00:00:00Z\nstatus: draft\n"
-
-    def concept(name, excerpt):
-        return (f"---\ntype: Service\ntitle: {name.upper()}\n{stamp}sources:\n  - resource: notes.md\n    id: notes.md\n"
-                f"    excerpt: {excerpt}\n---\n\n# {name}\n\nA claim.[^notes.md]\n\n[^notes.md]: notes.md\n")
-
-    write(kk / "s" / "a.md", concept("a", "First line."))
-    write(kk / "s" / "c.md", concept("c", "Second line."))
+    write(kk / "s" / "a.md", f"---\ntype: Service\ntitle: A\n{stamp}sources:\n  - resource: notes.md\n    id: notes.md\n"
+          "    excerpt: First line.\n---\n\n# a\n\nA claim.[^notes.md]\n\n[^notes.md]: notes.md\n")
     create = ["ops:", "  - op: create", "    path: s/b.md", "    frontmatter:", "      type: Service", "      title: B",
-              "      description: B.", "      sources:", "        - resource: notes.md", "          id: notes.md"]
+              "      description: B.", "      sources:", "        - resource: notes.md", "          id: notes.md", "          excerpt: Second line."]
     body = ["    body: \"# B\\n\\nA claim.[^notes.md]\\n\\n[^notes.md]: notes.md\\n\""]
-    refuses(tmp_path, lines(*create, "          excerpt: Third line.", *body), "an id that would carry a new excerpt",
-            "s/b.md: sources id notes.md quotes another passage in s/a.md")
-    refuses(tmp_path, lines(*create[:-1], "          id: notes.md", "          excerpt: First line.", *body).replace("resource: notes.md", "resource: other.md"),
-            "an id that would name a second resource", "s/b.md: sources id notes.md names other.md here and notes.md in s/a.md")
-    applies(tmp_path, lines("ops:", "  - op: patch", "    path: s/c.md", "    set: {description: C.}", '    log: "**Changed**: C."'))
-    write(kk / "s" / "c.md", concept("c", "First line."))
-    applies(tmp_path, lines(*create, "          excerpt: First line.", *body))
+    refuses(tmp_path, lines(*create, "        - resource: notes.md", "          id: notes.md", "          excerpt: Third line.", *body),
+            "an id that would carry two excerpts in one concept", "s/b.md: sources id notes.md quotes more than one passage")
+    refuses(tmp_path, lines(*create, "        - resource: other.md", "          id: notes.md", *body),
+            "an id that would name two resources in one concept", "s/b.md: sources id notes.md names notes.md and other.md")
+    applies(tmp_path, lines(*create, *body))
 
 
 def test_the_pen_and_the_report_read_the_same_relation_fields():

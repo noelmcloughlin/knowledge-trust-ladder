@@ -40,7 +40,7 @@ This is the Microsoft 365 Copilot build of the ktl-docent skill from [knowledge-
 | Nobody has checked this yet | no current event |
 | Still a draft / Reopened | `status: draft` with no `human:` `verified` event / with one: say the confirmation first, then when it was reopened, by whom, and how many questions wait |
 | Edited since a person last confirmed it | edited after the latest `human:` event |
-| Past its review date | `stale_after` is today or earlier, or unreadable |
+| Past its review date | `stale_after` is now or earlier, or unreadable |
 | Retired | `status: deprecated` |
 
 A bare `verified: { by, at }` counts as one event, and an event counts only with both `by` and `at`. An event is current when not earlier than the last edit, the later of `generated.at` and `revised.at`. When the time of an edit does not read, no event is current, and none counts as a person's. Absent `status` means stable. Give each concept's labels on one line, in the order and form below. The repository's report script prints them the same way, so a reader sees the same words in Copilot and in the repository.

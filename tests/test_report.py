@@ -1028,15 +1028,29 @@ def test_the_curators_queue_says_when_automation_last_checked_an_edited_concept(
 @pytest.mark.parametrize(
     ("value", "past"),
     [
-        ("{today}T23:59:59Z", True),
+        ("{hour_ago}", True),
+        ("{hour_ago_east}", True),
+        ("{in_an_hour}", False),
+        ("{in_an_hour_west}", False),
+        ("{today}", True),
+        ("{today}T00:00:00Z", True),
         ("{today}T10:00:00", True),
+        ("{tomorrow}", False),
         ("{tomorrow}T00:00:00Z", False),
     ],
 )
-def test_a_datetime_review_date_is_read_as_its_day(tmp_path, value, past):
-    """LOKF 0.9.0 types stale_after as a datetime, and a concept is stale from that instant on, so its day is what today is compared with, as the website compares it."""
-    now = datetime.now(timezone.utc)
-    value = value.format(today=now.strftime("%Y-%m-%d"), tomorrow=(now + timedelta(days=1)).strftime("%Y-%m-%d"))
+def test_a_review_date_with_a_time_is_past_from_that_instant(tmp_path, value, past):
+    """OKF 0.3 (5.5) and lokf make a concept stale from the instant its stale_after names, whatever offset it is written with, so the report compares that instant with now. A date is that day at 00:00 in UTC, and a time with no offset does not read."""
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    east, west = timezone(timedelta(hours=5, minutes=30)), timezone(timedelta(hours=-3))
+    value = value.format(
+        today=now.strftime("%Y-%m-%d"),
+        tomorrow=(now + timedelta(days=1)).strftime("%Y-%m-%d"),
+        hour_ago=(now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        hour_ago_east=(now - timedelta(hours=1)).astimezone(east).isoformat(),
+        in_an_hour=(now + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        in_an_hour_west=(now + timedelta(hours=1)).astimezone(west).isoformat(),
+    )
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
     write(kk / "x" / "dated.md", f'---\ntype: Service\ntitle: Dated\nstale_after: "{value}"\n---\n')
@@ -1725,7 +1739,7 @@ def isolated(root, *args, env=None):
 def at_month(tmp_path, day):
     """An environment in which the script's clock reads the given day."""
     shim = tmp_path / "clock"
-    write(shim / "date", f"#!/bin/sh\necho {day}\n")
+    write(shim / "date", f'#!/bin/sh\ncase "$*" in *%H*) echo {day}T12:00:00Z ;; *) echo {day} ;; esac\n')
     (shim / "date").chmod(0o755)
     return {"PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"}
 

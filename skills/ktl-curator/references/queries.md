@@ -66,7 +66,7 @@ A reopened draft is one a person has confirmed. The open questions themselves ar
 
 ## Past its review date
 
-A review date that does not read as a date is never fresh, so the query lists it too. One that reads is past once its day in UTC has come, as the report reads it, so a time written with another offset counts on its day in UTC.
+A review date that does not read as a date is never fresh, so the query lists it too. One that reads is past from its instant, as the report reads it, whatever offset it is written with. A bare date is that day at 00:00 in UTC.
 
 ```sparql
 SELECT ?c ?title ?due
@@ -75,7 +75,7 @@ WHERE { ?c schema:name ?title ; schema:expires ?due .
         BIND(COALESCE(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$")
                       && STR(xsd:date(SUBSTR(?s, 1, 10))) != "", false) AS ?dated)
         BIND(IF(STRLEN(?s) = 10, CONCAT(?s, "T00:00:00Z"), ?s) AS ?when)
-        FILTER(!?dated || COALESCE(xsd:dateTime(?when) <= xsd:dateTime(CONCAT(SUBSTR(STR(NOW()), 1, 10), "T23:59:59.999999Z")), true)) }
+        FILTER(!?dated || COALESCE(xsd:dateTime(?when) <= NOW(), true)) }
 ORDER BY ?due
 ```
 

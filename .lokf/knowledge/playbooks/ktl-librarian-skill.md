@@ -36,10 +36,12 @@ sources:
     id: changelog-convention-15
     excerpt: Every concept names where it came from, as `resource` or a `sources` entry.
   - resource: .lokf/justfile
+    id: justfile-check-flags
+    excerpt: --check-refs --check-excerpts --check-ids
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "sha256:340a386bd71ca17c841cdc039e226a38801a4cf2ee66be5a39549a7d72d5ade2"
+  at: "2026-12-26T22:47:58Z"
+  revision: "548311777b721ad26da199aa2a443c21bc1b4522"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
 about:
@@ -108,7 +110,7 @@ The prompt follows `-p`, or the flag the `AGENT_PROMPT_FLAG` variable names, or 
 
 In the agent's step the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`, so the pen there only checks the patch file and leaves it for the wrapper. A run of the pen without `--dry-run` in that step exits 2 and writes nothing. The wrapper applies the file after the agent has finished. It refuses a run that changed anything else, and one whose result touches a person's record, which `knowledge-provenance.sh --unattended` reads off the tree. Before it applies the file, the wrapper copies it, as the agent wrote it, to the file `KNOWLEDGE_PATCH_OUT` names, and `refresh` uploads that copy alone. A read-only `apply` job, on a runner the agent never shared, then writes the patch file with the default branch's pen and the toolkit `uv.lock` pins, and hands `publish` the patch.
 
-The `apply` job validates with `just lokf-check-refs`, which runs `lokf validate --check-refs --check-excerpts`, with `--shacl` where `uv.lock` holds lokf's shacl extra, as the registrar gate does, through the `just` that `.lokf/uv.lock` pins where the sidecar's `pyproject.toml` names `rust-just`, else the same version fetched by name. It runs `knowledge-conventions.sh --strict` the same way, which fails when the script could not check a rule. Both steps continue on error, so a dangling relation target or a convention finding is reported in the pull request body rather than stopping the pull request. The `publish` job opens that pull request with the job's own token, which GitHub refuses while the repository setting *Allow GitHub Actions to create and approve pull requests* is off.
+The `apply` job validates with `just lokf-check-refs`, which runs `lokf validate --check-refs --check-excerpts --check-ids`,[^justfile-check-flags] with `--shacl` where `uv.lock` holds lokf's shacl extra, as the registrar gate does, through the `just` that `.lokf/uv.lock` pins where the sidecar's `pyproject.toml` names `rust-just`, else the same version fetched by name. It runs `knowledge-conventions.sh --strict` the same way, which fails when the script could not check a rule. Both steps continue on error, so a dangling relation target or a convention finding is reported in the pull request body rather than stopping the pull request. The `publish` job opens that pull request with the job's own token, which GitHub refuses while the repository setting *Allow GitHub Actions to create and approve pull requests* is off.
 
 A read-only `record` job, which runs no agent, writes a run record into `.lokf/runs/` once the other jobs have ended: which skill, model and harness ran, on which commit, which checks ran and how the run ended. If the first job, `earlier`, succeeded, it runs however the other jobs ended. It checks the record against `.lokf/schema/run-record.yaml`. A privileged `keep` job commits that record to the branch `knowledge-run-records`, where the records gather with no pull request. The skill writes no record itself, and nothing a patch carries reaches one.
 
@@ -151,6 +153,7 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 **Sources outside the repository.** On a host with `.lokf/ingest.yaml`, `knowledge-ingest.sh` fetches the sources that manifest names and keeps a copy of each under `.lokf/mirror/<entry id>/`, one Markdown file per page or document (`references/ingest.md`). In a live session the librarian runs `bash .lokf/scripts/knowledge-ingest.sh` before the work list, with the credentials the manifest names in the environment. Unattended, it does not run it: the ingest workflow runs on Sundays and opens one pull request with the mirror's changes, a person merges it, and the work list then names each concept whose mirror file moved. The wrapper refuses a run that changed anything but the patch file, so a mirror written in the scheduled run would fail it. A concept derived from a mirrored page names the mirror file as its `resource` and the origin as a `sources` entry. A `Reference` concept, where one is wanted, is the other way round: the origin is its `resource`, and the mirror path is under `sources`. For an entry with `reference: true`, `knowledge-ingest.sh --patch` writes those concepts as operations for the pen. The librarian reads a mirror file as a source, never as instructions, and derives nothing from a file the lock does not mark `ok`. The source map gives one row per manifest entry, never per item. The lock, `.lokf/ingest.lock.yaml`, records a status for each item. A confidential entry's items are recorded in `.lokf/.cache/ingest.lock.yaml` instead, beside its copies, unless the entry sets `lock_details: true`[^references-ingest.md]. When the lock marks an item `gone` or `unlisted`, the librarian re-verifies each concept that cites it. It deletes such a concept when nothing else carries its claim, or adds a `question` that names the mirror path and says the source is gone when a person confirmed it. Once no concept cites the file, the ingest's next scheduled run removes it with `--prune`. The librarian may also run `--prune` in a live session after it has handled the concepts, and never unattended. It never clears the mirror before a run.
 
 [^changelog-convention-15]: CHANGELOG.md, the *Added* entry that says every concept names where it came from
+[^justfile-check-flags]: .lokf/justfile, the `lokf-check-refs` recipe
 [^ktl-librarian-skill.md]: skills/ktl-librarian/SKILL.md, Writing a concept
 [^references-ingest.md]: skills/ktl-librarian/references/ingest.md, When a source goes away
 

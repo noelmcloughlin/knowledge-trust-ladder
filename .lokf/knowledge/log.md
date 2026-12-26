@@ -2,6 +2,13 @@
 
 ## 2026-12-26
 
+* **Prose**: cut three closing phrases that added no fact, two in repository validation and one in the LOKF toolkit reference. No link, number or frontmatter changed.
+* **Prose**: reworded 2 concept bodies in plain English, the LOKF toolkit reference and repository validation. No link, number or frontmatter changed.
+* **Changed**: the LOKF toolkit reference adds `--check-ids` to the check-refs recipe, and says that a source `id` is local to its concept, as `skills/ktl-sidecar/templates/justfile` and `references/gate.md` now say.
+* **Changed**: the sidecar playbook holds a source `id` to one resource and one excerpt within a concept, as `references/gate.md` now says, and drops the federation build's own blank-node labelling, which `knowledge-federate.py` no longer has. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the librarian playbook adds `--check-ids` to the check the `apply` job runs, as the `lokf-check-refs` recipe in `.lokf/justfile` now passes it. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: repository validation drops the test of the federation export's blank-node labels, which `tests/test_federation.py` no longer holds.
+* **Changed**: the trust label term says when a concept is past its review date: from the instant `stale_after` names, as `references/trust-fields.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin confirmed 1, the SkillWiki explanation, again after its footnote addresses gained angle brackets.
 * **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed.

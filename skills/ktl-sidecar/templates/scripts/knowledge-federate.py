@@ -1522,67 +1522,6 @@ def run_lokf(args: list[str], cwd: pathlib.Path | None = None) -> subprocess.Com
     return subprocess.CompletedProcess(["lokf", *args], code, out.getvalue(), err.getvalue())
 
 
-def relabel_with_rdfc(g):
-    """Copy a graph with canonical blank-node labels, preserving its triples.
-
-    The labels come from pyoxigraph's RDFC-1.0, which resolves ties that
-    refinement alone cannot (long paths and symmetric cycles) and runs in
-    near-linear time, where rdflib's ``to_canonical_graph`` is quadratic in
-    blank nodes. ``GraphStore.from_registry`` uses the same algorithm, so a
-    member exported here is already in the form the registry gives it.
-    """
-    import pyoxigraph as ox
-    from rdflib import BNode, Graph, URIRef
-    from rdflib.graph import DATASET_DEFAULT_GRAPH_ID
-
-    blanks: dict = {}
-    terms: dict = {}  # pyoxigraph term -> the rdflib term it came from
-
-    def to_ox(term):
-        if isinstance(term, BNode):
-            return blanks.setdefault(term, ox.BlankNode())
-        if isinstance(term, URIRef):
-            node = ox.NamedNode(str(term))
-        else:
-            datatype = None if term.language or term.datatype is None else ox.NamedNode(str(term.datatype))
-            node = ox.Literal(str(term), language=term.language, datatype=datatype)
-        terms.setdefault(node, term)
-        return node
-
-    def to_rdflib(term):
-        return BNode(term.value) if isinstance(term, ox.BlankNode) else terms[term]
-
-    dataset = ox.Dataset(ox.Quad(to_ox(s), to_ox(p), to_ox(o)) for s, p, o in g)
-    dataset.canonicalize(ox.CanonicalizationAlgorithm.RDFC_1_0)
-
-    out = Graph(identifier=DATASET_DEFAULT_GRAPH_ID)
-    for prefix, ns in g.namespaces():
-        out.bind(prefix, ns)
-    for quad in dataset:
-        out.add((to_rdflib(quad.subject), to_rdflib(quad.predicate), to_rdflib(quad.object)))
-    return out
-
-
-def label_blank_nodes_fast() -> bool:
-    """Have lokf export label blank nodes with relabel_with_rdfc, while the toolkit labels them with rdflib's canonicaliser.
-
-    The toolkit's `lokf.rdf.relabel_bnodes` calls rdflib's
-    `to_canonical_graph`, which is quadratic in blank nodes. relabel_with_rdfc
-    is the function lokf pull request 187 proposes, word for word. The
-    export runs in this process (run_lokf), and `serialize_graph` looks the
-    function up by name, so setting the name here is enough. Once the lock
-    pins a lokf whose function no longer names `to_canonical_graph`, both
-    can go.
-    """
-    import lokf.rdf
-
-    stock = getattr(lokf.rdf, "relabel_bnodes", None)
-    if "to_canonical_graph" not in getattr(getattr(stock, "__code__", None), "co_names", ()):
-        return False
-    lokf.rdf.relabel_bnodes = relabel_with_rdfc
-    return True
-
-
 def leave_out_root_map() -> bool:
     """Have lokf read no concept from the diataxis.md at a bundle's root.
 
@@ -1871,7 +1810,7 @@ def union_elements(loaded: dict, records: list[dict], links: list[dict], vocab) 
     A node also names its bundle by slug, and `meta.bundles` gives each
     bundle's title, namespace, version and source. A node carries a
     concept's review date, `stale_after`, as written, instead of the
-    export's `stale`, so a page judges staleness on the day it draws the
+    export's `stale`, so a page judges staleness when it draws the
     graph. A value that does not read as a date is past, as OKF 0.3 says.
     """
     from lokf.export import to_cytoscape
@@ -1956,7 +1895,7 @@ QUERIES = {
 # confirmation by a person counts, a retired concept reads as retired, and a draft says
 # so. A status that OKF does not define is flagged, since OKF 0.3 reads its concept as
 # not stable, and is shown when it is one word of at most 40 letters, digits, dots,
-# underscores and hyphens. A review date whose instant falls on today in UTC or earlier is
+# underscores and hyphens. A review date whose instant is now or earlier is
 # named, as is one that does not read as a date, which OKF 0.3 never reads as fresh. Each
 # day and each time is shown in UTC, whatever offset the value was written with. A
 # confirmation, or a check, and an edit on one day show their times, as
@@ -1987,7 +1926,7 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(BOUND(?t) AS ?dated)
   BIND(REPLACE(REPLACE(STR(?at), "[\\\\s()]", " "), " {2,}", " ") AS ?shown)
   BIND(IF(?dated, SUBSTR(STR(?t), 1, 10), IF(REGEX(?shown, "[^ ]"), REPLACE(?shown, "^ | $", ""), ?shown)) AS ?review)
-  BIND(COALESCE(?t <= xsd:dateTime(CONCAT(SUBSTR(STR(NOW()), 1, 10), "T23:59:59.999999Z")), true) AS ?due)
+  BIND(COALESCE(?t <= NOW(), true) AS ?due)
   BIND(REPLACE(REPLACE(REPLACE(STR(?confirmed), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?confirmedAt)
   BIND(REPLACE(REPLACE(REPLACE(STR(?edited), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?editedAt)
   BIND(REPLACE(REPLACE(REPLACE(STR(?checkedAt), "[+-]00:00$", "Z"), "([.][0-9]*[1-9])0+Z$", "$1Z"), "[.]0+Z$", "Z") AS ?checkedText)
@@ -2366,8 +2305,6 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
     # The lock is written after the gate, which adds the links between members.
 
     # 2. Register and export each bundle, the domain's among them, in base_iri order.
-    if label_blank_nodes_fast():
-        say("blank nodes in each export are labelled by pyoxigraph's RDFC-1.0, not by the toolkit's slower rdflib canonicaliser")
     leave_out_root_map()
     export_root = new / "export"
     export_root.mkdir()

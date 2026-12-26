@@ -8,8 +8,8 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T23:43:10Z"
-  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+  at: "2026-12-26T22:47:58Z"
+  revision: "sha256:662bbfc540f0886930d07c5b89cfb551edae12a6fac4679ffbd97372a9792119"
 definedBy: []
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -27,6 +27,10 @@ stale_after: 2028-11-12
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/okf-specification
+sources:
+  - resource: skills/ktl-curator/references/trust-fields.md
+    id: trust-fields-review-instant
+    excerpt: A review date is past from its instant. Compare a bare date with today's date in UTC, as strings. Compare a value that carries a time with the time now, both in UTC.
 ---
 
 # Overview
@@ -48,3 +52,7 @@ A `revision` on an event is shown beside that event's date. Its absence means un
 Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*, so those five add up to the number of concepts. A concept edited since its confirmation is not counted as confirmed, because the person confirmed an earlier text. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
 
 A question asked after a confirmation reopens a concept and flags what waits. It never drops the rung: only an edit after the confirmation does that. The health line counts the two apart: *Drafts* for a concept no person has confirmed, and *Reopened* for one a person confirmed and a question has since put back to `status: draft`.
+
+A concept is past its review date from the instant that `stale_after` names, whatever offset it is written with.[^trust-fields-review-instant] A bare date is that day at 00:00 in UTC. A value that does not read as a date is past too, and the label shows it as written.
+
+[^trust-fields-review-instant]: skills/ktl-curator/references/trust-fields.md, the note on datetimes
