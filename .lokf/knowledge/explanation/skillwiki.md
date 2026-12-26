@@ -59,4 +59,4 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 
 ## Open questions
 
-- 2026-12-25, human:noelmcloughlin: sent back to take history out of the text, as golden rule 6 says. The description and the paragraph on `sources[].excerpt` date the excerpt check to LOKF 0.9.0, and the sentence before the four changes says "in October 2026". Say what holds now, without the release or the date.
+- 2026-12-26, human:noelmcloughlin: sent back for excerpts: give each of four claims a footnote and an excerpt. 1. The four changes `CHANGELOG.md` lists: its entries on the curator's queue, a retired concept naming what replaced it, a reader's disagreement and conventions rule 14, one entry per change. 2. `just lokf-check-refs` running `--check-excerpts`: the `CHANGELOG.md` entry that says so. 3. SkillWiki's "can operate fully autonomously": the arXiv paper, copied from the page as fetched in that run. 4. "OKF stores signals, never a score": LOKF's `lokf.yaml` at the commit the sidecar's floor pins.

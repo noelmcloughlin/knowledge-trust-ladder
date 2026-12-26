@@ -31,8 +31,10 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-11-14T13:03:09Z"
     revision: "a59f341512edc066c35ae85005e11a47ece3719a"
-stale_after: 2028-11-12
-status: draft
+  - by: human:noelmcloughlin
+    at: "2026-12-26T00:13:17Z"
+    revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+stale_after: 2028-12-26
 ---
 
 # Overview
@@ -77,7 +79,3 @@ The shape waits for the curator's write path.
 Where a domain vocabulary binds a slot to an external code list (SNOMED CT, for example), neither LOKF's schema nor `lokf validate` checks that the term still exists. `linkml-term-validator` can, as an optional extra gate whose "service unreachable" counts as not passing.
 
 **Roles stay as they are.** The curator raises the question, as a report line and a conversation. The team decides whether a domain vocabulary, a small piece of governed software, is worth owning. The librarian applies it. Until then a misfit concept is still knowledge, just not yet checkable knowledge, since the spec says consumers MUST NOT reject unknown types. It is also still outside what `lokf validate` checks, so the registrar gate stays red.
-
-## Open questions
-
-- 2026-12-25, human:noelmcloughlin: sent back and released to the librarian: say `catalogue.yaml`, `Catalogue` and `MemberCatalogue` where the text says the domain names, and drop the three lokf 0.9.0 release mentions, as the sources state each feature without one.

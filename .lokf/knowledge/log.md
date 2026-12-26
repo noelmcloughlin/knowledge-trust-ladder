@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+* **Curation**: human:noelmcloughlin confirmed 1, the domain vocabularies explanation, clearing its note, and sent back 1: the SkillWiki explanation, for a footnote and an excerpt on each of four claims.
 * **Changed**: the SkillWiki explanation says what the reading changed and what the excerpt check does, without the month or the LOKF release, as golden rule 6 keeps history out of a body. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the domain vocabularies explanation names `catalogue.yaml`, as ktl-sidecar's templates and the curator's `references/domain-vocabularies.md` do, and states three lokf features without the release they arrived in. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the curator playbook names `catalogue.yaml`, `Catalogue` and `MemberCatalogue`, gives the queue's full order and the fifteen relation fields as `references/trust-fields.md` does, says Retire writes `superseded_by` as `references/review-session.md` does, and drops the toolkit release from the Revision paragraph. Edited since a person confirmed it; the label says so until the curator looks again.
