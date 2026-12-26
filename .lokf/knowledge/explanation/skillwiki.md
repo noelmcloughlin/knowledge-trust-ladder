@@ -11,6 +11,15 @@ sources:
     id: skillwiki-paper-autonomous
     excerpt: By default, the governance workflow can operate fully autonomously, enabling continuous maintenance and evolution of large-scale skill repositories. Meanwhile, users can inspect governance records, review proposed changes, and intervene at any stage when desired. User decisions always take precedence over autonomous governance actions.
   - resource: https://github.com/Huangdingcheng/SkillWiki/tree/050d540215374f73cf295c410a8beb4415f7c128
+  - resource: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py
+    id: skillwiki-repository-transition-author
+    excerpt: return self._store.transition_skill_state( skill.name, skill.version, new_state, author="repository", reason=reason, )
+  - resource: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py
+    id: skillwiki-repository-replacement-skill
+    excerpt: "skill = await self.transition_state(skill_id, SkillState.DEPRECATED, reason=reason) if replacement_id: skill.replacement_skill_id = replacement_id"
+  - resource: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py
+    id: skillwiki-evolution-pending-proposals
+    excerpt: "if queued.status == MaintenanceProposalStatus.PENDING and _proposal_identity(queued) == identity: return queued"
   - resource: CHANGELOG.md
     id: changelog-curator-queue
     excerpt: "**The curator's queue comes from the script**: `knowledge-report.sh` prints it, from reliance counts to *Worth ten minutes today*, ranked as `references/trust-fields.md` says, and ktl-curator quotes it."
@@ -42,7 +51,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
+  at: "2026-12-26T01:00:28Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
@@ -65,20 +74,20 @@ SkillWiki turns trajectories, documents, API specifications, scripts, earlier sk
 Reading the paper changed the skills in four places, which `CHANGELOG.md` lists:
 
 - **A program counts reliance.** `knowledge-report.sh` prints how many other concepts rely on each one through a typed relation. It ranks the curator's queue, *Worth ten minutes today*, and `ktl-curator` quotes that queue.[^changelog-curator-queue]
-- **A retired concept names what replaced it.** A deprecated SkillWiki skill carries a `replacement_skill_id`. `ktl-curator` writes the successor in the concept's `superseded_by`, the key OKF gives a retired concept,[^changelog-superseded-by] and links it in the `**Deprecation**` line in `log.md`.[^changelog-retired-successor] The report's label reads *retired, replaced by* that path, and the docent opens the successor before it falls back to the repository.
+- **A retired concept names what replaced it.** A deprecated SkillWiki skill can carry a `replacement_skill_id`.[^skillwiki-repository-replacement-skill] `ktl-curator` writes the successor in the concept's `superseded_by`, the key OKF gives a retired concept,[^changelog-superseded-by] and links it in the `**Deprecation**` line in `log.md`.[^changelog-retired-successor] The report's label reads *retired, replaced by* that path, and the docent opens the successor before it falls back to the repository.
 - **A reader's dispute shows on the concept.** SkillWiki defines a *Degraded* state for a released skill that keeps failing while it stays usable. Until the librarian handles a docent's Disagreement, the concept's label adds *a reader disputed this* and the day.[^changelog-reader-disagreement]
 - **A confirming commit records the verdict.** SkillWiki's structured diff sorts a change by what it touches before review. Conventions rule 14 reads each commit of a pull request. A commit that records a person's confirmation may change what the concept says only when `generated.by` names that person.[^changelog-rule-14]
 
 One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs check an output by program, and `sources[].excerpt` lets a program check the exact passage a concept relies on against its source. `just lokf-check-refs` runs that check, `lokf validate --check-excerpts`, so the gate fails a quote that drifted from its source.[^changelog-check-excerpts]
 
-`docs/how-it-works.md` holds what KTL took from the paper, under *How readers and verdicts steer the next run*.
+`docs/how-it-works.md` describes the first three changes at work, under *How readers and verdicts steer the next run*.
 
 # Where the designs part
 
-- **Who stands behind a decision.** SkillWiki records each transition with `author="repository"`, and the paper says that by default its governance workflow "can operate fully autonomously", though user decisions always take precedence.[^skillwiki-paper-autonomous] KTL records a verdict only for a person the forge can name.
+- **Who stands behind a decision.** Transitions made through SkillWiki's repository manager are recorded with `author="repository"`,[^skillwiki-repository-transition-author] and the paper says that by default its governance workflow "can operate fully autonomously", though user decisions always take precedence.[^skillwiki-paper-autonomous] KTL records a verdict only for a person the forge can name.
 - **What a state names.** SkillWiki stores a skill's state. KTL stores no label: `knowledge-report.sh` computes each one from the events.
 - **Scores and signals.** SkillWiki attaches a `confidence` number. LOKF's schema says that "OKF stores signals, never a score",[^lokf-yaml-signals-not-score] and KTL records a named person's verdict where SkillWiki has a number.
-- **A declined proposal.** SkillWiki can raise a rejected proposal again. The librarian proposes nothing again from a pull request a person closed without merging, until the source moves, a person leaves a new note or a reader asks again.
+- **A declined proposal.** SkillWiki compares a new proposal with the pending ones, so it can raise a rejected proposal again.[^skillwiki-evolution-pending-proposals] The librarian proposes nothing again from a pull request a person closed without merging, until the source moves, a person leaves a new note or a reader asks again.
 
 [^changelog-curator-queue]: CHANGELOG.md, the entry on the curator's queue coming from the script
 [^changelog-retired-successor]: CHANGELOG.md, the entry on a retired concept naming what replaced it
@@ -88,6 +97,10 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^changelog-check-excerpts]: CHANGELOG.md, the entry on `just lokf-check-refs` running `--check-excerpts`
 [^skillwiki-paper-autonomous]: https://arxiv.org/html/2606.16523v1, the paragraph on user oversight of the governance workflow
 [^lokf-yaml-signals-not-score]: https://raw.githubusercontent.com/nicholsn/lokf/68d754cc39b206d7b3d06e1a2e197ea14f5386d9/lokf.yaml, the description of the class that supersedes Citation
+
+[^skillwiki-repository-transition-author]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py, the `transition_state` method
+[^skillwiki-repository-replacement-skill]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py, the `deprecate` method
+[^skillwiki-evolution-pending-proposals]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py, the `_store_proposal` function
 
 ## Open questions
 
