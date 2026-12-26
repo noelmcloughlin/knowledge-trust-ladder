@@ -59,4 +59,4 @@ One more change came with LOKF 0.9.0. SkillWiki's verifier specs check an output
 
 ## Open questions
 
-- 2026-11-17, human:noelmcloughlin: sent back to fix the record: the sentence that says `CHANGELOG.md` keeps this concept as the paper's record has no source now.
+- 2026-12-25, human:noelmcloughlin: sent back to take history out of the text, as golden rule 6 says. The description and the paragraph on `sources[].excerpt` date the excerpt check to LOKF 0.9.0, and the sentence before the four changes says "in October 2026". Say what holds now, without the release or the date.

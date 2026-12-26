@@ -83,8 +83,3 @@ The pen is the librarian's only way to write the bundle. Three others write it i
 - The KTL Registrar plugin writes a block of related links into a concept, and the file `diataxis.md`.
 
 The docent does not write in the bundle. The architecture page names the pen as the [[registrar]] for the librarian.
-
-## Open questions
-
-- 2026-10-27, human:noelmcloughlin: carry over four things `glossary/the-pen.md` says that this retelling leaves out: the `lokf validate` run (:11); moving feedback into `.lokf/questions.md` (:12); the scheduled-run wrapper and `KNOWLEDGE_PEN_DRY_RUN_ONLY` (:16); the `handoff` lines (:16). The :NN numbers count lines of `glossary/the-pen.md` after its frontmatter.
-- 2026-11-13, human:noelmcloughlin: add exit code, and tell the human to remove release number 0.55.0 as versions in user facing prose are unnecessary

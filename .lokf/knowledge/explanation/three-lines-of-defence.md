@@ -107,7 +107,3 @@ The page then lists what remains and who owns it, in four lines:
 [^gate.md]: skills/ktl-sidecar/references/gate.md, the paragraph on when an approval stands
 
 [^gate-shacl]: skills/ktl-sidecar/references/gate.md, the first of the two checks the gate runs
-
-## Open questions
-
-- 2026-11-13, human:noelmcloughlin: check if <https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/45> and <https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/46> are required for What remains to do

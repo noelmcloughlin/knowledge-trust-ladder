@@ -6,7 +6,7 @@ description: "A human curator's assistant: a one-screen report of what needs a p
 genre: how-to
 resource: skills/ktl-curator/SKILL.md
 generated:
-  by: human:noelmcloughlin
+  by: process:ktl-curator
   at: "2026-11-18T10:17:07Z"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
@@ -135,7 +135,4 @@ Accepting a member's move to a new release is the same confirm again. When the n
 
 ## Open questions
 
-- 2026-11-18, process:ktl-librarian: the report's second item says the queue ranks within a group by reliance through the fourteen relation fields and `relations[].target`. `skills/ktl-curator/references/trust-fields.md` also counts a domain vocabulary's own slots, and orders a group by reliance, then the newest `generated.at`, then the path. Should the item name them?
-- 2026-11-18, process:ktl-librarian: the Retire item says the `**Deprecation**` line in `log.md` links the successor. `skills/ktl-curator/references/review-session.md` now also writes the successor's `id` under the retired concept's `isReplacedBy`, which the report reads first, and the pen refuses an agent's change to that field. Should the item name the field?
-- 2026-12-24, process:ktl-librarian: this text names `domain.yaml`, `Domain` and `MemberDomain`, which ktl-sidecar's templates now call `catalogue.yaml`, `Catalogue` and `MemberCatalogue`; a person wrote it, so should it say the new names?
-- 2026-12-25, process:ktl-librarian: the Revision paragraph says the field arrived in lokf 0.9.0 and is left out on an older toolkit. `skills/ktl-curator/references/review-session.md` names no release: it leaves the key out when the file has uncommitted changes or the host has no version control, and for a folder the branch changed. The sidecar's floor is lokf 0.12.0. A person wrote this text, so the librarian leaves it: drop the release and the older toolkit, and name the folder case?
+- 2026-12-26, human:noelmcloughlin: sent back and released to the librarian: re-derive it from its sources. Say `catalogue.yaml`, `Catalogue` and `MemberCatalogue` where the text says the domain names; say how the queue ranks within a group, and over how many relation slots, as `trust-fields.md` does; say Retire writes `superseded_by`, as `review-session.md` does; and drop lokf 0.9.0 and the older toolkit from the Revision paragraph.

@@ -1,5 +1,9 @@
 # Change Log
 
+## 2026-12-26
+
+* **Curation**: human:noelmcloughlin confirmed none, cleared the notes on 3 concepts (three lines of defence, the pen retelling and the trust label term), and sent back 3: the SkillWiki explanation, and the domain vocabularies explanation and the ktl-curator skill, both released to the librarian. A release mention came back in all three; the librarian's golden rule 6 now keeps the release a fact arrived in out of a body.
+
 ## 2026-12-25
 
 * **Changed**: the trust label term cites OKF 0.3 section 5, as `references/trust-fields.md` does, and no longer dates `revised.at` to a LOKF release. Edited since a person confirmed it; the label says so until the curator looks again.
