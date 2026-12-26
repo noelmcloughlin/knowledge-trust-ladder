@@ -51,7 +51,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T01:00:28Z"
+  at: "2026-12-26T01:08:53Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
@@ -96,9 +96,9 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^changelog-reader-disagreement]: CHANGELOG.md, the entry on a reader's disagreement showing on the concept
 [^changelog-rule-14]: CHANGELOG.md, the entry on conventions rule 14
 [^changelog-check-excerpts]: CHANGELOG.md, the entry on `just lokf-check-refs` running `--check-excerpts`
-[^skillwiki-paper-autonomous]: https://arxiv.org/html/2606.16523v1, the paragraph on user oversight of the governance workflow
-[^lokf-yaml-signals-not-score]: https://raw.githubusercontent.com/nicholsn/lokf/68d754cc39b206d7b3d06e1a2e197ea14f5386d9/lokf.yaml, the description of the class that supersedes Citation
+[^skillwiki-paper-autonomous]: <https://arxiv.org/html/2606.16523v1>, the paragraph on user oversight of the governance workflow
+[^lokf-yaml-signals-not-score]: <https://raw.githubusercontent.com/nicholsn/lokf/68d754cc39b206d7b3d06e1a2e197ea14f5386d9/lokf.yaml>, the description of the class that supersedes Citation
 
-[^skillwiki-repository-transition-author]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py, the `transition_state` method
-[^skillwiki-repository-replacement-skill]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py, the `deprecate` method
-[^skillwiki-evolution-pending-proposals]: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py, the `_store_proposal` function
+[^skillwiki-repository-transition-author]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py>, the `transition_state` method
+[^skillwiki-repository-replacement-skill]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py>, the `deprecate` method
+[^skillwiki-evolution-pending-proposals]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py>, the `_store_proposal` function

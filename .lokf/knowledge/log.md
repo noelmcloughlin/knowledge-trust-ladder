@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+* **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the footnotes put their web addresses in angle brackets, as the Markdown lint asks. No fact changed.
 * **Curation**: human:noelmcloughlin confirmed none, and cleared the answered note on the ktl-curator skill, which stays a draft.
 * **Curation**: human:noelmcloughlin confirmed 1, the SkillWiki explanation, clearing its note.
 * **Changed**: the SkillWiki explanation limits the recorded author to transitions made through SkillWiki's repository manager, and says `docs/how-it-works.md` describes the first three changes at work. Three claims about SkillWiki's code gained excerpts from the cited commit. Edited since a person confirmed it; the label says so until the curator looks again.

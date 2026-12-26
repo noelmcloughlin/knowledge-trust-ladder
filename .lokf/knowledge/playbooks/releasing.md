@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/publish.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
+  at: "2026-12-26T01:08:53Z"
   revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 status: draft
 dependsOn:
@@ -135,5 +135,5 @@ Before the first upload to each index, a maintainer registers a pending publishe
 
 [^release-package-conventionalcommits]: .release/package.json, the `dependencies` block
 [^release-package-commit-analyzer]: .release/package.json, the `dependencies` block
-[^commit-analyzer-default-rules]: https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js, the first rules of the exported list
-[^conventionalcommits-header-pattern]: https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js, the `headerPattern` line
+[^commit-analyzer-default-rules]: <https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js>, the first rules of the exported list
+[^conventionalcommits-header-pattern]: <https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js>, the `headerPattern` line

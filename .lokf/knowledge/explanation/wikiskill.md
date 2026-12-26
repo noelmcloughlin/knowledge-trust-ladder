@@ -46,7 +46,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/skillwiki
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
+  at: "2026-12-26T01:08:53Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -88,8 +88,8 @@ The paper is evidence for the loop, not for the parts KTL adds. It runs no schem
 [^librarian-feedback-ten-oldest-first]: skills/ktl-librarian/SKILL.md, the step on reader feedback
 [^automation-monthly-first-seven-days]: skills/ktl-sidecar/references/automation.md, the paragraph "A quiet week does not run an agent"
 
-[^wikiskill-paper-index-most-important]: https://arxiv.org/html/2608.27454v1, the maintainer prompt's section *Index Description Quality*
-[^wikiskill-paper-wiki-fifteen-points]: https://arxiv.org/html/2608.27454v1, the ablation paragraph on persistent knowledge, with Table 3
+[^wikiskill-paper-index-most-important]: <https://arxiv.org/html/2608.27454v1>, the maintainer prompt's section *Index Description Quality*
+[^wikiskill-paper-wiki-fifteen-points]: <https://arxiv.org/html/2608.27454v1>, the ablation paragraph on persistent knowledge, with Table 3
 [^automation-declined-makes-work-again]: skills/ktl-sidecar/references/automation.md, the paragraph on what a person declined
 [^librarian-yaml-no-second-pull-request]: skills/ktl-sidecar/templates/github/knowledge-librarian.yaml, the header comment
 [^automation-retrieval-score]: skills/ktl-sidecar/references/automation.md, *The retrieval score*

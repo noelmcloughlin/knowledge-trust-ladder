@@ -30,7 +30,7 @@ sources:
     excerpt: "headerPattern: /^(\\w*)(?:\\((.*)\\))?!?: (.*)$/,"
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
+  at: "2026-12-26T01:08:53Z"
   revision: "cd31b52ef5123b1737a91ba48e1db987e6a1046f"
 about: []
 verified:
@@ -72,5 +72,5 @@ One asymmetry to know: tags carry a `v` prefix (`v0.16.0`), and `publish.yml` re
 
 [^release-package-conventionalcommits]: .release/package.json, the `dependencies` block
 [^release-package-commit-analyzer]: .release/package.json, the `dependencies` block
-[^conventionalcommits-header-pattern]: https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js, the `headerPattern` line
-[^commit-analyzer-default-rules]: https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js, the first rules of the exported list
+[^conventionalcommits-header-pattern]: <https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js>, the `headerPattern` line
+[^commit-analyzer-default-rules]: <https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js>, the first rules of the exported list
