@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+* **Prose**: reworded 2 concept bodies in plain English, the LOKF toolkit reference and repository validation. No link, number or frontmatter changed.
 * **Changed**: the LOKF toolkit reference adds `--check-ids` to the check-refs recipe, and says that a source `id` is local to its concept, as `skills/ktl-sidecar/templates/justfile` and `references/gate.md` now say.
 * **Changed**: the sidecar playbook holds a source `id` to one resource and one excerpt within a concept, as `references/gate.md` now says, and drops the federation build's own blank-node labelling, which `knowledge-federate.py` no longer has. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the librarian playbook adds `--check-ids` to the check the `apply` job runs, as the `lokf-check-refs` recipe in `.lokf/justfile` now passes it. Edited since a person confirmed it; the label says so until the curator looks again.
