@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.79.1] - 2026-12-26
+
 ### Changed
 
 - **A review date that carries a time is past from that instant, as OKF 0.3 and lokf read it, in the report, in `labels.rq` and in the curator's query.** A bare date is that day at 00:00 in UTC, as before.
