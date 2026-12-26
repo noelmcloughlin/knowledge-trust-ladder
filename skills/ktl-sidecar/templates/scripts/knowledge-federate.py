@@ -1785,8 +1785,9 @@ def union_elements(loaded: dict, records: list[dict], links: list[dict], vocab) 
     A node also names its bundle by slug, and `meta.bundles` gives each
     bundle's title, namespace, version and source. A node carries a
     concept's review date, `stale_after`, as written, instead of the
-    export's `stale`, so a page judges staleness when it draws the
-    graph. A value that does not read as a date is past, as OKF 0.3 says.
+    export's `stale`, so whatever reads the file judges staleness at
+    that moment, from the instant the date names. A value that does not
+    read as a date is past, as OKF 0.3 says.
     """
     from lokf.export import to_cytoscape
 

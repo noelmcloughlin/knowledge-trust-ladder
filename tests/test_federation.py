@@ -352,6 +352,27 @@ def test_a_build_locks_loads_gates_and_repeats(federation):
     assert again == first, "the same releases give the same bytes"
 
 
+def test_a_members_root_map_with_no_type_is_no_node_of_its_export(tmp_path):
+    """KTL Registrar writes its map at the bundle's root with no `type`, and lokf reads such a file as no concept, so the build exports no node for it; a `diataxis.md` in a folder is a concept like any other."""
+    a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
+    a = make_bundle(tmp_path / "a", a_iri, "A", {
+        "glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/a"},
+        "glossary/diataxis.md": {"type": "Document", "title": "A folder's map", "description": "A concept.", "resource": "https://example.test/a"},
+    })
+    write(a / "diataxis.md", "---\ntitle: Diataxis map\n---\n\n# Diataxis map\n\nThe bundle by kind of page.\n")
+    a_zip = tmp_path / "a.zip"
+    a_sha = zip_bundle(a, a_zip)
+    host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, a_sha, d_iri + "domains/federation")})
+    r = federate(host, "build", "--tag", "v0.2.0", "--snapshot-iri", "https://d.example/snapshots/v0.2.0", "--no-attestation")
+    assert r.rc == 0, r.out
+    export = host / "snapshot" / "export" / "a"
+    nodes = sorted(n["data"]["id"] for n in json.loads(read(export / "graph.json"))["nodes"])
+    assert nodes == [a_iri + "glossary/diataxis", a_iri + "glossary/term"], nodes
+    assert len(json.loads(read(export / "concepts.jsonld"))["@graph"]) == 2
+    assert f"<{a_iri}diataxis>" not in read(export / "graph.nt")
+    assert f"<{a_iri}diataxis>" not in read(host / "snapshot" / "graph.nq")
+
+
 def test_a_cross_bundle_target_no_member_owns_fails_or_is_reported(federation, tmp_path):
     host = federation["host"]
     c_iri = "https://c.example/knowledge/"
