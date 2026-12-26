@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+* **Changed**: the LOKF toolkit reference says that `lokf export` leaves out a file with no `type`, such as KTL Registrar's root map, as `skills/ktl-website/references/inputs.md` now says.
 * **Changed**: the LOKF toolkit reference no longer cites the two wrappers that kept a root `diataxis.md` out of `lokf export`, since the next change to the skills deletes them.
 * **Prose**: cut three closing phrases that added no fact, two in repository validation and one in the LOKF toolkit reference. No link, number or frontmatter changed.
 * **Prose**: reworded 2 concept bodies in plain English, the LOKF toolkit reference and repository validation. No link, number or frontmatter changed.

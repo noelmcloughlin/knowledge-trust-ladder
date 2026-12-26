@@ -61,7 +61,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-10-03T09:40:04Z"
   - by: process:ktl-librarian
-    at: "2026-12-26T01:25:36Z"
+    at: "2026-12-26T23:26:38Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T00:19:38Z"
 stale_after: 2027-10-13
