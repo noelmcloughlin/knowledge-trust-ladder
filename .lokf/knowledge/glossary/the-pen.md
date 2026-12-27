@@ -30,8 +30,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "5ebcfb7b854f1758f5f57e5f27b14c59a8ebcb8e"
+  at: "2026-12-26T23:58:42Z"
+  revision: "sha256:37ff76eadb097075db7d489229d9815a1a1df790a839d54db66fb7c3207f5d5d"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -48,7 +48,7 @@ The pen:
 - keeps a concept's `description` equal to its two index bullets;
 - files each line in `log.md`;
 - removes a frontmatter key with `unset`, and gives a concept another class with `retype`, keeping its id, its body and its index bullets;
-- writes another `revision` on the librarian's own records with `repin`, once a rebase, an amend or a squash has replaced the commit, and changes no day, no text and no person's event;
+- writes another `revision` on the librarian's own records with `repin`, once a rebase, an amend or a squash has replaced the commit, or a first one where those records have none, and changes no day, no text and no person's event;
 - runs `lokf validate` on every concept a patch would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit;
 - moves a feedback entry the librarian handled into `.lokf/questions.md`, ten to a patch at most.[^patch-md-feedback-ten-per-patch]
 

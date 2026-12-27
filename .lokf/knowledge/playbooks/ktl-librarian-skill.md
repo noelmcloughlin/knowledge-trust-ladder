@@ -41,7 +41,7 @@ sources:
 generated:
   by: process:ktl-librarian
   at: "2026-12-26T22:47:58Z"
-  revision: "548311777b721ad26da199aa2a443c21bc1b4522"
+  revision: "sha256:340a386bd71ca17c841cdc039e226a38801a4cf2ee66be5a39549a7d72d5ade2"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
 about:
