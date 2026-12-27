@@ -41,7 +41,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from conftest import REPO
+from conftest import OLDEST_PYTHON, REPO
 
 sys.path.insert(0, str(REPO / "src"))
 
@@ -1344,8 +1344,7 @@ def test_a_package_environment_without_a_reviewer_fails_only_a_strict_check(tmp_
 
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
-def test_the_command_plans_on_python_3_9(tmp_path):
-    """The package claims Python 3.9, the python3 RHEL 9 includes."""
+def test_the_command_plans_on_the_oldest_python_the_package_claims(tmp_path):
     script = """
 import sys
 from ktl import cli, gh
@@ -1365,7 +1364,7 @@ args = cli.build_parser().parse_args(["gh", "plan", "--role", "domain"])
 sys.exit(gh.main(args, github=Quiet()))
 """
     run = subprocess.run(
-        [shutil.which("uv"), "run", "--no-project", "--python", "3.9", "python", "-c", script],
+        [shutil.which("uv"), "run", "--no-project", "--python", OLDEST_PYTHON, "python", "-c", script],
         cwd=tmp_path, env=dict(os.environ, PYTHONPATH=str(REPO / "src")), capture_output=True, text=True,
     )
     assert run.returncode == 0, run.stderr

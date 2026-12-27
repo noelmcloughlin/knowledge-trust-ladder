@@ -2,7 +2,7 @@
 
 The six Knowledge Trust Ladder (KTL) agent skills, and a command that installs them for GitHub Copilot, Claude Code, Codex or any other agent that reads skill folders, and sets the GitHub settings their workflows need. The skills keep a LOKF knowledge bundle beside a repository true, and record who checked each claim. [The KTL site](https://w3id.org/ktl/) says what each skill does.
 
-The package has no dependencies and needs Python 3.9 or later.
+The package has no dependencies and needs Python 3.11 or later. With an older default Python, `uvx ktl` and pip take an earlier release and do not say so. `uvx ktl@latest` fetches a newer Python and takes the newest release.
 
 ## Install the skills
 

@@ -139,7 +139,7 @@ jobs:
       # index at all.
       - name: Install the wheels and install the skills from them
         run: |
-          uv venv -q --python 3.9 "$RUNNER_TEMP/try"
+          uv venv -q --python 3.11 "$RUNNER_TEMP/try"
           uv pip install -q --no-index --python "$RUNNER_TEMP/try/bin/python" dist/ktl/*.whl dist/alias/*.whl
           "$RUNNER_TEMP/try/bin/ktl" --version
           "$RUNNER_TEMP/try/bin/knowledge-trust-ladder" --version
