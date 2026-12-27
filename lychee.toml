@@ -41,6 +41,11 @@ exclude = [
   # link through GitHub's API with the job's own token instead, so a deleted
   # or moved issue still fails and a page GitHub fails to render does not.
   '^https://github\.com/[^/]+/[^/]+/(issues|pull)/[0-9]+',
+  # img.shields.io and api.scorecard.dev serve README.md's badge images. Both
+  # often time out for CI runners on every retry while answering elsewhere
+  # (checked 2026-12-27). Drop these lines if CI reaches them reliably again.
+  '^https://img\.shields\.io/',
+  '^https://api\.scorecard\.dev/',
 ]
 
 # knowledge_bundle is a symlink to .lokf/knowledge (the Obsidian vault entry
