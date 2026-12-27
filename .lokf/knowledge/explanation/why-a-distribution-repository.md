@@ -16,11 +16,10 @@ sources:
     excerpt: Each host checks for a new release once a day, by itself.
   - resource: src/ktl/README.md
     id: ktl-readme.md
-    excerpt: The package has no dependencies and needs Python 3.9 or later.
+    excerpt: The package has no dependencies and needs Python 3.11 or later.
 generated:
   by: process:ktl-librarian
-  at: "2026-12-10T11:39:14Z"
-  revision: "sha256:c6bba5bcc0f17fcf06f1040d12812a8e0f786b6fb5a26d733604561ae670a53b"
+  at: "2026-12-27T21:58:36Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
@@ -36,7 +35,7 @@ verified:
 
 The skills are installed from this repository rather than copied into each project that uses them. The optional fifth and sixth skills, `ktl-prose` and `ktl-website`, install the same way. There are four routes to the same set:
 
-- the `ktl` package on PyPI, which has no dependencies and needs Python 3.9 or later.[^ktl-readme.md] The install page gives one line for each agent. With no `--agent`, `uvx ktl skills install --scope user` installs for GitHub Copilot, the default. Adding `--agent claude-code` or `--agent codex` names another agent, and `--dest` takes any other agent's folder. To install one skill, add `--skill`. To update the skills for all three agents at once, `uvx ktl@latest skills update` replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, in the home folder and in the repository the reader is in. Without uv, `pipx run ktl` takes the place of `uvx ktl` and `pipx run --no-cache ktl` that of `uvx ktl@latest`, and pip works inside a virtual environment;
+- the `ktl` package on PyPI, which has no dependencies and needs Python 3.11 or later.[^ktl-readme.md] The install page gives one line for each agent. With no `--agent`, `uvx ktl skills install --scope user` installs for GitHub Copilot, the default. Adding `--agent claude-code` or `--agent codex` names another agent, and `--dest` takes any other agent's folder. To install one skill, add `--skill`. To update the skills for all three agents at once, `uvx ktl@latest skills update` replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copilot reads, in the home folder and in the repository the reader is in. Without uv, `pipx run ktl` takes the place of `uvx ktl` and `pipx run --no-cache ktl` that of `uvx ktl@latest`, and pip works inside a virtual environment;
 - the GitHub CLI (`gh skill install noelmcloughlin/knowledge-trust-ladder --all --scope user`, or a skill's name in place of `--all` to install only that one). `gh skill` knows many more agents by name. At a terminal it asks which to install for. Run by a script or an agent, it installs for GitHub Copilot unless `--agent` names another. The repository contract keeps every tracked `SKILL.md` under `skills/ktl-*/`, so `--all` installs the ktl- skills only;
 - the Open Skills CLI (`npx skills add noelmcloughlin/knowledge-trust-ladder --global --skill <skill>`);
 - a Claude Code plugin that bundles all six (`/plugin marketplace add noelmcloughlin/knowledge-trust-ladder`, then `/plugin install knowledge-trust-ladder@knowledge-trust-ladder`), declared by `.claude-plugin/plugin.json` and `marketplace.json`.

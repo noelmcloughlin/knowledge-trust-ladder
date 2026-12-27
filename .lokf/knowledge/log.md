@@ -2,6 +2,11 @@
 
 ## 2026-12-27
 
+* **Changed**: the ktl command says the package needs Python 3.11 or later, and what `uvx ktl` does with an older one, as `src/ktl/README.md` now says.
+* **Changed**: the distribution repository page says the `ktl` package needs Python 3.11 or later, as `src/ktl/README.md` now says.
+* **Changed**: portability names RHEL 9's and Ubuntu 22.04's python3 as older than the scripts need, without their versions, as `references/portability.md` now does.
+* **Changed**: the sidecar playbook says the sync asks for the newest `ktl` that the host's `requires-python` allows, as `references/automation.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: repository validation says the sync tests hold the newest release to the host's own `requires-python`, and the `ktl` package's minimum to the last release's template, as `tests/test_sync.py` now does.
 * **Changed**: `knowledge-website.yaml` also triggers on a change to an exhibit's card, `exhibit.json`, as its push and pull-request trigger paths now list. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the threat model also names the ruleset `ktl gh apply` creates on `knowledge-run-records`, which refuses the branch's deletion and a force push, as `knowledge-librarian.yaml` now says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the pen's young-reader retelling adds that it can `unset` a key, `retype` a concept, and that `repin` also writes a first `revision` where the librarian's records have none, matching `glossary/the-pen.md`.
