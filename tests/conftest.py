@@ -47,6 +47,8 @@ WEBSITE = REPO / "skills" / "ktl-website"
 WEBSITE_TEMPLATES = WEBSITE / "templates"
 WEBSITE_PREFLIGHT = WEBSITE / "scripts" / "website-preflight.sh"
 BOM = bytes([0xEF, 0xBB, 0xBF])
+# The oldest Python the ktl package claims to run on.
+OLDEST_PYTHON = re.search(r'^requires-python = ">=(3\.\d+)"$', (REPO / "pyproject.toml").read_text(encoding="utf-8"), re.M)[1]
 
 
 def esc(code_point: int) -> str:

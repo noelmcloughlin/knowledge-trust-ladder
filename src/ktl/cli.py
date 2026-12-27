@@ -15,9 +15,9 @@ install --from-local` and `npx skills add` take the folder `ktl skills path`
 prints, where either is at hand. `ktl skills status` says, for each folder
 an agent reads, whether the KTL skills there are this package's.
 
-The command uses the standard library alone and runs on Python 3.9 or
-later, the python3 that RHEL 9 includes. The verbs are those of the lokf
-toolkit's `lokf skills` command, so a person who uses both meets one shape.
+The command uses the standard library alone and runs on Python 3.11 or
+later, as the skills' scripts do. The verbs are those of the lokf toolkit's
+`lokf skills` command, so a person who uses both meets one shape.
 """
 
 from __future__ import annotations

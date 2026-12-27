@@ -11,7 +11,7 @@ sources:
     excerpt: "| macOS | everything, on the stock bash 3.2 | `sha256sum` | `shasum -a 256` |"
   - resource: skills/ktl-sidecar/references/portability.md
     id: portability-python-older-than-3-11
-    excerpt: Where python3 is older, as RHEL 9's 3.9 and Ubuntu 22.04's 3.10 are, the preflight warns.
+    excerpt: Where python3 is older, as RHEL 9's and Ubuntu 22.04's are, the preflight warns.
   - resource: skills/ktl-sidecar/references/portability.md
     id: portability-sync-conflict-copy
     excerpt: The copy validates and silently merges into the original in the graph; conventions rule 7 reports the duplicate `id` and rule 8 the name.
@@ -33,7 +33,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T10:10:46Z"
+  at: "2026-12-27T21:58:36Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -51,7 +51,7 @@ The sidecar's `references/portability.md` is a matrix of platforms: what works o
 - git with no forge, where review happens by the host's own means and the forge-free gate checks confirmations;
 - no git at all, where the platform's version history is the record of who changed what;
 - an Obsidian vault as the host, where `knowledge_bundle` is opened as a vault of its own;
-- a machine behind a package mirror or a proxy, or with a python3 older than 3.11, such as RHEL 9's 3.9 or Ubuntu 22.04's 3.10[^portability-python-older-than-3-11]: the sidecar's scripts run from `.lokf/.venv` after `uv sync`, the committed lock is made against the index the gate's runner reads, and uv is told to trust the proxy's certificate;
+- a machine behind a package mirror or a proxy, or with a python3 older than 3.11, such as RHEL 9's or Ubuntu 22.04's[^portability-python-older-than-3-11]: the sidecar's scripts run from `.lokf/.venv` after `uv sync`, the committed lock is made against the index the gate's runner reads, and uv is told to trust the proxy's certificate;
 - a Microsoft 365 Copilot declarative agent, which holds the docent, from a snapshot of the bundle packed inside the skill, and the auditor once it exists (see [The docent in Microsoft 365 Copilot](../playbooks/docent-in-m365-copilot.md)).
 
 A SharePoint or OneDrive workspace with no git, whose curators sign in to Microsoft 365, would need an identity of its own. The curator's domain-vocabulary guidance records it as a shape held in reserve.

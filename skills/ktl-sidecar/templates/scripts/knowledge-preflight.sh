@@ -55,7 +55,8 @@ have python3 && pyv="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[
 printf 'Preflight for %s\n' "$root"
 ok host "$host, bash ${BASH_VERSION%%(*}; digest: ${digest:-none (macOS: install coreutils, or use uv run python)}; python3: ${pyv:-none (use uv run python)}"
 case "$pyv" in
-  2.*|3.[0-9]|3.10) warn python "python3 is $pyv and the skills' scripts need 3.11 or later: run each through uv run or the sidecar's .venv, never python3 or python" ;;
+  ""|3.1[1-9]|3.[2-9][0-9]) ;;
+  *) warn python "python3 is $pyv and the skills' scripts need 3.11 or later: run each through uv run or the sidecar's .venv, never python3 or python" ;;
 esac
 # Warn when the skill's copy of this script screens the skill's own folder
 # rather than a host: Step 0 runs it from the host repository's root. A copy

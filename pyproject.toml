@@ -2,7 +2,7 @@
 # manifest, carried verbatim, and a `ktl` command that installs them and
 # sets the GitHub settings their workflows need (`ktl gh`). It has
 # no dependencies and uses the standard library alone, so it installs from
-# PyPI or any mirror of it on the oldest Python a supported system ships.
+# PyPI or any mirror of it, on the oldest Python the skills' scripts run on.
 # The version is the release tag, read from git at build time.
 #
 #   uvx ktl skills install --agent claude-code --scope user
@@ -20,7 +20,10 @@ readme = "src/ktl/README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Noel McLoughlin" }]
-requires-python = ">=3.9"
+# A host's sync takes only the releases its own requires-python allows. So
+# the minimum in skills/ktl-sidecar/templates/pyproject.toml, which a sync
+# writes into each host, rises at least one release before this one.
+requires-python = ">=3.11"
 dependencies = []
 keywords = ["agent-skills", "okf", "lokf", "linkml", "knowledge-graph", "provenance", "human-review", "trust-ladder"]
 classifiers = [

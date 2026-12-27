@@ -1158,7 +1158,7 @@ REFUSED = [
     ("a unit written out", "digits", "It takes 3 days.\n", "It takes 3 weeks.\n"),
     ("a minus sign", "digits", "The offset is -5.\n", "The offset is 5.\n"),
     ("a decimal point in front", "digits", "The ratio is .5 here.\n", "The ratio is 5 here.\n"),
-    ("a comparison", "digits", "It needs >=3.9 to run.\n", "It needs <=3.9 to run.\n"),
+    ("a comparison", "digits", "It needs >=3.11 to run.\n", "It needs <=3.11 to run.\n"),
     ("a percent sign", "digits", "It uses 5% of them.\n", "It uses 5 of them.\n"),
     ("a superscript", "digits", "It holds 10² rows.\n", "It holds 10³ rows.\n"),
     ("a year that opens a wrapped line in a list item", "digits", "- It came out in\n  2024. It was small.\n", "- It came out in\n  2023. It was small.\n"),

@@ -29,7 +29,7 @@ import shutil
 
 import pytest
 
-from conftest import REPO, SCRIPTS, TEMPLATES, WORKFLOWS, Git, bash, matches, mirror_uv, run, write
+from conftest import OLDEST_PYTHON, REPO, SCRIPTS, TEMPLATES, WORKFLOWS, Git, bash, matches, mirror_uv, run, write
 
 PREFLIGHT = SCRIPTS / "knowledge-preflight.sh"
 
@@ -295,13 +295,17 @@ def test_run_under_sh_stops_and_names_bash(script):
     assert matches(result.out, r"^run this with bash"), f"{script} run under sh failed some other way: {result.out}"
 
 
-def test_warns_about_a_python3_older_than_the_scripts_need(tmp_path):
-    fake = write(tmp_path / "fakebin" / "python3", "#!/bin/sh\necho 3.6\n")
+# The last Python the scripts do not run on.
+BEFORE_OLDEST = f"3.{int(OLDEST_PYTHON.split('.')[1]) - 1}"
+
+
+@pytest.mark.parametrize("version, warned", [("2.7", True), ("3.6", True), (BEFORE_OLDEST, True), (OLDEST_PYTHON, False), ("3.20", False)])
+def test_warns_about_a_python3_older_than_the_scripts_need(tmp_path, version, warned):
+    fake = write(tmp_path / "fakebin" / "python3", f"#!/bin/sh\necho {version}\n")
     fake.chmod(0o755)
     result = preflight(tmp_path / "fakebin", env={"PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}"})
-    assert result and matches(result.out, r"^warn    python +python3 is 3\.6 .*uv run"), (
-        f"preflight did not warn about python3 3.6: {result.out}"
-    )
+    warning = matches(result.out, rf"^warn    python +python3 is {re.escape(version)} .*uv run")
+    assert result and bool(warning) == warned, f"python3 {version}: {result.out}"
 
 
 @pytest.mark.parametrize("top, url, version, warning", [

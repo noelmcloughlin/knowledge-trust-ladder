@@ -29,10 +29,11 @@ have:
 - a file in each copy an installed package writes that names its release,
   which a comparison passes over, and by which an update leaves a copy a
   later release installed;
-- the standard library alone, on Python 3.9, the oldest Python the package
-  claims;
-- a build from the hashes .pypi/requirements.txt holds that makes the
-  same bytes twice, into a folder holding the two files pypi.yml expects.
+- the standard library alone, on the oldest Python the package claims, which
+  pypi.yml tries each release on;
+- a build on the Python pypi.yml names, from the hashes
+  .pypi/requirements.txt holds, that makes the same bytes twice, into a
+  folder holding the two files pypi.yml expects.
 
 The command tests run the command from this checkout, where it finds the
 skills in the repository. The wheel tests build the packages with uv, and
@@ -55,11 +56,12 @@ from pathlib import Path
 
 import pytest
 
-from conftest import REPO
+from conftest import OLDEST_PYTHON, REPO
 
 SRC = REPO / "src"
 SKILLS = sorted(p.parent.name for p in (REPO / "skills").glob("*/SKILL.md"))
 CONSTRAINTS = REPO / ".pypi" / "requirements.txt"
+PYPI = REPO / ".github" / "workflows" / "pypi.yml"
 
 
 def ktl(*args: str, cwd: Path | None = None, home: Path | None = None, python: list[str] | None = None):
@@ -660,26 +662,36 @@ def test_the_command_imports_the_standard_library_alone():
     assert imported <= set(sys.stdlib_module_names), imported - set(sys.stdlib_module_names)
 
 
+def test_the_other_package_and_the_release_name_the_same_oldest_python():
+    """pypi.yml installs the wheels on that Python once the tag exists, too late to find that the two files disagree."""
+    assert f'requires-python = ">={OLDEST_PYTHON}"' in (REPO / "alias" / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"uv venv -q --python {OLDEST_PYTHON} " in PYPI.read_text(encoding="utf-8")
+
+
 uv = shutil.which("uv")
 needs_uv = pytest.mark.skipif(uv is None, reason="uv is not installed")
 
 
 def build(out: Path, source: Path) -> None:
-    """Build as pypi.yml does, from the build backend at the hashes .pypi/requirements.txt holds."""
+    """Build as pypi.yml does: on the Python it names, from the build backend at the hashes .pypi/requirements.txt holds."""
+    # With no Python named, uv picks one for each build, and the second may
+    # get one that another test has just downloaded.
+    named = re.search(r"uv build --python (\S+)", PYPI.read_text(encoding="utf-8"))
+    assert named, "pypi.yml names no Python to build on"
     subprocess.run(
-        [uv, "build", "--quiet", "--build-constraints", str(CONSTRAINTS), "--require-hashes", "--out-dir", str(out), str(source)],
+        [uv, "build", "--quiet", "--python", named[1], "--build-constraints", str(CONSTRAINTS), "--require-hashes", "--out-dir", str(out), str(source)],
         check=True,
     )
 
 
 @needs_uv
-def test_the_command_runs_on_python_3_9(tmp_path):
+def test_the_command_runs_on_the_oldest_python_the_package_claims(tmp_path):
     run = ktl(
         "skills",
         "install",
         "--dest",
         str(tmp_path / "skills"),
-        python=[uv, "run", "--no-project", "--python", "3.9", "python"],
+        python=[uv, "run", "--no-project", "--python", OLDEST_PYTHON, "python"],
     )
     assert run.returncode == 0, run.stderr
     assert sorted(p.name for p in (tmp_path / "skills").iterdir()) == SKILLS
@@ -756,7 +768,7 @@ def test_the_alias_holds_no_code_and_needs_ktl_at_its_own_version(dist):
 @needs_uv
 def test_the_installed_wheels_install_the_skills(dist, tmp_path):
     venv = tmp_path / "venv"
-    subprocess.run([uv, "venv", "--quiet", "--python", "3.9", str(venv)], check=True)
+    subprocess.run([uv, "venv", "--quiet", "--python", OLDEST_PYTHON, str(venv)], check=True)
     bin_dir = venv / ("Scripts" if os.name == "nt" else "bin")
     python = bin_dir / ("python.exe" if os.name == "nt" else "python")
     wheels = [str(p) for p in sorted(dist.glob("*/*.whl"))]

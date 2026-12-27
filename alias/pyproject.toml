@@ -14,7 +14,7 @@ description = "Knowledge Trust Ladder (KTL) under the repository's name: install
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{ name = "Noel McLoughlin" }]
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 keywords = ["agent-skills", "okf", "lokf", "linkml", "knowledge-graph", "provenance", "human-review", "trust-ladder"]
 classifiers = [
     "Development Status :: 4 - Beta",

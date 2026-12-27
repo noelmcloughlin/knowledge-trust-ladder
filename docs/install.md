@@ -29,6 +29,8 @@ It replaces the KTL skills in each folder that Claude Code, Codex or GitHub Copi
 
 Without uv, write `pipx run ktl` in place of `uvx ktl`, and `pipx run --no-cache ktl` in place of `uvx ktl@latest`. pip works inside a virtual environment. `python3 -m pip install --user ktl` works on some systems, but not on Debian, Ubuntu and Homebrew.
 
+The package needs Python 3.11 or later. With an older default Python, `uvx ktl` and pip take an earlier release and do not say so. `uvx ktl@latest` fetches a newer Python and takes the newest release.
+
 `ktl skills status` says if the skills in each agent folder are the package's. `ktl skills path` prints the skills folder, which `gh skill install --from-local` and `npx skills add` take instead. The [package's page](https://pypi.org/project/ktl/) shows the Claude Code plugin route from the installed package.
 
 ### GitHub CLI

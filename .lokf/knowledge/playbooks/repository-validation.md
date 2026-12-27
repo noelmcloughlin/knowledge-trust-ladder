@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T23:53:08Z"
+  at: "2026-12-27T21:58:36Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -154,7 +154,7 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
   A host with a site gets the site templates in whichever folder holds it, `website/` or `ktl-website/`, and the sync leaves another site's `website/` alone. It checks that a local edit the sync overwrites is not blamed on the release, and that a host file that no manifest line names is reported and left alone.
 
-  It also tests the pinned rule, which raises the `requires-python`, `lokf` and `rust-just` lines of a sidecar from before the pin to the release's. The rule leaves the host's own lines alone and reports one written another way. It also tests `--dry-run`, which reports what a sync would copy, add and write. It tests that a host with no git, or a gitignored `.lokf/`, is synced in place, with the diff written to a file, and that `--in-place` does the same beside other work in the tree.
+  It also tests the pinned rule, which raises the `requires-python`, `lokf` and `rust-just` lines of a sidecar from before the pin to the release's. The rule leaves the host's own lines alone and reports one written another way. It tests that the sync takes the newest release the host's `requires-python` allows, whatever Python the machine has, and that the `ktl` package needs no later Python than the last release's template gave hosts. It also tests `--dry-run`, which reports what a sync would copy, add and write. It tests that a host with no git, or a gitignored `.lokf/`, is synced in place, with the diff written to a file, and that `--in-place` does the same beside other work in the tree.
 - `test_website_preflight.py`: `website-preflight.sh` on this repository and on a bare directory, and its refusal to run under `sh`; check 12w keeps the rows its lines need. It checks that the preflight does not print a credential that a remote's address carries, and that it names the registry that npm reads for the repository without its login. It checks that with no npm the line is a warning where the site committed its copies. It also checks which folder the site goes in: `website/` when it is this skill's, `ktl-website/` beside another site's `website/`, the earlier Astro site named as one to move, and two foreign folders as a stop. It checks that a schema is found at the root first and then under `.linkml/`, that a domain host is named by its federation workflow, and what the docs folder gives the home page.
 - `test_website_template.py`: the ktl-website templates installed on a temporary host, with no placeholder left, and the three files a host owns named alike in the skill's page, its preflight, the contract and the sidecar's `knowledge-sync.sh`. It checks that `site.toml` is valid TOML once filled and that the build refuses a placeholder left behind.
 

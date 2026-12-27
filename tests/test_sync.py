@@ -28,6 +28,9 @@ two ktl wheels on a local file:// index, and run the script on a host whose
    place, and --in-place does so beside other work in the tree, with the
    diff in a file and what a diff cannot carry kept beside it; every
    target is checked before the first is written;
+5b. the index and the release are read for the oldest Python the host's
+   requires-python allows, not for the machine's own, and a release that
+   needs a later one is refused with the reason;
 6. the host's own copy reads the release from its own index, or from a
    --source folder of wheels, and reports a manifest rule it does not know;
 7. a manifest that names a copy path outside the host, or inside a .git
@@ -70,7 +73,7 @@ import zipfile
 import pytest
 import yaml
 
-from conftest import REPO, SCRIPTS, TEMPLATES, WEBSITE_TEMPLATES, WORKFLOWS, Git, has_line, have, matches, read, run, write
+from conftest import OLDEST_PYTHON, REPO, SCRIPTS, TEMPLATES, WEBSITE_TEMPLATES, WORKFLOWS, Git, has_line, have, matches, read, run, write
 
 SYNC = SCRIPTS / "knowledge-sync.sh"
 LIBRARIAN = ".github/workflows/knowledge-librarian.yaml"
@@ -123,13 +126,13 @@ def bare(path):
     return path
 
 
-def wheel(repo, version, into):
-    """A ktl wheel of repo's skills/, laid out as hatchling builds it (ktl/skills/...), each file's mode kept."""
+def wheel(repo, version, into, needs):
+    """A ktl wheel of repo's skills/, laid out as hatchling builds it (ktl/skills/...), each file's mode kept, that needs Python <needs> or later."""
     files = []
     for path in sorted((repo / "skills").rglob("*")):
         if path.is_file() and "__pycache__" not in path.parts:
             files.append((f"ktl/{path.relative_to(repo).as_posix()}", path.read_bytes(), path.stat().st_mode))
-    return build_wheel("ktl", version, files, into)
+    return build_wheel("ktl", version, files, into, needs)
 
 
 def stub_wheel(name, version, into):
@@ -137,12 +140,13 @@ def stub_wheel(name, version, into):
     return build_wheel(name, version, [], into)
 
 
-def build_wheel(name, version, files, into):
+def build_wheel(name, version, files, into, needs=None):
     module = name.replace("-", "_")
+    python = f"Requires-Python: >={needs}\n" if needs else ""
     meta = f"{module}-{version}.dist-info"
     files = list(files) + [
         (f"{module}/__init__.py", b"", 0o644),
-        (f"{meta}/METADATA", f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n".encode(), 0o644),
+        (f"{meta}/METADATA", f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n{python}".encode(), 0o644),
         (f"{meta}/WHEEL", b"Wheel-Version: 1.0\nGenerator: tests\nRoot-Is-Purelib: true\nTag: py3-none-any\n", 0o644),
     ]
     digest = lambda data: base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()  # noqa: E731
@@ -165,6 +169,7 @@ class Releases:
         self.repo = root / "skills"
         self.wheels = root / "wheels"
         self.index = root / "index"
+        self.needs = {}
         self.env = {**IDENT, "UV_CACHE_DIR": str(root / "uv-cache"), "UV_NO_PROGRESS": "1", "UV_PYTHON_DOWNLOADS": "never"}
 
     def __fspath__(self):
@@ -176,14 +181,15 @@ class Releases:
     def __truediv__(self, other):
         return self.repo / other
 
-    def release(self, version):
-        """Commit and tag the tree as v<version>, and put its wheel on the index."""
+    def release(self, version, needs="3.11"):
+        """Commit and tag the tree as v<version>, and put its wheel, which needs Python <needs> or later, on the index."""
         git = Git(self.repo)
         git("add", "-A")
-        git("commit", "-qm", f"v{version}")
+        git("commit", "--allow-empty", "-qm", f"v{version}")
         git("tag", f"v{version}")
         self.wheels.mkdir(exist_ok=True)
-        wheel(self.repo, version, self.wheels)
+        built = wheel(self.repo, version, self.wheels, needs)
+        self.needs[built.name] = f' data-requires-python="&gt;={needs}"'
         # The packages the template's pyproject.toml names, which the lock
         # resolves once the pinned rule has written them into the host's.
         # lokf carries LOKF core, which the core rule reads.
@@ -194,10 +200,10 @@ class Releases:
         self.serve()
 
     def serve(self):
-        """Write the index again, from the wheels the folder holds."""
+        """Write the index again, from the wheels the folder holds. A link says which Python a ktl wheel needs, as PyPI's do, and uv reads it there."""
         for name in ("ktl", "lokf", "rust-just"):
             links = "".join(
-                f'<a href="../../wheels/{w.name}#sha256={hashlib.sha256(w.read_bytes()).hexdigest()}">{w.name}</a>\n'
+                f'<a href="../../wheels/{w.name}#sha256={hashlib.sha256(w.read_bytes()).hexdigest()}"{self.needs.get(w.name, "")}>{w.name}</a>\n'
                 for w in sorted(self.wheels.glob(f"{name.replace('-', '_')}-*.whl"))
             )
             write(self.index / name / "index.html", f"<!DOCTYPE html>\n<html><body>\n{links}</body></html>\n")
@@ -208,7 +214,7 @@ class Releases:
 
 @pytest.fixture
 def skills(tmp_path):
-    """The skills repository: the real templates released as v1.0.0, then as v1.1.0 changing three of them, with an origin that holds both tags."""
+    """The skills repository: the real templates released as v1.0.0, then as v1.1.0 changing four of them, with an origin that holds both tags."""
     releases = Releases(tmp_path)
     repo = releases.repo
     repo.mkdir()
@@ -230,6 +236,9 @@ def skills(tmp_path):
         f.write("\n# a recipe comment the next release adds\n")
     with (templates / "knowledge-sync.manifest").open("a") as f:
         f.write("mirror docs/example.md .lokf/example.md\n")
+    minimum = read(templates / "pyproject.toml")
+    assert 'requires-python = ">=3.11"' in minimum
+    write(templates / "pyproject.toml", minimum.replace('requires-python = ">=3.11"', 'requires-python = ">=3.12"'))
     releases.release("1.1.0")
     git("remote", "add", "origin", str(bare(tmp_path / "skills-origin.git")))
     git("push", "-q", "origin", "main", "--tags")
@@ -239,7 +248,7 @@ def skills(tmp_path):
 def pyproject(skills, version="1.0.0", index=True):
     """A host's .lokf/pyproject.toml that pins ktl, and names the releases' index as `knowledge` unless index is False."""
     text = (
-        '[project]\nname = "acme-knowledge"\nversion = "0.1.0"\nrequires-python = ">=3.9"\n'
+        '[project]\nname = "acme-knowledge"\nversion = "0.1.0"\nrequires-python = ">=3.11"\n'
         f'dependencies = [\n    "ktl=={version}",\n]\n\n[tool.uv]\npackage = false\n'
     )
     if index:
@@ -296,11 +305,11 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok(has_line(out, "   locking  ktl==1.1.0") and has_line(out, "   pin      v1.0.0 to v1.1.0"), "the pin moves to the release", out)
     checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT) and '"ktl==1.0.0"' not in read(host / PYPROJECT), "pyproject.toml pins the release")
     checks.ok(f"sha256:{skills.hash('1.1.0')}" in read(host / LOCK), "the lock holds the release's hash from the index")
-    checks.ok(has_line(out, "   pyproject requires-python: >=3.11 (was >=3.9)"), "the release's floor is written, since the host's was lower", out)
+    checks.ok(has_line(out, "   pyproject requires-python: >=3.12 (was >=3.11)"), "the release's floor is written, since the host's was lower", out)
     checks.ok(has_line(out, '   pyproject lokf: "lokf[build,shacl]>=0.12.0" (added)') and has_line(out, '   pyproject rust-just: "rust-just==1.47.0" (added)'), "the release's lokf and rust-just lines are added", out)
     checks.ok(has_line(out, f"   locking  again, for the lines the release writes into {PYPROJECT}"), "and the lock is written again for them", out)
     text = read(host / PYPROJECT)
-    checks.ok('requires-python = ">=3.11"' in text and '">=3.9"' not in text, "pyproject.toml carries the floor", text)
+    checks.ok('requires-python = ">=3.12"' in text and '">=3.11"' not in text, "pyproject.toml carries the floor", text)
     checks.ok('    "lokf[build,shacl]>=0.12.0",\n    "rust-just==1.47.0",\n' in text and text.index('"ktl==1.1.0"') < text.index('"lokf['), "the lines are added after the host's own, indented as they are", text)
     checks.ok('name = "lokf"' in read(host / LOCK) and 'name = "rust-just"' in read(host / LOCK), "the lock resolves the packages the release names")
     checks.ok("The release also writes these lines into `.lokf/pyproject.toml`" in read(report), "the report lists the lines", read(report))
@@ -572,7 +581,7 @@ def test_a_dry_run_reports_what_a_sync_would_do_and_writes_nothing(tmp_path, ski
     result = sync(host, skills, "--dry-run", "--diff", diff, "--report", report)
     checks.ok(result.rc == 0, "exit 0", result.out)
     checks.ok(has_line(result.out, "   copied   .lokf/scripts/knowledge-report.sh") and has_line(result.out, "   pin      v1.0.0 to v1.1.0"), "the report is the sync's", result.out)
-    checks.ok(has_line(result.out, "   pyproject requires-python: >=3.11 (was >=3.9)"), "down to the lines the release writes", result.out)
+    checks.ok(has_line(result.out, "   pyproject requires-python: >=3.12 (was >=3.11)"), "down to the lines the release writes", result.out)
     checks.ok(has_line(result.out, "   dry run  nothing was written in " + str(host) + ": the lines above are what a sync to v1.1.0 would do"), "and says it wrote nothing", result.out)
     checks.ok(has_line(result.out, "   check    skipped (--dry-run)"), "the checks are skipped", result.out)
     checks.ok(not Git(host)("status", "--porcelain"), "the host is as it was")
@@ -941,14 +950,12 @@ def test_a_sync_changes_pyproject_toml_on_the_pinned_rules_lines_alone(tmp_path,
     result = sync(host, skills)
     checks.ok(result.rc == 0, "exit 0", result.out)
     lines = [line for line in Git(host)("diff", "-U0", "--", PYPROJECT).split("\n") if re.match(r"^[-+][^-+]", line)]
-    checks.ok(lines == ['-requires-python = ">=3.9"', '+requires-python = ">=3.11"', '-    "ktl==1.0.0",', '+    "ktl==1.1.0",', '+    "lokf[build,shacl]>=0.12.0",', '+    "rust-just==1.47.0",'], "the floor and the pin move, two lines are added, and nothing else changes", str(lines))
+    checks.ok(lines == ['-requires-python = ">=3.11"', '+requires-python = ">=3.12"', '-    "ktl==1.0.0",', '+    "ktl==1.1.0",', '+    "lokf[build,shacl]>=0.12.0",', '+    "rust-just==1.47.0",'], "the floor and the pin move, two lines are added, and nothing else changes", str(lines))
     checks.ok(f'url = "{skills.index.as_uri()}"' in read(host / PYPROJECT), "the index stays")
     git = Git(host)
     git("add", "-A")
     git("commit", "-qm", "synced")
-    write(host / PYPROJECT, read(host / PYPROJECT).replace('">=3.11"', '">=3.12"'))
-    git("commit", "-qam", "a higher floor of the host's own")
-    again = sync(host, skills)
+    again = run(["bash", SYNC, "--host", host, "--no-checks", "v1.0.0"], cwd=host, env=skills.env)
     checks.ok(again.rc == 0 and '">=3.12"' in read(host / PYPROJECT) and "pyproject requires-python" not in again.out, "a floor above the release's is the host's to keep", again.out)
 
 
@@ -963,15 +970,15 @@ def with_pyproject(host, skills, change, wheels=()):
     Git(host)("commit", "-qam", "the host's own pyproject.toml")
 
 
-@pytest.mark.parametrize("value", ['">=3.9,<4"', '">=3.10.0"', "'>=3.9'", '"~=3.9"', '">= 3.9"'])
+@pytest.mark.parametrize("value", ['">=3.11,<4"', '">=3.11.0"', "'>=3.11'", '"~=3.11"', '">= 3.11"'])
 def test_a_floor_written_another_way_is_left_alone_and_reported(tmp_path, skills, checks, value):
     """The rule reads a floor as ">=3.N". A second requires-python key beside one it cannot read would stop uv lock, and every sync with it."""
     host = make_host(tmp_path, skills)
-    with_pyproject(host, skills, lambda text: text.replace('requires-python = ">=3.9"', f"requires-python = {value}"))
+    with_pyproject(host, skills, lambda text: text.replace('requires-python = ">=3.11"', f"requires-python = {value}"))
     report = tmp_path / "report.md"
     result = sync(host, skills, "--report", report)
     checks.ok(result.rc == 0, "exit 0", result.out)
-    said = f'requires-python: {value} stays, since the sync reads a floor only as ">=3.N"; the release\'s is ">=3.11"'
+    said = f'requires-python: {value} stays, since the sync reads a floor only as ">=3.N"; the release\'s is ">=3.12"'
     checks.ok(has_line(result.out, f"   pyproject left alone, {said}"), "the floor is reported as left alone", result.out)
     text = read(host / PYPROJECT)
     checks.ok(text.count("requires-python") == 1 and f"requires-python = {value}\n" in text, "the file keeps its one floor, as the host wrote it", text)
@@ -1133,7 +1140,7 @@ def test_the_sync_says_the_release_installed_the_one_it_came_with_and_the_newest
     checks.ok(said.rc == 0, "exit 0", said.out)
     checks.ok(has_line(said.out, "   installed v1.0.0: the ktl pin in .lokf/pyproject.toml"), "the host's pin", said.out)
     checks.ok(has_line(said.out, f"   bundled   v{came}: the release this copy of the script came with, by the ktl pin of its templates"), "the release of the skill's own copy", said.out)
-    checks.ok(has_line(said.out, "   latest    v1.1.0: the newest release on the index uv reads; `knowledge-sync.sh latest` syncs to it"), "the newest the index has", said.out)
+    checks.ok(has_line(said.out, "   latest    v1.1.0: the newest release this host can take from the index uv reads; `knowledge-sync.sh latest` syncs to it"), "the newest the index has", said.out)
     checks.ok(tree(host) == before, "and nothing is written")
     copy = host / ".lokf" / "scripts" / "knowledge-sync.sh"
     held = read(copy) if copy.is_file() else None
@@ -1153,13 +1160,24 @@ def test_the_sync_says_the_release_installed_the_one_it_came_with_and_the_newest
         refused = run(["bash", SYNC, "--host", host, *wrong], cwd=host, env=skills.env)
         checks.ok(refused.rc == 2, f"{' '.join(wrong)} is refused", refused.out)
     older = run(["bash", SYNC, "--host", host, "--no-checks", "--dry-run", "v1.0.0"], cwd=host, env=skills.env)
-    checks.ok(has_line(older.out, "   newer    v1.1.0 is the newest release on the index uv reads, and this sync is to v1.0.0; `knowledge-sync.sh latest` syncs to the newest"),
+    checks.ok(has_line(older.out, "   newer    v1.1.0 is the newest release this host can take from the index uv reads, and this sync is to v1.0.0; `knowledge-sync.sh latest` syncs to the newest"),
               "a sync to an older release says a newer one exists", older.out)
     newest = run(["bash", SYNC, "--host", host, "--no-checks", "latest"], cwd=host, env=skills.env)
-    checks.ok(newest.rc == 0 and has_line(newest.out, "   latest   v1.1.0 is the newest release on the index uv reads") and "   newer " not in newest.out, "`latest` is the newest release", newest.out)
+    checks.ok(newest.rc == 0 and has_line(newest.out, "   latest   v1.1.0 is the newest release this host can take from the index uv reads") and "   newer " not in newest.out, "`latest` is the newest release", newest.out)
     checks.ok('"ktl==1.1.0"' in read(host / PYPROJECT), "and the pin moved to it", read(host / PYPROJECT))
     unread = run(["bash", SYNC, "--host", host, "--source", empty, "--no-checks", "--in-place", "latest"], cwd=host, env=skills.env)
     checks.ok(unread.rc == 2 and "the newest release could not be read from the index uv reads; name the release" in unread.out, "`latest` needs an index that answers", unread.out)
+
+
+def test_a_sync_reads_a_release_that_needs_a_later_python_than_the_machine_has(tmp_path, skills, checks):
+    """uv installs with the Python of .lokf/.venv, or else the machine's. The release is only read, so that Python may be too old to run it."""
+    skills.release("1.2.0", needs="3.12")
+    host = make_host(tmp_path, skills)
+    with_pyproject(host, skills, lambda text: text.replace('">=3.11"', '">=3.12"'))
+    made = run(["uv", "venv", "--quiet", "--python", OLDEST_PYTHON, host / ".lokf" / ".venv"], cwd=host)
+    assert made.rc == 0, made.out
+    result = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env, unset=("VIRTUAL_ENV",))
+    checks.ok(result.rc == 0 and '"ktl==1.2.0"' in read(host / PYPROJECT), "the release is read, and the host synced to it", result.out)
 
 
 def test_a_runner_or_a_package_index_a_workflow_set_for_itself_is_named_with_the_variable_that_keeps_it(tmp_path, skills, checks):
@@ -1577,18 +1595,31 @@ def test_every_synced_copy_passes_the_publish_jobs_path_check():
     assert "knowledge-sync.sh --workflow apply" in read(WORKFLOW), "the publish job puts the patch on with the host's own script"
 
 
-def test_every_synced_copy_passes_the_last_releases_path_check():
-    """A host checks each sync with the copy of knowledge-sync.sh it already has, so a path must be allowed one release before a sync writes it. A line of a rule that copy does not know writes nothing there."""
+def last_release(path):
+    """The newest release's tag, and the text of one of this repository's files there."""
     tag = run(["git", "-C", REPO, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"], stdout_only=True)
     if not tag:
         pytest.skip("no release tag in this checkout; CI fetches the full history")
-    released = run(["git", "-C", REPO, "show", f"{tag.out}:{SYNC.relative_to(REPO).as_posix()}"], stdout_only=True)
-    assert released, f"{tag.out} has no {SYNC.name}"
-    allow, odd, owned = path_checks(released.out)
-    for copy in synced_paths(rules_of(released.out)):
-        assert re.search(allow, copy), f"{tag.out}'s sync refuses {copy}: allow its path in one release, and sync a file there in a later one"
-        assert re.search(odd, copy), f"{copy} has a character {tag.out}'s sync refuses"
-        assert not re.search(owned, copy), f"{copy} is a site file {tag.out}'s sync leaves to the host"
+    text = run(["git", "-C", REPO, "show", f"{tag.out}:{path.relative_to(REPO).as_posix()}"], stdout_only=True)
+    assert text, f"{tag.out} has no {path.name}"
+    return tag.out, text.out
+
+
+def test_every_synced_copy_passes_the_last_releases_path_check():
+    """A host checks each sync with the copy of knowledge-sync.sh it already has, so a path must be allowed one release before a sync writes it. A line of a rule that copy does not know writes nothing there."""
+    tag, released = last_release(SYNC)
+    allow, odd, owned = path_checks(released)
+    for copy in synced_paths(rules_of(released)):
+        assert re.search(allow, copy), f"{tag}'s sync refuses {copy}: allow its path in one release, and sync a file there in a later one"
+        assert re.search(odd, copy), f"{copy} has a character {tag}'s sync refuses"
+        assert not re.search(owned, copy), f"{copy} is a site file {tag}'s sync leaves to the host"
+
+
+def test_the_package_needs_no_later_python_than_the_last_release_gave_hosts():
+    """A host sees only the releases its own requires-python allows, and a sync raises that to the template's. So a later minimum goes into the template one release before the package needs it, or no host sees the release that does."""
+    tag, template = last_release(TEMPLATES / "pyproject.toml")
+    given = re.search(r'^requires-python = ">=3\.(\d+)"$', template, re.M)[1]
+    assert int(OLDEST_PYTHON.split(".")[1]) <= int(given), f"ktl needs Python {OLDEST_PYTHON}, and {tag} gave hosts 3.{given}: release the template's minimum first"
 
 
 def sync_patch(tmp_path, host, skills, tag):
@@ -1676,8 +1707,8 @@ def test_apply_takes_the_pin_at_the_runs_tag_and_a_lock_the_index_gives(tmp_path
     [
         ('    "rust-just==1.47.0",\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: "rust-just==1.47.0"'),
         ('    "lokf[build,shacl]>=0.12.0",\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: "lokf[build,shacl]>=0.12.0"'),
-        ('requires-python = ">=3.11"\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: requires-python = ">=3.11"'),
-        ('requires-python = ">=3.11"', 'requires-python = ">=3.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: requires-python = ">=3.11" to requires-python = ">=3.0"'),
+        ('requires-python = ">=3.12"\n', "", 'takes a line out of .lokf/pyproject.toml that the sync only writes: requires-python = ">=3.12"'),
+        ('requires-python = ">=3.12"', 'requires-python = ">=3.11"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: requires-python = ">=3.12" to requires-python = ">=3.11"'),
         ('"rust-just==1.47.0"', '"rust-just==1.46.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: "rust-just==1.47.0" to "rust-just==1.46.0"'),
         ('"lokf[build,shacl]>=0.12.0"', '"lokf[build]>=0.12.0"', 'lowers a line of .lokf/pyproject.toml that the sync only raises: "lokf[build,shacl]>=0.12.0" to "lokf[build]>=0.12.0"'),
         ('"lokf[build,shacl]>=0.12.0"', '"lokf[build,shacl]>=0.9.0"', "lowers a line of .lokf/pyproject.toml that the sync only raises"),
@@ -1790,7 +1821,7 @@ def test_apply_takes_lokf_core_from_a_sync(tmp_path, skills, checks):
 def test_apply_reads_a_pyproject_line_that_starts_like_a_diff_header(tmp_path, skills, checks):
     """A line in a multi-line string may start with -- or ++, which a diff marks as it marks the file's names, with --- or +++. Beside the pin's move, such a change is still read."""
     host = make_host(tmp_path, skills)
-    with_pyproject(host, skills, lambda text: text.replace('requires-python = ">=3.9"\n', 'requires-python = ">=3.9"\ndescription = """\n-- Acme\'s knowledge\n"""\n'))
+    with_pyproject(host, skills, lambda text: text.replace('requires-python = ">=3.11"\n', 'requires-python = ">=3.11"\ndescription = """\n-- Acme\'s knowledge\n"""\n'))
 
     def change(h, g):
         write(h / PYPROJECT, read(h / PYPROJECT).replace('"ktl==1.0.0"', '"ktl==1.1.0"').replace("-- Acme's knowledge", "++ Other words"))
@@ -2201,6 +2232,30 @@ def test_the_read_step_takes_the_newest_release_and_stops_at_a_current_pin(tmp_p
     checks.ok(named.rc == 0 and job.outputs.get("tag") == "v1.0.0", "a tag a person names is taken as it is", named.out)
     odd = job.step("read", "main")
     checks.ok(odd.rc == 2 and "::error::'main' is not a release tag" in odd.out, "a name that is no tag is refused", odd.out)
+
+
+@needs_jq
+def test_the_newest_release_is_the_newest_the_hosts_own_minimum_allows(tmp_path, skills, checks):
+    """uv picks a release for one Python. With the machine's own, an old python3 would keep the host at an old release, and a new one would name a release the host cannot lock."""
+    skills.release("1.2.0", needs="3.12")
+    host = make_host(tmp_path, skills)
+    newest = lambda: run(["bash", SYNC, "--host", host, "--versions"], cwd=host, env=skills.env).out  # noqa: E731
+    checks.ok("   latest    v1.1.0: " in newest(), "a release that needs a later Python is passed over", newest())
+    job = Runner(tmp_path, skills, host)
+    job.answers = {"/pulls?head=": []}
+    result = job.step("read", "")
+    checks.ok(job.outputs.get("tag") == "v1.1.0", "by the workflow too", result.out)
+    before = tree(host)
+    named = run(["bash", SYNC, "--host", host, "--no-checks", "v1.2.0"], cwd=host, env=skills.env)
+    checks.ok(named.rc == 2 and f'v1.2.0 needs a later Python than this host allows: requires-python is ">=3.11" in {PYPROJECT}.' in named.out, "asked for by name, it is refused with the reason", named.out)
+    checks.ok(tree(host) == before, "and the host is as it was")
+    first = run(["bash", SYNC, "--host", host, "--no-checks", "latest"], cwd=host, env=skills.env)
+    checks.ok(first.rc == 0 and '"ktl==1.1.0"' in read(host / PYPROJECT) and '">=3.12"' in read(host / PYPROJECT), "the sync to the release before raises the host's minimum", first.out)
+    git = Git(host)
+    git("add", "-A")
+    git("commit", "-qm", "synced")
+    second = run(["bash", SYNC, "--host", host, "--no-checks", "latest"], cwd=host, env=skills.env)
+    checks.ok(second.rc == 0 and '"ktl==1.2.0"' in read(host / PYPROJECT), "so the next sync takes the release", second.out)
 
 
 @needs_jq

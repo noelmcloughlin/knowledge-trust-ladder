@@ -91,7 +91,7 @@ Make the lock where the gate installs from. `.lokf/uv.lock` records the index it
 
 A proxy that inspects TLS signs traffic with the company's own root certificate. Once that is in the system's store, git and curl trust it. uv trusts its own bundled roots until `UV_SYSTEM_CERTS=true` is set (uv 0.11 or later; `UV_NATIVE_TLS=1` before that). `SSL_CERT_FILE` serves too, when it names the system's bundle, such as `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem` on RHEL. `UV_DEFAULT_INDEX` names the mirror, and git, curl and uv all read `HTTPS_PROXY`.
 
-Every script needs Python 3.11 or later. Where python3 is older, as RHEL 9's 3.9 and Ubuntu 22.04's 3.10 are, the preflight warns. Where uv cannot download a Python, `dnf install python3.12` and `UV_PYTHON=3.12` give it one to build `.lokf/.venv` on. Run each sidecar script through its `.sh` half, which chooses the interpreter, and ktl-prose's check through `uv run`. Never run a script with bare `python`, which is Python 2 on some hosts, except as last resort.
+Every script needs Python 3.11 or later. Where python3 is older, as RHEL 9's and Ubuntu 22.04's are, the preflight warns. Where uv cannot download a Python, `dnf install python3.12` and `UV_PYTHON=3.12` give it one to build `.lokf/.venv` on. Run each sidecar script through its `.sh` half, which chooses the interpreter, and ktl-prose's check through `uv run`. Never run a script with bare `python`, which is Python 2 on some hosts, except as last resort.
 
 ### Synced or shared folders: OneDrive, SharePoint, Drive, Dropbox, iCloud
 
