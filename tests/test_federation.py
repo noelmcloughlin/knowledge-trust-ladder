@@ -197,11 +197,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from conftest import REPO, SCRIPTS, TEMPLATES, WEBSITE_TEMPLATES, Git, have, read, run, today_utc, write
+from conftest import REPO, SCRIPTS, TEMPLATES, Git, have, read, run, today_utc, write
 
 SCRIPT = SCRIPTS / "knowledge-federate.py"
 APPLY = SCRIPTS / "knowledge-apply.sh"
-SITE_SCRIPTS = WEBSITE_TEMPLATES / "website" / "scripts"
 needs_uv = pytest.mark.skipif(not have("uv"), reason="uv is not installed - the federation build runs in the sidecar's environment")
 pytestmark = needs_uv
 
@@ -353,21 +352,25 @@ def test_a_build_locks_loads_gates_and_repeats(federation):
     assert again == first, "the same releases give the same bytes"
 
 
-def test_the_export_leaves_out_the_map_at_the_root_and_keeps_one_in_a_folder(tmp_path):
-    """KTL Registrar's diataxis.md at the root is no concept to the report or the pages, and the toolkit would export it as a node."""
-    k = tmp_path / "knowledge"
-    write(k / "index.md", '---\nlokf_version: "0.2"\nbase_iri: https://acme.example/knowledge/\ntitle: T\n---\n# T\n')
-    for name in ("diataxis", "x/diataxis", "x/a"):
-        write(k / f"{name}.md", f"---\ntype: Document\ntitle: {name}\ndescription: d\n---\n# body\n")
-    result = run(["uv", "run", "--project", str(REPO / ".lokf"), "--quiet", "python", "-I", str(SITE_SCRIPTS / "lokf-export.py"), str(k), "--out-dir", str(tmp_path / "out")])
-    assert result, result.out
-    nodes = sorted(n["data"]["id"] for n in json.loads(read(tmp_path / "out" / "graph.json"))["nodes"])
-    assert nodes == ["https://acme.example/knowledge/x/a", "https://acme.example/knowledge/x/diataxis"], nodes
-    assert len(json.loads(read(tmp_path / "out" / "concepts.jsonld"))["@graph"]) == 2
-    assert "<https://acme.example/knowledge/diataxis>" not in read(tmp_path / "out" / "graph.nt")
-    assert 'python -I "$here/scripts/lokf-export.py"' in read(SITE_SCRIPTS / "prepare.sh") and '" lokf export ' not in read(SITE_SCRIPTS / "prepare.sh")
-    federate = read(SCRIPT)
-    assert federate.index("    leave_out_root_map()\n") < federate.index('done = run_lokf(["export", str(kdir)'), "the federation build leaves the map out before it exports a bundle"
+def test_a_members_root_map_with_no_type_is_no_node_of_its_export(tmp_path):
+    """KTL Registrar writes its map at the bundle's root with no `type`, and lokf reads such a file as no concept, so the build exports no node for it; a `diataxis.md` in a folder is a concept like any other."""
+    a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
+    a = make_bundle(tmp_path / "a", a_iri, "A", {
+        "glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/a"},
+        "glossary/diataxis.md": {"type": "Document", "title": "A folder's map", "description": "A concept.", "resource": "https://example.test/a"},
+    })
+    write(a / "diataxis.md", "---\ntitle: Diataxis map\n---\n\n# Diataxis map\n\nThe bundle by kind of page.\n")
+    a_zip = tmp_path / "a.zip"
+    a_sha = zip_bundle(a, a_zip)
+    host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, a_sha, d_iri + "domains/federation")})
+    r = federate(host, "build", "--tag", "v0.2.0", "--snapshot-iri", "https://d.example/snapshots/v0.2.0", "--no-attestation")
+    assert r.rc == 0, r.out
+    export = host / "snapshot" / "export" / "a"
+    nodes = sorted(n["data"]["id"] for n in json.loads(read(export / "graph.json"))["nodes"])
+    assert nodes == [a_iri + "glossary/diataxis", a_iri + "glossary/term"], nodes
+    assert len(json.loads(read(export / "concepts.jsonld"))["@graph"]) == 2
+    assert f"<{a_iri}diataxis>" not in read(export / "graph.nt")
+    assert f"<{a_iri}diataxis>" not in read(host / "snapshot" / "graph.nq")
 
 
 def test_a_cross_bundle_target_no_member_owns_fails_or_is_reported(federation, tmp_path):

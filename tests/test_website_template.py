@@ -442,17 +442,17 @@ def test_prepare_stops_on_an_svg_that_could_run_and_on_a_site_toml_it_cannot_rea
     shutil.rmtree(site / "generated")
     write(host / ".lokf" / "uv.lock", "version = 1\n")
     result = prepare(host, tmp_path)
-    assert result.rc == 1 and "lokf-export.py" in result.out and "No module named 'lokf'" in result.out and "check-svg" not in result.out, f"both checks pass, and prepare.sh goes on to the export: {result.out}"
+    assert result.rc == 7 and "stub: lokf export" in result.out and "check-svg" not in result.out, f"both checks pass, and prepare.sh goes on to the export: {result.out}"
     shutil.rmtree(site / "generated")
     for folder, name in ((host / "docs" / "img", "UPPER.SVG"), (host / ".assets", "charref.svg"), (site / "static", "prefixed.svg")):
         planted = write(folder / name, ACTIVE_SVG[name][0])
         result = prepare(host, tmp_path)
-        assert result.rc == 1 and f"  {planted}: {ACTIVE_SVG[name][1]}" in result.out and "lokf-export.py" not in result.out, f"prepare.sh went on past {name}: {result.out}"
+        assert result.rc == 1 and f"  {planted}: {ACTIVE_SVG[name][1]}" in result.out and "stub: lokf export" not in result.out, f"prepare.sh went on past {name}: {result.out}"
         planted.unlink()
     shutil.rmtree(site / "generated")
     write(site / "site.toml", read(site / "site.toml") + 'browse = "data"\nbrowseBuild = "just x"\nbrowseBuild = "touch pwned"\n')
     result = prepare(host, tmp_path)
-    assert result.rc == 1 and "site-values:" in result.out and "cannot be read as TOML" in result.out and "lokf-export.py" not in result.out, f"prepare.sh read a site.toml that is not TOML: {result.out}"
+    assert result.rc == 1 and "site-values:" in result.out and "cannot be read as TOML" in result.out and "stub: lokf export" not in result.out, f"prepare.sh read a site.toml that is not TOML: {result.out}"
     assert not (host / "pwned").exists() and not (site / "generated").exists(), "it stopped before it wrote or ran anything"
 
 
@@ -892,7 +892,7 @@ def test_the_home_page_leads_with_the_one_exhibit_the_repository_holds(tmp_path)
               links=[{"label": "plan a trip", "page": "index.html#plan"}])
     write(host / "timetable" / "dist" / ".env", "left=out")
     out, card = exhibit(host, tmp_path)
-    assert "No module named 'lokf'" in out, f"prepare.sh goes on to the export: {out}"
+    assert "stub: lokf export" in out, f"prepare.sh goes on to the export: {out}"
     assert card == {"title": "Bus timetable", "lead": "The next bus from each stop.", "kind": "Web app",
                     "counts": [{"label": "stops", "page": "stops.html", "number": "12"}, {"label": "minutes apart", "page": "stops.html", "number": "12.5"}],
                     "links": [{"label": "plan a trip", "page": "index.html#plan"}]}
@@ -906,11 +906,11 @@ def test_the_home_page_leads_with_the_one_exhibit_the_repository_holds(tmp_path)
 def test_a_repository_with_no_exhibit_or_with_exhibit_none_leads_as_before(tmp_path):
     host = tmp_path / "host"
     out, card = exhibit(host, tmp_path)
-    assert card is None and "exhibit" not in out and "No module named 'lokf'" in out, out
+    assert card is None and "exhibit" not in out and "stub: lokf export" in out, out
     timetable(host)
     assert exhibit(host, tmp_path)[1], "the card is the signal"
     out, card = exhibit(host, tmp_path, "none")
-    assert card is None and "No module named 'lokf'" in out, out
+    assert card is None and "stub: lokf export" in out, out
 
 
 def test_with_two_cards_the_home_page_leads_with_the_one_site_toml_names(tmp_path):
@@ -918,11 +918,11 @@ def test_with_two_cards_the_home_page_leads_with_the_one_site_toml_names(tmp_pat
     timetable(host)
     timetable(host, "tides", title="Tide table")
     out, card = exhibit(host, tmp_path)
-    assert card is None and "tides/exhibit.json and timetable/exhibit.json are each the card of an exhibit" in out and "No module named 'lokf'" in out, out
+    assert card is None and "tides/exhibit.json and timetable/exhibit.json are each the card of an exhibit" in out and "stub: lokf export" in out, out
     out, card = exhibit(host, tmp_path, "tides/exhibit.json")
     assert card["title"] == "Tide table", out
     out, card = exhibit(host, tmp_path, "gone/exhibit.json")
-    assert card is None and "names gone/exhibit.json, which is no file of the repository" in out and "lokf-export.py" not in out, out
+    assert card is None and "names gone/exhibit.json, which is no file of the repository" in out and "stub: lokf export" not in out, out
 
 
 def test_the_search_reads_any_file_name_and_passes_over_a_card_whose_path_is_not_one_line(tmp_path):
@@ -961,7 +961,7 @@ def test_the_build_names_each_page_of_the_exhibit_that_loads_code_from_another_s
           '<style>@import url("https://fonts.example.com/b.css");</style><script src="\\\\cdn.example.net/c.js"></script>')
     write(host / "timetable" / "dist" / "app.css", "@import 'local.css';\n@import url(https://fonts.example.com/d.css);\n")
     out, card = exhibit(host, tmp_path)
-    assert card and "the exhibit's pages load code from another site, which then learns the address of each reader who opens them" in out and "No module named 'lokf'" in out, out
+    assert card and "the exhibit's pages load code from another site, which then learns the address of each reader who opens them" in out and "stub: lokf export" in out, out
     found = [line.strip() for line in out.splitlines() if " loads " in line]
     assert found == ["app.css loads https://fonts.example.com/d.css", "index.html loads https://cdn.example.net/lib.js", "index.html loads //fonts.example.com/a.css",
                      "index.html loads https://fonts.example.com/b.css", "index.html loads \\\\cdn.example.net/c.js"], out
@@ -1065,7 +1065,7 @@ def test_an_exhibit_s_build_that_writes_into_a_folder_the_site_serves_stops_the_
     write(host / "docs" / "draft.md", "# A page nobody has committed yet\n")
     out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
     assert card is None and "the exhibit's build for docs/demo/exhibit.json changed what the site reads from the disk" in out, out
-    assert "  docs/demo/node_modules/pkg/README.md\n  docs/demo/node_modules/pkg/x.svg\n" in out and "draft.md" not in out and "lokf-export.py" not in out, out
+    assert "  docs/demo/node_modules/pkg/README.md\n  docs/demo/node_modules/pkg/x.svg\n" in out and "draft.md" not in out and "stub: lokf export" not in out, out
     assert "have the build write outside docs/, .assets/, .lokf/knowledge/ and website/, or commit the files it writes" in out, out
 
 
@@ -1144,7 +1144,7 @@ def test_an_exhibit_s_build_is_held_to_the_rule_outside_git_too(tmp_path):
     out, card = exhibit(host, tmp_path, "docs/demo/exhibit.json")
     assert card is None and "building the exhibit of docs/demo/exhibit.json" in out, out
     assert "the exhibit's build for docs/demo/exhibit.json changed what the site reads from the disk" in out and "  docs/demo/node_modules/pkg/x.svg\n" in out, out
-    assert "holds a script element" not in out and "lokf-export.py" not in out, out
+    assert "holds a script element" not in out and "stub: lokf export" not in out, out
 
 
 def test_the_search_index_is_built_without_the_exhibit_s_pages(tmp_path):
@@ -1196,10 +1196,10 @@ def test_a_broken_card_or_one_that_leads_out_of_the_repository_stops_the_build(t
         write(host / "timetable" / "dist" / "node_modules" / "pkg" / "index.html", "<title>A package</title>")
         write(host / "timetable" / "exhibit.json", json.dumps({"title": "Bus timetable", "lead": "The next bus.", "pages": "dist", **card}))
         out, shown = exhibit(host, tmp_path)
-        assert shown is None and f"prepare.sh: the exhibit's card timetable/exhibit.json " in out and why in out and "lokf-export.py" not in out, f"{card}: {out}"
+        assert shown is None and f"prepare.sh: the exhibit's card timetable/exhibit.json " in out and why in out and "stub: lokf export" not in out, f"{card}: {out}"
     write(host / "timetable" / "exhibit.json", "{")
     out, shown = exhibit(host, tmp_path, "timetable/exhibit.json")
-    assert shown is None and "the exhibit's card timetable/exhibit.json cannot be read as JSON" in out and "lokf-export.py" not in out, out
+    assert shown is None and "the exhibit's card timetable/exhibit.json cannot be read as JSON" in out and "stub: lokf export" not in out, out
     timetable(host)
     (host / "timetable" / "dist" / "more").symlink_to(tmp_path / "outside")
     assert "has a symbolic link among its pages, timetable/dist/more" in exhibit(host, tmp_path)[0]

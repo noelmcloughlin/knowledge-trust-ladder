@@ -4,6 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **The pen's `repin` also writes a first `revision` on a run's own record that has none, so a pin a refresh left out comes back without a day or a text change.**
+- **The website's build and the federation build run `lokf export` directly, since KTL Registrar 1.8.11 writes its root `diataxis.md` with no `type` and lokf leaves such a file out.** Refresh a map that an older plugin wrote, or it becomes a node of the graph. A host deletes its `website/scripts/lokf-export.py`, which the sync reports and leaves alone.
+
 ## [0.79.1] - 2026-12-26
 
 ### Changed

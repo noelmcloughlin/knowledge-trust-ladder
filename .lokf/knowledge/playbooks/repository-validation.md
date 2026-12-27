@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T22:47:58Z"
+  at: "2026-12-26T23:53:08Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -59,7 +59,7 @@ sources:
     excerpt: addopts = -ra -p no:cacheprovider
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-26T02:26:42Z"
+    at: "2026-12-26T23:26:38Z"
 ---
 
 # Overview
@@ -127,7 +127,7 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 - `test_conformance.py`: `knowledge-report.sh` on the bundle in `tests/conformance/reader/`, which has one concept for each trust label a program can compute from the files alone. The test copies the bundle out of the repository, so git does not hold a history of it, and checks that the report gives what `expected.json` holds. Those values were worked out by hand from section 8 of `SPEC.md`.
 - `test_conventions.py`: `knowledge-conventions.sh` on a bundle that breaks each rule, and on a bundle that keeps every rule with CRLF line endings, through a link and without uv (check 11's synthetic bundle, and check 11c).
 - `test_docent_holdout.py`: the docent holdout in `tests/docent-holdout.yaml`, with no model call.[^changelog-docent-holdout] It checks that each concept the holdout expects is still a file in the bundle, and that `evals/` has one case per question, each asking the same question. The holdout sits outside `.lokf/`, so the docent never reads a question beside its answer.[^test_docent_holdout.py]
-- `test_federation.py`: `knowledge-federate.py` on two fixture bundles and a domain that names them. It checks the lock, one named graph per bundle, and the same bytes from two builds. It also covers the checks that stop a build and keep the previous snapshot, and the gate on a target that no member owns. It covers a member that is itself a domain, the diamond rule, the depth a build follows, a schema released beside a member's zip, the `mcp` server, `--verify-only` and `members`.
+- `test_federation.py`: `knowledge-federate.py` on two fixture bundles and a domain that names them. It checks the lock, one named graph per bundle, and the same bytes from two builds. It checks that a member's root `diataxis.md` with no `type` is no node of its export, and that one in a folder stays a concept. It also covers the checks that stop a build and keep the previous snapshot, and the gate on a target that no member owns. It covers a member that is itself a domain, the diamond rule, the depth a build follows, a schema released beside a member's zip, the `mcp` server, `--verify-only` and `members`.
 
   It also covers which members join: a member is built as a person last confirmed it, a member that no person confirmed waits outside the workspace, and a retired member or `Catalogue` concept is left out. The build runs lokf in its own process, and a test checks that a failing lokf command fails there as a separate process would and that the build's working directory is put back.
 

@@ -12,7 +12,7 @@ generated:
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-26T22:47:58Z"
+    at: "2026-12-26T23:26:38Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:15:05Z"
   - by: human:noelmcloughlin

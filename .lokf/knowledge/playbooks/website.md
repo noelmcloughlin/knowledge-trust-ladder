@@ -30,7 +30,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T23:50:44Z"
   - by: process:ktl-librarian
-    at: "2026-12-26T22:47:58Z"
+    at: "2026-12-26T23:26:38Z"
   - by: human:noelmcloughlin
     at: "2026-11-14T10:23:35Z"
     revision: "5ebcfb7b854f1758f5f57e5f27b14c59a8ebcb8e"

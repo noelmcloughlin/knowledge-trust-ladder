@@ -7,7 +7,7 @@ genre: reference
 resource: https://pypi.org/project/lokf/
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T22:47:58Z"
+  at: "2026-12-26T23:26:38Z"
 status: draft
 definedBy:
   - https://w3id.org/ktl/knowledge/references/lokf-specification
@@ -38,12 +38,9 @@ sources:
     id: sidecar-pyproject-rust-just
     excerpt: '"rust-just==1.47.0",'
   - resource: skills/ktl-sidecar/templates/justfile
-  - resource: skills/ktl-website/templates/website/scripts/lokf-export.py
-    id: lokf-export.py
-    excerpt: The toolkit reserves index.md and log.md alone, so its export would write the map as a node.
-  - resource: skills/ktl-sidecar/templates/scripts/knowledge-federate.py
-    id: knowledge-federate.py
-    excerpt: The toolkit reserves index.md and log.md alone, so `lokf export` would write the map as a node.
+  - resource: skills/ktl-website/references/inputs.md
+    id: inputs-map-no-type
+    excerpt: The plugin writes the map with no `type`, so `lokf export` leaves it out of the four export files.
 ---
 
 # Overview
@@ -52,7 +49,7 @@ The toolkit is the implementation, not the specification. `lokf validate` checks
 
 `lokf convert` projects to RDF as Turtle, N-Triples, JSON-LD, RDF/XML, N3 or TriG, and `lokf export` writes the four files a bundle publishes, `graph.nt` among them. `lokf serve` exposes a SPARQL endpoint, `lokf query` runs a SPARQL query against the bundle, and `lokf mcp` serves it over the Model Context Protocol (MCP). `convert`, `query`, `serve` and `export` take `--schema` as `validate` does, and project each class and slot a domain vocabulary declares under its own IRI. `lokf tables` writes CSV, Parquet or SQLite: one table per concept type plus a `relations` table. For BigQuery or Athena it writes the Parquet and prints the external-table statements that register it.
 
-`lokf registry init`, `add`, `list` and `resolve` keep a registry of bundles offline. A domain catalogue's federation build registers each member release with `lokf registry add` and exports it with `lokf export`.[^federation-register-and-export] The build reads a member's schema first, and stops on one that imports anything but `lokf` and `linkml:` names, since LinkML would fetch or read any other import itself. The toolkit reserves only `index.md` and `log.md`, so the website's build[^lokf-export.py] and the federation build[^knowledge-federate.py] run `lokf export` with a root `diataxis.md` not read as a concept (`CHANGELOG.md`). The command line also carries `new`, `propose`, `vocab`, `adapt` and `skills`, and the package has a `[tables]` extra, which adds pandas and pyarrow, beside `[build]`. PyPI lists 0.12.0 as the latest release.
+`lokf registry init`, `add`, `list` and `resolve` keep a registry of bundles offline. A domain catalogue's federation build registers each member release with `lokf registry add` and exports it with `lokf export`.[^federation-register-and-export] The build reads a member's schema first, and stops on one that imports anything but `lokf` and `linkml:` names, since LinkML would fetch or read any other import itself. `lokf export` leaves out a Markdown file with no `type`, such as the `diataxis.md` map that the KTL Registrar plugin writes at the bundle's root.[^inputs-map-no-type] The command line also carries `new`, `propose`, `vocab`, `adapt` and `skills`, and the package has a `[tables]` extra, which adds pandas and pyarrow, beside `[build]`. PyPI lists 0.12.0 as the latest release.
 
 `lokf validate --check-refs` finds typed-relation targets in the bundle's own namespace with no matching concept, and leaves targets outside its `base_iri` alone. This repository's `just lokf-check-refs` recipe calls it and passes `--check-excerpts`, which finds each `sources[].excerpt` in its local file and counts an excerpt on a URL without fetching it. It also passes `--shacl` where `uv.lock` holds pyshacl, and `--check-ids`, which fails two files that declare one IRI, such as a sync client's conflict copy. `--check-refs` takes the relation slots from the schema, so a domain vocabulary's own slots are covered without the recipe restating a predicate list.
 
@@ -64,12 +61,9 @@ Where Python is unavailable, the skills fall back to a structural cross-check ag
 
 ktl-librarian checks the toolkit's version in a live session. It asks the index that `uv sync` reads for a newer `lokf` than the `>=` floor in `.lokf/pyproject.toml`, through `uv lock --dry-run --upgrade-package lokf`. For a minor or patch release it raises the floor, runs `uv sync` and validates again. For a major release, or a changelog that breaks something or is out of reach, it asks the person first. It never bumps `linkml` on its own.
 
-[^lokf-export.py]: skills/ktl-website/templates/website/scripts/lokf-export.py, the module's docstring
-
-[^knowledge-federate.py]: skills/ktl-sidecar/templates/scripts/knowledge-federate.py, the docstring of `leave_out_root_map`
-
 [^changelog-daily-sync]: CHANGELOG.md, 0.70.3, Changed
 [^gate-source-id-in-concept]: skills/ktl-sidecar/references/gate.md, convention 16
+[^inputs-map-no-type]: skills/ktl-website/references/inputs.md, the bullet on the three names that are not concepts
 
 [^federation-register-and-export]: docs/federation.md, step 4 of the build, *Register and export*
 [^librarian-skill-schema-floor]: skills/ktl-librarian/SKILL.md, the Sources note

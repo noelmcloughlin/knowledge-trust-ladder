@@ -197,16 +197,21 @@ print(json.dumps(sorted(row["title"].value for row in store.query(prefixes + fou
 
 
 @pytest.mark.parametrize("page", [REPO / "skills" / "ktl-curator" / "references" / "queries.md", REPO / "skills" / "ktl-sidecar" / "templates" / "queries.http"], ids=["queries.md", "queries.http"])
-def test_the_curators_query_lists_a_review_date_once_its_day_in_utc_has_come(tmp_path, page):
-    """The query reads a review date as the report does: by the instant it names, so a time written with an offset counts on its day in UTC, and a value that does not read as a date is never fresh."""
+def test_the_curators_query_lists_a_review_date_from_its_instant(tmp_path, page):
+    """The query reads a review date as the report does: a concept is past its review date from the instant the date names, whatever offset it is written with, a bare date is that day at 00:00 in UTC, and a value that does not read as a date is never fresh."""
     for _ in range(2):
-        today = datetime.datetime.now(datetime.timezone.utc).date()
+        now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+        today = now.date()
         tomorrow, yesterday = today + datetime.timedelta(days=1), today - datetime.timedelta(days=1)
+        ago, ahead = now - datetime.timedelta(hours=1), now + datetime.timedelta(hours=1)
+        east, west = datetime.timezone(datetime.timedelta(hours=2)), datetime.timezone(datetime.timedelta(hours=-5))
         dates = {
             "today": (f"{today}", True),
             "tomorrow": (f"{tomorrow}", False),
-            "written tomorrow, today in UTC": (f"{tomorrow}T00:30:00+02:00", True),
-            "written today, tomorrow in UTC": (f"{today}T23:30:00-05:00", False),
+            "an hour ago": (ago.strftime("%Y-%m-%dT%H:%M:%SZ"), True),
+            "an hour ahead": (ahead.strftime("%Y-%m-%dT%H:%M:%SZ"), False),
+            "an hour ago, written with an offset": (ago.astimezone(east).isoformat(), True),
+            "an hour ahead, written with an offset": (ahead.astimezone(west).isoformat(), False),
             "yesterday in lower case": (f"{yesterday}t10:00:00z", True),
             "no date": ("soon", True),
             "an hour the clock lacks": (f"{tomorrow}T25:00:00Z", True),

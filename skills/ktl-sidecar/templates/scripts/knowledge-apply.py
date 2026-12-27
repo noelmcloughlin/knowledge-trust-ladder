@@ -62,7 +62,7 @@
 #   question  one open question, in the curator's shape, with this run's actor
 #   resolve   withdraws one open question this run's actor asked; never a person's note
 #   recheck   this run's own `verified` event, replacing its previous one
-#   repin     another `revision` on this run's own records, for the same source; nothing else changes
+#   repin     another `revision` on this run's own records, for the same source, or a first one where they have none; nothing else changes
 #   delete    the concept, its index bullets, and a log line saying why
 #   reindex   both index bullets re-derived from the frontmatter; the concept itself is not touched
 # An operation may carry only the keys it reads, which KEYS below lists.
@@ -266,7 +266,7 @@ ops:
   - op: recheck                  # this run's own verified event, replacing its previous one where it stood
     path: glossary/order.md
 
-  - op: repin                    # another revision on this run's own records, once a rebase, an amend or a squash has replaced the commit; the source is the same, so no day and no text changes
+  - op: repin                    # another revision on this run's own records, once a rebase, an amend or a squash has replaced the commit, or a first one where they have none; the source is the same, so no day and no text changes
     path: glossary/customer.md
     revision: "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"   # the digest of the file as committed, or the full hash of a commit the history of HEAD holds
 
@@ -972,7 +972,7 @@ class Bundle:
         return hashlib.sha256(done.stdout).hexdigest() if done.returncode == 0 else None
 
     def repin(self, op: dict) -> None:
-        """Another `revision` on this run's own records, for a source that is the same. A rebase, an amend or a squash replaces a commit, and a pin on it then names nothing, which rule 6 of knowledge-conventions.sh refuses. The day each record carries stays, and so does the text, so a concept a person confirmed still reads as confirmed. A person's event is never touched.
+        """Another `revision` on this run's own records, for a source that is the same, or a first one on a record that has none. A rebase, an amend or a squash replaces a commit, and a pin on it then names nothing, which rule 6 of knowledge-conventions.sh refuses. A refresh that passed no `revision` leaves a record with none, and this writes one without a day or a text change. The day each record carries stays, and so does the text, so a concept a person confirmed still reads as confirmed. A person's event is never touched.
 
         The new pin is held to what the gates ask of one: a commit is in the history of HEAD and holds the resource, and a digest is that of the file as HEAD holds it. Where the clone still holds the old commit, the source there must equal the source at the new pin, since a source that changed is a `patch` or a `rewrite`, with a day of its own."""
         path = op["path"]
@@ -985,11 +985,11 @@ class Bundle:
         if not rel or SCHEME_RE.match(rel) or rel.startswith(("/", "\\")):
             raise Refused(f"{path}: repin is for a concept whose resource is a file or a folder of the repository; a revision of any other source comes from reading it again, on a patch or a rewrite")
         g = c.fm.get("generated")
-        mine = [e for e in ([g] if isinstance(g, dict) else []) + c.events() if e.get("by") == self.by and e.get("revision") not in (None, "")]
+        mine = [e for e in ([g] if isinstance(g, dict) else []) + c.events() if e.get("by") == self.by]
         if not mine:
-            raise Refused(f"{path}: no record of {self.by} here carries a revision, so there is nothing to repin; a person's event is that person's to change, through ktl-curator")
-        olds = sorted({str(e["revision"]) for e in mine})
-        if olds == [new]:
+            raise Refused(f"{path}: no record of {self.by} here, so there is nothing to pin; a person's event is that person's to change, through ktl-curator")
+        olds = sorted({str(e["revision"]) for e in mine if e.get("revision") not in (None, "")})
+        if all(str(e.get("revision") or "") == new for e in mine):
             raise Refused(f"{path}: the revision is {new} already, so repin changes nothing")
         top = resource_root(self.root / ".lokf")
         if self.git(top, "rev-parse", "--is-inside-work-tree") != "true":
