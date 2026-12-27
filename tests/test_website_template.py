@@ -1911,6 +1911,7 @@ def test_a_database_s_page_loads_all_it_runs_from_the_site_under_the_policy_ever
     for name, text in (("browse.js", viewer), ("browse-worker.js", worker)):
         for word in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "importScripts", "://"):
             assert word not in text, f"{name} holds {word}"
+    assert not re.search(r"(?<![\w.])open\(", re.sub(r"//.*", "", worker)), "CodeQL reads a call named open() as window.open(), and raises an alert on every host"
     assert "SQLITE_DESERIALIZE_READONLY" in worker and 'new Worker(el.dataset.worker, { type: "module" })' in viewer
     listing = read(layouts / "browse" / "section.html")
     assert '<a class="button" href="{{ .RelPermalink }}"' in listing, "the list of the databases links each one's page"
