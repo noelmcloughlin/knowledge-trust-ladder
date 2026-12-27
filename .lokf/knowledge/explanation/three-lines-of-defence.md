@@ -20,7 +20,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/young-readers
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-26T23:26:38Z"
+    at: "2026-12-27T11:58:36Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:11:23Z"
   - by: human:noelmcloughlin

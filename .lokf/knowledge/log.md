@@ -1,5 +1,11 @@
 # Change Log
 
+## 2026-12-27
+
+* **Changed**: `knowledge-website.yaml` also triggers on a change to an exhibit's card, `exhibit.json`, as its push and pull-request trigger paths now list. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the threat model also names the ruleset `ktl gh apply` creates on `knowledge-run-records`, which refuses the branch's deletion and a force push, as `knowledge-librarian.yaml` now says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the pen's young-reader retelling adds that it can `unset` a key, `retype` a concept, and that `repin` also writes a first `revision` where the librarian's records have none, matching `glossary/the-pen.md`.
+
 ## 2026-12-26
 
 * **Changed**: the pen term says `repin` also writes a first `revision` where the librarian's records have none, as `references/patch.md` now says.
