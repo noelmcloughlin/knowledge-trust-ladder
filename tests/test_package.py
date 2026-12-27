@@ -31,8 +31,9 @@ have:
   later release installed;
 - the standard library alone, on Python 3.9, the oldest Python the package
   claims;
-- a build from the hashes .pypi/requirements.txt holds that makes the
-  same bytes twice, into a folder holding the two files pypi.yml expects.
+- a build on the Python pypi.yml names, from the hashes
+  .pypi/requirements.txt holds, that makes the same bytes twice, into a
+  folder holding the two files pypi.yml expects.
 
 The command tests run the command from this checkout, where it finds the
 skills in the repository. The wheel tests build the packages with uv, and
@@ -60,6 +61,7 @@ from conftest import REPO
 SRC = REPO / "src"
 SKILLS = sorted(p.parent.name for p in (REPO / "skills").glob("*/SKILL.md"))
 CONSTRAINTS = REPO / ".pypi" / "requirements.txt"
+PYPI = REPO / ".github" / "workflows" / "pypi.yml"
 
 
 def ktl(*args: str, cwd: Path | None = None, home: Path | None = None, python: list[str] | None = None):
@@ -666,8 +668,13 @@ needs_uv = pytest.mark.skipif(uv is None, reason="uv is not installed")
 
 def build(out: Path, source: Path) -> None:
     """Build as pypi.yml does, from the build backend at the hashes .pypi/requirements.txt holds."""
+    # With no Python named, uv prefers one it installed itself, so it moves
+    # to 3.9 once another test has downloaded that. The hashes hold an older
+    # hatchling for 3.9, and it writes other metadata.
+    named = re.search(r"uv build --python (\S+)", PYPI.read_text(encoding="utf-8"))
+    assert named, "pypi.yml names no Python to build on"
     subprocess.run(
-        [uv, "build", "--quiet", "--build-constraints", str(CONSTRAINTS), "--require-hashes", "--out-dir", str(out), str(source)],
+        [uv, "build", "--quiet", "--python", named[1], "--build-constraints", str(CONSTRAINTS), "--require-hashes", "--out-dir", str(out), str(source)],
         check=True,
     )
 
