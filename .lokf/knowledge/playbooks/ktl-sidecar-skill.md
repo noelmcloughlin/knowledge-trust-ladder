@@ -57,8 +57,7 @@ sources:
     excerpt: "Within a concept one `id` names one `resource` and at most one `excerpt`: lokf names the source's node `<concept IRI>#<id>`."
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-26T23:26:38Z"
-    revision: "sha256:653afb84de00f9229d79a3034a7271454ad9038354905fca98e87359617e5202"
+    at: "2026-12-27T11:58:36Z"
   - by: human:noelmcloughlin
     at: "2026-11-13T14:52:01Z"
     revision: "38892f8d2d5af8495e2b17d503f1f6dba9fd45ba"

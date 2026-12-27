@@ -22,8 +22,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+  at: "2026-12-27T11:58:36Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -99,7 +98,7 @@ The two typefaces, Source Serif 4 for headings and Atkinson Hyperlegible Next fo
 
 # How it is published
 
-`knowledge-website.yaml` runs on a push and on a pull request that touch `website/`, `ktl-website/`, `.lokf/`, `knowledge_bundle/`, `README.md`, `SPEC.md`, `docs/`, `.assets/`, `CHANGELOG.md`, `.linkml/`, a schema under `src/*/schema/`, the workflow itself or `knowledge-federation.yaml`. It also runs every Monday at 05:23 UTC,[^knowledge-website-cron] and it can be run by hand. A push builds on the default branch only. A pull request gets the same build, link check included, and no deployment.
+`knowledge-website.yaml` runs on a push and on a pull request that touch `website/`, `ktl-website/`, `.lokf/`, `knowledge_bundle/`, `README.md`, `SPEC.md`, `docs/`, `.assets/`, `CHANGELOG.md`, `.linkml/`, a schema under `src/*/schema/`, an exhibit's card `exhibit.json`, the workflow itself or `knowledge-federation.yaml`. It also runs every Monday at 05:23 UTC,[^knowledge-website-cron] and it can be run by hand. A push builds on the default branch only. A pull request gets the same build, link check included, and no deployment.
 
 The workflow has two jobs, for least privilege. `build` checks out the whole history, since the health page's "a source moved" lines come from git. It finds the site's folder, installs `just` when the data is built with it, runs `scripts/build.sh` under a read-only token, and uploads the folder's `dist`. `deploy` runs harden-runner and GitHub's own deploy-pages action, holds the Pages scopes, and warns when a private repository's site is public. It runs for the default branch only, and the scheduled run deploys too, once the repository variable `KNOWLEDGE_WEBSITE_ENABLED` is `true`. Before setting the variable, a maintainer tells Pages once to take its site from Actions, under **Settings > Pages > Source**.
 

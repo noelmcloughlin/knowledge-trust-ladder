@@ -16,7 +16,7 @@ tags:
   - audience-13-18
 generated:
   by: process:ktl-librarian
-  at: "2026-11-26T02:26:42Z"
+  at: "2026-12-27T11:58:36Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -40,6 +40,8 @@ ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes 
 - It stamps `generated` from the clock.
 - It keeps a concept's `description` equal to its two index bullets.
 - It files each line in `log.md`.
+- It can remove a frontmatter key, or give a concept another class, keeping its id, its body and its index bullets.
+- It can write another `revision` on the librarian's own records, once a rebase, an amend or a squash has replaced the commit, or a first one when there was none. This changes no day, no text and no person's event.
 - It runs `lokf validate` on every concept a patch would write, when `.lokf/.venv` holds the toolkit. It does this with `--dry-run` too.
 - It moves a feedback entry the librarian handled into `.lokf/questions.md`. A patch handles ten entries at most.
 
