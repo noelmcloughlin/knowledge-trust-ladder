@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.80.1] - 2026-12-28
+
 ### Changed
 
 - **The data page's worker names its function `loadDatabase`, so CodeQL stops reading it as `window.open` and raising a false URL-redirect alert on every host.**
