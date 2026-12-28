@@ -30,7 +30,7 @@ A retelling names the adult concept as its source. So when the adult concept cha
 
 ## How to ask
 
-- **For a page outside the bundle**: "Write a version of this page for readers aged 13 to 18." `ktl-prose` writes a new file beside the page, such as `README.en-simple.md`, and the page itself stays as it is.
+- **For a page outside the bundle**: "Write a version of this page for readers aged 13 to 18." `ktl-prose` writes a new file beside the page, such as `README.en-simple.md`. Once you agree, it adds one sentence to the page that points to the new file.
 - **For a concept in the bundle**: "Retell the concept on the water cycle for readers aged 8 to 12." The librarian writes it through the pen.
 - **For every confirmed concept, on a schedule**: set `Younger readers: 8-12` in the curation policy, with `ktl-curator`.
 - **For one answer**: tell the docent who the answer is for, as in "Explain this for my class of ten-year-olds."
