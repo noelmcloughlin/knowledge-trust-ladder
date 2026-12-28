@@ -237,11 +237,11 @@ def test_the_work_list(moved, want):
     assert want in out, f"report script's work list lacks '{want}': {out}"
 
 
-def test_the_work_list_leaves_out_an_unmoved_source_a_url_and_a_fenced_example(moved):
+def test_the_work_list_leaves_out_an_unmoved_source_and_a_fenced_example_and_names_a_url_apart(moved):
     out = report(moved, "worklist").out
-    assert not re.search(r"src/c\.md|never-fetched|example in a fence", out), (
-        f"report script's work list names an unmoved source, a URL or a fenced example: {out}"
-    )
+    assert not re.search(r"src/c\.md|example in a fence", out), f"report script's work list names an unmoved source or a fenced example: {out}"
+    assert out.count("never-fetched") == 1 and has_line(out, "- x/confirmed.md: https://example.invalid/never-fetched"), f"a URL is named once, as a source that is not compared: {out}"
+    assert has_line(out, f"{NOT_FILES}: 1"), out
 
 
 def test_the_work_list_is_paths_and_dates_with_nobodys_words_in_it(moved):
@@ -1672,8 +1672,12 @@ LISTED = "Confirmed by a person, and a source moved after that confirmation"
 
 def moved_after(out):
     """The concepts the whole report lists as confirmed by a person with a source that moved since."""
-    rows = out.split(f"\n{LISTED}: ", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
-    return sorted(row[2:].split(": ", 1)[0] for row in rows)
+    rows = []
+    for row in out.split(f"\n{LISTED}: ", 1)[1].splitlines()[1:]:
+        if not row.startswith("- "):
+            break
+        rows.append(row[2:].split(": ", 1)[0])
+    return sorted(rows)
 
 
 def said(out):
@@ -3340,6 +3344,54 @@ def test_a_source_git_holds_no_history_of_is_named_and_makes_no_run_busy(tmp_pat
     ), f"the work list did not name a source git holds no history of: {out}"
     quiet = report(tmp_path, "quiet")
     assert quiet.rc == 0, f"a source git holds no history of made a run busy: {quiet.out}"
+
+
+NOT_FILES = "Sources that are not files of this repository, so not compared (a web address, an absolute path or an identifier such as a DOI)"
+NOT_COMPARED = "Confirmed by a person, with a source that is not compared (a web address, an absolute path or an identifier such as a DOI)"
+
+
+def test_a_source_that_is_not_a_file_of_the_repository_is_named_and_makes_no_run_busy(tmp_path):
+    """A web address, an absolute path and an identifier are not compared. Every list said "none" of a concept that rests on one, which read as unchanged."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "a\n")
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    ann = 'verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n'
+    early = 'verified:\n  - by: human:ann\n    at: "2025-12-01T00:00:00Z"\n'
+    several = "resource: https://acme.example/limits\nsources:\n  - resource: docs/a.md\n  - resource: /etc/hostname\n  - resource: doi:10.1000/182\n  - resource: https://acme.example/limits\n"
+    write(kk / "t" / "web.md", f"---\ntype: GlossaryTerm\ntitle: Web\n{several}{stamp}{ann}---\n")
+    write(kk / "t" / "auto.md", f"---\ntype: GlossaryTerm\ntitle: Auto\nresource: https://acme.example/other\n{stamp}---\n")
+    write(kk / "t" / "edited.md", f"---\ntype: GlossaryTerm\ntitle: Edited\nresource: https://acme.example/edited\n{stamp}{early}---\n")
+    write(kk / "t" / "old.md", f"---\ntype: GlossaryTerm\ntitle: Old\nstatus: deprecated\nresource: https://acme.example/old\n{stamp}{ann}---\n")
+    write(kk / "t" / "doc.md", f"---\ntype: GlossaryTerm\ntitle: Doc\nresource: docs/a.md\n{stamp}{ann}---\n")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "one")
+    named = "- t/web.md: /etc/hostname, doi:10.1000/182, https://acme.example/limits"
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, f"{NOT_FILES}: 3") and has_line(out, named), f"the work list did not name each source that is not a file of the repository: {out}"
+    assert has_line(out, "- t/auto.md: https://acme.example/other") and has_line(out, "- t/edited.md: https://acme.example/edited"), out
+    assert "acme.example/old" not in out and "- t/doc.md: " not in out, f"a retired concept or a file of the repository is listed as not compared: {out}"
+    assert has_line(out, "Sources that moved since the concept was derived or last checked: none"), out
+    whole = report(tmp_path).out
+    assert has_line(whole, f"{NOT_COMPARED}: 1") and has_line(whole, named), f"the report did not name the confirmed concept that rests on a source that is not compared: {whole}"
+    assert "- t/auto.md: https" not in whole and "- t/edited.md: https" not in whole, f"a concept that no confirmation stands for is listed: {whole}"
+    assert has_line(whole, "Confirmed by a person, and a source moved after that confirmation: none"), whole
+    assert has_line(report(tmp_path, "labels").out, "- Web (t/web.md) - confirmed by a person, 2026-02-01"), "the line of the concept reads as it did"
+    quiet = report(tmp_path, "quiet")
+    assert quiet.rc == 0, f"a source that is not compared made a run busy: {quiet.out}"
+
+
+def test_the_lists_of_sources_not_compared_say_none_and_are_left_out_where_nothing_is_compared(stamped):
+    """Where git holds no history, the report says so of every source, and names none apart."""
+    assert has_line(report(stamped, "worklist").out, f"{NOT_FILES}: none") and has_line(report(stamped).out, f"{NOT_COMPARED}: none")
+    bare = stamped.parent / "bare"
+    shutil.copytree(stamped, bare, ignore=shutil.ignore_patterns(".git"))
+    env = {"GIT_CEILING_DIRECTORIES": str(stamped.parent)}
+    out = report(bare, "worklist", env=env).out + report(bare, env=env).out
+    assert "Sources: not compared here" in out and "Sources against confirmations: not compared here" in out, out
+    assert NOT_FILES not in out and NOT_COMPARED not in out, out
 
 
 def test_a_folder_named_like_a_concept_hides_no_concept(tmp_path):

@@ -83,6 +83,12 @@
 # as a moved source, "its own body", when it differs from the text in the
 # commit of its stamp, until a `patch` or a `recheck`.
 #
+# A source that is not a file of the repository is not compared: a web
+# address, an absolute path, or an identifier such as a DOI. The work list
+# names each one, and the report names each that a concept confirmed by a
+# person rests on, so that "none moved" is never read as covering them. They
+# never make a run busy either.
+#
 # The work list also marks each moved source that a concept quotes in a
 # `sources[].excerpt` by whether its file still holds the passage. It lists
 # first each excerpt that its file no longer holds, and counts the footnoted
@@ -773,6 +779,10 @@ quotes_load() {
 # For the line of a concept, `M l path count first` counts the entries of
 # its `M c` line and names the first source among them.
 #
+# A source that `sources_load` leaves out, since it is not a file of the
+# repository, is in `M n path list` for the work list, and in `M k path
+# list` when a person confirmed the concept and no edit followed.
+#
 # For the work list, a source that a question of the librarian covers is in
 # `M a path list`, one that a closed pull request had before it in a `D`
 # line, and one that git holds no history of in `M u path list`. The
@@ -1281,9 +1291,9 @@ END {
       # A digest that the `revision` gives, of the resource of the concept
       # only: the file moved when HEAD holds other bytes.
       dg = (rv ~ /^sha256:[0-9a-f]+$/) ? substr(rv, 8) : ""
-      out = ""; asked = ""; aside = ""; nohist = ""; cn = 0; cfirst = ""
+      out = ""; asked = ""; aside = ""; nohist = ""; never = ""; cn = 0; cfirst = ""
       for (i = 1; i <= m; i++) {
-        r = srt[i]; if (!(r in STATE)) continue
+        r = srt[i]; if (!(r in STATE)) { if (r != "") never = add(never, r); continue }
         st = STATE[r]; h = HASH[r]; entry = ""
         if (st == "gone") entry = r " (gone)"
         else if (st == "edited") { if (!dirty) { out = add(out, r " (edited, not yet committed" quoted(p, r) ")"); took(r) } }
@@ -1329,6 +1339,7 @@ END {
       if (asked != "") print "M\ta\t" p "\t" asked
       if (aside != "") print "D\tsource\t" p ": " aside "\t" dd[2] "\t" dd[3] "\t1"
       if (nohist != "") print "M\tu\t" p "\t" nohist
+      if (never != "") print "M\t" (which == "w" ? "n" : "k") "\t" p "\t" never
     }
   }
   # The notes a person left, not answered by a later confirmation, whose
@@ -1677,6 +1688,8 @@ lists() {  # mode
       for (i = 1; i <= nc; i++) { p = order[i]; if (("c", p) in moved) { n++; body = body "- " p ": " moved["c", p] "\n" } }
       if (git == 1) section("Confirmed by a person, and a source moved after that confirmation", n, body)
       else print "Sources against confirmations: not compared here, since git holds no full history of this bundle (no git, a shallow clone, or a gitignored .lokf/)"
+      for (i = 1; i <= nc; i++) { p = order[i]; if (("k", p) in moved) { nk++; kbody = kbody "- " p ": " moved["k", p] "\n" } }
+      if (git == 1) section("Confirmed by a person, with a source that is not compared (a web address, an absolute path or an identifier such as a DOI)", nk, kbody)
     }
     if (mode == "worklist") {
       # A passage its file no longer holds comes first: the claim that rests
@@ -1692,6 +1705,8 @@ lists() {  # mode
       if (git == 1) section("Sources that moved, where your own question has waited for a person since", n2, body2)
       for (i = 1; i <= nc; i++) { p = order[i]; if (("u", p) in moved) { n3++; body3 = body3 "- " p ": " moved["u", p] "\n" } }
       if (git == 1) section("Sources git holds no history of, so not compared (an ignored file, or one inside a submodule)", n3, body3)
+      for (i = 1; i <= nc; i++) { p = order[i]; if (("n", p) in moved) { n4++; body4 = body4 "- " p ": " moved["n", p] "\n" } }
+      if (git == 1) section("Sources that are not files of this repository, so not compared (a web address, an absolute path or an identifier such as a DOI)", n4, body4)
       # The concepts `quiet` counts as carrying no stamp, so a run it starts
       # is told which they are.
       for (i = 1; i <= nc; i++) { p = order[i]; if ((p in bare_stamp) && !(p in left_stamp)) { ns++; sbody = sbody "- " p ": no stamp\n" } }
