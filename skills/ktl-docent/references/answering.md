@@ -56,9 +56,11 @@ Run `bash "<skill>/scripts/knowledge-report.sh" labels <path>...` from the repos
 
 Go to the source always for versions, endpoints, ports, numbers, file paths, dates, and anything the user is about to act on. Go also whenever the only concept is *nobody has checked this yet*, *edited since a person last confirmed it* or *past its review date* and the question is about the present, and whenever its label says *a source moved since*. Say what you opened: "checked `services/orders/openapi.yaml`".
 
-If the source **disagrees** with the concept, answer from the source, say the bundle is behind, and record a Disagreement (references/feedback.md). Do not edit the concept.
+If the source **disagrees** with the concept, answer from the source, say the bundle is behind, and record a Disagreement (references/feedback.md). Do not edit the concept. Code that departs from a rule is another case, given below.
 
 If the **host's own text** is at fault, such as a guide that names a script the repository does not hold, or two of its files that disagree, say so and answer from what the code or the other files bear out. Record it as feedback.md's [fault in the host's text](feedback.md#a-fault-in-the-hosts-own-text) says. Never edit the host's file.
+
+A **rule** stands until a person changes it. Where a concept or a file of the host says what the project must do, such as a policy or a recorded decision, and the code does otherwise, the code has broken the rule and has not replaced it. Give the rule as written, with its concept's label, then say that the code departs from it and name the file. Do not say that the bundle is behind, and do not answer as though the code had changed the rule. Record it as feedback.md's [rule that the code breaks](feedback.md#a-rule-that-the-code-breaks) says.
 
 ## Several concepts, different answers
 

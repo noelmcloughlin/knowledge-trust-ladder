@@ -73,6 +73,13 @@ A file of the host can be wrong where the bundle is not: a guide that names a sc
 - a **Disagreement** with `--concept` when a concept repeats the fault, naming the concept, the faulty file and what the repository holds instead;
 - a **Miss** otherwise, naming the faulty file, what it says and what the repository holds instead.
 
+### A rule that the code breaks
+
+A concept or a file of the host can state a rule that the code does not keep: a policy says that every service uses one database, and one service uses another. The code has not changed the rule, and only a person decides which of the two changes. Start the entry with `Host text: rule broken` and record it as the kind that fits:
+
+- a **Disagreement** with `--concept` when a concept states the rule, naming the concept, the file that states the rule and the code's path, with what each says;
+- a **Miss** otherwise, naming the file that states the rule and the code's path, with what each says.
+
 ## What not to record
 
 - Questions the bundle answered fine.
