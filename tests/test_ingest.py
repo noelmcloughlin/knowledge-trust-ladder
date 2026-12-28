@@ -365,7 +365,7 @@ def test_a_confidential_page_that_lost_most_of_its_text_is_counted_and_not_named
 
 
 def test_a_refusal_blames_the_credential_only_where_one_was_sent(tmp_path, server, checks):
-    """A 403 from a page that takes no credential was recorded as "the credential was refused or lacks a scope"."""
+    """A 403 from a page that does not take a credential was recorded as "the credential was refused or lacks a scope"."""
     site, port = server.split("//", 1)[1], server.rsplit(":", 1)[1]
     Stub.routes["/open.md"] = (403, {"Content-Type": "text/plain"}, b"denied")
     Stub.routes["/keyed.md"] = (401, {"Content-Type": "text/plain"}, b"denied")
@@ -377,11 +377,11 @@ def test_a_refusal_blames_the_credential_only_where_one_was_sent(tmp_path, serve
         {"id": "moved", "kind": "http", "urls": [f"{server}/moved.md"], "auth": auth, "sensitivity": "public"},
     ]))
     result = ingest(root)
-    checks.ok(matches(result.out, rf"^  - open-\w+: failed, 403 from {re.escape(site)}: the request was refused, and it carried no credential$"),
+    checks.ok(matches(result.out, rf"^  - open-\w+: failed, 403 from {re.escape(site)}: the request was refused, and it did not carry a credential$"),
               "an entry with no credential is not told that its credential was refused", result.out)
     checks.ok(matches(result.out, rf"^  - keyed-\w+: failed, 401 from {re.escape(site)}: the credential was refused or lacks a scope$"),
               "an entry whose credential was sent is", result.out)
-    checks.ok(matches(result.out, rf"^  - moved-\w+: failed, 403 from localhost:{port}: the request was refused, and it carried no credential$"),
+    checks.ok(matches(result.out, rf"^  - moved-\w+: failed, 403 from localhost:{port}: the request was refused, and it did not carry a credential$"),
               "after a redirect to another host, which gets no credential, the line names the host that answered", result.out)
     checks.ok("secret-token-value" not in result.out + read(root / ".lokf" / "ingest.lock.yaml"), "and no line holds the secret")
 

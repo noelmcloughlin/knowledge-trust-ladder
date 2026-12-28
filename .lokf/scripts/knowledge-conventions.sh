@@ -397,7 +397,7 @@ fi
 # Rule 6's answers, a line for each question, in order. One git call says
 # whether the commit holds the path: its line ends in "missing" when the
 # commit or the path in it is not there. A second gives each commit whole,
-# and a third says what a value names when it is no commit, since a blob id
+# and a third says what a value names when it is not a commit, since a blob id
 # and a version label of hex digits have a commit's shape too. Two walks then
 # list the pinned commits that the history of HEAD holds, and those made
 # after the base.
@@ -419,12 +419,12 @@ if [ -n "$asks" ]; then
   done < <(paste <(printf '%s' "$askers") "$tmp/holds" "$tmp/whole" "$tmp/kinds" | awk -F'\t' -v inhead="$tmp/inhead" -v after="$tmp/after" '
     BEGIN { while ((getline l < inhead) > 0) H[l] = 1; while ((getline l < after) > 0) A[l] = 1
             pin = "on a file of the repository a pin is a commit or a sha256: digest" }
-    # A value that names no commit: a tree holds the path too, so the kind
-    # is read before the path.
+    # A value that does not name a commit: a tree holds the path too, so the
+    # kind is read before the path.
     $6 !~ /^[0-9a-f]+$/ {
       if ($7 == "blob" || $7 == "tree") why = " names a git " $7 " and not a commit - " pin
       else if ($5 $6 $7 ~ / ambiguous/) why = " is short for more than one git object - write the commit id in full"
-      else why = " does not hold " $4 " - git holds no such commit, and " pin
+      else why = " does not hold " $4 " - git does not hold a commit with that id, and " pin
       print $1 "\t" $2 ": revision " $3 why; next }
     $5 == "" || $5 ~ / (missing|ambiguous)$/ { print $1 "\t" $2 ": revision " $3 " does not hold " $4 " - the path was absent in that commit"; next }
     !($6 in H) { print $1 "\t" $2 ": revision " $3 " is not in the history of HEAD - a squash merge or a rebase has replaced that commit, or another branch holds it"; next }

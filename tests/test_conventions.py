@@ -940,8 +940,8 @@ def test_rule_6_says_what_a_hex_revision_names_when_it_is_no_commit(tmp_path):
     cases = {
         "blob": (blob, "docs/a.md", f"names a git blob and not a commit - {pin}"),
         "tree": (tree, "docs/a.md", f"names a git tree and not a commit - {pin}"),
-        "label": ("20261206", "docs/a.md", f"does not hold docs/a.md - git holds no such commit, and {pin}"),
-        "etag": ("9b2cf535f27731c974343645a3985328", "docs/a.md", f"does not hold docs/a.md - git holds no such commit, and {pin}"),
+        "label": ("20261206", "docs/a.md", f"does not hold docs/a.md - git does not hold a commit with that id, and {pin}"),
+        "etag": ("9b2cf535f27731c974343645a3985328", "docs/a.md", f"does not hold docs/a.md - git does not hold a commit with that id, and {pin}"),
         "early": (early, "docs/b.md", "does not hold docs/b.md - the path was absent in that commit"),
     }
     for name, (revision, resource, _) in cases.items():
@@ -1421,7 +1421,7 @@ def test_rule_13_still_passes_the_text_the_person_saw(confirmed_repo):
 
 
 def test_rule_13_leaves_out_the_usage_signals_and_keeps_the_date_of_a_source(tmp_path):
-    """A pipeline counts how often a source is used, and that count is no claim. The date a source last changed is one: a person confirmed the concept against that state of it."""
+    """A pipeline counts how often a source is used, and that count is not a claim. The date a source last changed is one: a person confirmed the concept against that state of it."""
     git = Git(tmp_path)
     git.init()
 

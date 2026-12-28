@@ -900,9 +900,9 @@ sources_load() {
   # found, a commit that moves one source to the name of another lists the
   # new name alone, and the old one would take an earlier commit as its last.
   # The top of the work tree, which a sidecar in a folder below it can name
-  # as `..`, has an empty path here. Git takes no empty path, and one would
-  # fail the walk for every source, so the top is left out and is listed with
-  # the sources git holds no history of.
+  # as `..`, has an empty path here. Git does not take an empty path, and one
+  # would fail the walk for every source, so the top is left out and is listed
+  # with the sources git holds no history of.
   awk -F'\t' '$3 == "P" && $4 != "" && !seen[$4]++ { print $4 }' "$tmp/res.top" > "$tmp/specs"
   if [ -s "$tmp/specs" ]; then
     local specs=()
@@ -1056,7 +1056,7 @@ ancestry_run() {
 # differs` or `... same`. A folder differs when a file under it does. One git
 # call names the tree of each commit, and one more compares every pair of
 # trees by the names and hashes they hold. Neither reads a file, so a clone
-# that holds no old file answers too. The root as a source is compared less
+# without the old files answers too. The root as a source is compared less
 # the bundle, in one call for each pair of commits. A commit that git cannot
 # find counts as the same.
 contents_run() {

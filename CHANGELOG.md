@@ -15,12 +15,12 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **A source changed on a branch and merged after a person confirmed its concept reads as moved, in the report, the queue and the work list, which read the order of two commits and missed it.** Its entry says *by a merge*.
 - **The ingest records a bot challenge, an answer of any status but 200 and a page with no text as `failed` or `refused` and keeps the copy, where each was mirrored as the page.** The summary names an `http` page fetched with under half the text of its last copy.
-- **The ingest blames a credential for a 401 or 403 only where one was sent, and a page that goes or leaves the selection keeps no reason from a failed run before it.**
-- **A mirror file whose page and converted text did not change stays as it is, where a new converter number, or a good run after a failed one, wrote it again with a new `retrieved_at` and so flagged each concept confirmed against it.**
+- **The ingest blames a credential for a 401 or 403 only where one was sent, and a page that goes or leaves the selection does not keep the reason of a failed run before it.**
+- **A mirror file whose page and converted text did not change stays as it is.** A new converter number, or a good run after a failed one, wrote it again with a new `retrieved_at`, which flagged each concept confirmed against it.
 - **`knowledge-feedback.sh` records an entry once, so a report repeated in the same words takes one of the ten entries the librarian handles in a run and no more.**
-- **Conventions rule 6 says what a hex `revision` names when it is no commit, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
+- **When a hex `revision` is not a commit, conventions rule 6 says what it names, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
 - **The line `knowledge-report.sh labels` prints for a concept says *a source moved since*, and names the source, when one changed after a person confirmed it, so the docent's footer and the website say what only the curator's report said.**
-- **The work list names each source that is not a file of the repository, such as a web address, and the report names each that a confirmed concept rests on, where every list said "none" of a source that is not compared.**
+- **The work list names each source that is not a file of the repository, such as a web address, and the report names each one a confirmed concept rests on, since neither compares it.**
 - **A sidecar in a subfolder that names the top of the work tree as a source, as `..`, compares its other sources again, where git refused the empty path and every source of the bundle read as not compared.**
 
 ## [0.80.0] - 2026-12-27

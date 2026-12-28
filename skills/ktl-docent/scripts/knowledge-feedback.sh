@@ -10,8 +10,8 @@
 # text of an entry.
 #
 # An entry is recorded once. While one waits, a second with the same kind,
-# concept and text is left out, whoever it is for, so a check that reports
-# one gap on every run takes one of the ten entries the librarian handles in
+# concept and text is left out, whoever it is for. A check that reports one
+# gap on every run then takes one of the ten entries the librarian handles in
 # a run, and no more.
 #
 # Bash 3.2 and POSIX tools only, so it runs on macOS's stock bash and on Git

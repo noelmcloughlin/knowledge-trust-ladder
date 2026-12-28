@@ -895,7 +895,7 @@ def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeo
                 if credential and origin(answered) == origin(url):
                     raise FetchFailed(f"{e.code} from {parts.netloc}: the credential was refused or lacks a scope") from e
                 raise FetchFailed(f"{e.code} from {urllib.parse.urlsplit(answered).netloc or parts.netloc}: the request was refused, "
-                                  "and it carried no credential") from e
+                                  "and it did not carry a credential") from e
             if e.code != 429 and e.code < 500:
                 raise FetchFailed(f"{e.code} from {parts.netloc}") from e
             last = f"{e.code} from {parts.netloc}"
@@ -1800,7 +1800,7 @@ def run_http(ctx: Context, entry: Entry, prior: dict) -> tuple[list[Item], dict]
             served = resp.url or url
             text, title, how = convert(resp.data, content_type_of(resp.headers), entry.convert, charset_of(resp.headers), base=served)
             # An empty answer under 200 is what some services send a robot.
-            # Written, it would replace the copy with a file of no text.
+            # Written, it would replace the copy with an empty file.
             if not text.strip():
                 raise Refused("no text in the page once converted")
         except OutOfTime:
@@ -2444,7 +2444,7 @@ class Run:
         # converters too. When they changed, every item is fetched and
         # converted again, so that authors: false or a new converter reaches a
         # page that has not changed, and each file whose text then differs is
-        # written; rewrite_headers serves a gone or unlisted source. An entry
+        # written. rewrite_headers serves a gone or unlisted source. An entry
         # recorded before this digest was kept has none stored, and its items
         # have no file digest either, so they are written again anyway.
         settings = settings_digest(entry)

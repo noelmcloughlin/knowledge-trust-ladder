@@ -43,4 +43,4 @@ Never clear the mirror before a run. Every concept derived from it would read as
 
 An entry a person took out of the manifest loses its folder on the ingest's next run, lock record included. The work list then names each concept that cited a file in it as one whose source is gone, and you handle it as above.
 
-`refused` and `failed` carry a reason: a selector over its cap, a body over its cap, a content type the entry did not expect, a PDF or a page with no text, a bot challenge in place of the page, a credential missing or refused. None of these is yours to fix. Say it in the hand-off, and derive nothing from a file the lock does not mark `ok`.
+`refused` and `failed` carry a reason. It may be a selector over its cap, a body over its cap, or a content type the entry did not expect. It may be a PDF or a page with no text, a bot challenge in place of the page, or a credential missing or refused. None of these is yours to fix. Say it in the hand-off, and derive nothing from a file the lock does not mark `ok`.
