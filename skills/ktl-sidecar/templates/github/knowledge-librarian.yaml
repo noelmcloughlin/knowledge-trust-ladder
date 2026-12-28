@@ -4,7 +4,8 @@ name: Knowledge Librarian
 # Karpathy rule): run the agent, validate, and open a review PR with whatever
 # changed. It NEVER pushes to the default branch and NEVER auto-merges; no changes
 # -> no PR; a scheduled week with nothing waiting for the librarian runs no
-# agent; and it is inert until KNOWLEDGE_LIBRARIAN_ENABLED is set to "true".
+# agent, except in a month's first seven days or on a domain host; and it is
+# inert until KNOWLEDGE_LIBRARIAN_ENABLED is set to "true".
 #
 # The schedule fires every day, and a scheduled run goes ahead on one weekday
 # of this repository's own: KNOWLEDGE_LIBRARIAN_DAY when it is set, else the
@@ -391,7 +392,7 @@ jobs:
       # it). The sidecar's references/automation.md gives the full commands
       # for Copilot CLI and for Claude Code.
       #   1. Set KNOWLEDGE_LIBRARIAN_ENABLED to "true" to turn on the run.
-      #      Anything else (or unset) leaves this step skipped, a safe no-op.
+      #      Anything else (or unset) leaves this step skipped.
       #   2. Set AGENT_CLI to your non-interactive agent command; the wrapper
       #      appends -p "<prompt>", or follows AGENT_PROMPT_FLAG: another
       #      flag, or "arg" for an agent that takes the prompt as its last
@@ -413,17 +414,16 @@ jobs:
       #      concept behind each question readers asked. It costs one more
       #      agent call, and the pull request then carries the score.
       #
-      # What runs is fixed to the reviewed, in-repo wrapper below, not an arbitrary
-      # command string from a repo variable. So changing *what executes* goes
-      # through code review, not an unreviewed Settings edit.
+      # The agent step runs the in-repo wrapper below, and a change to the wrapper
+      # goes through code review. The agent command the wrapper runs is AGENT_CLI,
+      # which an admin can change in Settings with no review.
       #
       # Security rationale (human + automated reviewers): AGENT_CLI is trusted,
       # admin-set config (not untrusted input). The wrapper parses it into a quoted
       # argv array and runs it directly (no eval, no re-expansion), and only here,
       # in this read-only job (contents: read, no persisted credentials). A post-run
       # check fails if the agent writes anything but .lokf/patch.yaml, which the
-      # wrapper then applies with knowledge-apply.sh. Contained by design, not
-      # arbitrary execution.
+      # wrapper then applies with knowledge-apply.sh.
       #
       # What a person declined reaches knowledge-report.sh as a file, outside
       # the checkout: the pull requests of this workflow that were closed
@@ -538,12 +538,12 @@ jobs:
           # Scope to the bundle so tool artifacts (for example a fresh
           # .lokf/uv.lock from `uv sync`) never trigger a pull request by
           # themselves. Both of the bundle's names are listed. With
-          # ktl-sidecar's doorway link the second matches nothing, harmlessly.
-          # It still covers a host rearranged by hand into a real
-          # knowledge_bundle/ with .lokf/knowledge a link onto it, since a git
-          # pathspec never traverses a symlink. A name that does not exist in
-          # this repository is simply ignored. The patch file is what `apply`
-          # writes from, so a run that hands none on has nothing to propose.
+          # ktl-sidecar's doorway link the second matches nothing. It still
+          # covers a host rearranged by hand into a real knowledge_bundle/
+          # with .lokf/knowledge a link onto it, since a git pathspec never
+          # traverses a symlink. A name that does not exist in this repository
+          # is simply ignored. The patch file is what `apply` writes from, so
+          # a run that hands none on has nothing to propose.
           if [ -n "$(git status --porcelain -- .lokf/knowledge knowledge_bundle)" ] && [ -s "$RUNNER_TEMP/patch.yaml" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -760,7 +760,7 @@ jobs:
         with:
           # The repository's scripts run over files the agent wrote before
           # anything is pushed, so the token stays off disk. The push step
-          # alone holds it, in the push address.
+          # holds it, in the push address.
           persist-credentials: false
 
       - name: Download the bundle patch
@@ -848,7 +848,7 @@ jobs:
                      -m "Automated Karpathy-rule pass. Review required - do not auto-merge."
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      # The job's token reaches this step alone, in the push address, as in
+      # The job's token reaches this step in the push address, as in
       # knowledge-sync.yaml. It runs nothing the repository holds. The address
       # names the server the workflow runs on, so GitHub Enterprise Server
       # works too.
@@ -1078,9 +1078,9 @@ jobs:
   # and runs no repository code: it reads the one file `record` uploaded,
   # checks its name and size, and writes it through the API. The first
   # record starts the branch from the default branch, and a later run does
-  # not reset it, so each record adds a commit to the ones before. The
-  # ruleset "run records", which `ktl gh apply` creates, refuses the
-  # branch's deletion and a force push, and lets this job add a commit.
+  # not reset it. The ruleset "run records", which `ktl gh apply`
+  # creates, refuses the branch's deletion and a force push, and lets
+  # this job add a commit.
   keep:
     name: Add the run record to its branch (privileged, no agent)
     needs: [earlier, record]

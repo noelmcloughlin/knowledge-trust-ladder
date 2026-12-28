@@ -1293,7 +1293,7 @@ def test_enable_asks_a_person_to_confirm_what_github_cannot_see(tmp_path, at, ca
 
 def test_this_repositorys_own_catalogue_describes_its_switches(tmp_path, at):
     """KTL's own repository: the PyPI and docent-eval switches, and the
-    release Environment the threat model says waits for a person."""
+    release Environment, whose reviewer is recommended."""
     at(REPO)
     fake = FakeGitHub(slug="noelmcloughlin/knowledge-trust-ladder")
     fake.environment("release", branches=["main"])

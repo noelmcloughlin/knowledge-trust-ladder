@@ -13,7 +13,7 @@ updates:
   #
   # This repository runs four of those templates as its own workflows, so each
   # is kept byte-identical to its live counterpart above. That makes the manual bump a
-  # copy rather than a judgement call, and staleness cheap to spot:
+  # copy, and staleness cheap to spot:
   #
   #   for f in knowledge-registrar knowledge-librarian knowledge-release; do
   #     diff "skills/ktl-sidecar/templates/github/$f.yaml" \

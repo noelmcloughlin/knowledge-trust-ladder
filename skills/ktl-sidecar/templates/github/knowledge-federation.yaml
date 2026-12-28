@@ -47,9 +47,10 @@ name: Knowledge federation
 # carries this file.
 #
 # Inert until the repository variable KNOWLEDGE_FEDERATION_ENABLED is
-# "true" (Repository variables, not an environment's), except for a run a
-# person starts by hand. A release made with GITHUB_TOKEN starts no
-# workflow, so the host's release job dispatches this one:
+# "true" (Repository variables, not an environment's), except for a pull
+# request's check and a run a person starts by hand. A release made with
+# GITHUB_TOKEN starts no workflow, so the host's release job dispatches
+# this one:
 #   gh workflow run knowledge-federation.yaml --ref "$TAG" -f tag="$TAG"
 # Before the first deployment, tell Pages once to take its site from
 # Actions: gh api -X POST repos/{owner}/{repo}/pages -f build_type=workflow

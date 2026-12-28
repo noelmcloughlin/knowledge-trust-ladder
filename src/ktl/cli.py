@@ -92,7 +92,7 @@ def skill_names() -> list[str]:
 
 
 def release() -> str:
-    """This package's version, or '' in a checkout, which has none."""
+    """This package's version, or '' in a checkout."""
     try:
         from importlib.metadata import PackageNotFoundError, version as dist_version
     except ImportError:  # pragma: no cover - every supported Python has it

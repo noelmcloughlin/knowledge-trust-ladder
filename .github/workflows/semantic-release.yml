@@ -6,8 +6,7 @@ name: Semantic release (version + changelog only)
 # `gh skill publish --tag` is this repository's one and only tag creator
 # (see that workflow's own header comment for why). Two tools racing to
 # create the same tag would be worse than either alone. So this workflow
-# only ever runs semantic-release with `--dry-run`, which performs no
-# writes, no commit, no tag and no publish. That run learns the next
+# only ever runs semantic-release with `--dry-run`. That run learns the next
 # version and this repository's CHANGELOG.md "## [Unreleased]" section text
 # via .github/scripts/changelog-release.mjs. The workflow then promotes that
 # section and commits it itself in a plain, reviewable step below, outside
@@ -180,13 +179,12 @@ jobs:
           ln -s .release/node_modules node_modules
 
       # Always --dry-run: semantic-release computes the next version and
-      # this repository's Unreleased notes but writes nothing and creates no
-      # tag; see this workflow's header comment for why. The command
-      # writes `next_version` to $GITHUB_OUTPUT itself (see
-      # changelog-release.mjs's `notes` subcommand) only when a release is
-      # due; a push with no commit that releases since the last tag
-      # leaves it unset and the step below is skipped. So does a push with
-      # nothing new after a promotion, such as a docs merge before
+      # this repository's Unreleased notes; see this workflow's header
+      # comment for why. The command writes `next_version` to $GITHUB_OUTPUT
+      # itself (see changelog-release.mjs's `notes` subcommand) only when a
+      # release is due; a push with no commit that releases since the last
+      # tag leaves it unset and the step below is skipped. So does a push
+      # with nothing new after a promotion, such as a docs merge before
       # publish.yml runs: the version it computes is already promoted.
       - name: Compute the next version (writes nothing)
         id: plan

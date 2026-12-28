@@ -263,11 +263,11 @@ fi
 #    github.com/noelmcloughlin/knowledge-trust-ladder/blob/main/<path> or as
 #    the site's persistent address, w3id.org/ktl/docs/<page>/ and
 #    w3id.org/ktl/knowledge/<id>, and their link checks follow those links.
-#    Moving or renaming one of these paths passes every check here and breaks
-#    the build of the repository that links to it. An entry that names a
-#    heading, as path#anchor, also needs that heading, since a link can still
-#    find its page after the heading has gone. CONTRIBUTING.md says which
-#    side merges first; this list holds the paths.
+#    Moving or renaming one of these paths passes every other check here and
+#    breaks the build of the repository that links to it. An entry that names
+#    a heading, as path#anchor, also needs that heading, since a link can
+#    still find its page after the heading has gone. CONTRIBUTING.md says
+#    which side merges first; this list holds the paths.
 say ""
 say "Checking the paths other repositories link into..."
 inbound_paths=(
@@ -329,8 +329,7 @@ done
 # 9a. Where those repositories are cloned beside this one, check that the
 #     list above records every path they link to, since check 9 does not
 #     cover a link the list lacks. A repository that adds a link records its
-#     path here in the same change. CI clones none of them, so this half
-#     runs only locally.
+#     path here in the same change. CI clones none of them.
 mapfile -t cloned < <(for s in obsidian-ktl-curator obsidian-ktl-registrar ktl-federation ai-linkmo gist; do
   [[ -d "../$s/.git" ]] && printf '%s\n' "../$s"
 done || true)
@@ -620,9 +619,10 @@ fi
 
 say ""
 say "Running knowledge-conventions.sh on this repository's bundle..."
-# Thirteen of the eighteen rules run through `uv run`, so without uv the
-# script reports none of them. Say so once, up front: a job that runs this
-# contract installs uv, as validate.yml and publish.yml do.
+# Thirteen of the eighteen rules need uv or the sidecar's .venv, so
+# without both the script reports none of them. Say so once, up front: a
+# job that runs this contract installs uv, as validate.yml and publish.yml
+# do.
 if ! command -v uv >/dev/null 2>&1; then
   err "uv is not on PATH, so rules 2, 3, 4, 7, 9, 10, 12, 13, 15, 16, 17 and 18 cannot run on this repository's bundle - install uv, or add the setup-uv step to the workflow running this"
 fi
@@ -838,8 +838,7 @@ EOF
   fi
   cl_git tag v0.19.0
   # promote left one empty "## [Unreleased]" at the top. Fill it in place:
-  # readUnreleased reads only the first such heading, so it would never see
-  # a second one.
+  # readUnreleased reads only the first such heading.
   printf '\n### Fixed\n\n- a change after 0.19.0 shipped\n' \
     | sed -i '/^## \[Unreleased\]$/r /dev/stdin' "$cl/repo/CHANGELOG.md"
   (cd "$cl/repo" && node .github/scripts/changelog-release.mjs promote 0.19.1 2026-09-19 >/dev/null 2>&1)

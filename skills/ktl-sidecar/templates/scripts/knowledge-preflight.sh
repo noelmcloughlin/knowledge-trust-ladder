@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # A read-only screen of what this host can and cannot do for the KTL skills.
-# Every skill runs it first and repeats its summary line in the hand-off, so
-# a missing tool disables a step before a report offers it.
+# Every skill but ktl-docent runs it first and repeats its summary line in
+# the hand-off, so a missing tool disables a step before a report offers it.
 #
 # Each line is `ok`, `warn`, `missing` or `info`, then one summary line:
 #   Preflight: <n> missing, <m> warning(s). Missing disables: <steps>.
-# It always exits 0: the skills read the lines, and nothing here is a gate.
+# It exits 0 whatever it finds: the skills read the lines, and nothing here
+# is a gate.
 #
 # It needs only Bash 3.2 and POSIX tools, so it runs on the stock bash of
 # macOS and in Git for Windows. From PowerShell, run it through that bash,

@@ -1601,7 +1601,7 @@ def test_one_run_handles_at_most_ten_reader_entries(with_kept):
 # A root index a person shaped by hand keeps its shape. Its sections may be
 # `##` headings, and a line may list several concepts or name one in a
 # sentence. The pen:
-# - rewrites every line that holds one concept's link alone and nothing else;
+# - rewrites every line that holds one concept's link alone;
 # - files a new bullet under the folder's heading at whatever level it has, or
 #   in the section that links the folder's index.md, but never under the title;
 # - on delete, takes the link out of a list of links and leaves no double blank
@@ -1876,7 +1876,7 @@ def test_delete_takes_a_dot_slash_fragment_link_out_of_a_list_of_links(fragment_
 
 
 def fake_lokf(root, rc):
-    """A toolkit in .lokf/.venv whose validate rejects every concept it is given, or accepts them all. The bundle is its last argument."""
+    """A toolkit in .lokf/.venv whose validate rejects playbooks/draft.md, or accepts every concept it is given. The bundle is its last argument."""
     say = 'for a; do last=$a; done; echo "[ERROR] $last/playbooks/draft.md: sources is not of type object"' if rc else 'echo "OK"'
     write(root / ".lokf" / ".venv" / "bin" / "lokf", f"#!/bin/sh\n{say}\nexit {rc}\n").chmod(0o755)
 

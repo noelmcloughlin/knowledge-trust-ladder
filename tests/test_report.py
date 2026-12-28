@@ -44,9 +44,9 @@ names its concept right after the kind marks that concept, from its newest
 day.
 
 A retired concept whose successor no person has confirmed is listed with that
-successor's label, and only when the bundle holds the successor: exclusion
-follows affirmation. A review date is read by its day, so a datetime value
-counts from the day it names, and one that does not read counts as past.
+successor's label, and only when the bundle holds the successor. A review
+date is read by its day, so a datetime value counts from the day it names,
+and one that does not read counts as past.
 
 `sample` draws the lists the curation policy asks for, so that no model sorts
 one: each population in the order of the SHA-256 of the seed, a space and the
