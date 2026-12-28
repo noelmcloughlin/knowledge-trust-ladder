@@ -38,7 +38,7 @@ KTL helps with the knowledge around a repository's skills, and leaves the skills
 
 These are designs, not features. Each would extend KTL's checks from what the bundle says to whether a host's skills still work: a condition check, the work a museum gives its conservator rather than its librarian. If KTL takes these on, they belong to a new role.
 
-- **A record of skill runs.** A feedback kind for a skill run, recorded by the agent that ran the skill, would give WikiSkill's raw layer KTL's guards. It would accept only a skill name the host holds and a short failure signature, keep the entry's text from every session but the librarian's, and leave the librarian its only consumer.
+- **A record of skill runs.** A feedback kind for a skill run, recorded by the agent that ran the skill, would give WikiSkill's raw layer KTL's guards. It would accept only a skill name the host holds and a short failure signature, and keep the entry's text from every session but the librarian's.
 - **A trigger test.** The retrieval score could be run over the host's skill descriptions, which is what an agent chooses skills by. It needs task prompts paired with the skill each should start, whereas the ledger holds the questions readers asked.
 - **An `AgentSkill` class in a domain vocabulary.** A LinkML class for the six Agent Skills frontmatter fields would let `lokf validate` check a skill's concept against them.
 - **OKF's attested computation for a skill's scripts.** LOKF's `AttestedComputation` is a sanctioned recipe whose run returns a receipt that an attester compares with it. A skill's deterministic scripts could be described that way.

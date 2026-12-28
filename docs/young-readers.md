@@ -7,7 +7,7 @@ Adults write most knowledge for other adults: a field guide, a safety policy, a 
 
 ## What a retelling is
 
-A retelling is a new concept, never an edit of the adult one. It leaves detail out, explains each term, and may reorder what it keeps. It never says what the adult concept does not say.
+A retelling is a new concept. It leaves detail out, explains each term, and may reorder what it keeps. It never says what the adult concept does not say.
 
 | Band | The reader | A sentence is split over | A paragraph is split over |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ A retelling is a new concept, never an edit of the adult one. It leaves detail o
 
 Ages are the scale, because readers come from many school systems. A school year or a grade is only how a person may say it, and the skill's [young readers page](../skills/ktl-prose/references/young-readers.md#the-bands) maps each to a band. The same page gives a pass for dyslexic readers, which keeps every fact and changes the page in place.
 
-A retelling names the adult concept as its source. So when the adult concept changes, the retelling is on the librarian's work list, and the two cannot drift apart unseen.
+A retelling names the adult concept as its source. So when the adult concept changes, the retelling is on the librarian's work list.
 
 ## Who does what
 

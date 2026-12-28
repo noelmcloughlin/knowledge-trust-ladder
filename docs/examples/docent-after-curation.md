@@ -106,7 +106,7 @@ Checked at source: docs/architecture.md, line 32 - matches the glossary concept,
 Gap recorded: none
 ```
 
-*The glossary term half answered, so the docent followed its `definedBy` relation to the specification concept, which a person confirmed. The word "losslessly" is in the draft's definition but not in its source, so the answer marks it as the glossary's claim instead of stating it as fact.*
+*The glossary term half answered, so the docent followed its `definedBy` relation to the specification concept, which a person confirmed. The word "losslessly" is in the draft's definition but not in its source, so the answer marks it as the glossary's claim.*
 
 ## 3. "Can schools use KTL?"
 

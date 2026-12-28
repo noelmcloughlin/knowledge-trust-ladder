@@ -23,7 +23,7 @@ Three things can happen to every entry, and the bundle records which of them hap
 
 The knowledge already exists, in code, documents, diagrams and policies. But every task starts the same way. Someone finds the material, connects it, and judges what is still true. Then the next person or assistant does that work again.
 
-A **knowledge bundle** keeps that work instead of throwing it away. It is a plain folder of Markdown concept files, like a library's catalogue. It sits between the sources and whoever reads them, a person or an agent. It lasts from one task to the next.
+A **knowledge bundle** keeps that work. It is a plain folder of Markdown concept files, like a library's catalogue. It sits between the sources and whoever reads them, a person or an agent. It lasts from one task to the next.
 
 A catalogue is useful only when a reader can tell which entries are sound. So each entry answers one question: who is responsible for the quality of this context?
 
@@ -54,7 +54,7 @@ Each entry carries a label in plain words:
 
 Other labels say an entry is **still a draft**, **edited since a person last confirmed it**, **past its review date** or **retired**. **Reopened** means a person confirmed it, and a new question is waiting.
 
-The labels are worked out from each entry every time it is read, and never stored. So they always agree with what they describe. The number to watch is **confirmed by a person: n of N**. It is meant to rise slowly, a handful of entries in a sitting.
+The labels are worked out from each entry every time it is read, and never stored. The number to watch is **confirmed by a person: n of N**. It is meant to rise slowly, a handful of entries in a sitting.
 
 ## Where can I read more?
 
