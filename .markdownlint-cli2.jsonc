@@ -1,6 +1,6 @@
 {
   // Ignore generated local virtualenvs and other tool caches so the repo's
-  // markdown validation only sees source content, not runtime artifacts.
+  // markdown validation only sees source content.
   "ignores": [
     "**/.venv/**",
     ".lokf/.venv/**",
@@ -19,8 +19,7 @@
     "website/resources/**",
     "website/.venv/**"
   ],
-  // Rules disabled for reasons specific to this repo's content, not because
-  // the underlying style guidance is wrong in general:
+  // Rules disabled for reasons specific to this repo's content:
   "config": {
     // SKILL.md and references prose is left unwrapped: agents and diff
     // review gain nothing from a fixed 80-column wrap, as terminal output
@@ -31,26 +30,24 @@
     // section headings (`# Services`, `# Overview`, ...) read as
     // "duplicate" top-level headings. That frontmatter/body split is the
     // format's actual convention (see ktl-librarian/SKILL.md Golden Rule
-    // 2 and any real `.lokf/knowledge/index.md`), not a mistake.
+    // 2 and any real `.lokf/knowledge/index.md`).
     "MD025": false,
     // Two adjacent `>` callouts (for example "> Sources:" / "> Model:" in the
     // SKILL.md headers) separated by one blank line are intentionally two
-    // distinct blockquotes, not one blockquote with a gap.
+    // distinct blockquotes.
     "MD028": false,
     // `<PROJ_NAME>`, `<BASE_IRI>`, `<TODAY>`, etc. are template
     // placeholder tokens, not HTML.
     "MD033": false,
     // templates/readme-for-ai-agents.md is an insertable fragment (spliced
     // into a host README after its intro, per ktl-sidecar Step 2), so
-    // it starts at "## For AI Agents" by design: it is never meant to
-    // stand alone as its own top-level document.
+    // it starts at "## For AI Agents" by design.
     "MD041": false,
     // CHANGELOG.md follows Keep a Changelog: every release repeats the same
     // Keep-a-Changelog category headings ("### Added", "### Changed", ...)
-    // under its own "## [x.y.z]", which is expected structure, not a duplicate. The
-    // default (checking the whole document) flags that; siblings_only scopes
-    // the check to headings sharing the same parent, where a real duplicate
-    // still gets caught.
+    // under its own "## [x.y.z]". The default (checking the whole document) flags
+    // that; siblings_only scopes the check to headings sharing the same parent,
+    // where a real duplicate still gets caught.
     "MD024": {
       "siblings_only": true
     },

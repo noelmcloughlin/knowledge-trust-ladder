@@ -1601,7 +1601,7 @@ def test_one_run_handles_at_most_ten_reader_entries(with_kept):
 # A root index a person shaped by hand keeps its shape. Its sections may be
 # `##` headings, and a line may list several concepts or name one in a
 # sentence. The pen:
-# - rewrites every line that holds one concept's link alone and nothing else;
+# - rewrites every line that holds one concept's link alone;
 # - files a new bullet under the folder's heading at whatever level it has, or
 #   in the section that links the folder's index.md, but never under the title;
 # - on delete, takes the link out of a list of links and leaves no double blank

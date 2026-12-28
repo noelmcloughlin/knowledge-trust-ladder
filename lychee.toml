@@ -20,8 +20,8 @@ exclude = [
   # agent; the Internet Archive serves the same PDF (checked 2026-10-22).
   '^https://www\.bis\.org/',
   # conventionalcommits.org (Netlify) answers CI runners with 503 on every
-  # retry while serving 200 elsewhere; not a dead link. Drop this exclusion
-  # if CI reaches it again.
+  # retry while serving 200 elsewhere. Drop this exclusion if CI reaches it
+  # again.
   '^https://www\.conventionalcommits\.org/',
   # graphdb.ontotext.com (cited in docs/context-layer-technology.md) and
   # dyslexia.ie (cited in ktl-prose's references/young-readers.md) time out
@@ -50,7 +50,7 @@ exclude = [
 
 # knowledge_bundle is a symlink to .lokf/knowledge (the Obsidian vault entry
 # point, see ktl-sidecar Step 2). Exclude it so lychee does not walk the
-# same files twice, once at each path.
+# same files twice.
 exclude_path = [
   "(^|/)knowledge_bundle/",
   # The site's build writes these from the repository's own Markdown, with

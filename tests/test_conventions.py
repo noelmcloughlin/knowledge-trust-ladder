@@ -122,7 +122,7 @@ def findings(tmp_path_factory) -> str:
         x / "b.md",
         '---\ntype: Service\nverified:\n  - by: process:ktl-librarian\n    at: "2026-09-13T00:00:00Z"\n  - by: process:ktl-librarian\n    at: "2026-09-14T00:00:00Z"\n---\n',
     )
-    # A local resource that does not exist (a URL would be skipped, never fetched).
+    # A local resource that does not exist (a URL would be skipped).
     write(x / "c.md", "---\ntype: Service\nresource: no-such-file.md\n---\n")
     # A commit-shaped `revision` must name a commit holding the resource: make
     # the directory a repository with one committed file, pin d.md to a commit
@@ -1167,7 +1167,7 @@ TABS = [
 
 @pytest.mark.parametrize(("where", "opening", "spelling"), TABS, ids=[w for w, _, _ in TABS])
 def test_rule_10_refuses_a_tab_in_the_frontmatter(tmp_path, where, opening, spelling):
-    """A parser reads a tab inside a quoted value as part of the value, and the line readers cut their rows at tabs: a tab in an `id` once moved the actor out of the cell the provenance gate checks. The gate refuses a tab anywhere in the block, so no reader has to guess."""
+    """A parser reads a tab inside a quoted value as part of the value, and the line readers cut their rows at tabs: a tab in an `id` once moved the actor out of the cell the provenance gate checks. The gate refuses a tab anywhere in the block."""
     assert "\t" in opening + spelling, "the opening of the test's concept changed, and this case holds no tab"
     k = bundle_of(tmp_path, {"a.md": f"{opening}{STAMP}{spelling}---\n\n# A\n\nA tab in the body\tis fine.\n"})
     result = bash(CONVENTIONS, k)

@@ -2514,7 +2514,7 @@ def test_a_venv_with_pypdf_runs_the_ingest_before_uv(tmp_path):
 
 
 def test_a_venv_without_pypdf_leaves_the_ingest_to_uv(tmp_path):
-    """uv installs pypdf for the script, so a .venv without it is the fallback, not the first choice."""
+    """uv installs pypdf for the script, so a .venv without it is the fallback."""
     root = tmp_path / "repo"
     (root / ".lokf" / "knowledge").mkdir(parents=True)
     venv_python(root, refuse="pypdf")

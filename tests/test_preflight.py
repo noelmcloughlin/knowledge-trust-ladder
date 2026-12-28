@@ -1,17 +1,16 @@
 """knowledge-preflight.sh always ends on its summary line and exits 0, whatever the host lacks.
 
 This was check 12 in scripts/validate-repository.sh. The preflight runs on
-this repository, and on a bare directory with no bundle, no git and no skills,
-where every section has to cope with absence rather than fail. It warns about
-a CRLF file, counts a bundle reached through a link, and reads
+this repository, and on a bare directory with no bundle, no git and no skills.
+It warns about a CRLF file, counts a bundle reached through a link, and reads
 `commit.gpgsign = yes` with no signing key as signing on. It names a sidecar
 script that is missing beside its partner, and says when the gate would
 install from a lock git does not hold. It warns when git is too old for an
 ingest `git` entry, and when neither uv nor python3 can start the pen or the
 conventions script, naming only the one that cannot. It warns when the
 README's schema link is not at the lokf floor's commit, which the installed
-sidecar's template gives where it sets the same floor. Each sidecar script
-run under sh stops on one line that names bash.
+sidecar's template gives where it sets the same floor. Each sidecar script run
+under sh stops on one line that names bash.
 
 The rows the sidecar's prerequisites page must carry for each preflight line
 stay in the contract script: that is a fact about this repository's own pages.
@@ -245,7 +244,7 @@ def test_names_only_the_conventions_check_when_the_pen_runs_on_python3(scripted,
 
 
 def test_reports_a_pen_with_no_python_to_start_on(scripted, tmp_path):
-    """No .venv, no uv and no python3 with pyyaml: the pen cannot start, and the preflight says so rather than nothing."""
+    """No .venv, no uv and no python3 with pyyaml: the pen cannot start, and the preflight says so."""
     fakebin = tmp_path / "fakebin"
     write(fakebin / "python3", "#!/bin/sh\nexit 1\n").chmod(0o755)
     dirs = [d for d in os.environ["PATH"].split(os.pathsep) if d and not os.access(os.path.join(d, "uv"), os.X_OK)]

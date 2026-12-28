@@ -4,11 +4,10 @@ This was scripts/test-sidecar-layouts.sh. The bundle is `.lokf/knowledge`,
 which the tools address, and `knowledge_bundle` beside it is the doorway link
 people and Obsidian open. A git pathspec never traverses a symlink, so a
 template that scopes a diff to the bundle names both paths. With the doorway
-the second name matches nothing, harmlessly. It still covers a shared folder
-someone rearranged by hand into a real `knowledge_bundle/` with
-`.lokf/knowledge` linking onto it (see the sidecar's references/portability.md).
-These tests pin that for the template files that do so, and for the
-`just lokf-link` recipe:
+the second name matches nothing. It still covers a shared folder someone
+rearranged by hand into a real `knowledge_bundle/` with `.lokf/knowledge`
+linking onto it (see the sidecar's references/portability.md). These tests pin
+that for the template files that do so, and for the `just lokf-link` recipe:
 
 1. the librarian wrapper:
    - refuses a run in which the agent edited anything itself, under either

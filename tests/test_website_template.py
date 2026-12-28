@@ -670,7 +670,7 @@ def test_a_closed_part_of_the_navigation_says_what_it_holds():
 
 
 def test_each_button_of_the_header_is_a_sign_with_its_word():
-    """A small drawing over its word, so no button is a drawing alone, and the Display button stays hidden until the script shows it."""
+    """A small drawing over its word, and the Display button stays hidden until the script shows it."""
     base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
     assert '<button class="top__button" type="button" popovertarget="prefs" id="prefs-open" hidden>{{ partial "icon.html" "display" }}Display</button>' in base
     assert '<a class="top__button top__menu" href="#nav">{{ partial "icon.html" "menu" }}Menu</a>' in base
@@ -1642,7 +1642,7 @@ def test_the_bundle_s_adapter_asks_for_no_label_where_the_report_prints_none():
 
 
 def test_a_label_parts_into_its_rung_and_what_follows_at_the_first_flag_the_report_prints():
-    """trust.html shows the rung apart from the flags after it. Every flag knowledge-report.sh prints parts the label, a status that OKF does not define among them, so no flag is shown as part of the rung."""
+    """trust.html shows the rung apart from the flags after it. Every flag knowledge-report.sh prints parts the label, a status that OKF does not define among them."""
     source = read(SITE_TEMPLATES / "layouts" / "_partials" / "trust.html")
     pattern = re.search(r"replaceRE `([^`]+)` \"\\x00\$1\" \$label 1", source).group(1)
 
