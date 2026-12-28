@@ -13,8 +13,8 @@
 #
 # A confidential entry's copies go to .lokf/.cache/mirror/ and their records
 # to .lokf/.cache/ingest.lock.yaml, both out of git. The committed lock holds
-# only the entry's status, unless the entry sets lock_details: true. Records
-# move between the locks on the entry's next run.
+# only the entry's status and reason, unless the entry sets lock_details:
+# true. Records move between the locks on the entry's next run.
 #
 # Kinds:
 #   - `confluence`: a label, space, page, tree or CQL selection, whose
@@ -2646,7 +2646,7 @@ class Run:
                                         "and no concept cites it; removed")
 
     def commit(self, lock_path: Path, cache_path: Path) -> bool:
-        """Write the mirror files and both locks, or say what would be written. True when anything changed on disk."""
+        """Write the mirror files and both locks, or say what would be written. True when anything changed, or would have under --dry-run."""
         changed = False
         for path, text in self.writes:
             if path.is_file() and path.read_text(encoding="utf-8") == text:

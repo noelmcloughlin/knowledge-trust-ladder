@@ -1587,7 +1587,7 @@ class Bundle:
         return "\n".join(out).rstrip("\n") + "\n"
 
     def ledger_text(self) -> str | None:
-        """The ledger with this run's lines appended. It only ever grows: no line already in it is read, moved or rewritten."""
+        """The ledger with this run's lines appended. It only ever grows: no line already in it is moved or rewritten."""
         if not self.ledger_lines:
             return None
         text = self.ledger.read_text(encoding="utf-8").rstrip("\n") + "\n" if self.ledger.is_file() else LEDGER_HEAD
