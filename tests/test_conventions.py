@@ -1420,6 +1420,31 @@ def test_rule_13_still_passes_the_text_the_person_saw(confirmed_repo):
     assert result, result.out
 
 
+def test_rule_13_leaves_out_the_usage_signals_and_keeps_the_date_of_a_source(tmp_path):
+    """A pipeline counts how often a source is used, and that count is no claim. The date a source last changed is one: a person confirmed the concept against that state of it."""
+    git = Git(tmp_path)
+    git.init()
+
+    def signals(count, upto, modified):
+        return (
+            f'usage_window:\n  from: "2026-08-01T00:00:00Z"\n  to: "{upto}"\n'
+            f'sources:\n  - resource: https://example.invalid/src/doc\n    usage_count: {count}\n    last_modified: "{modified}"\n'
+        )
+
+    k = bundle_of(tmp_path, {"a.md": confirmed_by_ada("a", "What ada read.", more=signals(10, "2026-09-01T00:00:00Z", "2026-01-01T00:00:00Z"))})
+    git("add", "-A")
+    git("commit", "-q", "-m", "ada confirms", env={"GIT_COMMITTER_DATE": "2026-09-17T00:00:00Z"})
+    base = git("rev-parse", "HEAD").strip()
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=signals(99, "2026-10-01T00:00:00Z", "2026-01-01T00:00:00Z")))
+    git("commit", "-q", "-am", "the usage signals move", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result, f"a usage count or a usage window ended a confirmation: {result.out}"
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=signals(99, "2026-10-01T00:00:00Z", "2026-02-01T00:00:00Z")))
+    git("commit", "-q", "-am", "the date of the source moves", env={"GIT_COMMITTER_DATE": "2026-09-19T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result.rc == 1 and "a.md: changed since human:ada confirmed it" in result.out, result.out
+
+
 def test_rule_14_passes_a_confirmed_concept_that_is_renamed(confirmed_repo):
     """A rename claims nothing: the concept keeps its id, its events and its text."""
     k, git, base = confirmed_repo
