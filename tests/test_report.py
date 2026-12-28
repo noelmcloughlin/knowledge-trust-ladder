@@ -3346,6 +3346,28 @@ def test_a_source_git_holds_no_history_of_is_named_and_makes_no_run_busy(tmp_pat
     assert quiet.rc == 0, f"a source git holds no history of made a run busy: {quiet.out}"
 
 
+def test_a_revision_pins_the_first_source_of_a_concept_with_no_resource_of_its_own(tmp_path):
+    """An event carries one `revision`, and it pins one source. A change that the recording commit makes is a move for the pinned source alone, since a digest names what the person was shown."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "src" / f"{name}.md", "one\n")
+    head = "---\ntype: GlossaryTerm\ntitle: One\nsources:\n  - resource: src/a.md\n  - resource: src/b.md\n" + 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    write(kk / "t" / "one.md", head + "---\n")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "the concept and its two sources")
+    shown = hashlib.sha256(b"one\n").hexdigest()
+    write(kk / "t" / "one.md", head + f'verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n    revision: "sha256:{shown}"\n---\n')
+    for name in ("a", "b"):
+        write(tmp_path / "src" / f"{name}.md", "two\n")
+    git("commit", "-q", "-am", "ann confirms, and the same commit changes both sources")
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: 1") and matches(out, r"^- t/one\.md: src/a\.md \(\d{4}-\d\d-\d\d\)$"), f"the first source is not the one the revision pins: {out}"
+    assert "src/b.md (" not in out, f"a second source was read as pinned: {out}"
+
+
 def test_a_sidecar_in_a_folder_that_names_the_top_of_the_work_tree_still_compares_its_other_sources(tmp_path):
     """The top has an empty path from the top. Git refused it, the one walk through history failed, and every source of the bundle read as one git holds no history of."""
     app = tmp_path / "app"

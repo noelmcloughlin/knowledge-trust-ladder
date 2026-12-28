@@ -105,7 +105,7 @@ A `resource` under `.lokf/mirror/` is a copy the ingest keeps of a page or docum
 - **A committed path in the repository**: the last commit that touched it, `git log -1 --format=%H -- <path>`, as the full hash. An abbreviation can become ambiguous as the repository grows, and the registrar gate resolves the pin against the tree. If the file has uncommitted changes, or the host has no version control, say so and leave the key out.
 - **A committed file this branch changed**: `sha256:` plus the digest of the file as committed, `git show HEAD:<path> | sha256sum` (`shasum -a 256` on macOS). `git log origin/main..HEAD -- <path>` prints a commit when the branch changed the file, with the pull request's base branch in place of `origin/main`. A squash merge or a rebase replaces the commits of a branch, so a pin on one names nothing afterwards, and the gate refuses it (convention 6). The digest names the content, which is the same in whichever commit holds it. For a folder the branch changed, leave the key out.
 - **A URL**: the `ETag` header if the server sends one, else `sha256:` plus the digest of the body you quoted from (`curl -sL <url> | sha256sum`; `shasum -a 256` on macOS). Prefer the ETag: a digest of a page that changes on every fetch cannot later tell "the source moved" from "the page is dynamic".
-- **Several `sources`**: the `resource`'s revision only.
+- **Several `sources`**: the `resource`'s revision only, or that of the first entry when the concept has no `resource` of its own. An event pins one source.
 
 Quote it always, like `at`. An all-digit commit id is otherwise read as a number and fails `lokf validate`, and an ETag carries its own double quotes (`revision: 'W/"33a64df5"'`). Leave the key out rather than guess.
 
