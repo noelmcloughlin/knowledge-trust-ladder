@@ -12,7 +12,7 @@ ktl-prose makes three kinds of change, and each has its own rules.
 
 - **A pass for dyslexic readers** is a rewording under tighter limits. A dyslexic reader needs every fact, so the pass keeps them all and changes the page in place.
 
-A retelling leaves facts out and adds explanations, and a rewording must never do either. So a retelling is always a new file, linked to the original, and the original stays as it is.
+A retelling leaves facts out and adds explanations, and a rewording must never do either. So a retelling is always a new file, linked to the original. The original stays as it is, apart from one sentence that points to the new file when the original is outside the bundle.
 
 Research on simplified texts shows why the line matters. Editors who level texts for children delete content in about 84 percent of sentence pairs and add content in about 31 percent, and models trained on their work do the same ([Devaraj et al. 2022](https://doi.org/10.18653/v1/2022.acl-long.506)). The child-friendly versions that children's rights bodies publish take the same shape: a shorter text, labelled as a version, linked to the full one, and checked with the original's authors ([Lundy 2021](https://doi.org/10.2838/559340)).
 

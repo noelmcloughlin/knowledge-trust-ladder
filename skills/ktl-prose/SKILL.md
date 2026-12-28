@@ -21,7 +21,7 @@ It is a copy editor, not an author. The librarian stays the maker of every conce
 
 ## Younger readers
 
-A text for a younger reader is a retelling, not a rewording: it leaves detail out and explains terms, so it is a new file and the original stays as it is. In the bundle, ktl-librarian writes it and this skill checks it. Outside the bundle, this skill writes it beside a file a person names. A pass for dyslexic readers is a rewording at tighter limits. Read [references/young-readers.md](references/young-readers.md) first.
+A text for a younger reader is a retelling, not a rewording: it leaves detail out and explains terms, so it is a new file. In the bundle, ktl-librarian writes it and this skill checks it. Outside the bundle, this skill writes it beside a file a person names. A pass for dyslexic readers is a rewording at tighter limits. Read [references/young-readers.md](references/young-readers.md) first.
 
 ## The rules, in short
 
