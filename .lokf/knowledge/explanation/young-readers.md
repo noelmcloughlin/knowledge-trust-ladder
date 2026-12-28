@@ -23,7 +23,7 @@ references:
   - https://w3id.org/ktl/knowledge/glossary/registrar
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T16:41:19Z"
+  at: "2026-12-28T16:45:37Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -36,7 +36,7 @@ verified:
 
 # What a retelling is
 
-A retelling is a new concept, never an edit of the adult one. It leaves detail out, explains each term, and may reorder what it keeps. It never says what the adult concept does not say.
+A retelling is a new concept. It leaves detail out, explains each term, and may reorder what it keeps. It never says what the adult concept does not say.
 
 The page names two bands by age, because readers come from many school systems.[^docs-young-readers.md]
 
@@ -47,7 +47,7 @@ The page names two bands by age, because readers come from many school systems.[
 
 ktl-prose's young readers page maps a school year or a grade to a band. It also gives a pass for dyslexic readers, which keeps every fact and changes the page in place.
 
-A retelling names the adult concept as its source. So when the adult concept changes, the retelling goes on the librarian's work list, and the two cannot drift apart unseen.
+A retelling names the adult concept as its source. So when the adult concept changes, the retelling goes on the librarian's work list.
 
 # Who does what
 

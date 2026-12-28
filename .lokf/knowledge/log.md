@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+* **Prose**: cut two closing phrases that added no fact from the young readers page, as `docs/young-readers.md` does.
+* **Prose**: cut two closing phrases that added no fact from the threat model, as `docs/threat-model.md` does. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the young readers page says a page outside the bundle gains one sentence that points to its retelling, as `docs/young-readers.md` now says.
 * **Changed**: the prose playbook no longer says a retelling leaves the original as it is, since outside the bundle ktl-prose adds one sentence to it, as `references/young-readers.md` now says.
 * **Changed**: the sidecar playbook no longer calls a fresh bundle byte-identical to the templates, since Step 1 fills placeholders in the copies. Edited since a person confirmed it; the label says so until the curator looks again.
