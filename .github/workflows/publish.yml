@@ -62,7 +62,7 @@ jobs:
       # that workflow's header comment for why it stops short of tagging
       # itself). This step only checks that the human-typed input above still
       # agrees with what it promoted. It catches the transcription error a
-      # manual version number invites; it does not re-decide the version.
+      # manual version number invites.
       - name: Cross-check against the promoted changelog
         env:
           VERSION: ${{ inputs.version }}
@@ -77,8 +77,8 @@ jobs:
       # The contract exercises knowledge-conventions.sh, whose parser's half
       # runs through `uv run`. Without uv it skips those rules and check 11
       # then fails to see them. validate.yml installs uv for the same reason:
-      # a release runs the same contract, so it needs the same tool. It
-      # takes no uv cache, so nothing another job saved there runs in a release.
+      # a release runs the same contract. It takes no uv cache, so nothing
+      # another job saved there runs in a release.
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:

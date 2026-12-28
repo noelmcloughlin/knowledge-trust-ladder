@@ -241,7 +241,7 @@ trap 'rm -rf "$tmp"' EXIT
 #   V  path  type  status  stale_after  resource  event  by  at  revision  check
 #                                one per row of `evidence`, and only when `rows` is set
 # Times are normalised to one UTC shape, as conventions rule 11 does, so they
-# compare as strings; a time in any other shape is left out, never guessed.
+# compare as strings; a time in any other shape is left out.
 # shellcheck disable=SC2016 # awk's own $0, not the shell's
 extract='
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
@@ -1290,7 +1290,7 @@ $1 == "Q" { qlist[$2] = qlist[$2] $3 "\t" $4 "\n" }
 # A status that OKF does not define: OKF 0.3 (5.4) reads its concept as not
 # stable. The value is shown when it is one word of at most 40 letters,
 # digits, dots, underscores and hyphens. A longer value, or one with a space
-# in it, could read as the words of a rung, so the label does not carry it.
+# in it, could read as the words of a rung.
 function otherstatus(  v) {
   v = $4; if (v == "" || v == "draft" || v == "stable" || v == "deprecated") return ""
   return "status " (v ~ /^[A-Za-z0-9._-]+$/ && length(v) <= 40 ? v : "that does not read")

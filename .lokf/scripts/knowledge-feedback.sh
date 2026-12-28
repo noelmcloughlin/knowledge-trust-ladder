@@ -181,7 +181,7 @@ tmp="$(mktemp "$dir/feedback.md.XXXXXX" 2>/dev/null)" || { tmp=""; readonly_bund
 chmod "$(printf '%o' $((0666 & ~$(umask))))" "$tmp" 2>/dev/null || :
 
 # feedback.md is not knowledge and has no frontmatter; it appears the first
-# time a reader's agent records a gap, which may be this call.
+# time a reader's agent records a gap.
 if [ ! -s "$file" ]; then
   {
     echo "# Reader feedback for the librarian"

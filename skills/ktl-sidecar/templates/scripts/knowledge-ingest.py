@@ -2385,8 +2385,7 @@ class Run:
         for i in moved:
             del prior[i]
         # A file the lock calls current that fails mirrored_as_written is
-        # passed to the kind as if new, so it is fetched and written again, not
-        # skipped as unchanged.
+        # passed to the kind as if new, so it is fetched and written again.
         lost = {i for i, was in prior.items() if was.get("status") == "ok" and was.get("path") and not mirrored_as_written(self.root, was)}
         present = {i: was for i, was in prior.items() if i not in lost}
         # A file's header and Markdown follow the entry's settings and the

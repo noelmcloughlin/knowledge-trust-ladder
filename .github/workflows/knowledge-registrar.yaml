@@ -675,7 +675,7 @@ jobs:
     # request review, an environment reviewer MAY be the person who opened
     # the pull request. That is what makes this work when the same person
     # opens the pull request and attests.
-    # The click is recorded in the deployment log, so it stays auditable.
+    # The click is recorded in the deployment log.
     #
     # To enable, both steps are required:
     #   1. Settings -> Environments -> New environment (for example "knowledge-curation"),

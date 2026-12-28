@@ -57,8 +57,8 @@
 #                     A host with no git, or with a gitignored .lokf/, is
 #                     synced this way without the flag
 #   --dry-run         read the release and report what a sync would copy,
-#                     add, move and write, and write nothing in the host;
-#                     the pin is locked in a copy of its files
+#                     add, move and write; the pin is locked in a copy of
+#                     its files
 #   --diff <file>     write the sync's change as a unified diff, from the
 #                     files as they were to the files as written, which
 #                     `patch -R -p1` undoes. A diff cannot carry uv.lock or

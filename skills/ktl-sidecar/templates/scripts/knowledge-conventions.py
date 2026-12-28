@@ -269,7 +269,7 @@ def plain_spellings(fm_text: str) -> list[str]:
                 findings.append(f"a comment inside the flow form of {closed['flow_of']} at {at(ev)}")
             # A comment line among the events once ended the block for a line
             # reader, which then never read the event below it. One after
-            # the last event is outside the block and harms nothing.
+            # the last event is outside the block.
             if closed["block_of"]:
                 rows = list(range(closed["row"], min(ev.end_mark.line + 1, len(lines))))
                 while rows and (not lines[rows[-1]].strip() or lines[rows[-1]].lstrip().startswith("#") or rows[-1] >= ev.end_mark.line):
@@ -1009,7 +1009,7 @@ def main(argv: list[str]) -> int:
     for path in sorted(bundle.rglob("*")):
         if path.is_symlink() and not hidden(path, bundle):
             findings.append(f"{path}: is a symbolic link - a concept is a file of its own, which the gates can read")
-    # A folder whose name ends in .md is no concept, and is not read.
+    # A folder whose name ends in .md is no concept.
     for path in sorted(bundle.rglob("*.md")):
         if path.is_symlink() or not path.is_file():
             continue

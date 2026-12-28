@@ -7,7 +7,7 @@ name: Knowledge ingest
 #
 # A scheduled run also prunes: a mirror file whose source is gone or has
 # left the selection, that no concept cites, and that an earlier run already
-# recorded so, is removed, and the diff shows the removal.
+# recorded so, is removed.
 #
 # One pull request at a time, from this workflow's own branch
 # knowledge-ingest, refreshed until it is merged. A pull request a person

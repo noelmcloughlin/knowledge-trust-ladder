@@ -2279,7 +2279,7 @@ def check_pair(label: Path, old_text: str, new_text: str, in_bundle: bool):
     """Compare two versions of one file, with the bundle's reserved files set apart. The third value is the words before and after, which a reserved file does not count towards.
 
     A script is compared as its comments and docstrings, and every other line
-    must stay as it was, since a rewording of comments changes no code.
+    must stay as it was.
     """
     if in_bundle and label.name == "log.md":
         # A line of the earlier log must still be there, and in its order.
@@ -2538,8 +2538,7 @@ def bundle_audience(directory: Path) -> str:
 
     The curation policy's `Younger readers:` line decides, and a person
     writes it with ktl-curator. Without one, a description in the root index
-    that names readers aged in a band declares that band. Nothing else does:
-    the readers are declared, never guessed.
+    that names readers aged in a band declares that band. Nothing else does.
     """
     policy = directory / "policies" / "knowledge-curation.md"
     if policy.is_file():

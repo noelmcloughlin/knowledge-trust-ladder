@@ -329,8 +329,7 @@ done
 # 9a. Where those repositories are cloned beside this one, check that the
 #     list above records every path they link to, since check 9 does not
 #     cover a link the list lacks. A repository that adds a link records its
-#     path here in the same change. CI clones none of them, so this half
-#     runs only locally.
+#     path here in the same change. CI clones none of them.
 mapfile -t cloned < <(for s in obsidian-ktl-curator obsidian-ktl-registrar ktl-federation ai-linkmo gist; do
   [[ -d "../$s/.git" ]] && printf '%s\n' "../$s"
 done || true)
@@ -838,8 +837,7 @@ EOF
   fi
   cl_git tag v0.19.0
   # promote left one empty "## [Unreleased]" at the top. Fill it in place:
-  # readUnreleased reads only the first such heading, so it would never see
-  # a second one.
+  # readUnreleased reads only the first such heading.
   printf '\n### Fixed\n\n- a change after 0.19.0 shipped\n' \
     | sed -i '/^## \[Unreleased\]$/r /dev/stdin' "$cl/repo/CHANGELOG.md"
   (cd "$cl/repo" && node .github/scripts/changelog-release.mjs promote 0.19.1 2026-09-19 >/dev/null 2>&1)
