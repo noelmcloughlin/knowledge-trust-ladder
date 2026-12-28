@@ -253,6 +253,235 @@ def test_http_mirrors_a_page_then_writes_nothing_on_304_and_fetches_a_change(tmp
     checks.ok((root / ".lokf" / "mirror" / "vendor" / files[0]).is_file(), "the gone file stays")
 
 
+LIMITS = (b"<html><head><title>Rate limits</title></head><body><h1>Rate limits</h1>"
+          + b"<p>A client may send 600 requests a minute, and a burst of 50.</p>" * 8 + b"</body></html>")
+CHECKING = b"<html><head><title>Just a moment...</title></head><body><p>Checking your browser.</p></body></html>"
+HTML = {"Content-Type": "text/html; charset=utf-8"}
+
+
+def mirrored(tmp_path, server, **entry):
+    """A host whose `http` entry has mirrored one page: the root, the page's mirror file, that file's text and the page's lock record."""
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS)
+    root = host(tmp_path, manifest_for([{"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public", **entry}]))
+    ingest(root)
+    copy = next((root / ".lokf" / "mirror" / "vendor").glob("limits-*.md"))
+    return root, copy, read(copy), lock_of(root)["entries"]["vendor"]["items"][copy.stem]
+
+
+@pytest.mark.parametrize(("status", "headers", "body", "outcome", "reason"), [
+    (202, {"x-amzn-waf-action": "challenge"}, CHECKING, "failed", "202 from {site}: a bot challenge, not the page (x-amzn-waf-action: challenge)"),
+    (405, {"x-amzn-waf-action": "captcha"}, CHECKING, "failed", "405 from {site}: a bot challenge, not the page (x-amzn-waf-action: captcha)"),
+    (200, {"cf-mitigated": "challenge"}, CHECKING, "failed", "200 from {site}: a bot challenge, not the page (cf-mitigated: challenge)"),
+    (403, {"CF-Mitigated": "Challenge"}, CHECKING, "failed", "403 from {site}: a bot challenge, not the page (cf-mitigated: challenge)"),
+    (404, {"cf-mitigated": "challenge"}, CHECKING, "failed", "404 from {site}: a bot challenge, not the page (cf-mitigated: challenge)"),
+    (202, {}, CHECKING, "failed", "202 from {site}: only an answer of 200 carries the page"),
+    (203, {}, LIMITS, "failed", "203 from {site}: only an answer of 200 carries the page"),
+    (204, {}, b"", "failed", "204 from {site}: only an answer of 200 carries the page"),
+    (200, {}, b"", "refused", "no text in the page once converted"),
+    (200, {}, b"<html><head><title>Rate limits</title><script>start()</script></head><body> </body></html>", "refused", "no text in the page once converted"),
+], ids=["aws-challenge-202", "aws-captcha-405", "cloudflare-200", "cloudflare-403", "cloudflare-404", "plain-202", "plain-203", "plain-204", "empty-200", "no-text-200"])
+def test_an_answer_that_is_not_the_page_keeps_the_copy(tmp_path, server, checks, status, headers, body, outcome, reason):
+    """A bot challenge under 202, an empty body under 200 and a challenge page under 200 were each recorded as `ok`, with a new digest, and written over the copy."""
+    root, copy, text, record = mirrored(tmp_path, server)
+    Stub.routes["/limits.html"] = (status, {**HTML, **headers}, body)
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    now = lock_of(root)["entries"]["vendor"]["items"][copy.stem]
+    reason = reason.format(site=server.split("//", 1)[1])
+    checks.ok(result and matches(result.out, rf"^- vendor \(http, 1 address\): 1 {outcome}$") and f"  - {copy.stem}: {outcome}, {reason}" in result.out,
+              f"the run counts the answer as {outcome} and says why", result.out)
+    checks.ok(read(copy) == text, "the copy in the mirror is as it was", read(copy))
+    checks.ok(now == dict(record, status=outcome, reason=reason), "the record keeps the copy's digest, date and path, and gains the status and its reason", str(now))
+    strict = ingest(root, "--now", "2026-10-25T06:00:00Z", "--strict")
+    checks.ok(not strict, "under --strict the run fails", strict.out)
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS)
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    checks.ok(result and "failed" not in result.out and "refused" not in result.out and "# Rate limits" in read(copy)
+              and lock_of(root)["entries"]["vendor"]["items"][copy.stem]["status"] == "ok", "once the page answers again the record is ok", result.out)
+
+
+def test_a_header_value_that_marks_no_challenge_is_the_page(tmp_path, server, checks):
+    """Only the values the two services document mark a challenge: AWS WAF sends the same header name with other actions."""
+    Stub.routes["/limits.html"] = (200, {**HTML, "x-amzn-waf-action": "count", "cf-mitigated": ""}, LIMITS)
+    root = host(tmp_path, manifest_for([{"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public"}]))
+    result = ingest(root)
+    checks.ok(result and "1 fetched" in result.out, "the page is mirrored", result.out)
+    m = load_module()
+    checks.ok(m.challenge_in({"x-amzn-waf-action": "captcha<script>"}) == "" and m.challenge_in({"cf-mitigated": " Challenge "}) == "cf-mitigated: challenge",
+              "and a reason quotes a known value only, never what a server chose to send")
+
+
+def test_a_challenge_never_reads_as_a_page_that_is_gone(tmp_path, server, checks):
+    """A 404 marks an item gone, and --prune removes a gone copy that no concept cites, so a challenge under 404 must not be read as one."""
+    root, copy, text, _ = mirrored(tmp_path, server)
+    Stub.routes["/limits.html"] = (404, {**HTML, "cf-mitigated": "challenge"}, CHECKING)
+    for now in ("2026-10-25T06:00:00Z", "2026-11-01T06:00:00Z"):
+        result = ingest(root, "--prune", "--now", now)
+    record = lock_of(root)["entries"]["vendor"]["items"][copy.stem]
+    checks.ok("1 failed" in result.out and "gone" not in result.out and record["status"] == "failed" and "since" not in record and read(copy) == text,
+              "two runs with --prune leave the copy, and the record says failed", result.out)
+
+
+def test_a_page_that_lost_most_of_its_text_is_written_and_named(tmp_path, server, checks):
+    """A block page under 200 with ordinary headers reads as any page. It is short, so the summary names a page fetched with under half its last text."""
+    root, copy, text, record = mirrored(tmp_path, server)
+    blocked = b"<html><head><title>Access denied</title></head><body><h1>Access denied</h1><p>Reference 18.2f3a.</p></body></html>"
+    Stub.routes["/limits.html"] = (200, HTML, blocked)
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    now = lock_of(root)["entries"]["vendor"]["items"][copy.stem]
+    line = f"  - {copy.stem}: fetched with under half the text of its last copy ({now['bytes']} bytes, after {record['bytes']})"
+    checks.ok(result and matches(result.out, r"^- vendor \(http, 1 address\): 1 fetched$") and line in result.out, "the summary names the page and both sizes", result.out)
+    checks.ok(now["status"] == "ok" and "# Access denied" in read(copy), "the page is written as any other, since no rule tells it from an edit")
+    checks.ok(ingest(root, "--now", "2026-10-25T06:00:00Z", "--strict"), "and the run does not fail for it")
+    # A page a little shorter, and one that grew, are not named.
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS.replace(b"and a burst of 50", b"and no burst"))
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    checks.ok(result and "1 fetched" in result.out and "under half" not in result.out, "a page that grew back is not named", result.out)
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS.replace(b", and a burst of 50", b""))
+    result = ingest(root, "--now", "2026-11-08T06:00:00Z")
+    checks.ok(result and "1 fetched" in result.out and "under half" not in result.out, "nor is one that lost a clause", result.out)
+
+
+def test_a_failed_run_does_not_hide_how_much_text_the_page_then_lost(tmp_path, server, checks):
+    """The copy the mirror holds is what the page is measured against, whatever the status the run before left on its record."""
+    root, copy, _, record = mirrored(tmp_path, server)
+    Stub.routes["/limits.html"] = (202, {**HTML, "x-amzn-waf-action": "challenge"}, CHECKING)
+    ingest(root, "--now", "2026-10-25T06:00:00Z")
+    Stub.routes["/limits.html"] = (200, HTML, CHECKING)
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    checks.ok(result and f"  - {copy.stem}: fetched with under half the text of its last copy (" in result.out and f"after {record['bytes']})" in result.out,
+              "the page is named after a failed run too", result.out)
+
+
+def test_a_confidential_page_that_lost_most_of_its_text_is_counted_and_not_named(tmp_path, server, checks):
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS)
+    root = host(tmp_path, manifest_for([{"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "confidential"}]))
+    write(root / ".lokf" / ".gitignore", read(TEMPLATES / "gitignore"))
+    result = ingest(root, "--visibility", "private")
+    checks.ok(result and "1 fetched" in result.out, "the page is fetched", result.out)
+    Stub.routes["/limits.html"] = (200, HTML, CHECKING)
+    result = ingest(root, "--visibility", "private", "--now", "2026-10-25T06:00:00Z")
+    checks.ok(result and "  - 1 item: fetched with under half the text of its last copy" in result.out and "limits" not in result.out,
+              "the summary counts it and names no page", result.out)
+
+
+def test_a_refusal_blames_the_credential_only_where_one_was_sent(tmp_path, server, checks):
+    """A 403 from a page that does not take a credential was recorded as "the credential was refused or lacks a scope"."""
+    site, port = server.split("//", 1)[1], server.rsplit(":", 1)[1]
+    Stub.routes["/open.md"] = (403, {"Content-Type": "text/plain"}, b"denied")
+    Stub.routes["/keyed.md"] = (401, {"Content-Type": "text/plain"}, b"denied")
+    Stub.routes["/moved.md"] = (302, {"Location": f"http://localhost:{port}/open.md"}, b"")
+    auth = {"scheme": "bearer", "env": "KNOWLEDGE_INGEST_ATLASSIAN_TOKEN"}
+    root = host(tmp_path, manifest_for([
+        {"id": "open", "kind": "http", "urls": [f"{server}/open.md"], "sensitivity": "public"},
+        {"id": "keyed", "kind": "http", "urls": [f"{server}/keyed.md"], "auth": auth, "sensitivity": "public"},
+        {"id": "moved", "kind": "http", "urls": [f"{server}/moved.md"], "auth": auth, "sensitivity": "public"},
+    ]))
+    result = ingest(root)
+    checks.ok(matches(result.out, rf"^  - open-\w+: failed, 403 from {re.escape(site)}: the request was refused, and it did not carry a credential$"),
+              "an entry with no credential is not told that its credential was refused", result.out)
+    checks.ok(matches(result.out, rf"^  - keyed-\w+: failed, 401 from {re.escape(site)}: the credential was refused or lacks a scope$"),
+              "an entry whose credential was sent is", result.out)
+    checks.ok(matches(result.out, rf"^  - moved-\w+: failed, 403 from localhost:{port}: the request was refused, and it did not carry a credential$"),
+              "after a redirect to another host, which gets no credential, the line names the host that answered", result.out)
+    checks.ok("secret-token-value" not in result.out + read(root / ".lokf" / "ingest.lock.yaml"), "and no line holds the secret")
+
+
+def test_a_page_that_goes_keeps_no_reason_from_a_failed_run(tmp_path, server, checks):
+    """After a 403, a 404 was recorded as `gone` with the 403's reason beside it, and the summary printed the two as one line."""
+    Stub.routes["/b.md"] = (200, {"Content-Type": "text/markdown"}, b"# B\n")
+    root, copy, _, _ = mirrored(tmp_path, server, urls=[f"{server}/limits.html", f"{server}/b.md"])
+    b = next(i for i, it in lock_of(root)["entries"]["vendor"]["items"].items() if it["origin"].endswith("/b.md"))
+    Stub.routes["/limits.html"] = Stub.routes["/b.md"] = (403, {"Content-Type": "text/plain"}, b"denied")
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    checks.ok("2 failed" in result.out and all("reason" in it for it in lock_of(root)["entries"]["vendor"]["items"].values()), "both pages fail, with a reason", result.out)
+    Stub.routes.pop("/limits.html")
+    write(root / ".lokf" / "ingest.yaml", yaml.safe_dump(manifest_for([{"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public"}])))
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    items = lock_of(root)["entries"]["vendor"]["items"]
+    checks.ok(has_line(result.out, f"  - {copy.stem}: gone since 2026-11-01") and items[copy.stem]["status"] == "gone" and "reason" not in items[copy.stem],
+              "the page that answers 404 is gone, with no reason", result.out + str(items[copy.stem]))
+    checks.ok(has_line(result.out, f"  - {b}: unlisted since 2026-11-01") and items[b]["status"] == "unlisted" and "reason" not in items[b],
+              "the page that left the manifest is unlisted, with no reason", result.out + str(items[b]))
+
+
+def run_in(m, capsys, root, *args):
+    """One run inside this process, so that a test can change a converter: the exit code and what the run printed."""
+    capsys.readouterr()
+    rc = m.main(["--root", str(root), *args])
+    return rc, capsys.readouterr().out
+
+
+def test_a_new_converter_number_leaves_a_file_whose_text_it_does_not_change(tmp_path, server, checks, capsys):
+    """A raised number wrote every file again, with a new `retrieved_at` and `converted_by`, so each concept a person confirmed against one read as moved."""
+    root, copy, text, record = mirrored(tmp_path, server)
+    settings = lock_of(root)["entries"]["vendor"]["settings"]
+    m = load_module()
+    m.CONVERTERS["html-markdown"] += 1
+    rc, out = run_in(m, capsys, root, "--now", "2026-10-25T06:00:00Z")
+    entry = lock_of(root)["entries"]["vendor"]
+    checks.ok(rc == 0 and matches(out, r"^- vendor \(http, 1 address\): 1 unchanged$") and read(copy) == text,
+              "the page is converted again, and its file stays byte for byte", out)
+    checks.ok(entry["items"][copy.stem] == record and entry["settings"] != settings,
+              "its record stays too, and the entry's record takes the new digest, so the next run fetches as usual", str(entry))
+    rc, out = run_in(m, capsys, root, "--now", "2026-11-01T06:00:00Z")
+    checks.ok(rc == 0 and "Nothing changed since the last run." in out, "the run after that changes nothing", out)
+    # A converter that writes other Markdown from the same bytes reaches the file.
+    m.CONVERTERS["html-markdown"] += 1
+    real = m.html_to_markdown
+
+    def underlined(page, base=""):
+        markdown, title = real(page, base)
+        return markdown.replace("# Rate limits", "Rate limits\n==========="), title
+
+    m.html_to_markdown = underlined
+    rc, out = run_in(m, capsys, root, "--now", "2026-11-08T06:00:00Z")
+    now = read(copy)
+    checks.ok(rc == 0 and "1 fetched" in out and "Rate limits\n===========" in now and f"converted_by: html-markdown/{m.CONVERTERS['html-markdown']}\n" in now,
+              "a converter that writes the page otherwise writes the file again, under its own number", out + now)
+    checks.ok("retrieved_at: '2026-10-18T06:00:00Z'\n" in now and lock_of(root)["entries"]["vendor"]["items"][copy.stem]["retrieved_at"] == "2026-10-18T06:00:00Z",
+              "the retrieval time stays, since the bytes fetched are the same", now)
+
+
+def test_a_page_that_answers_again_keeps_its_file_and_its_date(tmp_path, server, checks):
+    """After a failed run the next good one wrote the file again with a new `retrieved_at`, though the page had not changed."""
+    Stub.routes["/b.md"] = (200, {"Content-Type": "text/markdown", "ETag": '"b1"'}, b"# B\n")
+    root, copy, text, record = mirrored(tmp_path, server, urls=[f"{server}/limits.html", f"{server}/b.md"])
+    lock_text = read(root / ".lokf" / "ingest.lock.yaml")
+    b = next(i for i, it in lock_of(root)["entries"]["vendor"]["items"].items() if it["origin"].endswith("/b.md"))
+    Stub.routes["/limits.html"] = (503, {"Retry-After": "0"}, b"")
+    Stub.routes.pop("/b.md")
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    checks.ok("1 gone, 1 failed" in result.out, "one page fails and the other is gone", result.out)
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS)
+    Stub.routes["/b.md"] = (200, {"Content-Type": "text/markdown", "ETag": '"b2"'}, b"# B\n")
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    items = lock_of(root)["entries"]["vendor"]["items"]
+    checks.ok(result and matches(result.out, r"^- vendor \(http, 2 addresses\): 2 unchanged$") and read(copy) == text and items[copy.stem] == record,
+              "the page that answers again keeps its file, its record and its retrieval time", result.out + str(items[copy.stem]))
+    checks.ok(items[b] == dict(yaml.safe_load(lock_text)["entries"]["vendor"]["items"][b], etag='"b2"'),
+              "so does the page that came back, and its record takes the server's new ETag and drops the date it went", str(items[b]))
+
+
+def test_a_new_license_writes_the_header_and_keeps_the_retrieval_time(tmp_path, server, checks):
+    root, copy, text, record = mirrored(tmp_path, server)
+    write(root / ".lokf" / "ingest.yaml", yaml.safe_dump(manifest_for([
+        {"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public", "license": "https://acme.example/terms"}])))
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    now = read(copy)
+    checks.ok(result and "1 fetched" in result.out and now == text.replace("\n---\n<!--", "\nlicense: https://acme.example/terms\n---\n<!--", 1),
+              "the header gains the license and no other line of the file changes", result.out + now)
+    checks.ok(lock_of(root)["entries"]["vendor"]["items"][copy.stem] == dict(record, mirror_sha256="sha256:" + hashlib.sha256(now.encode()).hexdigest()),
+              "and the record changes only in the digest of the file as written")
+
+
+def test_a_header_edited_by_hand_does_not_name_the_converter(tmp_path, server, checks):
+    """The run keeps the converter a file names only for a file it wrote, so a hand edit of that line is undone as any other."""
+    root, copy, text, _ = mirrored(tmp_path, server)
+    write(copy, text.replace("converted_by: html-markdown/", "converted_by: html-markdown/9"))
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    checks.ok(result and "1 restored" in result.out and read(copy) == text, "the file is written again as the ingest wrote it", result.out)
+
+
 # 2. private addresses
 
 
@@ -2514,7 +2743,7 @@ def test_a_venv_with_pypdf_runs_the_ingest_before_uv(tmp_path):
 
 
 def test_a_venv_without_pypdf_leaves_the_ingest_to_uv(tmp_path):
-    """uv installs pypdf for the script, so a .venv without it is the fallback, not the first choice."""
+    """uv installs pypdf for the script, so a .venv without it is the fallback."""
     root = tmp_path / "repo"
     (root / ".lokf" / "knowledge").mkdir(parents=True)
     venv_python(root, refuse="pypdf")

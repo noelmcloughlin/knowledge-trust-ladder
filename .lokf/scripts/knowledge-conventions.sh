@@ -27,8 +27,10 @@
 #      it does not name a commit made after that base: a squash merge or a
 #      rebase replaces such a commit, and a `sha256:` digest pins the file
 #      instead. A `revision` of any other shape, such as an ETag or a digest, is
-#      not checked. The rule needs the full history: outside git it is skipped,
-#      and a shallow clone is reported.
+#      not checked. A git blob id, or a version label that is all hex, has a
+#      commit's shape and fails: on a file of the repository a pin is a commit
+#      or a `sha256:` digest. The rule needs the full history: outside git it
+#      is skipped, and a shallow clone is reported.
 #   7. One file per `id`. A sync client's conflict copy or a pasted duplicate
 #      passes `lokf validate` and silently merges into the original in the
 #      graph.
@@ -70,8 +72,9 @@
 #      latest confirmation must move `generated.at` past that confirmation. Its
 #      claims are its body and its frontmatter, less the open questions, KTL
 #      Registrar's `lokf:related` block, and `generated`, `verified`, `status`,
-#      `stale_after`, `timestamp` and `usage_window`. A retired concept is not
-#      read, and outside git the rule is skipped.
+#      `stale_after`, `timestamp`, `usage_window` and each source's
+#      `usage_count`. A retired concept is not read, and outside git the rule
+#      is skipped.
 #  14. A commit that records a person's confirmation changes the verdict, not
 #      what the concept says, unless `generated.by` names that same person. The
 #      rule reads the commits after `--since <commit>`, up to `--head <commit>`
@@ -393,12 +396,15 @@ if [ "$read_all" != 1 ]; then
 fi
 # Rule 6's answers, a line for each question, in order. One git call says
 # whether the commit holds the path: its line ends in "missing" when the
-# commit or the path in it is not there. A second gives each commit whole.
-# Two walks then list the pinned commits that the history of HEAD holds, and
-# those made after the base.
+# commit or the path in it is not there. A second gives each commit whole,
+# and a third says what a value names when it is not a commit, since a blob id
+# and a version label of hex digits have a commit's shape too. Two walks then
+# list the pinned commits that the history of HEAD holds, and those made
+# after the base.
 if [ -n "$asks" ]; then
   printf '%s' "$asks" | git -C "$root" cat-file --batch-check > "$tmp/holds" 2>/dev/null || true
   printf '%s' "$askers" | cut -f3 | sed 's/$/^{commit}/' | git -C "$root" cat-file --batch-check='%(objectname)' > "$tmp/whole" 2>/dev/null || true
+  printf '%s' "$askers" | cut -f3 | git -C "$root" cat-file --batch-check='%(objecttype)' > "$tmp/kinds" 2>/dev/null || true
   grep -E '^[0-9a-f]+$' "$tmp/whole" | sort -u > "$tmp/pins" || true
   : > "$tmp/inhead"; : > "$tmp/after"
   if [ -s "$tmp/pins" ]; then
@@ -410,9 +416,17 @@ if [ -n "$asks" ]; then
   fi
   while IFS=$'\t' read -r n finding; do
     hold "$n" 2 "$finding"
-  done < <(paste <(printf '%s' "$askers") "$tmp/holds" "$tmp/whole" | awk -F'\t' -v inhead="$tmp/inhead" -v after="$tmp/after" '
-    BEGIN { while ((getline l < inhead) > 0) H[l] = 1; while ((getline l < after) > 0) A[l] = 1 }
-    $5 == "" || $5 ~ / (missing|ambiguous)$/ { print $1 "\t" $2 ": revision " $3 " does not hold " $4 " - no such commit, or the path was absent in it"; next }
+  done < <(paste <(printf '%s' "$askers") "$tmp/holds" "$tmp/whole" "$tmp/kinds" | awk -F'\t' -v inhead="$tmp/inhead" -v after="$tmp/after" '
+    BEGIN { while ((getline l < inhead) > 0) H[l] = 1; while ((getline l < after) > 0) A[l] = 1
+            pin = "on a file of the repository a pin is a commit or a sha256: digest" }
+    # A value that does not name a commit: a tree holds the path too, so the
+    # kind is read before the path.
+    $6 !~ /^[0-9a-f]+$/ {
+      if ($7 == "blob" || $7 == "tree") why = " names a git " $7 " and not a commit - " pin
+      else if ($5 $6 $7 ~ / ambiguous/) why = " is short for more than one git object - write the commit id in full"
+      else why = " does not hold " $4 " - git does not hold a commit with that id, and " pin
+      print $1 "\t" $2 ": revision " $3 why; next }
+    $5 == "" || $5 ~ / (missing|ambiguous)$/ { print $1 "\t" $2 ": revision " $3 " does not hold " $4 " - the path was absent in that commit"; next }
     !($6 in H) { print $1 "\t" $2 ": revision " $3 " is not in the history of HEAD - a squash merge or a rebase has replaced that commit, or another branch holds it"; next }
     $6 in A { print $1 "\t" $2 ": revision " $3 " names a commit made after the base, which a squash merge or a rebase replaces - pin the content of " $4 " instead, as a sha256: digest" }')
 fi

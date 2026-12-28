@@ -6,7 +6,8 @@
 #
 # Each line is `ok`, `warn`, `missing` or `info`, then one summary line:
 #   Preflight: <n> missing, <m> warning(s). Missing disables: <steps>.
-# Exit 0 always: the skill reads the lines, and nothing here is a gate.
+# Exit 0 whatever it finds: the skill reads the lines, and nothing here
+# is a gate.
 #
 # Bash 3.2 and POSIX tools only, as the sidecar's preflight, so it runs on
 # macOS's stock bash and on Git for Windows.

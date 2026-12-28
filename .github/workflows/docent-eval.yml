@@ -41,7 +41,7 @@ jobs:
     name: Run the docent on the holdout (agent, read-only)
     # Set the variable under Repository variables, not on an environment: a
     # job's `if:` sees only repository and organization variables. Anything
-    # but `true`, or unset, skips the job and spends nothing.
+    # but `true`, or unset, skips the job.
     if: vars.KNOWLEDGE_DOCENT_EVAL_ENABLED == 'true'
     runs-on: ${{ (startsWith(vars.KNOWLEDGE_RUNNER, '{') || startsWith(vars.KNOWLEDGE_RUNNER, '[')) && fromJSON(vars.KNOWLEDGE_RUNNER) || vars.KNOWLEDGE_RUNNER || 'ubuntu-latest' }}
     # Eight runs of five minutes at most, after the install steps.
@@ -180,7 +180,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The JSON the recipe read, and the HTML report of the same run, for
-      # anyone reading why a case failed. Nothing is committed.
+      # anyone reading why a case failed.
       - name: Upload the results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

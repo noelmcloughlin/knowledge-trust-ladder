@@ -1,6 +1,6 @@
 # Knowledge Trust Ladder (KTL) specification
 
-**Version 0.2, a draft.** It is written for OKF 0.2 and LOKF 0.2, the versions a bundle declares in its root `index.md`. A program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version, as section 11 says.
+**Version 0.2, a draft.** It is written for OKF 0.2 and LOKF 0.2, the versions a bundle declares in its root `index.md`. A program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Opening a concept's `resource`, a file of the repository, is KTL's own convention and not one of those rules. Section 11 says both.
 
 This page states the rules that Knowledge Trust Ladder (KTL) adds to a [LOKF](https://lokf.nolan-nichols.com/specification/) knowledge bundle. It is for anyone who writes a program that reads or writes a bundle that KTL keeps, and for anyone who must say what *confirmed by a person* means there.
 
@@ -32,7 +32,7 @@ The format's terms, such as *bundle*, *concept*, *frontmatter* and *actor*, mean
 
 - **Sidecar**: the `.lokf/` folder, which holds the bundle and its tools beside the repository's own files.
 
-- **Event**: a mapping in a concept's frontmatter that names who acted and when, as `by` and `at`, and may name the source's state as `revision`. The `generated` record is one event, and each entry of `verified` is one.
+- **Event**: a mapping in a concept's frontmatter that names who acted and when, as `by` and `at`, and may name the state of one source as `revision`. That source is the concept's `resource`, or else the first entry of its `sources`. An event pins that one source, and a program compares each other source with the commit that recorded the event (section 8). The `generated` record is one event, and each entry of `verified` is one.
 
 - **A person's record**: every mapping in the frontmatter whose `by` starts with `human:`, under any key, and every note that a person left under `## Open questions`. A note under `process:ktl-curator` counts as one, since that actor stands for a person.
 
@@ -85,7 +85,7 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `.lokf/questions.md` | one line for each feedback entry that the librarian handled. It only grows |
 | `.lokf/curators/` | one public key per curator id, `<id>.asc` for GPG or `<id>.pub` for SSH |
 | `.lokf/justfile` | a line `schema := "<file>"` names the bundle's domain vocabulary, a path under `.lokf/` |
-| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and where each came from. A concept names a copy as its `resource` |
+| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and where each came from. A concept derived from a copy names the copy as its `resource`. A `Reference` concept names the origin instead, and so does a concept of a confidential entry, whose copy is not committed |
 
 The `knowledge_bundle` link at the repository's root names `.lokf/knowledge/` for programs that hide a dot-folder. The rules do not depend on it.
 
@@ -187,7 +187,7 @@ A person's note is cleared only on that person's word. A session that changed so
 * **Deprecation**: [Legacy Orders Sync](services/legacy-orders-sync.md) retired - replaced by [Orders API](services/orders-api.md).
 ```
 
-A program reads a retired concept's successor only from its `isReplacedBy`: the first target, in the field or under `relations`, that names a concept of the bundle. The `**Deprecation**` line is history, and a program does not read a successor from it. Only the curator writes these two lines and a retired concept's `isReplacedBy`. The pen refuses a log line that starts with either label, and a `set` that touches the field on a retired concept.
+A program reads a retired concept's successor from its `superseded_by`, the path OKF 0.3 gives, or else from the first target of its `isReplacedBy`, in the field or under `relations`, that names a concept of the bundle. The `**Deprecation**` line is history, and a program does not read a successor from it. Only the curator writes these two lines and a retired concept's `superseded_by` and `isReplacedBy`. The pen refuses a log line that starts with either label, and a `set` that touches either field on a retired concept.
 
 [review-session.md](skills/ktl-curator/references/review-session.md) gives each edit in full.
 
@@ -199,7 +199,7 @@ An entry in `.lokf/feedback.md` is one line under a `## YYYY-MM-DD` heading, new
 - **<Kind>**[ (on `<path>`)] - <text> - docent[, for human:<login>]
 ```
 
-`<Kind>` is `Miss` or `Disagreement`. A Disagreement may name the concept it disputes, by its path in the bundle, right after the kind. The text is one line. It never holds `- docent` after a space, the words that end an entry.
+`<Kind>` is `Miss` or `Disagreement`. A Disagreement may name the concept it disputes, by its path in the bundle, right after the kind. The text is one line. It never holds `- docent` after a space, the words that end an entry. An entry is recorded once: while it waits, the script leaves out a second with the same kind, concept and text.
 
 ```markdown
 ## 2026-09-08
@@ -234,7 +234,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 5. Every `resource:`, an exclusion's too, that names neither a URL nor another scheme, such as `urn:` or `doi:`, names a file or directory that exists, relative to the repository root: the nearest directory holding `.lokf/`, or else the bundle's parent. URLs are never fetched.
 
-6. A commit-shaped `revision`, seven or more lower-case hex characters on any event, names a commit in the history of HEAD that holds the concept's local `resource`. With `--since <commit>` it does not name a commit made after that base: a squash merge or a rebase replaces such a commit, and a `sha256:` digest pins the file instead. A `revision` of any other shape, such as an ETag or a digest, is not checked. The rule needs the full history: outside git it is skipped, and a shallow clone is reported.
+6. A commit-shaped `revision`, seven or more lower-case hex characters on any event, names a commit in the history of HEAD that holds the concept's local `resource`. With `--since <commit>` it does not name a commit made after that base: a squash merge or a rebase replaces such a commit, and a `sha256:` digest pins the file instead. A `revision` of any other shape, such as an ETag or a digest, is not checked. A git blob id, or a version label that is all hex, has a commit's shape and fails: on a file of the repository a pin is a commit or a `sha256:` digest. The rule needs the full history: outside git it is skipped, and a shallow clone is reported.
 
 7. One file per `id`. A sync client's conflict copy or a pasted duplicate passes `lokf validate` and silently merges into the original in the graph.
 
@@ -248,7 +248,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 12. An index bullet that names a concept carries that concept's title and description, in the folder's index.md and in the root's. A concept that no index lists is not a finding.
 
-13. A concept labelled confirmed by a person still says what that person confirmed: an edit to its claims after the commit that recorded the latest confirmation must move `generated.at` past that confirmation. Its claims are its body and its frontmatter, less the open questions, KTL Registrar's `lokf:related` block, and `generated`, `verified`, `status`, `stale_after`, `timestamp` and `usage_window`. A retired concept is not read, and outside git the rule is skipped.
+13. A concept labelled confirmed by a person still says what that person confirmed: an edit to its claims after the commit that recorded the latest confirmation must move `generated.at` past that confirmation. Its claims are its body and its frontmatter, less the open questions, KTL Registrar's `lokf:related` block, and `generated`, `verified`, `status`, `stale_after`, `timestamp`, `usage_window` and each source's `usage_count`. A retired concept is not read, and outside git the rule is skipped.
 
 14. A commit that records a person's confirmation changes the verdict, not what the concept says, unless `generated.by` names that same person. The rule reads the commits after `--since <commit>`, up to `--head <commit>` or else HEAD, and is skipped without `--since`.
 
@@ -314,7 +314,7 @@ The gate holds only a person's `verified` and `generated` events to that person.
 
 - a person's note under `## Open questions`;
 
-- `status`, `stale_after`, and a retired concept's `isReplacedBy`.
+- `status`, `stale_after`, and a retired concept's `superseded_by` and `isReplacedBy`.
 
 The pen refuses each of those from an agent (5.2). A change by hand to one of them reaches the default branch on a reviewer's reading alone.
 
@@ -334,7 +334,7 @@ A program reports the labels below. It computes each one on every read and does 
 | Retired | `status: deprecated`; names its successor when its `superseded_by`, or else its `isReplacedBy`, names one | `status`, `superseded_by`, `isReplacedBy` | same, and `dcterms:isReplacedBy` |
 | Status *value* | a `status` other than `draft`, `stable` and `deprecated`. A value of one word, of at most 40 letters, digits, `.`, `_` and `-`, is shown, and another reads *status that does not read*. OKF 0.3 reads the concept as not stable. The rung stays | `status` | `schema:creativeWorkStatus` |
 | Edited since a person last confirmed it | `generated.at`, or a later `revised.at`, later than the latest `human:` `verified[].at` | `generated`, `revised`, `verified` | `prov:wasGeneratedBy` -> `prov:endedAtTime` |
-| A source moved since the confirmation | the source's last commit comes after the commit that recorded the latest `human:` event. The concept's `resource` is compared with the commit that event's `revision` names instead, when this history holds it, or with the `sha256:` digest that `revision` gives. A source that is gone has moved, and so has one with an uncommitted edit the concept does not share. The concept's own body counts too, as *its own body*, when it says something other than the commit of that event held. A concept edited since its confirmation is not listed, and a URL is never compared | `resource`, `sources[].resource` + git history | - |
+| A source moved since the confirmation | git holds other content for the source at `HEAD` than at the commit that recorded the latest `human:` event. The comparison is of what the two commits hold and not of their order, so a change that a merge commit brings in after the event counts. The concept's `resource`, or else the first entry of its `sources`, is compared with the commit that event's `revision` names instead, when this history holds it, or with the `sha256:` digest that `revision` gives. A source that is gone has moved, and so has one with an uncommitted edit the concept does not share. The concept's own body counts too, as *its own body*, when it says something other than the commit of that event held. A concept edited since its confirmation is not listed. A source that is not a file of the repository is not compared: a web address, an absolute path, or an identifier such as a DOI. The report lists apart each confirmed concept that names one. The line of the concept says *a source moved since*, with the first such source and a count of the others | `resource`, `sources[].resource` + git history | - |
 | Past its review date | `stale_after` <= now, as an instant in UTC, or a `stale_after` that does not read as a date, which is shown as written | `stale_after` | `schema:expires` |
 | A reader disputed this | a waiting `**Disagreement**` in `.lokf/feedback.md` names the concept right after the kind; the newest day is shown. Never on a retired concept | `.lokf/feedback.md` | - |
 | Due soon | now < `stale_after`, and its day <= today + 30 days | `stale_after` | same |
@@ -358,7 +358,7 @@ The parsing notes in [trust-fields.md](skills/ktl-curator/references/trust-field
 | The root `index.md` | `base_iri`, against which a relation target is resolved |
 | `.lokf/feedback.md` | the count of entries, and the path and day of each Disagreement that names a concept (5.4) |
 | `.lokf/justfile` and the schema it names | the classes of the bundle's domain vocabulary |
-| git history | the commit that recorded an event, each source's last commit, and whether a commit carries a signature |
+| git history | the commit that recorded an event, what that commit and `HEAD` hold for each source, each source's last commit, and whether a commit carries a signature |
 
 With no git history, a program leaves out *a source moved since the confirmation* and *not tied to a signed commit*, and says that it did not compare anything.
 
@@ -404,7 +404,11 @@ This section is informative, not normative. [The threat model](docs/threat-model
 
 The version of this page is `<major>.<minor>`, as OKF's and LOKF's are, and it matches theirs. Version 0.2 states the rules for a bundle whose root `index.md` declares `okf_version: "0.2"` and `lokf_version: "0.2"`.
 
-A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A Markdown file with no `type` is not a concept (section 4), an event counts only when its `by` is an actor (section 5.1), and a `status` that OKF does not define shows on the concept's label (section 8). A sidecar does not declare 0.3. In a bundle that does, a path resolves from the concept's own folder, and a path outside the bundle names nothing a program may read. A concept in `.lokf/knowledge/` could not then name a file of the repository that holds it.
+A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A Markdown file with no `type` is not a concept (section 4), an event counts only when its `by` is an actor (section 5.1), and a `status` that OKF does not define shows on the concept's label (section 8).
+
+Opening a concept's `resource` is KTL's own convention, and OKF does not give a reader that rule. Convention 5 reads a `resource` as a path from the repository's root, so it names a file outside the bundle. By OKF 0.3 the same value resolves from the concept's own folder, or from the bundle's root in a bundle that declares 0.2, and the repository's file is in neither place. OKF 0.3 also says that a consumer must not read a location outside the bundle root from the local file system, and that rule holds for a bundle that declares 0.2 as well.
+
+A program that keeps to OKF alone therefore does not open the `resource` of a concept in a bundle that KTL keeps. KTL's programs open it. LOKF's toolkit checks it from its legacy resource root, by default the enclosing repository, and keeps that root for an older bundle only, which is why a sidecar does not declare 0.3.
 
 KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` package's are from LOKF's version. A release may change a rule of this page, and [the changelog](CHANGELOG.md) records each change. A sidecar's scripts apply the rules of the release that they were copied from. A convention keeps its number, and a new one takes the next number, because other pages cite the numbers.
 

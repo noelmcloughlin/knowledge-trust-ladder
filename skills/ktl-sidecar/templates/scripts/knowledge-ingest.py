@@ -11,10 +11,16 @@
 # file is repository content the librarian reads as any tracked file, and
 # not knowledge yet.
 #
+# Only an answer of 200 carries a page. Any other status, and an answer
+# that a header marks as a bot challenge, is recorded as failed, and the copy
+# the mirror holds stays as it was. An `http` page fetched with under half
+# the text of its last copy is written, and the summary names it, since a
+# block page under 200 reads as any other page.
+#
 # A confidential entry's copies go to .lokf/.cache/mirror/ and their records
 # to .lokf/.cache/ingest.lock.yaml, both out of git. The committed lock holds
-# only the entry's status, unless the entry sets lock_details: true. Records
-# move between the locks on the entry's next run.
+# only the entry's status and reason, unless the entry sets lock_details:
+# true. Records move between the locks on the entry's next run.
 #
 # Kinds:
 #   - `confluence`: a label, space, page, tree or CQL selection, whose
@@ -48,7 +54,7 @@
 #     addresses, and a git address that git's configuration rewrites;
 #   - a path outside the mirror root;
 #   - an unexpected content type;
-#   - a PDF with no text layer.
+#   - a PDF with no text layer, and an `http` page with no text.
 #
 # Characters no reader sees are removed, apart from the two joiners some
 # scripts spell with. One entry's failure, expected or not, never stops the
@@ -146,6 +152,13 @@ TIME_LIMIT = 25  # minutes; the workflow's job stops at 30, and the work after t
 GIT_BATCH = 50  # the files a git entry downloads at a time, so a run stopped at its limit keeps those it read
 BODY_TIMEOUTS = 10  # the time a whole body may take, in timeouts: the timeout bounds each wait for a byte, and a body sent a byte at a time meets it
 ATTEMPTS = 3
+# The response headers by which a service marks an answer as a bot challenge
+# and not the page asked for, each with the values it documents. AWS WAF
+# sends x-amzn-waf-action, with `challenge` under status 202 and `captcha`
+# under 405 (docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge-actions.html).
+# Cloudflare sends cf-mitigated: challenge on every challenge page
+# (developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/).
+CHALLENGES = {"x-amzn-waf-action": ("challenge", "captcha"), "cf-mitigated": ("challenge",)}
 TEXT_TYPES = {"text/markdown": "text", "text/x-markdown": "text", "text/plain": "text", "text/html": "html-markdown",
               "application/xhtml+xml": "html-markdown", "application/pdf": "pdf-text"}
 KEPT = "\u200c\u200d"  # the zero-width non-joiner and joiner, which Persian, Arabic and Indic scripts and emoji sequences spell with
@@ -797,14 +810,31 @@ class Response:
     url: str = ""  # the address the body came from, after any redirect
 
 
+def challenge_in(headers) -> str:
+    """The header that marks an answer as a bot challenge, as `name: value`, or "". Only a value from CHALLENGES is given back, so no text a server chose reaches the lock."""
+    for name, values in CHALLENGES.items():
+        value = str(headers.get(name) or "").strip().lower()
+        if value in values:
+            return f"{name}: {value}"
+    return ""
+
+
 def capped(seconds: float, until: float) -> float:
     """A wait of up to seconds, cut to the time left before until, a time.monotonic() or 0 for no limit, and never under a second."""
     return seconds if not until else max(1.0, min(seconds, until - time.monotonic()))
 
 
 def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeout: int = TIMEOUT, accept_304: bool = False,
-             until: float = 0.0) -> Response:
+             until: float = 0.0, credential: bool = False) -> Response:
     """GET with retries on 429, 5xx and a broken connection, a size cap read as it streams, and the address checks. 404 and 410 raise Gone.
+
+    credential says the headers hold one, so that a 401 or 403 blames it
+    only when the address that answered was sent it.
+
+    Only an answer of 200 carries the page. Any other status that is not an
+    error, such as the 202 of a bot challenge, fails, and so does an answer
+    of any status that a header marks as a challenge: it is never read as
+    the page, and never as a page that is gone.
 
     until is when the run's time limit passes, as a time.monotonic(), or 0
     for none. Each wait is cut to it, and once it passes OutOfTime is raised.
@@ -825,6 +855,11 @@ def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeo
         delay = 2 ** attempt
         try:
             with opener.open(req, timeout=capped(timeout, until)) as resp:  # noqa: S310 - an address the manifest names
+                mark = challenge_in(resp.headers)
+                if mark:
+                    raise FetchFailed(f"{resp.status} from {parts.netloc}: a bot challenge, not the page ({mark})")
+                if resp.status != 200:
+                    raise FetchFailed(f"{resp.status} from {parts.netloc}: only an answer of 200 carries the page")
                 deadline = time.monotonic() + timeout * BODY_TIMEOUTS
                 data = bytearray()
                 while len(data) <= max_bytes:
@@ -848,10 +883,19 @@ def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeo
         except urllib.error.HTTPError as e:
             if e.code == 304 and accept_304:
                 return Response(304, {k.lower(): v for k, v in e.headers.items()}, b"")
+            mark = challenge_in(e.headers)
+            if mark:
+                raise FetchFailed(f"{e.code} from {parts.netloc}: a bot challenge, not the page ({mark})") from e
             if e.code in (404, 410):
                 raise Gone(f"{e.code}") from e
             if e.code in (401, 403):
-                raise FetchFailed(f"{e.code} from {parts.netloc}: the credential was refused or lacks a scope") from e
+                # A redirect to another origin drops the credential, so the
+                # address that answered may have been sent none.
+                answered = e.url or url
+                if credential and origin(answered) == origin(url):
+                    raise FetchFailed(f"{e.code} from {parts.netloc}: the credential was refused or lacks a scope") from e
+                raise FetchFailed(f"{e.code} from {urllib.parse.urlsplit(answered).netloc or parts.netloc}: the request was refused, "
+                                  "and it did not carry a credential") from e
             if e.code != 429 and e.code < 500:
                 raise FetchFailed(f"{e.code} from {parts.netloc}") from e
             last = f"{e.code} from {parts.netloc}"
@@ -1487,7 +1531,9 @@ def decode(data: bytes, charset: str = "", html_page: bool = False) -> str:
 
 # The version of each converter, which a mirror file's header names. Raise a
 # number when that converter writes different Markdown from the same source:
-# the settings digest holds these, so the next run writes every file again.
+# the settings digest holds these, so the next run converts every item again
+# and writes each file whose Markdown differs. A file whose Markdown is the
+# same keeps the number it was written under.
 CONVERTERS = {"confluence-storage-markdown": 2, "git": 1, "html-markdown": 2, "pdf-text": 1, "text": 1}
 
 
@@ -1566,8 +1612,9 @@ class Context:
 
     def get(self, url: str, entry: Entry, extra: dict | None = None, accept_304: bool = False) -> Response:
         headers = self.headers(entry)
+        credential = bool(headers)
         headers.update(extra or {})
-        return http_get(url, headers, self.manifest.allow_private, entry.max_item_bytes, self.timeout, accept_304, self.until)
+        return http_get(url, headers, self.manifest.allow_private, entry.max_item_bytes, self.timeout, accept_304, self.until, credential)
 
 
 class Confluence:
@@ -1752,6 +1799,10 @@ def run_http(ctx: Context, entry: Entry, prior: dict) -> tuple[list[Item], dict]
             # where it was served, as a browser reads them.
             served = resp.url or url
             text, title, how = convert(resp.data, content_type_of(resp.headers), entry.convert, charset_of(resp.headers), base=served)
+            # An empty answer under 200 is what some services send a robot.
+            # Written, it would replace the copy with an empty file.
+            if not text.strip():
+                raise Refused("no text in the page once converted")
         except OutOfTime:
             ctx.leave(entry, item_id, was or None)
             continue
@@ -2385,16 +2436,16 @@ class Run:
         for i in moved:
             del prior[i]
         # A file the lock calls current that fails mirrored_as_written is
-        # passed to the kind as if new, so it is fetched and written again, not
-        # skipped as unchanged.
+        # passed to the kind as if new, so it is fetched and written again.
         lost = {i for i, was in prior.items() if was.get("status") == "ok" and was.get("path") and not mirrored_as_written(self.root, was)}
         present = {i: was for i, was in prior.items() if i not in lost}
         # A file's header and Markdown follow the entry's settings and the
-        # converters too. When they changed, every item is fetched and written
-        # again, so that authors: false or a new converter reaches a page that
-        # has not changed; rewrite_headers serves a gone or unlisted source. An
-        # entry recorded before this digest was kept has none stored, and its
-        # items have no file digest either, so they are written again anyway.
+        # converters too. When they changed, every item is fetched and
+        # converted again, so that authors: false or a new converter reaches a
+        # page that has not changed, and each file whose text then differs is
+        # written. rewrite_headers serves a gone or unlisted source. An entry
+        # recorded before this digest was kept has none stored, and its items
+        # have no file digest either, so they are written again anyway.
         settings = settings_digest(entry)
         stored = [(lock["entries"].get(entry.id) or {}).get("settings") for lock in (book, other)]
         stored = next((d for d in stored if d), "")
@@ -2447,6 +2498,7 @@ class Run:
             record["settings"] = settings
         new_items: dict = {}
         skipped: list[tuple[str, str]] = []
+        shrunk: list[tuple[str, int, int]] = []
         total = self.total_mirror_size() - self.entry_mirror_size(self.records(entry))
         for item_id, was in unchanged.items():
             fresh = self.ctx.fresher.get((entry.id, item_id))
@@ -2493,6 +2545,7 @@ class Run:
                 continue
             if it.version == "gone":
                 new_items[it.item] = dict(was, status="gone", origin=it.origin, since=self.away_since(was))
+                new_items[it.item].pop("reason", None)  # the reason of a failed or refused run before, which this status does not carry
                 counts["gone"] += 1
                 continue
             # The folder is the resolved root and the names below it, so a path
@@ -2524,30 +2577,66 @@ class Run:
                 counts["refused"] += 1
                 continue
             total += written
-            # A copy restored with the bytes its record names keeps the record,
-            # as an unchanged copy does. So a checkout without the confidential
+            # A service may answer a robot with a block page under 200, which
+            # no rule tells from the page. Such a page is short, so one that
+            # lost over half its text is named in the summary for the person
+            # who reviews the run, and is written as any other.
+            held = int(was.get("bytes", 0) or 0) if was.get("path") else 0
+            if entry.kind == "http" and written * 2 < held:
+                shrunk.append((it.item, written, held))
+            # An item fetched with the bytes its record names keeps the record,
+            # as an unchanged one does: its retrieval time says when those
+            # bytes were first fetched. So a checkout without the confidential
             # cache, or a file deleted by hand, changes no line of the lock and
             # no byte of the file, even after a commit or a validator moved.
-            same = (it.item in lost and was.get("status") == "ok" and was.get("sha256") == "sha256:" + it.sha256 and was.get("retrieved_at")
-                    and all(str(was.get(key, "")) == str(getattr(it, key)) for key in KEPT_BY[entry.kind]))
+            # The same holds for a page that answers again after a failed run,
+            # and for one fetched again because the entry's settings changed.
+            same = bool(was.get("sha256") == "sha256:" + it.sha256 and was.get("retrieved_at")
+                        and all(str(was.get(key, "")) == str(getattr(it, key)) for key in KEPT_BY[entry.kind]))
+            by = it.converted_by
+            holds = None
             if same:
-                lock_item = dict(was, path=self.rel(target), bytes=written)
+                lock_item = dict(was, status="ok", path=self.rel(target), bytes=written, title=it.title)
+                for key in ("reason", "since"):
+                    lock_item.pop(key, None)
+                # Only what the entry's settings decide follows them.
+                if it.author:
+                    lock_item["author"] = it.author
+                else:
+                    lock_item.pop("author", None)
+                # A lock that changes anyway takes the server's new validators.
+                if entry.kind == "http" and it.item not in lost:
+                    refresh(lock_item, {"etag": it.etag, "last_modified_header": it.last_modified_header})
+                # A converter under a new number that writes the text the file
+                # holds leaves the file as it is, with the converter it names.
+                # A file that moves is a source that moved, for every concept
+                # a person confirmed against it.
+                if was.get("path") == self.rel(target) and mirrored_as_written(self.root, was):
+                    holds = target.read_text(encoding="utf-8")
+                    m = MIRROR_HEADER.match(holds)
+                    named = re.search(r"^converted_by: (\S+)$", m.group(1), re.M) if m else None
+                    if named and holds[m.end():] == it.text and named.group(1).split("/")[0] == by.split("/")[0]:
+                        by = named.group(1)
             else:
                 lock_item = {"path": self.rel(target), "origin": it.origin, "title": it.title, "version": str(it.version),
                              "sha256": "sha256:" + it.sha256, "bytes": written, "retrieved_at": self.now, "status": "ok"}
                 for key in ("last_modified", "author", "etag", "blob", "last_modified_header", "redirected_to", "command_sha256", "command_unchecked"):
                     if getattr(it, key):
                         lock_item[key] = getattr(it, key)
-            text = mirror_header(entry, lock_item, it.converted_by) + it.text
+            text = mirror_header(entry, lock_item, by) + it.text
             # The digest of the file as written, so that a hand edit is noticed.
             lock_item["mirror_sha256"] = "sha256:" + sha256_hex(text.encode("utf-8"))
             new_items[it.item] = lock_item
+            if text == holds:
+                counts["unchanged"] += 1
+                continue
             counts["restored" if it.item in lost else "fetched"] += 1
             self.writes.append((target, text))
         for item_id, was in prior.items():
             # A file no longer listed is unlisted, and one that was skipped needs its record no more.
             if item_id not in new_items and was.get("status") != "skipped":
                 new_items[item_id] = dict(was, status="unlisted", since=self.away_since(was))
+                new_items[item_id].pop("reason", None)
                 counts["unlisted"] += 1
         rewritten = self.rewrite_headers(entry, new_items, folder) if stored and stored != settings else 0
         record["items"] = new_items
@@ -2563,6 +2652,12 @@ class Run:
         for item_id, it in sorted(new_items.items()):
             if it.get("status") == "ok" and it.get("command_unchecked"):
                 self.summary.append(f"  - {item_id}: ran unchecked, {it['command_unchecked']}")
+        if shrunk and entry.local_lock:
+            n = len(shrunk)
+            self.summary.append(f"  - {n} item{'s' if n != 1 else ''}: fetched with under half the text of {'their' if n != 1 else 'its'} last copy")
+        elif shrunk:
+            self.summary.extend(f"  - {item_id}: fetched with under half the text of its last copy ({now} bytes, after {before})"
+                                for item_id, now, before in sorted(shrunk))
         problems = [(item_id, it) for item_id, it in sorted(new_items.items()) if it.get("status") in ("refused", "failed", "gone", "unlisted", "skipped")]
         if entry.local_lock:
             # The summary is the pull request's body, so a confidential
@@ -2647,7 +2742,7 @@ class Run:
                                         "and no concept cites it; removed")
 
     def commit(self, lock_path: Path, cache_path: Path) -> bool:
-        """Write the mirror files and both locks, or say what would be written. True when anything changed on disk."""
+        """Write the mirror files and both locks, or say what would be written. True when anything changed, or would have under --dry-run."""
         changed = False
         for path, text in self.writes:
             if path.is_file() and path.read_text(encoding="utf-8") == text:

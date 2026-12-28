@@ -4,11 +4,10 @@ This was scripts/test-sidecar-layouts.sh. The bundle is `.lokf/knowledge`,
 which the tools address, and `knowledge_bundle` beside it is the doorway link
 people and Obsidian open. A git pathspec never traverses a symlink, so a
 template that scopes a diff to the bundle names both paths. With the doorway
-the second name matches nothing, harmlessly. It still covers a shared folder
-someone rearranged by hand into a real `knowledge_bundle/` with
-`.lokf/knowledge` linking onto it (see the sidecar's references/portability.md).
-These tests pin that for the template files that do so, and for the
-`just lokf-link` recipe:
+the second name matches nothing. It still covers a shared folder someone
+rearranged by hand into a real `knowledge_bundle/` with `.lokf/knowledge`
+linking onto it (see the sidecar's references/portability.md). These tests pin
+that for the template files that do so, and for the `just lokf-link` recipe:
 
 1. the librarian wrapper:
    - refuses a run in which the agent edited anything itself, under either
@@ -2316,7 +2315,7 @@ def test_the_release_carries_the_provenance_it_signed_named_after_its_zip(tmp_pa
 
 
 def test_the_run_record_is_written_by_a_read_only_job_that_runs_no_agent():
-    """Every run that got past the switch gets a record, however the other jobs ended. The job that writes it reads only a read-only token and repository variables, and hands on one file."""
+    """Every run that got past the switch on its day gets a record, however the other jobs ended. The job that writes it reads only a read-only token and repository variables, and hands on one file."""
     text = read(LIBRARIAN_YAML)
     jobs = yaml.safe_load(text)["jobs"]
     record = section(text, r"^  record:", r"^  keep:")

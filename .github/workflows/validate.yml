@@ -61,8 +61,7 @@ jobs:
         run: bash scripts/validate-repository.sh
 
       # Fail visibly if `gh skill` is unavailable rather than silently
-      # skipping spec validation: a missing subcommand is a broken run, not
-      # a pass.
+      # skipping spec validation.
       - name: Verify gh skill support
         run: gh skill --help
 
@@ -196,8 +195,7 @@ jobs:
 
       # Catches what YAML parsing alone misses (bad expressions, wrong
       # contexts, invalid `needs:`, shellcheck on `run:` blocks). Given no
-      # paths, actionlint reads every workflow under .github/workflows/, so
-      # a new workflow is linted without a change here.
+      # paths, actionlint reads every workflow under .github/workflows/.
       - name: actionlint
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
         with:
@@ -307,14 +305,13 @@ jobs:
       # minute in which the runner reaches no network fails every link it
       # was checking ("Network unreachable" on 2026-10-30, between two
       # passing runs). A failed first pass waits a minute and checks every
-      # link again; only the second pass fails the job, so a dead link still
-      # does.
+      # link again; only the second pass fails the job.
       - name: Check links
         id: links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           # lychee excludes mailto: links by default (opt in with
-          # --include-mail); no flag needed to exclude them.
+          # --include-mail).
           args: --no-progress "**/*.md"
           fail: false
           jobSummary: false

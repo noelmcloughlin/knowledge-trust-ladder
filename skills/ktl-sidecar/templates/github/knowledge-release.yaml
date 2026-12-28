@@ -25,8 +25,7 @@ name: Knowledge Release
 #                       repository variable is "true" (Repository variables,
 #                       not an environment's, which this job's `if:` cannot
 #                       see). Unset, every release
-#                       shows this run as skipped, so the workflow is inert
-#                       until someone turns it on.
+#                       shows this run as skipped.
 #
 # GitHub starts no workflow for a release created with the default
 # GITHUB_TOKEN. If your release job makes the release that way, the release
@@ -292,8 +291,7 @@ jobs:
       # of the last commit that touched the bundle. Names go to zip sorted.
       # `-X` leaves out the uid, gid and extended-time fields, and TZ=UTC fixes
       # the one time zip keeps, which it stores as local time. A reader can
-      # rebuild the zip from the tag and compare checksums, and an unchanged
-      # bundle has the same checksum at every release.
+      # rebuild the zip from the tag and compare checksums.
       #
       # The path is the one the compare step found, resolved to the real
       # folder in case it is a link (see the sidecar's references/portability.md).

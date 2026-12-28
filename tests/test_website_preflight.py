@@ -1,7 +1,7 @@
 """website-preflight.sh always ends on its summary line and exits 0, whatever the host lacks.
 
 It runs on this repository, and on a bare directory with no bundle, no git and
-no site, where every section has to cope with absence rather than fail. It:
+no site. It:
 
 - reads a README's title, and says when there is none;
 - warns of another Pages publisher, but not of its own workflow, and names
@@ -251,7 +251,7 @@ def test_names_the_registry_npm_reads_for_the_repository_without_its_login(tmp_p
 
 
 def test_without_npm_the_build_is_missing_unless_the_site_committed_its_copies(tmp_path):
-    """A runner with no npm builds from copies in assets/vendor/, so the line is a warning there and stops nothing."""
+    """A runner with no npm builds from copies in assets/vendor/, so the line is a warning there."""
     skeleton(tmp_path)
     tools = tmp_path / "tools"
     tools.mkdir()

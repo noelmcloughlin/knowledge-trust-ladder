@@ -37,8 +37,8 @@
 # `--previous`, the workspace the release before built, the build holds a
 # member whose confirmed file cannot be fetched as that workspace holds it.
 # A pull request's check runs `--verify-only`, which takes the member
-# concepts as they stand, runs every step up to the gate in a temporary
-# folder, and writes nothing.
+# concepts as they stand and runs every step up to the gate in a
+# temporary folder.
 #
 # `members` is the domain's librarian, a script and not a model. It proposes
 # moving each member to its newest release or served file, as operations in
@@ -2451,7 +2451,7 @@ def _build(args, tmp: pathlib.Path, note_new) -> int:
     (new / "gate-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     (new / "workspace.lock.yaml").write_text(yaml.safe_dump(lock, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
-    # 5. The index, llms.txt, registry.jsonld and the stored queries, which a check does not write.
+    # 5. The index, llms.txt, registry.jsonld and the stored queries.
     if not args.verify_only:
         write_index(new, domain_title, domain_iri, snapshot_iri, policy, records, unowned, public, waiting, lock["links"], len(dangling), lock["sensitivity"],
                     [m for m, *_ in resolved if m.held], unfetched)
@@ -3188,7 +3188,7 @@ def move_member(c, cache: pathlib.Path, book: pathlib.Path, args, ops: list[dict
     path = c.concept_id + ".md"
     # "Confirmed" only when a person confirmed the concept as it stands; a
     # draft, or a member moved since its confirmation, names the release
-    # it holds and claims nothing more.
+    # it holds.
     confirmed = confirmed_by_person(c.data)
     if tag == member.version:
         # A domain host attaches its workspace after its bundle zip, so a

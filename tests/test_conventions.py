@@ -2,7 +2,8 @@
 
 This was check 11's synthetic bundle, and check 11c, in
 scripts/validate-repository.sh. A checker that cannot fail is not covering
-anything, so one bundle breaks each rule and the script must name each break.
+anything, so one bundle breaks every rule but 14 and 17, and the script must
+name each break.
 A bundle that keeps every rule must pass: with CRLF line endings, through a
 link, and without uv. Rule 14 reads the commits after a pull request's base,
 so a small history stages a confirmation alone, one with an edit, Correct now
@@ -10,9 +11,9 @@ and a merge. Rule 6 reads a pin against that base too, so another stages a
 pull request merged into a base that moved on, and a squash merge. Rule 17 reads log.md against the bundle, so another history
 stages two days of logged writes after a base.
 
-Thirteen of the eighteen rules run through `uv run`, so without uv the script
-reports none of them. These tests fail, rather than skip, when uv is missing:
-the job that runs them installs it.
+Thirteen of the eighteen rules need uv or the sidecar's .venv, so without both
+the script reports none of them. These tests fail, rather than skip, when uv
+is missing: the job that runs them installs it.
 """
 
 from __future__ import annotations
@@ -76,15 +77,13 @@ def sourced(x, name, sources, body):
     )
 
 
-# Rule 2: quoted times that one reader takes differently from another. No
-# script reads a lower-case z. The report cannot read a lower-case t or a time
-# with no offset, which the federation build reads. The stored queries,
-# comparing times as written, put an offset, a fraction or a date alone out
-# of order. The report reads 30 February, and the build cannot; some Pythons
-# read 24:00 and others refuse it. The report reads a leap second, which the
-# build refuses, and which time.strptime takes and only datetime refuses. A
-# zero-width space after the Z is invisible, so the finding prints the time
-# as JSON writes it.
+# Rule 2: quoted times that are not UTC to the second. The report, the
+# federation build and labels.rq read a lower-case t or z, an offset, a
+# fraction and a date alone. They refuse a time with no offset, 30 February
+# and a leap second, which time.strptime takes and only datetime refuses. The
+# report refuses 24:00, which the build reads on some Pythons. A zero-width
+# space after the Z is invisible, so the finding prints the time as JSON
+# writes it.
 ODD_TIMES = [
     ("ts-lower-z", "2026-09-14T00:00:00z"),
     ("ts-lower-t", "2026-09-14t00:00:00Z"),
@@ -98,14 +97,13 @@ ODD_TIMES = [
     ("ts-hidden", "2026-09-14T00:00:00Z" + chr(0x200B)),
 ]
 # The rule holds a `generated` record too. This one is to the minute, which
-# every script reads, and which the stored queries put after each time in
-# that minute.
+# none of those three reads.
 ODD_STAMP = ("ts-stamp-minutes", "2026-09-14T00:00Z")
 
 
 @pytest.fixture(scope="module")
 def findings(tmp_path_factory) -> str:
-    """What the script reports on a bundle that breaks each rule once."""
+    """What the script reports on a bundle that breaks every rule but 14 and 17."""
     bad = tmp_path_factory.mktemp("conventions-bad")
     k = bad / "k"
     x = k / "x"
@@ -122,7 +120,7 @@ def findings(tmp_path_factory) -> str:
         x / "b.md",
         '---\ntype: Service\nverified:\n  - by: process:ktl-librarian\n    at: "2026-09-13T00:00:00Z"\n  - by: process:ktl-librarian\n    at: "2026-09-14T00:00:00Z"\n---\n',
     )
-    # A local resource that does not exist (a URL would be skipped, never fetched).
+    # A local resource that does not exist (a URL would be skipped).
     write(x / "c.md", "---\ntype: Service\nresource: no-such-file.md\n---\n")
     # A commit-shaped `revision` must name a commit holding the resource: make
     # the directory a repository with one committed file, pin d.md to a commit
@@ -490,7 +488,7 @@ def good(tmp_path):
 
 
 def test_reads_a_crlf_checkout_as_ci_reads_lf(good):
-    """A folded description is fine: rule 10 reads only the fields the gates read."""
+    """A folded description is fine: rule 10 refuses a folded value only in the fields the gates read."""
     result = bash(CONVENTIONS, good)
     assert result, f"conventions script misreads a CRLF checkout: {result.out}"
 
@@ -923,6 +921,40 @@ def test_rule_6_reports_a_pin_a_squash_merge_left_behind(tmp_path):
     assert want in out, f"conventions rule 6 passed a pin on a commit the history does not hold: {out}"
 
 
+def test_rule_6_says_what_a_hex_revision_names_when_it_is_no_commit(tmp_path):
+    """A git blob id, a version label of digits and a bare hex ETag each failed as "no such commit, or the path was absent in it", which named neither."""
+    k = tmp_path / "k"
+    git = Git(tmp_path)
+    git.init()
+    write(tmp_path / "docs" / "a.md", "a\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the first source")
+    early = git("rev-parse", "HEAD")
+    write(tmp_path / "docs" / "b.md", "b\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a second source")
+    blob, tree = git("rev-parse", "HEAD:docs/a.md"), git("rev-parse", "HEAD^{tree}")
+    pin = "on a file of the repository a pin is a commit or a sha256: digest"
+    cases = {
+        "blob": (blob, "docs/a.md", f"names a git blob and not a commit - {pin}"),
+        "tree": (tree, "docs/a.md", f"names a git tree and not a commit - {pin}"),
+        "label": ("20261206", "docs/a.md", f"does not hold docs/a.md - git does not hold a commit with that id, and {pin}"),
+        "etag": ("9b2cf535f27731c974343645a3985328", "docs/a.md", f"does not hold docs/a.md - git does not hold a commit with that id, and {pin}"),
+        "early": (early, "docs/b.md", "does not hold docs/b.md - the path was absent in that commit"),
+    }
+    for name, (revision, resource, _) in cases.items():
+        v6c(k, name, resource, confirmed_with(revision))
+    v6c(k, "held", "docs/a.md", confirmed_with(early))
+    v6c(k, "prefixed", "docs/a.md", confirmed_with(f"gitoid:blob:sha1:{blob}"))
+    git("add", "-A")
+    git("commit", "-q", "-m", "seven concepts")
+    out = bash(CONVENTIONS, k).out
+    for name, (revision, _, why) in cases.items():
+        assert f"k/x/{name}.md: revision {revision} {why}" in out, f"conventions rule 6 did not say what the revision of {name}.md names: {out}"
+    for quiet in ("held.md", "prefixed.md"):
+        assert quiet not in out, f"conventions rule 6 reported {quiet}, whose revision is a commit that holds the file, or carries a prefix: {out}"
+
+
 # Rule 17. Each Added and Deprecation bullet names a concept the bundle holds,
 # by its first link or by starting with a concept's title. Two days of claims
 # are committed after a base: `--since` reads both days, and no base reads
@@ -1167,7 +1199,7 @@ TABS = [
 
 @pytest.mark.parametrize(("where", "opening", "spelling"), TABS, ids=[w for w, _, _ in TABS])
 def test_rule_10_refuses_a_tab_in_the_frontmatter(tmp_path, where, opening, spelling):
-    """A parser reads a tab inside a quoted value as part of the value, and the line readers cut their rows at tabs: a tab in an `id` once moved the actor out of the cell the provenance gate checks. The gate refuses a tab anywhere in the block, so no reader has to guess."""
+    """A parser reads a tab inside a quoted value as part of the value, and the line readers cut their rows at tabs: a tab in an `id` once moved the actor out of the cell the provenance gate checks. The gate refuses a tab anywhere in the block."""
     assert "\t" in opening + spelling, "the opening of the test's concept changed, and this case holds no tab"
     k = bundle_of(tmp_path, {"a.md": f"{opening}{STAMP}{spelling}---\n\n# A\n\nA tab in the body\tis fine.\n"})
     result = bash(CONVENTIONS, k)
@@ -1384,6 +1416,31 @@ def test_rule_13_still_passes_the_text_the_person_saw(confirmed_repo):
     git("commit", "-q", "-m", "another concept", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
     result = bash(CONVENTIONS, k, "--since", base)
     assert result, result.out
+
+
+def test_rule_13_leaves_out_the_usage_signals_and_keeps_the_date_of_a_source(tmp_path):
+    """A pipeline counts how often a source is used, and that count is not a claim. The date a source last changed is one: a person confirmed the concept against that state of it."""
+    git = Git(tmp_path)
+    git.init()
+
+    def signals(count, upto, modified):
+        return (
+            f'usage_window:\n  from: "2026-08-01T00:00:00Z"\n  to: "{upto}"\n'
+            f'sources:\n  - resource: https://example.invalid/src/doc\n    usage_count: {count}\n    last_modified: "{modified}"\n'
+        )
+
+    k = bundle_of(tmp_path, {"a.md": confirmed_by_ada("a", "What ada read.", more=signals(10, "2026-09-01T00:00:00Z", "2026-01-01T00:00:00Z"))})
+    git("add", "-A")
+    git("commit", "-q", "-m", "ada confirms", env={"GIT_COMMITTER_DATE": "2026-09-17T00:00:00Z"})
+    base = git("rev-parse", "HEAD").strip()
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=signals(99, "2026-10-01T00:00:00Z", "2026-01-01T00:00:00Z")))
+    git("commit", "-q", "-am", "the usage signals move", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result, f"a usage count or a usage window ended a confirmation: {result.out}"
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=signals(99, "2026-10-01T00:00:00Z", "2026-02-01T00:00:00Z")))
+    git("commit", "-q", "-am", "the date of the source moves", env={"GIT_COMMITTER_DATE": "2026-09-19T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result.rc == 1 and "a.md: changed since human:ada confirmed it" in result.out, result.out
 
 
 def test_rule_14_passes_a_confirmed_concept_that_is_renamed(confirmed_repo):

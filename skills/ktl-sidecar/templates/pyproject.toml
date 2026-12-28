@@ -9,7 +9,7 @@
 name = "<PROJ_SLUG>-knowledge"
 version = "0.1.0"
 description = "LOKF knowledge-bundle tooling for <PROJ_NAME>."
-# Keep in sync with the `lokf` toolkit's own requires-python floor.
+# Keep in sync with the `requires-python` floor of the scripts in scripts/.
 requires-python = ">=3.11"
 dependencies = [
     "lokf[build,shacl]>=0.12.0",
@@ -18,7 +18,7 @@ dependencies = [
     "rust-just==1.47.0",
     # The skills: the librarian workflow installs ktl-librarian from this
     # package, and the daily sync moves the pin to each release.
-    "ktl==0.79.0",
+    "ktl==0.80.0",
 ]
 
 [tool.uv]

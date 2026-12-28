@@ -1,6 +1,6 @@
 """The ktl-website templates install a complete site, and the files a host owns are named alike everywhere.
 
-Step 1 of the skill copies templates/website/ into a host and fills four
+Step 1 of the skill copies templates/website/ into a host and fills five
 placeholders in two files. The copy must be complete, no placeholder may
 remain, and the build must refuse a site.toml that still holds one. The
 tests run the snippet SKILL.md gives for the placeholders, so a value is
@@ -670,7 +670,7 @@ def test_a_closed_part_of_the_navigation_says_what_it_holds():
 
 
 def test_each_button_of_the_header_is_a_sign_with_its_word():
-    """A small drawing over its word, so no button is a drawing alone, and the Display button stays hidden until the script shows it."""
+    """A small drawing over its word, and the Display button stays hidden until the script shows it."""
     base = read(SITE_TEMPLATES / "layouts" / "baseof.html")
     assert '<button class="top__button" type="button" popovertarget="prefs" id="prefs-open" hidden>{{ partial "icon.html" "display" }}Display</button>' in base
     assert '<a class="top__button top__menu" href="#nav">{{ partial "icon.html" "menu" }}Menu</a>' in base
@@ -1642,7 +1642,7 @@ def test_the_bundle_s_adapter_asks_for_no_label_where_the_report_prints_none():
 
 
 def test_a_label_parts_into_its_rung_and_what_follows_at_the_first_flag_the_report_prints():
-    """trust.html shows the rung apart from the flags after it. Every flag knowledge-report.sh prints parts the label, a status that OKF does not define among them, so no flag is shown as part of the rung."""
+    """trust.html shows the rung apart from the flags after it. Every flag knowledge-report.sh prints parts the label, a status that OKF does not define among them."""
     source = read(SITE_TEMPLATES / "layouts" / "_partials" / "trust.html")
     pattern = re.search(r"replaceRE `([^`]+)` \"\\x00\$1\" \$label 1", source).group(1)
 
@@ -1657,6 +1657,12 @@ def test_a_label_parts_into_its_rung_and_what_follows_at_the_first_flag_the_repo
         "confirmed by a person, 2026-01-02", "status archived, past its review date (2026-01-01)"]
     assert parts("edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05), a reader disputed this on 2026-02-01") == [
         "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)", "a reader disputed this on 2026-02-01"]
+    assert parts("confirmed by a person, 2026-01-02, against 3f9c2a1, a source moved since (src/a.md)") == [
+        "confirmed by a person, 2026-01-02, against 3f9c2a1", "a source moved since (src/a.md)"]
+    assert parts("confirmed by a person, 2026-01-02, 3 sources moved since (src/a.md and 2 more)") == [
+        "confirmed by a person, 2026-01-02", "3 sources moved since (src/a.md and 2 more)"]
+    assert parts("confirmed by a person, 2026-01-02, a reader disputed this on 2026-02-01, a source moved since (src/a.md)") == [
+        "confirmed by a person, 2026-01-02", "a reader disputed this on 2026-02-01, a source moved since (src/a.md)"]
     assert read(REPO / "website" / "layouts" / "_partials" / "trust.html") == source, "the site of this repository parts a label as the template does"
 
 

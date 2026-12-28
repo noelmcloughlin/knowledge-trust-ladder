@@ -235,7 +235,7 @@ def test_the_contract_fails_under_ci_when_a_tool_is_missing_and_skips_the_check_
 # 6. What the plan job counts as releasing.
 
 REVERTS = "This reverts commit 0123abc."
-# What @semantic-release/commit-analyzer 13.0.1 answers for each message under
+# What @semantic-release/commit-analyzer 14.0.0 answers for each message under
 # .releaserc.json, asked of the package installed from .release/package-lock.json.
 RELEASING = [
     "feat: a",
