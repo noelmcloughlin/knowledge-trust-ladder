@@ -7,7 +7,7 @@ genre: explanation
 resource: docs/three-lines.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-28T17:28:28Z"
 about: []
 relatedTo:
   - https://w3id.org/ktl/knowledge/policies/ai-covenant
@@ -109,6 +109,6 @@ The page then lists what remains and who owns it, in four lines:
 
 [^gate.md]: skills/ktl-sidecar/references/gate.md, the paragraph on when an approval stands
 
-[^gate-shacl]: skills/ktl-sidecar/references/gate.md, the first of the two checks the gate runs
+[^gate-shacl]: skills/ktl-sidecar/references/gate.md, the first of the two checks the gate runs on the bundle
 
 [^three-lines-docent-outside]: docs/three-lines.md, the paragraph after the diagram

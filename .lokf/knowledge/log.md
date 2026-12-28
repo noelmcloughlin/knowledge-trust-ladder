@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+* **Changed**: the three-lines footnote says the gate's two checks are the ones on the bundle, as `gate.md` now does. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on how files are copied. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the LinkML term's excerpt on the `[build]` extra ends with the generator suite, as `domain-vocabularies.md` now does.
 * **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on the sync's dry run. Edited since a person confirmed it; the label says so until the curator looks again.
