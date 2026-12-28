@@ -33,7 +33,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-28T16:38:36Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -109,7 +109,7 @@ The script reads a script too. Given a `.sh`, `.bash`, `.py`, `.yaml`, `.yml` or
 
 # Younger readers
 
-A text for a younger reader is a retelling, not a rewording. It leaves detail out and explains terms, so it is a new file and the original stays as it is. In the bundle, ktl-librarian writes it and this skill checks it. Outside the bundle, this skill writes it beside a file a person names, such as `README.en-simple.md` beside `README.md`. It adds one sentence to the original that points to it.
+A text for a younger reader is a retelling, not a rewording. It leaves detail out and explains terms, so it is a new file. In the bundle, ktl-librarian writes it and this skill checks it. Outside the bundle, this skill writes it beside a file a person names, such as `README.en-simple.md` beside `README.md`. It adds one sentence to the original that points to it.
 
 A pass for dyslexic readers is a rewording at tighter limits. `references/young-readers.md` gives the two bands of age, 8 to 12 and 13 to 18, and the pass for dyslexic readers, with the limits of each. The script supports the work:
 

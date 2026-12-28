@@ -1,5 +1,10 @@
 # Change Log
 
+## 2026-12-28
+
+* **Changed**: the prose playbook no longer says a retelling leaves the original as it is, since outside the bundle ktl-prose adds one sentence to it, as `references/young-readers.md` now says.
+* **Changed**: the sidecar playbook no longer calls a fresh bundle byte-identical to the templates, since Step 1 fills placeholders in the copies. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-27
 
 * **Changed**: the ktl command says the package needs Python 3.11 or later, and what `uvx ktl` does with an older one, as `src/ktl/README.md` now says.
