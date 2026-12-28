@@ -6,7 +6,7 @@ One rule stands above the thirteen: a rewording changes the wording and never a 
 
 ## Reading a sentence
 
-A script does not read for rules 1, 2, 8 and 10, and a reader who looks for every fault at once finds few. Ask these questions of each sentence, in this order. The first two ask whether the sentence and its closing clause should be there, so that you do not reword what goes.
+A script does not read for rules 1, 2 and 8, and for rule 10 it finds only a few listed words. A reader who looks for every fault at once finds few. Ask these questions of each sentence, in this order. The first two ask whether the sentence and its closing clause should be there, so that you do not reword what goes.
 
 1. **Does the page need it?** A sentence that the page already says, or one that says nothing, is a sentence to cut (rule 10).
 2. **Does it end where its fact ends?** A closing clause that a reader could write from the rest of the paragraph, or one that only judges the result, is a clause to list (rule 10).
