@@ -16,7 +16,7 @@ sources:
     excerpt: The LOKF format is defined once in LinkML (`lokf.yaml`). The JSON Schema, JSON-LD context, SHACL shapes and OWL ontology are generated from it and never edited by hand. This bundle consumes that schema
   - resource: skills/ktl-curator/references/domain-vocabularies.md
     id: domain-vocabularies-lokf-build-extra
-    excerpt: "extra pulls in the `linkml` package: the full generator suite, not just the runtime. So a domain vocabulary does not need a new installation."
+    excerpt: "extra pulls in the `linkml` package: the full generator suite, not just the runtime."
 definedBy:
   - https://w3id.org/ktl/knowledge/references/linkml
 relatedTo:
@@ -25,7 +25,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/domain-vocabulary
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-28T17:12:01Z"
 status: draft
 verified:
   - by: process:ktl-librarian

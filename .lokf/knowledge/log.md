@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+* **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on how files are copied. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the LinkML term's excerpt on the `[build]` extra ends with the generator suite, as `domain-vocabularies.md` now does.
 * **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on the sync's dry run. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Prose**: cut 69 closing phrases that added no fact from 33 concepts, the rest of the audit of 2026-12-03. No fact changed. Of the 33, 17 read as edited since a person confirmed them until the curator looks again.
 * **Prose**: cut two closing phrases that added no fact from the young readers page, as `docs/young-readers.md` does.

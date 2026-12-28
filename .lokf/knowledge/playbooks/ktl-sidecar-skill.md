@@ -7,7 +7,7 @@ genre: how-to
 resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:03:08Z"
+  at: "2026-12-28T17:12:01Z"
 status: draft
 hasPart:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
@@ -106,7 +106,7 @@ The skill keeps its detail in five reference files:
 - `references/gate.md` covers the registrar workflow and the forge-free gate.
 - `references/prerequisites.md` gives each preflight line in plain words: what it means, what it stops, who fixes it and what to send them, for a person who cannot act on it themselves. The contract holds it to every line the preflight can print as missing or a warning. It explains the `ingest` line too.
 
-Every file the skill writes is copied from `templates/`, never retyped.
+Every file the skill writes is copied from `templates/`.
 
 The forge-free gate verifies GPG keys with their subkeys and SSH keys alike against `.lokf/curators/<id>.asc` or `.pub`. It asks the person behind a confirmation that a change removes, as it asks the one behind a confirmation it adds. Its `--unattended` form refuses any change to a person's record.
 
