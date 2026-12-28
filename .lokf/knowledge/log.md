@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+* **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on the sync's dry run. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Prose**: cut 69 closing phrases that added no fact from 33 concepts, the rest of the audit of 2026-12-03. No fact changed. Of the 33, 17 read as edited since a person confirmed them until the curator looks again.
 * **Prose**: cut two closing phrases that added no fact from the young readers page, as `docs/young-readers.md` does.
 * **Prose**: cut two closing phrases that added no fact from the threat model, as `docs/threat-model.md` does. Edited since a person confirmed it; the label says so until the curator looks again.
