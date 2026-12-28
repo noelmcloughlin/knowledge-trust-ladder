@@ -25,7 +25,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/domain-vocabulary
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:12:01Z"
+  at: "2026-12-28T23:12:07Z"
 status: draft
 verified:
   - by: process:ktl-librarian

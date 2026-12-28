@@ -30,7 +30,8 @@ sources:
     excerpt: "headerPattern: /^(\\w*)(?:\\((.*)\\))?!?: (.*)$/,"
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T01:08:53Z"
+  revision: "cd31b52ef5123b1737a91ba48e1db987e6a1046f"
 about: []
 verified:
   - by: process:ktl-librarian
@@ -51,7 +52,7 @@ relatedTo:
 
 # Overview
 
-`vMAJOR.MINOR.PATCH`. The bump is computed from [Conventional Commits](https://www.conventionalcommits.org/).
+`vMAJOR.MINOR.PATCH`. The bump is computed from [Conventional Commits](https://www.conventionalcommits.org/), and nobody picks a version number.
 
 `docs/releasing.md` gives the bump for each type:
 
@@ -61,9 +62,9 @@ relatedTo:
 - A `BREAKING CHANGE:` footer or `!` after the type is major.
 - `docs:`, `chore:`, `refactor:`, `style:`, `test:`, `build:` and `ci:`, and a `revert:` typed by hand without that sentence, release nothing: the change is merged, and its changelog entries are released with the next release that does.
 
-The configuration agrees with that page on `!`.[^changelog.md] `.releaserc.json` names the Conventional Commits preset (`"preset": "conventionalcommits"`). `semantic-release.yml` installs the release tools with `npm ci` from `.release/`, whose lockfile pins every package, each checked by its hash. Among them are `conventional-changelog-conventionalcommits` 10.4.1[^release-package-conventionalcommits] and `@semantic-release/commit-analyzer` 14.0.0.[^release-package-commit-analyzer] That preset's header pattern allows a `!` after the type.[^conventionalcommits-header-pattern] The workflow's comment says the preset is named because the default, Angular, does not read the `!`. The analyzer's default rules also give `perf:` and a revert a patch,[^commit-analyzer-default-rules] and `.releaserc.json` adds `security:` as a patch. The `plan` job in `semantic-release.yml` counts a commit as one that would release when its subject's type is `feat`, `fix`, `perf` or `security` or carries a `!`, when it has a `BREAKING CHANGE` footer, or when it is a revert that says which commit it reverts. When the commits would release, the job refuses a pull request title that would not, and it takes a revert's own title only over such a revert.
+The configuration agrees with that page on `!`.[^changelog.md] `.releaserc.json` names the Conventional Commits preset (`"preset": "conventionalcommits"`). `semantic-release.yml` installs the release tools with `npm ci` from `.release/`, whose lockfile pins every package, each checked by its hash. Among them are `conventional-changelog-conventionalcommits` 10.4.1[^release-package-conventionalcommits] and `@semantic-release/commit-analyzer` 14.0.0.[^release-package-commit-analyzer] That preset's header pattern allows a `!` after the type,[^conventionalcommits-header-pattern] so a `feat!:` or `fix!:` commit gives a major release, as a `BREAKING CHANGE:` note does. The workflow's comment says the preset is named because the default, Angular, does not read the `!`. The analyzer's default rules also give `perf:` and a revert a patch,[^commit-analyzer-default-rules] and `.releaserc.json` adds `security:` as a patch. The `plan` job in `semantic-release.yml` counts a commit as one that would release when its subject's type is `feat`, `fix`, `perf` or `security` or carries a `!`, when it has a `BREAKING CHANGE` footer, or when it is a revert that says which commit it reverts. When the commits would release, the job refuses a pull request title that would not, and it takes a revert's own title only over such a revert.
 
-All six skills are released together under one tag rather than versioned independently (`docs/architecture.md`).
+All six skills are released together under one tag rather than versioned independently, so a set pinned to one tag agrees with itself (`docs/architecture.md`).
 
 One asymmetry to know: tags carry a `v` prefix (`v0.16.0`), and `publish.yml` refuses a version typed without it, while `CHANGELOG.md` headings never do (`## [0.16.0]`). The workflow's cross-check strips the `v` before comparing the two.
 

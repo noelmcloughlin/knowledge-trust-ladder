@@ -7,7 +7,8 @@ genre: how-to
 resource: .github/workflows/publish.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T01:08:53Z"
+  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
 status: draft
 dependsOn:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
@@ -76,7 +77,7 @@ The template pins `ktl` one release behind, because the new changelog heading ex
 
 Two qualifying merges to `main` between one `publish.yml` run and the next compute the *same* next version twice. The next version is computed from the last tag, and `gh skill publish` is a separate, later, human-triggered step. `promote` now checks whether the top released heading's version is still untagged. If so, it folds the new entries into it by `###` subsection instead of inserting a second heading for the same version. That was the bug that wrote two `## [0.19.0] - 2026-09-17` headings, orphaning the second merge's entries above an empty `[Unreleased]`. Check 14 in `playbooks/repository-validation.md` proves the fold. The fold leaves out an entry the pending section already holds, with the indented lines under it, and keeps an entry that differs below its first line, because a pull request stacked on another still carries the other's entries under `[Unreleased]`, and check 14 proves that each entry is listed once.
 
-The `plan` job also calls `changelog-release.mjs check` as its own step. Semantic-release detects a pull-request event and skips every plugin lifecycle hook, including `@semantic-release/exec`'s. So the `check` the paragraph before describes never ran on a pull request until this fix, and an empty `[Unreleased]` would have merged silently. That step reads the pull request's own commits first, from the merge-base of the base branch and the head commit. `HEAD` is GitHub's trial merge with that day's `main`, so on a branch that `main` has moved past it would read `main`'s commits too. It runs `check` only when one of them would release, as the pinned commit-analyzer counts them. So a `chore:` or `docs:` pull request, a Dependabot action bump among them, is not failed for notes it was never going to release.
+The `plan` job also calls `changelog-release.mjs check` as its own step, not only inside `--dry-run`. Semantic-release detects a pull-request event and skips every plugin lifecycle hook, including `@semantic-release/exec`'s. So the `check` the paragraph before describes never ran on a pull request until this fix, and an empty `[Unreleased]` would have merged silently. That step reads the pull request's own commits first, from the merge-base of the base branch and the head commit. `HEAD` is GitHub's trial merge with that day's `main`, so on a branch that `main` has moved past it would read `main`'s commits too. It runs `check` only when one of them would release, as the pinned commit-analyzer counts them. So a `chore:` or `docs:` pull request, a Dependabot action bump among them, is not failed for notes it was never going to release.
 
 When the commits would release, a second step requires the pull request *title* to carry a releasing type, because a squash merge takes its subject from the title. GitHub's default title has none: pull request #46 merged that way and released nothing, its notes left waiting in `[Unreleased]`. The trigger names `edited` alongside the default pull-request types, because retitling is how that check is cleared and the default types never fire on a title change. Without it, the remedy the error message asks for could not clear the check.
 

@@ -19,7 +19,7 @@ sources:
     excerpt: The package has no dependencies and needs Python 3.11 or later.
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-27T21:58:36Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli

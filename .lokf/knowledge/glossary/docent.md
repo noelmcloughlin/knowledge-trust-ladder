@@ -25,7 +25,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "98ec24d0a38840bdb944c624f91bca7df7227abb"
 status: draft
 verified:
   - by: process:ktl-librarian

@@ -30,7 +30,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T23:58:42Z"
+  revision: "sha256:37ff76eadb097075db7d489229d9815a1a1df790a839d54db66fb7c3207f5d5d"
 status: draft
 verified:
   - by: process:ktl-librarian

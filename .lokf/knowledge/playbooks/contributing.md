@@ -7,7 +7,8 @@ genre: how-to
 resource: CONTRIBUTING.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "a419cb8119b4421b8b2ecbd3a01dc3e7397550c9"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/playbooks/repository-validation

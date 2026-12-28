@@ -17,7 +17,7 @@ sources:
   - resource: docs/obsidian.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-11-13T14:41:35Z"
 about:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
@@ -59,7 +59,7 @@ On a fresh repository they run in order: sidecar, then librarian filling the bun
 
 In the three lines of defence that regulated industries use, the librarian and the curator are the first line, the registrar the second, and the bundle holds the evidence a third line would need ([three lines of defence](three-lines-of-defence.md)).
 
-Each handoff is written down:
+Each handoff is written down, not left to convention:
 
 - the pen marks what the librarian creates `status: draft`;
 - a curator's `verified` event by a `human:` actor confirms it;

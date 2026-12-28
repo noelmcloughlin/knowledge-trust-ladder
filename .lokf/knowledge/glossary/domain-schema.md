@@ -22,7 +22,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/lokf
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-08T22:44:46Z"
 status: draft
 verified:
   - by: process:ktl-librarian
