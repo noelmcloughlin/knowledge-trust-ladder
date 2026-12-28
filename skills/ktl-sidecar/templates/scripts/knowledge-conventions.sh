@@ -72,8 +72,9 @@
 #      latest confirmation must move `generated.at` past that confirmation. Its
 #      claims are its body and its frontmatter, less the open questions, KTL
 #      Registrar's `lokf:related` block, and `generated`, `verified`, `status`,
-#      `stale_after`, `timestamp` and `usage_window`. A retired concept is not
-#      read, and outside git the rule is skipped.
+#      `stale_after`, `timestamp`, `usage_window` and each source's
+#      `usage_count`. A retired concept is not read, and outside git the rule
+#      is skipped.
 #  14. A commit that records a person's confirmation changes the verdict, not
 #      what the concept says, unless `generated.by` names that same person. The
 #      rule reads the commits after `--since <commit>`, up to `--head <commit>`

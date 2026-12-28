@@ -1,6 +1,6 @@
 # Knowledge Trust Ladder (KTL) specification
 
-**Version 0.2, a draft.** It is written for OKF 0.2 and LOKF 0.2, the versions a bundle declares in its root `index.md`. A program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version, as section 11 says.
+**Version 0.2, a draft.** It is written for OKF 0.2 and LOKF 0.2, the versions a bundle declares in its root `index.md`. A program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Opening a concept's `resource`, a file of the repository, is KTL's own convention and not one of those rules. Section 11 says both.
 
 This page states the rules that Knowledge Trust Ladder (KTL) adds to a [LOKF](https://lokf.nolan-nichols.com/specification/) knowledge bundle. It is for anyone who writes a program that reads or writes a bundle that KTL keeps, and for anyone who must say what *confirmed by a person* means there.
 
@@ -85,7 +85,7 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `.lokf/questions.md` | one line for each feedback entry that the librarian handled. It only grows |
 | `.lokf/curators/` | one public key per curator id, `<id>.asc` for GPG or `<id>.pub` for SSH |
 | `.lokf/justfile` | a line `schema := "<file>"` names the bundle's domain vocabulary, a path under `.lokf/` |
-| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and where each came from. A concept names a copy as its `resource` |
+| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and where each came from. A concept derived from a copy names the copy as its `resource`. A `Reference` concept names the origin instead, and so does a concept of a confidential entry, whose copy is not committed |
 
 The `knowledge_bundle` link at the repository's root names `.lokf/knowledge/` for programs that hide a dot-folder. The rules do not depend on it.
 
@@ -187,7 +187,7 @@ A person's note is cleared only on that person's word. A session that changed so
 * **Deprecation**: [Legacy Orders Sync](services/legacy-orders-sync.md) retired - replaced by [Orders API](services/orders-api.md).
 ```
 
-A program reads a retired concept's successor only from its `isReplacedBy`: the first target, in the field or under `relations`, that names a concept of the bundle. The `**Deprecation**` line is history, and a program does not read a successor from it. Only the curator writes these two lines and a retired concept's `isReplacedBy`. The pen refuses a log line that starts with either label, and a `set` that touches the field on a retired concept.
+A program reads a retired concept's successor from its `superseded_by`, the path OKF 0.3 gives, or else from the first target of its `isReplacedBy`, in the field or under `relations`, that names a concept of the bundle. The `**Deprecation**` line is history, and a program does not read a successor from it. Only the curator writes these two lines and a retired concept's `superseded_by` and `isReplacedBy`. The pen refuses a log line that starts with either label, and a `set` that touches either field on a retired concept.
 
 [review-session.md](skills/ktl-curator/references/review-session.md) gives each edit in full.
 
@@ -248,7 +248,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 12. An index bullet that names a concept carries that concept's title and description, in the folder's index.md and in the root's. A concept that no index lists is not a finding.
 
-13. A concept labelled confirmed by a person still says what that person confirmed: an edit to its claims after the commit that recorded the latest confirmation must move `generated.at` past that confirmation. Its claims are its body and its frontmatter, less the open questions, KTL Registrar's `lokf:related` block, and `generated`, `verified`, `status`, `stale_after`, `timestamp` and `usage_window`. A retired concept is not read, and outside git the rule is skipped.
+13. A concept labelled confirmed by a person still says what that person confirmed: an edit to its claims after the commit that recorded the latest confirmation must move `generated.at` past that confirmation. Its claims are its body and its frontmatter, less the open questions, KTL Registrar's `lokf:related` block, and `generated`, `verified`, `status`, `stale_after`, `timestamp`, `usage_window` and each source's `usage_count`. A retired concept is not read, and outside git the rule is skipped.
 
 14. A commit that records a person's confirmation changes the verdict, not what the concept says, unless `generated.by` names that same person. The rule reads the commits after `--since <commit>`, up to `--head <commit>` or else HEAD, and is skipped without `--since`.
 
@@ -314,7 +314,7 @@ The gate holds only a person's `verified` and `generated` events to that person.
 
 - a person's note under `## Open questions`;
 
-- `status`, `stale_after`, and a retired concept's `isReplacedBy`.
+- `status`, `stale_after`, and a retired concept's `superseded_by` and `isReplacedBy`.
 
 The pen refuses each of those from an agent (5.2). A change by hand to one of them reaches the default branch on a reviewer's reading alone.
 
@@ -404,7 +404,9 @@ This section is informative, not normative. [The threat model](docs/threat-model
 
 The version of this page is `<major>.<minor>`, as OKF's and LOKF's are, and it matches theirs. Version 0.2 states the rules for a bundle whose root `index.md` declares `okf_version: "0.2"` and `lokf_version: "0.2"`.
 
-A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A Markdown file with no `type` is not a concept (section 4), an event counts only when its `by` is an actor (section 5.1), and a `status` that OKF does not define shows on the concept's label (section 8). A sidecar does not declare 0.3. In a bundle that does, a path resolves from the concept's own folder, and a path outside the bundle names nothing a program may read. A concept in `.lokf/knowledge/` could not then name a file of the repository that holds it.
+A bundle that KTL keeps declares 0.2, and a program reads it by the rules that OKF 0.3 gives a reader of a bundle of either version. Only a current event sets the rung (section 8), a review date that does not read is never fresh, and a file or folder whose name starts with a dot is not part of the bundle (section 4). A Markdown file with no `type` is not a concept (section 4), an event counts only when its `by` is an actor (section 5.1), and a `status` that OKF does not define shows on the concept's label (section 8).
+
+Opening a concept's `resource` is KTL's own convention, and OKF gives a reader no such rule. Convention 5 reads a `resource` as a path from the repository's root, so it names a file outside the bundle. By OKF 0.3 the same value resolves from the concept's own folder, or from the bundle's root in a bundle that declares 0.2, and the repository's file is in neither place. OKF 0.3 also says that a consumer must not read a location outside the bundle root from the local file system, and it makes no exception for a bundle that declares 0.2. A program that keeps to OKF alone therefore does not open the `resource` of a concept in a bundle that KTL keeps. KTL's programs open it. LOKF's toolkit checks it from its legacy resource root, by default the enclosing repository, and keeps that root for an older bundle only, which is why a sidecar does not declare 0.3.
 
 KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` package's are from LOKF's version. A release may change a rule of this page, and [the changelog](CHANGELOG.md) records each change. A sidecar's scripts apply the rules of the release that they were copied from. A convention keeps its number, and a new one takes the next number, because other pages cite the numbers.
 
