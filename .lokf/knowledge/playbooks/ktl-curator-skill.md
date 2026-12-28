@@ -7,7 +7,8 @@ genre: how-to
 resource: skills/ktl-curator/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "f3a736da56a98e86a5e89c35cebc5425a49b8411"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
 about:
@@ -115,7 +116,7 @@ There is no "confirm everything". After the session the skill prepends one `**Cu
 
 ## The labels
 
-The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
+The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*, and not as confirmed, because the person confirmed an earlier text. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
 
 ## Step 3: dig deeper
 

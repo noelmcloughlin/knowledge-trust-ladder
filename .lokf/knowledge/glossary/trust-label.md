@@ -8,7 +8,8 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T22:47:58Z"
+  revision: "sha256:662bbfc540f0886930d07c5b89cfb551edae12a6fac4679ffbd97372a9792119"
 definedBy: []
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -48,7 +49,7 @@ It reads `.lokf/feedback.md` for the label *a reader disputed this*: a waiting `
 
 A `revision` on an event is shown beside that event's date. Its absence means unrecorded, never unchanged, so it changes no label. When a confirmation carries a `revision` that names a commit this history holds, the script compares the concept's `resource` with that commit for the label *a source moved since the confirmation*. When the `revision` is a `sha256:` digest, the script compares it with the file as the newest commit holds it, so a `resource` changed after the person was shown it has moved, whichever commit changed it. It compares every other source with the commit that recorded the confirmation.
 
-Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*. A concept edited since its confirmation is not counted as confirmed. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
+Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*, so those five add up to the number of concepts. A concept edited since its confirmation is not counted as confirmed, because the person confirmed an earlier text. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
 
 A question asked after a confirmation reopens a concept and flags what waits. It never drops the rung: only an edit after the confirmation does that. The health line counts the two apart: *Drafts* for a concept no person has confirmed, and *Reopened* for one a person confirmed and a question has since put back to `status: draft`.
 

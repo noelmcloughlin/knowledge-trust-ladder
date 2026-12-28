@@ -23,7 +23,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-03T13:10:51Z"
 status: draft
 verified:
   - by: process:ktl-librarian

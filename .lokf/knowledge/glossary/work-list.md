@@ -16,7 +16,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/librarian
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-11-13T14:41:35Z"
 status: draft
 verified:
   - by: process:ktl-librarian

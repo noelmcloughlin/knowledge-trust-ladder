@@ -33,7 +33,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T21:58:36Z"
+  at: "2026-12-28T23:35:59Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -58,11 +58,11 @@ A SharePoint or OneDrive workspace with no git, whose curators sign in to Micros
 
 # Which case a machine is
 
-The preflight the sidecar installs, `.lokf/scripts/knowledge-preflight.sh`, reports which case a machine is. Every skill runs it first, so a missing tool is named before a step is offered. `.lokf/.gitattributes` keeps a tracked bundle on LF line endings. The conventions script reads a file with CRLF line endings or a byte-order mark as it reads one with LF, and reports a sync client's conflict copy as a duplicate `id`.[^portability-sync-conflict-copy]
+The preflight the sidecar installs, `.lokf/scripts/knowledge-preflight.sh`, reports which case a machine is. Every skill but ktl-docent runs it first, so a missing tool is named before a step is offered. `.lokf/.gitattributes` keeps a tracked bundle on LF line endings. The conventions script reads a file with CRLF line endings or a byte-order mark as it reads one with LF, and reports a sync client's conflict copy as a duplicate `id`.[^portability-sync-conflict-copy]
 
 # What a host inherits, and what stays its own
 
-The skills repository tests every script and workflow under `templates/` before a release, on throwaway bundles and repositories, at the toolkit version the templates lock. Its contract script holds its own copies byte-identical to the templates, and holds the two hand-kept lists to the LOKF schema: the classes a concept may name, and the relation fields the report counts. A host whose copies are as the sidecar laid them down inherits that testing, and need not test the templates again.[^portability-tested-before-release] Three things stay the host's own: a copy it edited, which the preflight reports as drift; a port of the gate to another forge, with its own tests; and another operating system, since the tests run on Linux while the scripts are written for bash 3.2 and POSIX tools, so run the preflight and the conventions check once there and report a difference as an issue on the skills repository. A test cannot prove that an agent follows a `SKILL.md`: the trust labels, the gate and the curator's verdicts guard against that, the same on every host.[^portability-test-cannot-prove]
+The skills repository tests every script and workflow under `templates/` before a release, on throwaway bundles and repositories, at the toolkit version the templates lock. Its contract script holds its own copies byte-identical to the templates, and holds the two hand-kept lists to the LOKF schema: the classes a concept may name, and the relation fields the report counts. A host whose copies are as the sidecar laid them down inherits that testing, and need not test the templates again.[^portability-tested-before-release] Three things stay the host's own: a copy it edited, which the preflight reports as drift; a port of the gate to another forge, with its own tests; and another operating system, since the tests run on Linux while the scripts are written for bash 3.2 and POSIX tools, so run the preflight and the conventions check once there and report a difference as an issue on the skills repository. A test cannot prove that an agent follows a `SKILL.md`: the trust labels, the gate and the curator's verdicts guard against that.[^portability-test-cannot-prove]
 
 [Why the bundle is in a hidden folder](hosts-and-doorways.md) says where the bundle sits on each kind of host, and why.
 

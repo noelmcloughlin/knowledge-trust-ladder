@@ -35,7 +35,8 @@ references:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-website-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T17:00:06Z"
+  at: "2026-12-26T00:45:34Z"
+  revision: "f3a736da56a98e86a5e89c35cebc5425a49b8411"
 status: draft
 verified:
   - by: process:ktl-librarian

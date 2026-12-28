@@ -23,7 +23,7 @@ references:
   - https://w3id.org/ktl/knowledge/glossary/registrar
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T16:45:37Z"
+  at: "2026-12-28T23:12:07Z"
 status: draft
 verified:
   - by: process:ktl-librarian

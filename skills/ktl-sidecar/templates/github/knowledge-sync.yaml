@@ -55,16 +55,16 @@ name: Knowledge sync
 # a person who has read them applies them.
 #
 # `publish` pushes and opens the pull request with the KNOWLEDGE_SYNC_TOKEN
-# secret, since a pull request opened with GITHUB_TOKEN starts no checks. The
-# secret is a fine-grained personal access token for this repository alone,
-# with Contents, Pull requests and Workflows set to read and write, or a
-# GitHub App's installation token made in a step of your own. Keep it in the
-# knowledge-sync Environment, limited to the default branch, so no workflow
-# on another branch can read it; a repository secret of that name still
-# works, with no such limit. Without the secret the workflow still runs: it
-# attaches the patch to the run, writes the summary, and opens nothing. The
-# sidecar's references/automation.md says how to set the token and the
-# Environment up.
+# secret, since the checks of a pull request opened with GITHUB_TOKEN wait
+# for a person to approve them. The secret is a fine-grained personal access
+# token for this repository alone, with Contents, Pull requests and Workflows
+# set to read and write, or a GitHub App's installation token made in a step
+# of your own. Keep it in the knowledge-sync Environment, limited to the
+# default branch, so no workflow on another branch can read it; a repository
+# secret of that name still works, with no such limit. Without the secret the
+# workflow still runs: it attaches the patch to the run, writes the summary,
+# and opens nothing. The sidecar's references/automation.md says how to set
+# the token and the Environment up.
 #
 # SECURITY SCANNER NOTE. No LLM, AI agent or AI tool runs in this workflow,
 # so a finding about third-party content reaching a model (Snyk W011,

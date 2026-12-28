@@ -50,10 +50,6 @@
     // where a real duplicate still gets caught.
     "MD024": {
       "siblings_only": true
-    },
-    // MD060 wants a table's separator row padded as its header is
-    // (`| --- |` under `| Col |`). A bare `|---|` row there is valid GFM
-    // too, so the rule is off.
-    "MD060": false
+    }
   }
 }
