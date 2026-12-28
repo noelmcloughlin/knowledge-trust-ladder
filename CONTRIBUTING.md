@@ -27,7 +27,7 @@ npx skills add ./knowledge-trust-ladder --skill ktl-sidecar
 | Path | Responsibility |
 | --- | --- |
 | `skills/ktl-sidecar/SKILL.md` | One-shot bootstrap: creates `.lokf/` from `templates/`. Router only; its `references/` carry the portability and automation detail. |
-| `skills/*/templates/` | Every file a skill writes into a host, copied verbatim, never inlined into `SKILL.md`. |
+| `skills/*/templates/` | Every file a skill writes into a host, never inlined into `SKILL.md`. |
 | `skills/ktl-librarian/SKILL.md` | Day to day: scrape, build, audit and hand off `.lokf/` concepts. Facts, never verdicts. |
 | `skills/ktl-curator/SKILL.md` | A human curator's assistant: the trust report, and the review session that records a person's Confirm / Wrong / Retire / Later. Verdicts, never facts. |
 | `skills/ktl-docent/SKILL.md` | The reader's side: answers from the bundle with each concept's trust label, and records misses in `.lokf/feedback.md`. Read-only on the bundle. `scripts/` holds its copies of two sidecar scripts. |
