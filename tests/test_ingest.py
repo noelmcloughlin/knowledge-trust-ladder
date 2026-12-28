@@ -404,6 +404,84 @@ def test_a_page_that_goes_keeps_no_reason_from_a_failed_run(tmp_path, server, ch
               "the page that left the manifest is unlisted, with no reason", result.out + str(items[b]))
 
 
+def run_in(m, capsys, root, *args):
+    """One run inside this process, so that a test can change a converter: the exit code and what the run printed."""
+    capsys.readouterr()
+    rc = m.main(["--root", str(root), *args])
+    return rc, capsys.readouterr().out
+
+
+def test_a_new_converter_number_leaves_a_file_whose_text_it_does_not_change(tmp_path, server, checks, capsys):
+    """A raised number wrote every file again, with a new `retrieved_at` and `converted_by`, so each concept a person confirmed against one read as moved."""
+    root, copy, text, record = mirrored(tmp_path, server)
+    settings = lock_of(root)["entries"]["vendor"]["settings"]
+    m = load_module()
+    m.CONVERTERS["html-markdown"] += 1
+    rc, out = run_in(m, capsys, root, "--now", "2026-10-25T06:00:00Z")
+    entry = lock_of(root)["entries"]["vendor"]
+    checks.ok(rc == 0 and matches(out, r"^- vendor \(http, 1 address\): 1 unchanged$") and read(copy) == text,
+              "the page is converted again, and its file stays byte for byte", out)
+    checks.ok(entry["items"][copy.stem] == record and entry["settings"] != settings,
+              "its record stays too, and the entry's record takes the new digest, so the next run fetches as usual", str(entry))
+    rc, out = run_in(m, capsys, root, "--now", "2026-11-01T06:00:00Z")
+    checks.ok(rc == 0 and "Nothing changed since the last run." in out, "the run after that changes nothing", out)
+    # A converter that writes other Markdown from the same bytes reaches the file.
+    m.CONVERTERS["html-markdown"] += 1
+    real = m.html_to_markdown
+
+    def underlined(page, base=""):
+        markdown, title = real(page, base)
+        return markdown.replace("# Rate limits", "Rate limits\n==========="), title
+
+    m.html_to_markdown = underlined
+    rc, out = run_in(m, capsys, root, "--now", "2026-11-08T06:00:00Z")
+    now = read(copy)
+    checks.ok(rc == 0 and "1 fetched" in out and "Rate limits\n===========" in now and f"converted_by: html-markdown/{m.CONVERTERS['html-markdown']}\n" in now,
+              "a converter that writes the page otherwise writes the file again, under its own number", out + now)
+    checks.ok("retrieved_at: '2026-10-18T06:00:00Z'\n" in now and lock_of(root)["entries"]["vendor"]["items"][copy.stem]["retrieved_at"] == "2026-10-18T06:00:00Z",
+              "the retrieval time stays, since the bytes fetched are the same", now)
+
+
+def test_a_page_that_answers_again_keeps_its_file_and_its_date(tmp_path, server, checks):
+    """After a failed run the next good one wrote the file again with a new `retrieved_at`, though the page had not changed."""
+    Stub.routes["/b.md"] = (200, {"Content-Type": "text/markdown", "ETag": '"b1"'}, b"# B\n")
+    root, copy, text, record = mirrored(tmp_path, server, urls=[f"{server}/limits.html", f"{server}/b.md"])
+    lock_text = read(root / ".lokf" / "ingest.lock.yaml")
+    b = next(i for i, it in lock_of(root)["entries"]["vendor"]["items"].items() if it["origin"].endswith("/b.md"))
+    Stub.routes["/limits.html"] = (503, {"Retry-After": "0"}, b"")
+    Stub.routes.pop("/b.md")
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    checks.ok("1 gone, 1 failed" in result.out, "one page fails and the other is gone", result.out)
+    Stub.routes["/limits.html"] = (200, HTML, LIMITS)
+    Stub.routes["/b.md"] = (200, {"Content-Type": "text/markdown", "ETag": '"b2"'}, b"# B\n")
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    items = lock_of(root)["entries"]["vendor"]["items"]
+    checks.ok(result and matches(result.out, r"^- vendor \(http, 2 addresses\): 2 unchanged$") and read(copy) == text and items[copy.stem] == record,
+              "the page that answers again keeps its file, its record and its retrieval time", result.out + str(items[copy.stem]))
+    checks.ok(items[b] == dict(yaml.safe_load(lock_text)["entries"]["vendor"]["items"][b], etag='"b2"'),
+              "so does the page that came back, and its record takes the server's new ETag and drops the date it went", str(items[b]))
+
+
+def test_a_new_license_writes_the_header_and_keeps_the_retrieval_time(tmp_path, server, checks):
+    root, copy, text, record = mirrored(tmp_path, server)
+    write(root / ".lokf" / "ingest.yaml", yaml.safe_dump(manifest_for([
+        {"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public", "license": "https://acme.example/terms"}])))
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    now = read(copy)
+    checks.ok(result and "1 fetched" in result.out and now == text.replace("\n---\n<!--", "\nlicense: https://acme.example/terms\n---\n<!--", 1),
+              "the header gains the license and no other line of the file changes", result.out + now)
+    checks.ok(lock_of(root)["entries"]["vendor"]["items"][copy.stem] == dict(record, mirror_sha256="sha256:" + hashlib.sha256(now.encode()).hexdigest()),
+              "and the record changes only in the digest of the file as written")
+
+
+def test_a_header_edited_by_hand_does_not_name_the_converter(tmp_path, server, checks):
+    """The run keeps the converter a file names only for a file it wrote, so a hand edit of that line is undone as any other."""
+    root, copy, text, _ = mirrored(tmp_path, server)
+    write(copy, text.replace("converted_by: html-markdown/", "converted_by: html-markdown/9"))
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    checks.ok(result and "1 restored" in result.out and read(copy) == text, "the file is written again as the ingest wrote it", result.out)
+
+
 # 2. private addresses
 
 

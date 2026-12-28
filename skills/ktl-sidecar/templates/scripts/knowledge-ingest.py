@@ -1531,7 +1531,9 @@ def decode(data: bytes, charset: str = "", html_page: bool = False) -> str:
 
 # The version of each converter, which a mirror file's header names. Raise a
 # number when that converter writes different Markdown from the same source:
-# the settings digest holds these, so the next run writes every file again.
+# the settings digest holds these, so the next run converts every item again
+# and writes each file whose Markdown differs. A file whose Markdown is the
+# same keeps the number it was written under.
 CONVERTERS = {"confluence-storage-markdown": 2, "git": 1, "html-markdown": 2, "pdf-text": 1, "text": 1}
 
 
@@ -2439,11 +2441,12 @@ class Run:
         lost = {i for i, was in prior.items() if was.get("status") == "ok" and was.get("path") and not mirrored_as_written(self.root, was)}
         present = {i: was for i, was in prior.items() if i not in lost}
         # A file's header and Markdown follow the entry's settings and the
-        # converters too. When they changed, every item is fetched and written
-        # again, so that authors: false or a new converter reaches a page that
-        # has not changed; rewrite_headers serves a gone or unlisted source. An
-        # entry recorded before this digest was kept has none stored, and its
-        # items have no file digest either, so they are written again anyway.
+        # converters too. When they changed, every item is fetched and
+        # converted again, so that authors: false or a new converter reaches a
+        # page that has not changed, and each file whose text then differs is
+        # written; rewrite_headers serves a gone or unlisted source. An entry
+        # recorded before this digest was kept has none stored, and its items
+        # have no file digest either, so they are written again anyway.
         settings = settings_digest(entry)
         stored = [(lock["entries"].get(entry.id) or {}).get("settings") for lock in (book, other)]
         stored = next((d for d in stored if d), "")
@@ -2582,24 +2585,52 @@ class Run:
             held = int(was.get("bytes", 0) or 0) if was.get("path") else 0
             if entry.kind == "http" and written * 2 < held:
                 shrunk.append((it.item, written, held))
-            # A copy restored with the bytes its record names keeps the record,
-            # as an unchanged copy does. So a checkout without the confidential
+            # An item fetched with the bytes its record names keeps the record,
+            # as an unchanged one does: its retrieval time says when those
+            # bytes were first fetched. So a checkout without the confidential
             # cache, or a file deleted by hand, changes no line of the lock and
             # no byte of the file, even after a commit or a validator moved.
-            same = (it.item in lost and was.get("status") == "ok" and was.get("sha256") == "sha256:" + it.sha256 and was.get("retrieved_at")
-                    and all(str(was.get(key, "")) == str(getattr(it, key)) for key in KEPT_BY[entry.kind]))
+            # The same holds for a page that answers again after a failed run,
+            # and for one fetched again because the entry's settings changed.
+            same = bool(was.get("sha256") == "sha256:" + it.sha256 and was.get("retrieved_at")
+                        and all(str(was.get(key, "")) == str(getattr(it, key)) for key in KEPT_BY[entry.kind]))
+            by = it.converted_by
+            holds = None
             if same:
-                lock_item = dict(was, path=self.rel(target), bytes=written)
+                lock_item = dict(was, status="ok", path=self.rel(target), bytes=written, title=it.title)
+                for key in ("reason", "since"):
+                    lock_item.pop(key, None)
+                # Only what the entry's settings decide follows them.
+                if it.author:
+                    lock_item["author"] = it.author
+                else:
+                    lock_item.pop("author", None)
+                # A lock that changes anyway takes the server's new validators.
+                if entry.kind == "http" and it.item not in lost:
+                    refresh(lock_item, {"etag": it.etag, "last_modified_header": it.last_modified_header})
+                # A converter under a new number that writes the text the file
+                # holds leaves the file as it is, with the converter it names.
+                # A file that moves is a source that moved, for every concept
+                # a person confirmed against it.
+                if was.get("path") == self.rel(target) and mirrored_as_written(self.root, was):
+                    holds = target.read_text(encoding="utf-8")
+                    m = MIRROR_HEADER.match(holds)
+                    named = re.search(r"^converted_by: (\S+)$", m.group(1), re.M) if m else None
+                    if named and holds[m.end():] == it.text and named.group(1).split("/")[0] == by.split("/")[0]:
+                        by = named.group(1)
             else:
                 lock_item = {"path": self.rel(target), "origin": it.origin, "title": it.title, "version": str(it.version),
                              "sha256": "sha256:" + it.sha256, "bytes": written, "retrieved_at": self.now, "status": "ok"}
                 for key in ("last_modified", "author", "etag", "blob", "last_modified_header", "redirected_to", "command_sha256", "command_unchecked"):
                     if getattr(it, key):
                         lock_item[key] = getattr(it, key)
-            text = mirror_header(entry, lock_item, it.converted_by) + it.text
+            text = mirror_header(entry, lock_item, by) + it.text
             # The digest of the file as written, so that a hand edit is noticed.
             lock_item["mirror_sha256"] = "sha256:" + sha256_hex(text.encode("utf-8"))
             new_items[it.item] = lock_item
+            if text == holds:
+                counts["unchanged"] += 1
+                continue
             counts["restored" if it.item in lost else "fetched"] += 1
             self.writes.append((target, text))
         for item_id, was in prior.items():
