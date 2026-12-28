@@ -9,6 +9,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The data page's worker names its function `loadDatabase`, so CodeQL stops reading it as `window.open` and raising a false URL-redirect alert on every host.**
 - **The `ktl` package needs Python 3.11 or later, as the skills' scripts do.** With an older default Python, run `uvx ktl@latest`, which fetches a newer one.
 - **The sync picks a release for the oldest Python the host's `requires-python` allows, so a machine with an older python3 still finds the newest one.**
+- **A source that holds again what the commit of the event held has not moved, since the report compares what two commits hold for it.**
+
+### Fixed
+
+- **A source changed on a branch and merged after a person confirmed its concept reads as moved, in the report, the queue and the work list, which read the order of two commits and missed it.** Its entry says *by a merge*.
 
 ## [0.80.0] - 2026-12-27
 

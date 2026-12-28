@@ -747,14 +747,20 @@ quotes_load() {
 # Which sources moved after an event, by history and never by a clock: for
 # the work list, `M w path list`, after the later of `generated.at` and the
 # newest `verified` event; for the report, `M c path list`, after the newest
-# confirmation by a person. A source moved when its last commit comes after
-# the commit that first recorded the time of the event in the concept, or
-# when the source, and not the concept, carries an edit not yet committed.
-# A change in that recording commit, as a squash merge makes, is no move. An
-# event not yet committed is newer than any commit, and one that git cannot
-# find is skipped, so a moved source may be missed but is never invented.
+# confirmation by a person. A source moved when HEAD holds other content for
+# it than the commit that first recorded the time of the event in the
+# concept, or when the source, and not the concept, carries an edit not yet
+# committed. The comparison is of what the two commits hold and not of
+# their order, so a change that a merge commit brings in after the event is
+# a move, and its entry says `by a merge`. A change in that recording commit,
+# as a squash merge makes, is no move. An event not yet committed is newer
+# than any commit, and one that git cannot find is skipped, so a moved source
+# may be missed but is never invented.
 # A `revision` on the event pins the resource of the concept alone. One that
-# names a commit in this history takes the place of the recording commit.
+# names a commit in this history is what the resource is compared with. When
+# that commit comes before the recording commit, the change that the
+# recording commit made is still no move: the resource moved when it changed
+# between the two, or after the recording commit.
 # One that is a `sha256:` digest is compared with the file as HEAD holds it,
 # so a change in the recording commit is a move too.
 #
@@ -763,8 +769,9 @@ quotes_load() {
 # line, and one that git holds no history of in `M u path list`. The
 # functions below ask git a few questions for the whole bundle, never one per
 # concept or source. `moved_fn` decides in awk, asks for what it cannot yet
-# tell (the order of two commits, or whether a body changed), and runs again
-# once git answers, at most six times.
+# tell (the order of two commits, whether two commits hold other content for
+# a source, or whether a body changed), and runs again once git answers, at
+# most six times.
 moved() {
   [ "$tracked" = 1 ] || return 0
   local top rpfx kpfx head n round
@@ -772,7 +779,7 @@ moved() {
   rpfx="$(git -C "$root" rev-parse --show-prefix 2>/dev/null || true)"
   kpfx="$(git -C "$kdir" rev-parse --show-prefix 2>/dev/null || true)"
   head="$(git -C "$root" rev-parse -q --verify HEAD 2>/dev/null)" || return 0
-  : > "$tmp/anc"; : > "$tmp/bodies"; : > "$tmp/notes"
+  : > "$tmp/anc"; : > "$tmp/bodies"; : > "$tmp/conts"; : > "$tmp/notes"
   [ -f "$tmp/quoted" ] || : > "$tmp/quoted"
   [ -f "$tmp/quote_gone" ] || : > "$tmp/quote_gone"
   git_status
@@ -784,13 +791,14 @@ moved() {
   while :; do
     round=$((round + 1))
     : > "$tmp/need"; : > "$tmp/notes.next"
-    { printf '%s\n' "$all"; cat "$tmp/sources" "$tmp/hist" "$tmp/revs" "$tmp/digs" "$tmp/anc" "$tmp/bodies"
+    { printf '%s\n' "$all"; cat "$tmp/sources" "$tmp/hist" "$tmp/revs" "$tmp/digs" "$tmp/anc" "$tmp/bodies" "$tmp/conts"
       awk -F'\t' '{ print "ZT\t" $1 "\t" $2 " " $3 " " $4 }' "$tmp/touched" 2>/dev/null
       awk -F'\t' '{ print "ZQ\t" $1 "\t" $3 }' "$tmp/quoted"
       awk -F'\t' '{ print "ZG\t" $1 "\t" $2 }' "$tmp/quote_gone"
     } | awk -F'\t' -v SQ="'" -v head="$head" -v qstate="$quote_state" -v needfile="$tmp/need" -v notefile="$tmp/notes.next" "$moved_fn" > "$tmp/moved.next"
     [ -s "$tmp/need" ] && [ "$round" -lt 6 ] || break
     ancestry_run
+    contents_run
     bodies_run
   done
   mv "$tmp/notes.next" "$tmp/notes"
@@ -1020,6 +1028,66 @@ ancestry_run() {
   done >> "$tmp/anc"
 }
 
+# Whether two commits hold other content for a source, for each `T first
+# second resource` moved_fn asked about, as `ZC first second resource
+# differs` or `... same`. A folder differs when a file under it does. One git
+# call names the tree of each commit, and one more compares every pair of
+# trees by the names and hashes they hold. Neither reads a file, so a clone
+# that holds no old file answers too. The root as a source is compared less
+# the bundle, in one call for each pair of commits. A commit that git cannot
+# find counts as the same.
+contents_run() {
+  local c d p rc
+  awk -F'\t' '$1 == "T"' "$tmp/need" > "$tmp/tq"
+  [ -s "$tmp/tq" ] || return 0
+  awk -F'\t' '{ print $2; print $3 }' "$tmp/tq" | LC_ALL=C sort -u > "$tmp/tc"
+  sed 's/$/^{tree}/' "$tmp/tc" | git -C "$root" cat-file --batch-check='%(objectname)' 2>/dev/null | paste "$tmp/tc" - > "$tmp/trees"
+  : > "$tmp/tpairs"; : > "$tmp/tspecs"; : > "$tmp/troots"; : > "$tmp/tdiff"; : > "$tmp/trootd"
+  awk -F'\t' -v trees="$tmp/trees" -v tops="$tmp/res.top" -v pairs="$tmp/tpairs" -v specs="$tmp/tspecs" -v roots="$tmp/troots" '
+    BEGIN {
+      while ((getline l < trees) > 0) { split(l, a, "\t"); if (a[2] ~ /^[0-9a-f]+$/) tree[a[1]] = a[2] }
+      while ((getline l < tops) > 0) { split(l, a, "\t"); kind[a[1]] = a[3]; top[a[1]] = a[4] }
+    }
+    !($2 in tree) || !($3 in tree) || !($4 in kind) { next }
+    kind[$4] == "R" { if (!seenr[$2, $3]++) print $2 "\t" $3 > roots; next }
+    kind[$4] == "P" && top[$4] != "" {
+      if (!seenp[tree[$2], tree[$3]]++) print tree[$2] " " tree[$3] > pairs
+      if (!seens[top[$4]]++) print top[$4] > specs
+    }' "$tmp/tq"
+  if [ -s "$tmp/tpairs" ] && [ -s "$tmp/tspecs" ]; then
+    local specs=()
+    while IFS= read -r p; do specs+=("$p"); done < "$tmp/tspecs"
+    git -C "$top" --literal-pathspecs -c core.quotePath=false diff-tree --stdin -r --name-only --no-renames -- "${specs[@]}" < "$tmp/tpairs" > "$tmp/tdiff" 2>/dev/null || : > "$tmp/tdiff"
+  fi
+  while IFS=$'\t' read -r c d; do
+    rc=0
+    git -C "$root" diff-tree -r --quiet "$c" "$d" -- . ':(exclude).lokf' ':(exclude)knowledge_bundle' 2>/dev/null || rc=$?
+    [ "$rc" -ne 1 ] || printf '%s\t%s\n' "$c" "$d"
+  done < "$tmp/troots" > "$tmp/trootd"
+  # The comparison prints the two trees of a pair on a line, then each path
+  # that differs. A path counts for the source it names and for each folder
+  # above it that is a source.
+  awk -F'\t' -v trees="$tmp/trees" -v tops="$tmp/res.top" -v pairs="$tmp/tpairs" -v diffs="$tmp/tdiff" -v rootd="$tmp/trootd" "$gitname_fn"'
+    BEGIN {
+      while ((getline l < trees) > 0) { split(l, a, "\t"); if (a[2] ~ /^[0-9a-f]+$/) tree[a[1]] = a[2] }
+      while ((getline l < tops) > 0) { split(l, a, "\t"); kind[a[1]] = a[3]; top[a[1]] = a[4]; if (a[3] == "P" && a[4] != "") spec[a[4]] = 1 }
+      while ((getline l < pairs) > 0) ispair[l] = 1
+      while ((getline l < rootd) > 0) rootdiffers[l] = 1
+      pair = ""
+      while ((getline l < diffs) > 0) {
+        if (l in ispair) { pair = l; continue }
+        p = gitname(l)
+        while (p != "") { if (p in spec) changed[pair, p] = 1; if (!sub(/\/[^\/]*$/, "", p)) break }
+      }
+    }
+    { v = "same"
+      if (($2 in tree) && ($3 in tree) && ($4 in kind)) {
+        if (kind[$4] == "R") { if (($2 "\t" $3) in rootdiffers) v = "differs" }
+        else if (kind[$4] == "P" && ((tree[$2] " " tree[$3], top[$4]) in changed)) v = "differs"
+      }
+      print "ZC\t" $2 "\t" $3 "\t" $4 "\t" v }' "$tmp/tq" >> "$tmp/conts"
+}
+
 # Whether a body differs from the text in the commit of its stamp, for each
 # `B commit path` moved_fn asked about, as `ZB commit path differs` or
 # `... same`. Spaces and line breaks do not count, nor do the lokf:related
@@ -1067,15 +1135,16 @@ bodies_run() {
 #       a text in it; ZY a concept not yet committed (history_load)
 #   ZV  a revision that names a commit (revisions_load)
 #   ZD  the digest of a file that a revision pins (digests_load)
-#   ZA  the order of two commits (ancestry_run); ZB whether a body changed
+#   ZA  the order of two commits (ancestry_run); ZC whether two commits hold
+#       other content for a source (contents_run); ZB whether a body changed
 #       (bodies_run)
 #   ZT  the closed pull request that touched a concept; ZQ a passage a
 #       concept quotes from a source; ZG one its file no longer holds
 # Out come the M and D lines. The notes of a person that `quiet` counts go
 # to notefile: `new` for each one the librarian has not read since its
 # stamp, or a D line when a closed pull request had it before it. What it
-# cannot tell yet goes to needfile, as `A first second` or `B commit path`,
-# and counts as no for this round.
+# cannot tell yet goes to needfile, as `A first second`, `T first second
+# resource` or `B commit path`, and counts as no for this round.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 moved_fn='
 function need(s) { if (!(s in sought)) { sought[s] = 1; print s > needfile } }
@@ -1086,6 +1155,23 @@ function anc(x, y) {
   need("A\t" x "\t" y); return 0
 }
 function upto(c, base) { return c != "" && anc(c, base) }
+# Whether one commit holds other content for a source than another does.
+function differs(c, d, r) {
+  if (c == "" || d == "" || c == d) return 0
+  if ((c, d, r) in CONT) return CONT[c, d, r] == "differs"
+  need("T\t" c "\t" d "\t" r); return 0
+}
+# The last commit of a moved source does not come after the commit it was
+# compared with: the change was made on another line of history, and a merge
+# commit joined the two after the event. The day shown may then be an earlier
+# one than the day of the event. With `apart`, the last commit does not come
+# before that commit either, as one made while a pull request waited does.
+function bymerge(c, h, apart) {
+  if (c == "" || h == "" || c == h) return ""
+  if (anc(c, h) || !((c, h) in ANC)) return ""
+  if (apart && (anc(h, c) || !((h, c) in ANC))) return ""
+  return ", by a merge"
+}
 function body(c, p) { if ((c, p) in BODY) return BODY[c, p]; need("B\t" c "\t" p); return "same" }
 function first(p, s) { return ((p, s) in FIRST) ? FIRST[p, s] : "" }
 function add(s, e) { return s (s == "" ? "" : ", ") e }
@@ -1148,6 +1234,7 @@ $1 == "ZY" { DIRTY[$2] = 1; next }
 $1 == "ZV" { VALID[$2] = $3; next }
 $1 == "ZD" { DIG[$2] = $3; next }
 $1 == "ZA" { ANC[$2, $3] = $4; next }
+$1 == "ZC" { CONT[$2, $3, $4] = $5; next }
 $1 == "ZB" { BODY[$2, $3] = $4; next }
 $1 == "ZT" { if (!($2 in DEC)) DEC[$2] = $3; next }
 $1 == "ZQ" { QUOTED[$2, $3] = 1; next }
@@ -1171,10 +1258,14 @@ END {
       if (which == "c") { if (hn == 0 || wasedited) continue; at = human; rv = hrev }
       rec = (at != "" ? first(p, at) : "")
       # The commit that the `revision` names, when this history holds it. It
-      # applies to the resource of the concept only, where a change in the
-      # recording commit still does not count, and each other source is
-      # compared with the commit that recorded the stamp.
-      base = ""; if ((rv in VALID) && anc(VALID[rv], head)) base = VALID[rv]
+      # applies to the resource of the concept only, and each other source is
+      # compared with the commit that recorded the stamp. `early` says the
+      # named commit comes before the recording one, whose own change to the
+      # resource is then what the event saw. Both orders are asked at once,
+      # so one more round answers them.
+      pin = (rv in VALID) ? VALID[rv] : ""
+      held = anc(pin, head); early = (pin != rec && anc(pin, rec))
+      base = held ? pin : ""
       # A digest that the `revision` gives, of the resource of the concept
       # only: the file moved when HEAD holds other bytes.
       dg = (rv ~ /^sha256:[0-9a-f]+$/) ? substr(rv, 8) : ""
@@ -1185,9 +1276,18 @@ END {
         if (st == "gone") entry = r " (gone)"
         else if (st == "edited") { if (!dirty) out = add(out, r " (edited, not yet committed" quoted(p, r) ")") }
         else if (st == "clean") {
-          if (base != "" && r == MAIN[p]) { if (h != rec && h != base && anc(base, h)) entry = r " (" DAY[r] quoted(p, r) ")" }
-          else if (dg != "" && r == MAIN[p] && (r in DIG)) { if (DIG[r] != dg) entry = r " (" DAY[r] quoted(p, r) ")" }
-          else if (rec != "" && h != rec && anc(rec, h)) entry = r " (" DAY[r] quoted(p, r) ")"
+          # `since` is true when the source changed after the recording
+          # commit, and `from` is the commit a move is counted from, which
+          # its last commit follows unless a merge brought the change in.
+          since = differs(rec, head, r); mv = since; from = rec; apart = 0
+          if (pin != "" && r == MAIN[p]) {
+            # Asked before the order of the commits is known, to save a round.
+            waited = (rec != "" && differs(pin, rec "^", r)); pinned = differs(pin, head, r)
+            if (base != "" && early) { mv = (waited || since); from = (since ? rec : "") }
+            else if (base != "") { mv = pinned; from = base }
+          }
+          else if (dg != "" && r == MAIN[p] && (r in DIG)) { mv = (DIG[r] != dg); apart = 1 }
+          if (mv) entry = r " (" DAY[r] bymerge(from, h, apart) quoted(p, r) ")"
         }
         else if (st == "nohist" && which == "w") nohist = add(nohist, r)
         if (entry == "") continue

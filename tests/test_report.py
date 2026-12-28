@@ -11,15 +11,16 @@ This was checks 20 and 20a in scripts/validate-repository.sh:
 - events written as a block list, a flow sequence or a bare mapping;
 - an open question read only under its real heading.
 
-A source has moved when history, not a clock, puts its last commit after the
+A source has moved when the newest commit holds other content for it than the
 one that recorded the event, or when it carries an uncommitted edit; one
-changed in the same commit has not. No reader's words leave the script,
-except inside the one prompt the retrieval test builds. The script scores the
-reply by program: against what the ledger expects and never against a line of
-the reply, and without a question whose concept has left the bundle. `changes`
-says what a change does to each confirmed concept's label. `quiet` and the
-work list set a moved source aside once the librarian's own question covers
-it, and set aside what a person declined by closing the workflow's pull
+changed in the same commit has not, and one a merge commit changed since has.
+History names the two commits, and no clock does. No reader's words leave the
+script, except inside the one prompt the retrieval test builds. The script
+scores the reply by program: against what the ledger expects and never against
+a line of the reply, and without a question whose concept has left the bundle.
+`changes` says what a change does to each confirmed concept's label. `quiet`
+and the work list set a moved source aside once the librarian's own question
+covers it, and set aside what a person declined by closing the workflow's pull
 request, until it changes again.
 
 The whole report also ranks the curator's queue (check 20a):
@@ -3019,6 +3020,127 @@ def test_a_revision_pins_the_resource_alone_and_the_recording_commit_decides_the
 def test_without_a_revision_this_history_holds_the_recording_commit_decides(tmp_path, revision):
     out = report(waited(tmp_path, revision), "worklist").out
     assert has_line(out, "Sources that moved since the concept was derived or last checked: none"), out
+
+
+def branched(tmp_path, revision="none", sources="  - resource: docs/b.md\n", change="docs/a.md"):
+    """A file changes on a branch that left the default branch before a person confirmed the concept there, and a merge commit brings the change in afterwards."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "the limit is 600\n")
+    write(tmp_path / "docs" / "b.md", "one\n")
+    write(tmp_path / "notes.md", "one\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    pin = git("rev-parse", "HEAD")
+    git("checkout", "-q", "-b", "side")
+    write(tmp_path / change, "the limit is 100\n")
+    git("commit", "-q", "-am", "the branch changes a file")
+    git("checkout", "-q", "main")
+    rev = {"none": "", "commit": f'\n    revision: "{pin}"', "digest": f'\n    revision: "sha256:{hashlib.sha256(b"the limit is 600" + bytes([10])).hexdigest()}"'}[revision]
+    write(
+        kk / "t" / "a.md",
+        f'---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n{sources}generated:\n  by: process:ktl-librarian\n  at: "2026-11-01T00:00:00Z"\n'
+        f'verified:\n  - by: human:ada\n    at: "2026-11-02T00:00:00Z"{rev}\n---\n\nSays what docs/a.md says.\n',
+    )
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person confirms the concept on the default branch")
+    git("merge", "-q", "--no-ff", "-m", "merge the branch", "side")
+    return git
+
+
+BY_A_MERGE = r"^- t/a\.md: docs/a\.md \(\d{4}-\d\d-\d\d, by a merge\)$"
+
+
+@pytest.mark.parametrize("revision", ["none", "commit", "digest"])
+def test_a_change_that_a_merge_commit_brings_in_after_the_confirmation_has_moved(tmp_path, revision):
+    """The last commit of the source is on the branch, so it does not come after the commit that recorded the confirmation, and the order of the two once read as no move."""
+    branched(tmp_path, revision)
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: 1") and matches(out, BY_A_MERGE), f"a change merged after the confirmation did not move: {out}"
+    assert "confirmed by a person, and a source moved since" in out, f"the queue left out a concept whose source a merge changed: {out}"
+    assert "docs/b.md (" not in out, f"a source that no commit changed moved: {out}"
+    assert matches(report(tmp_path, "worklist").out, BY_A_MERGE) and report(tmp_path, "quiet").rc == 1
+
+
+def test_a_merge_that_leaves_the_sources_alone_moves_none(tmp_path):
+    branched(tmp_path, change="notes.md")
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: none"), out
+    assert report(tmp_path, "quiet").rc == 0, report(tmp_path, "quiet").out
+
+
+def test_a_folder_and_the_root_move_with_a_file_that_a_merge_brings_in(tmp_path):
+    branched(tmp_path, sources="  - resource: docs\n  - resource: .\n")
+    out = report(tmp_path).out
+    assert matches(out, r"^- t/a\.md: \. \(\d{4}-\d\d-\d\d, by a merge\), docs \(\d{4}-\d\d-\d\d, by a merge\), docs/a\.md \(\d{4}-\d\d-\d\d, by a merge\)$"), out
+
+
+def test_a_confirmation_on_a_branch_does_not_cover_a_change_made_beside_it(tmp_path):
+    """The person confirmed on a branch that did not hold the change, and the merge joined the two."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "the limit is 600\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    git("checkout", "-q", "-b", "curation")
+    write(kk / "t" / "a.md", '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nverified:\n  - by: human:ada\n    at: "2026-11-02T00:00:00Z"\n---\n\nSays what docs/a.md says.\n')
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person confirms the concept on a branch")
+    git("checkout", "-q", "main")
+    write(tmp_path / "docs" / "a.md", "the limit is 100\n")
+    git("commit", "-q", "-am", "the default branch changes the source")
+    git("merge", "-q", "--no-ff", "-m", "merge the curation", "curation")
+    assert matches(report(tmp_path).out, BY_A_MERGE), report(tmp_path).out
+
+
+def test_a_source_that_holds_again_what_the_event_saw_has_not_moved(tmp_path):
+    """Content is compared, so a change and its revert leave the confirmation standing on the text the person saw."""
+    git = branched(tmp_path, change="notes.md")
+    write(tmp_path / "docs" / "a.md", "the limit is 100\n")
+    git("commit", "-q", "-am", "the source changes")
+    assert matches(report(tmp_path).out, MOVED_A), report(tmp_path).out
+    write(tmp_path / "docs" / "a.md", "the limit is 600\n")
+    git("commit", "-q", "-am", "the source changes back")
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: none"), out
+
+
+def test_a_resource_changed_while_the_pull_request_waited_and_in_it_has_moved(tmp_path):
+    """The squash merge is the last commit of the resource, and only its own change is what the event saw."""
+    waited(tmp_path, "base")
+    git = Git(tmp_path)
+    git("reset", "-q", "--soft", "HEAD~1")
+    append(tmp_path / "docs" / "a.md", "three, in the pull request\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged, with a change to its resource")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, r"^- t/a\.md: docs/a\.md \(\d{4}-\d\d-\d\d\)$"), f"a resource changed before the squash merge, and in it, did not move: {out}"
+
+
+def test_a_revision_that_names_a_later_commit_than_the_recording_one_decides(tmp_path):
+    """The pen's `repin` writes such a pin: the resource is as that commit holds it, whatever changed before."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "one\n")
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-11-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\n{stamp}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the concept")
+    append(tmp_path / "docs" / "a.md", "two\n")
+    git("commit", "-q", "-am", "the resource changes")
+    assert matches(report(tmp_path, "worklist").out, MOVED_A)
+    replace_in(kk / "t" / "a.md", '"2026-11-01T00:00:00Z"\n', f'"2026-11-01T00:00:00Z"\n  revision: {git("rev-parse", "HEAD")}\n')
+    git("commit", "-q", "-am", "the pin moves to the commit that was read")
+    assert has_line(report(tmp_path, "worklist").out, "Sources that moved since the concept was derived or last checked: none"), report(tmp_path, "worklist").out
+    append(tmp_path / "docs" / "a.md", "three\n")
+    git("commit", "-q", "-am", "the resource changes again")
+    assert matches(report(tmp_path, "worklist").out, MOVED_A), report(tmp_path, "worklist").out
 
 
 def digest_pinned(tmp_path, shown, merged):
