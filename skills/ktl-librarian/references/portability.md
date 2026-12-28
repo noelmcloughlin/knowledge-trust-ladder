@@ -21,4 +21,4 @@ Three rules that hold on every host:
 - **LF line endings.** The sidecar's `.lokf/.gitattributes` keeps a tracked bundle on LF. Without git, an editor that writes CRLF or a byte order mark is tolerated by the conventions script and `lokf validate`. The mark is reported (rule 9) because other readers do not strip it.
 - **The version check.** `uv lock --dry-run --upgrade-package lokf`, run from `.lokf/`, reads the index, proxy and certificates `uv sync` reads, so it works behind a mirror where `pip index` and GitHub do not. Offline, skip the check and say so in the hand-off.
 
-The identity behind a `human:` event is the **curator**'s concern, not this skill's. This skill never writes one.
+The identity behind a `human:` event is the **curator**'s concern. This skill never writes one.

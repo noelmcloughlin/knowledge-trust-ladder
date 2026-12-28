@@ -7,7 +7,7 @@ Adults write most knowledge for other adults: a field guide, a safety policy, a 
 
 ## What a retelling is
 
-A retelling is a new concept, never an edit of the adult one. It leaves detail out, explains each term, and may reorder what it keeps. It never says what the adult concept does not say.
+A retelling is a new concept. It leaves detail out, explains each term, and may reorder what it keeps. It never says what the adult concept does not say.
 
 | Band | The reader | A sentence is split over | A paragraph is split over |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ A retelling is a new concept, never an edit of the adult one. It leaves detail o
 
 Ages are the scale, because readers come from many school systems. A school year or a grade is only how a person may say it, and the skill's [young readers page](../skills/ktl-prose/references/young-readers.md#the-bands) maps each to a band. The same page gives a pass for dyslexic readers, which keeps every fact and changes the page in place.
 
-A retelling names the adult concept as its source. So when the adult concept changes, the retelling is on the librarian's work list, and the two cannot drift apart unseen.
+A retelling names the adult concept as its source. So when the adult concept changes, the retelling is on the librarian's work list.
 
 ## Who does what
 
@@ -30,7 +30,7 @@ A retelling names the adult concept as its source. So when the adult concept cha
 
 ## How to ask
 
-- **For a page outside the bundle**: "Write a version of this page for readers aged 13 to 18." `ktl-prose` writes a new file beside the page, such as `README.en-simple.md`, and the page itself stays as it is.
+- **For a page outside the bundle**: "Write a version of this page for readers aged 13 to 18." `ktl-prose` writes a new file beside the page, such as `README.en-simple.md`. Once you agree, it adds one sentence to the page that points to the new file.
 - **For a concept in the bundle**: "Retell the concept on the water cycle for readers aged 8 to 12." The librarian writes it through the pen.
 - **For every confirmed concept, on a schedule**: set `Younger readers: 8-12` in the curation policy, with `ktl-curator`.
 - **For one answer**: tell the docent who the answer is for, as in "Explain this for my class of ten-year-olds."

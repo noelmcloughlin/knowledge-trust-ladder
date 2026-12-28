@@ -1,5 +1,18 @@
 # Change Log
 
+## 2026-12-28
+
+* **Changed**: the three-lines footnote says the gate's two checks are the ones on the bundle, as `gate.md` now does. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on how files are copied. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the LinkML term's excerpt on the `[build]` extra ends with the generator suite, as `domain-vocabularies.md` now does.
+* **Prose**: cut one more closing phrase that added no fact from the sidecar playbook, on the sync's dry run. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Prose**: cut 69 closing phrases that added no fact from 33 concepts, the rest of the audit of 2026-12-03. No fact changed. Of the 33, 17 read as edited since a person confirmed them until the curator looks again.
+* **Prose**: cut two closing phrases that added no fact from the young readers page, as `docs/young-readers.md` does.
+* **Prose**: cut two closing phrases that added no fact from the threat model, as `docs/threat-model.md` does. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the young readers page says a page outside the bundle gains one sentence that points to its retelling, as `docs/young-readers.md` now says.
+* **Changed**: the prose playbook no longer says a retelling leaves the original as it is, since outside the bundle ktl-prose adds one sentence to it, as `references/young-readers.md` now says.
+* **Changed**: the sidecar playbook no longer calls a fresh bundle byte-identical to the templates, since Step 1 fills placeholders in the copies. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-27
 
 * **Changed**: the ktl command says the package needs Python 3.11 or later, and what `uvx ktl` does with an older one, as `src/ktl/README.md` now says.

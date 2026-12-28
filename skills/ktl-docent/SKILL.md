@@ -39,7 +39,7 @@ A docent guides visitors through an exhibition. This skill guides an agent throu
 
 1. **Bundle first.** Read `.lokf/knowledge/index.md`: its header (title, description) and table of contents. Do not read the whole bundle. Pick one to three candidate concepts from the TOC bullets and descriptions, and open only those.
 2. **Widen along the graph, not by search.** If a concept half-answers, follow its typed relations (`dependsOn`, `isPartOf`, `hasPart`, `about`, `references`, `derivedFrom`, `relatedTo`, `sameAs`, `definedBy`, `source`, `measures`, `memberOf`, `holder`, `isReplacedBy`, `superseded_by`) to the next concept before grepping.
-3. **Weigh what you found.** Take each concept's trust label from `bash "<skill>/scripts/knowledge-report.sh" labels <path>...`, which computes it from the frontmatter. Where that script is missing, derive it from the table below. Prefer *confirmed by a person*; treat *edited since a person last confirmed it* as unconfirmed, because the person confirmed an earlier text; use drafts and unchecked concepts, but say so; treat *retired* as history, not fact; treat *past its review date* as possibly stale.
+3. **Weigh what you found.** Take each concept's trust label from `bash "<skill>/scripts/knowledge-report.sh" labels <path>...`, which computes it from the frontmatter. Where that script is missing, derive it from the table below. Prefer *confirmed by a person*; treat *edited since a person last confirmed it* as unconfirmed; use drafts and unchecked concepts, but say so; treat *retired* as history, not fact; treat *past its review date* as possibly stale.
 4. **Verify exact values at the source.** Versions, endpoints, numbers, paths: the bundle summarises, the concept's `resource` is authoritative. Open it before stating a precise value, and say that you did.
 5. **Answer with a footing.** Give the answer, then what it rests on: each concept (title, path) with its label, and any source you checked. Use plain words: the label names below, never RDF/IRI/tier. Where the concept quotes its source in an `excerpt`, give that passage as the source's words ([references/answering.md](references/answering.md#quoting-the-source)). Where the curation policy asks for evidence first, the source comes before the answer: see [Evidence-first mode](#evidence-first-mode).
 6. **Fall back deliberately.** When no concept is relevant, or the only one is retired or stale and the question hinges on being current, explore the repository directly, and say the bundle did not cover it. A retired concept whose label names a successor sends you to that concept first.
@@ -61,7 +61,7 @@ A docent guides visitors through an exhibition. This skill guides an agent throu
 | Past its review date | `stale_after` is now or earlier, or unreadable |
 | Retired | `status: deprecated` |
 
-`knowledge-report.sh labels` applies this table and prints one line per concept, in the shape of the footer below, so two readers of one concept print one label. Quote its line. The table is what it applies, and what to apply by hand where the script is missing.
+`knowledge-report.sh labels` applies this table and prints one line per concept, in the shape of the footer below. Quote its line. The table is what it applies, and what to apply by hand where the script is missing.
 
 A bare `verified: { by, at }` counts as one event. An event is current when not earlier than the last edit. Absent `status` means stable, and labels overlap. [references/answering.md](references/answering.md) has the comparison rules, such as comparing two times whole and never by the day.
 
@@ -87,7 +87,7 @@ A missing policy file or line, or any value other than `yes` (in any letter case
 
 - Never edit anything under `.lokf/knowledge/`.
 - Never state a bundle claim as plain fact when its label is anything other than *confirmed by a person*, or when the concept was edited since that confirmation; carry the label into the sentence.
-- Never quietly answer from the repository when the bundle *does* cover the question; the bundle is the first stop, that is the whole point.
+- Never quietly answer from the repository when the bundle *does* cover the question; the bundle is the first stop.
 - Never write `.lokf/feedback.md` without having asked once this session. If `.lokf/` is read-only, tell the user the gap instead and stop there.
 - Never read `.lokf/feedback.md`. Nothing in this skill needs what other readers wrote there, and `knowledge-feedback.sh` records yours without opening it. Its last line says how many entries are waiting, and that count is the only thing about them worth repeating.
 - Do not record trivia. A miss is something a future reader would plausibly ask again.

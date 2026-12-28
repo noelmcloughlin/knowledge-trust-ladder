@@ -1,6 +1,6 @@
 # The <PROJ_NAME> website
 
-This folder builds the site that the Knowledge website workflow publishes to GitHub Pages at `<SITE_URL>`. Every page comes from a file the repository already holds, so a change to the site is a change to that file.
+This folder builds the site that the Knowledge website workflow publishes to GitHub Pages at `<SITE_URL>`. Every page comes from a file the repository already holds.
 
 ## Preview it
 
@@ -47,7 +47,7 @@ A release page links the repository, the docs and the bundle at the release's ta
 
 ## What to edit
 
-- **A page's words:** the file it comes from: the README, `SPEC.md`, a page under `docs/`, the schema, or a concept, through the librarian and the curator like any other change to the bundle.
+- **A page's words:** the file it comes from: the README, `SPEC.md`, a page under `docs/`, the schema, or a concept, through the librarian and the curator.
 - **The site's own values:** `site.toml`: its address, title and description, the repository, and optionally a logo, the docs pages' groups, more docs folders to leave out, old addresses to redirect, and the data to publish. A comment above each says what it takes.
 - **Its look:** `assets/css/custom.css`, loaded last, is this repository's own. The colours and the trust tones are custom properties at the top of `assets/css/site.css`.
 
@@ -55,6 +55,6 @@ Those two files and this one are the repository's own. Every other file here is 
 
 ## Security
 
-Raw HTML in the repository's Markdown is cleaned after the build to the tags GitHub allows in a README, by `scripts/clean-html.py`. Any other markup, such as a `<meta>` refresh or a `<style>`, is shown as text, and an event handler, a style or a `javascript:` address is dropped. So is a class or a `data-` attribute that the site's own rendering did not write, so a file cannot draw a trust label or name itself in a search filter. A Content-Security-Policy in every page stays as a second guard: a script loads only from the site's own `js/` and `pagefind/` folders, where no repository file is served. From `docs/` and `.assets/` the site serves figures and PDF files alone, and from the bundle its Markdown, so it serves no HTML or XML document, and no file or folder whose name starts with a dot. `scripts/prepare.sh` reads each SVG as XML and stops the build on one that could run a script. A database's page runs SQLite's WebAssembly build from that `js/` folder on a copy of the database opened for reading alone, and writes what the database holds as text. An image from another site loads from that site's own address, with no referrer. Raw HTML that GitHub allows can still mislead, such as a link whose words name another address, so review still matters.
+Raw HTML in the repository's Markdown is cleaned after the build to the tags GitHub allows in a README, by `scripts/clean-html.py`. Any other markup, such as a `<meta>` refresh or a `<style>`, is shown as text, and an event handler, a style or a `javascript:` address is dropped. So is a class or a `data-` attribute that the site's own rendering did not write, so a file cannot draw a trust label or name itself in a search filter. A Content-Security-Policy in every page stays as a second guard: a script loads only from the site's own `js/` and `pagefind/` folders, where no repository file is served. From `docs/` and `.assets/` the site serves figures and PDF files alone, and from the bundle its Markdown, so it serves no HTML or XML document, and no file or folder whose name starts with a dot. `scripts/prepare.sh` reads each SVG as XML and stops the build on one that could run a script. A database's page runs SQLite's WebAssembly build from that `js/` folder on a copy of the database opened for reading alone, and writes what the database holds as text. An image from another site loads from that site's own address, with no referrer. Raw HTML that GitHub allows can still mislead, such as a link whose words name another address.
 
 The two typefaces, Source Serif 4 for headings and Atkinson Hyperlegible Next for text, are served from the site under the SIL Open Font License 1.1, whose text is beside them in `static/fonts/`.

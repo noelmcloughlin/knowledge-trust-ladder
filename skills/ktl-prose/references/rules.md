@@ -6,7 +6,7 @@ One rule stands above the thirteen: a rewording changes the wording and never a 
 
 ## Reading a sentence
 
-A script does not read for rules 1, 2, 8 and 10, and a reader who looks for every fault at once finds few. Ask these questions of each sentence, in this order. The first two ask whether the sentence and its closing clause should be there, so that you do not reword what goes.
+A script does not read for rules 1, 2 and 8, and for rule 10 it finds only a few listed words. A reader who looks for every fault at once finds few. Ask these questions of each sentence, in this order. The first two ask whether the sentence and its closing clause should be there, so that you do not reword what goes.
 
 1. **Does the page need it?** A sentence that the page already says, or one that says nothing, is a sentence to cut (rule 10).
 2. **Does it end where its fact ends?** A closing clause that a reader could write from the rest of the paragraph, or one that only judges the result, is a clause to list (rule 10).
@@ -296,7 +296,7 @@ A script does not find such a clause, so here is a method, as rule 1 has one for
 
 The shape does not show which closing clause adds nothing. In this repository's pages about one sentence in twenty closes on "so" and a clause, and most of those clauses carry a fact. About 45 sentences close on a denial, and all but a few deny something the reader would have assumed, most often a step that a tool of this kind takes and this one does not. So list a closing clause and do not cut it unasked, since a conclusion may be what the author wanted the page to say.
 
-The person decides each cut, and decides them all at once. List every such sentence and closing clause in the report, quoted in full, with the line that already says it, the words "the reader can work it out", or the words "a verdict" (SKILL.md, Step 1). Then cut the ones the person agreed to. Whether a newcomer could work a fact out is the author's call, and the list puts that call to them before the pass. The script's `page-words` note then names each word a cut took from the page. The opening sentence of a page is never the one cut (rule 12), and in the bundle a body that repeats its `description` is doing what rule 12 asks.
+The person decides each cut, and decides them all at once. List every such sentence and closing clause in the report, quoted in full, with the line that already says it, the words "the reader can work it out", or the words "a verdict" (SKILL.md, Step 1). Then cut the ones the person agreed to. Whether a newcomer could work a fact out is the author's call. The script's `page-words` note then names each word a cut took from the page. The opening sentence of a page is never the one cut (rule 12), and in the bundle a body that repeats its `description` is doing what rule 12 asks.
 
 A pass that cuts sentences still adds words elsewhere, as the fourth pass's figures show, so a shorter page is not the aim. A page that says each thing once is.
 
@@ -404,7 +404,7 @@ A standard renderer draws every layout alike, so the choice concerns only the so
 - **Outside the bundle**, use the host's layout. Its tooling may set one: a markdownlint configuration that leaves MD013 on (as markdownlint does by default, at 80 columns), Prettier's `proseWrap`, or an `.editorconfig` `max_line_length` for Markdown. Otherwise the file shows it. Lay out each paragraph you reword to match, and leave the others as they are.
 - **Change a file's layout only when the person asks.** A layout is the project's choice, not a matter of wording.
 
-It gives way in a table, frontmatter and a heading, which keep their own lines, and at a hard line break the author wrote (two trailing spaces, a backslash or `<br>`), which is content. A comment in a script or a workflow keeps the wrapping of the code around it. The comparison in Step 3 does not count a moved line break, so a paragraph laid out anew passes when nothing else differs.
+It gives way in a table, frontmatter and a heading, which keep their own lines, and at a hard line break the author wrote (two trailing spaces, a backslash or `<br>`), which is content. A comment in a script or a workflow keeps the wrapping of the code around it. The comparison in Step 3 does not count a moved line break.
 
 ## Four things to know about the rules
 

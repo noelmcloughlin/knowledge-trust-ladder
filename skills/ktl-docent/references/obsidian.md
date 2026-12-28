@@ -14,7 +14,7 @@ bundle is the **exhibition**, and it is opened as a vault of its own:
    resolves inside it, which is exactly what keeps the workshop clean.
 2. Install [KTL Registrar](https://w3id.org/ktl/registrar/docs/install/) and
    [KTL Curator](https://w3id.org/ktl/curator/docs/install/) *in that vault*; Obsidian installs plugins per vault. There is nothing to
-   configure: the root `index.md` carries the bundle's header, so the whole vault is the bundle. Both are optional; the bundle is only Markdown.
+   configure: the root `index.md` carries the bundle's header. Both are optional; the bundle is only Markdown.
 
 `knowledge_bundle` can be missing: a sync service such as OneDrive drops links, and a Windows checkout without `core.symlinks` shows it as a small
 text file. Then the person can open `.lokf/knowledge` by typing the path into the picker, or make the link once, from the host root:

@@ -8,7 +8,7 @@ Work outside the bundle only on a file the person names in a turn addressed to y
 
 ## What you never touch
 
-- **A record of the past**: the released sections of a changelog, a log, a captured transcript. Rewording it changes what was said. The one exception is a changelog: reword its released sections only when the person asks, never on your own. Keep each version heading, date, link and excerpt as it is, and keep every change the entry lists.
+- **A record of the past**: the released sections of a changelog, a log, a captured transcript. Rewording it changes what was said. The one exception is a changelog: reword its released sections only when the person asks. Keep each version heading, date, link and excerpt as it is, and keep every change the entry lists.
 - **Text taken from elsewhere**: a licence, a code of conduct, a quoted specification.
 - **An installed copy**: anything under `.agents/` or `.claude/`. Reword the source it was installed from.
 - **A file ktl-sidecar installed**: everything under `.lokf/` outside `knowledge/`, and the three `knowledge-*.yaml` workflows. Each is a copy of a template, and an edited copy is what the sidecar's next repair replaces.
@@ -27,7 +27,7 @@ A rewording does not change a fact in the source, and it still costs those conce
 - **An excerpt may no longer be found.** A source may carry an `excerpt`: a passage copied from the file word for word. Reword that passage and the copy matches nothing.
 - **The librarian checks again.** Its next run finds the source changed and goes through each concept derived from it.
 
-Say how many concepts rest on the file, and how many of those a person confirmed. Then wait for a yes. Afterwards name **ktl-librarian** as the next step, so those concepts are checked against the reworded source.
+Say how many concepts rest on the file, and how many of those a person confirmed. Then wait for a yes. Afterwards name **ktl-librarian** as the next step.
 
 ## A version for younger readers
 
@@ -67,7 +67,7 @@ Hand off the files the person named and no others. Give the counts before and af
 
 Given a `.sh`, `.py`, `.yaml`, `.yml` or `.toml` file, or a justfile, the script reads its `#` comments, and in Python its docstrings, under the same rules. Each block of comment lines is a paragraph, and an empty comment line splits one. It leaves out a shebang, a `# shellcheck` or similar directive, a `# /// script` block, and a `#` line inside a heredoc, which is data. It reads a comment's layout as a person does. An indented line in columns is a table row, read as one cell with the lines indented under it, so a table of options is never one long sentence. An indented line after a `Usage` line, a line ending with a colon or an empty line is a command, and is not read, unless it starts as a sentence does.
 
-The unit of a comment review is the block a change touches, not the lines it adds. A change that puts two sentences into a paragraph of five can take it past the limit, and only the whole block shows that. Read and count the block. Split a long one with an empty comment line where its topic turns, and keep the comment's line breaks as the code around it wraps them.
+The unit of a comment review is the block a change touches, not the lines it adds. A change that puts two sentences into a paragraph of five can take it past the limit. Read and count the block. Split a long one with an empty comment line where its topic turns, and keep the comment's line breaks as the code around it wraps them.
 
 Never touch either of these:
 

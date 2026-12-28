@@ -6,7 +6,7 @@ LOKF has a small vocabulary: a short list of classes, the typed relations, and a
 
 ## The signs
 
-- The report's **vocabulary fit** line keeps growing. It counts concepts whose `type` isn't one of the core classes, tolerated as generic concepts (Golden Rule 7) but with no agreed meaning. Once a domain vocabulary is added to `just lokf-validate`, the line counts only what falls outside core *and* domain, and stops growing.
+- The report's **vocabulary fit** line keeps growing. It counts concepts whose `type` isn't one of the core classes, tolerated as generic concepts (Golden Rule 7) but with no agreed meaning. Once a domain vocabulary is added to `just lokf-validate`, the line counts only what falls outside core *and* domain.
 - Concepts sprout many producer-defined keys (`dosage`, `contraindication`, `jurisdiction`, `failure_mode`) that no validator checks and no other bundle understands.
 - The domain is one where a wrong or ambiguous field has consequences: medicine, law, finance, safety engineering, anything regulated.
 
@@ -16,7 +16,7 @@ Keep the OKF/LOKF mechanics: one Markdown file per concept, frontmatter, the tru
 
 ## You already have the tooling
 
-The scaffolded sidecar depends on `lokf[build]`. That `[build]` extra pulls in the `linkml` package: the full generator suite, not just the runtime. So a domain vocabulary does not need a new installation. From `.lokf/schema/`, where its files sit, with the vocabulary in `<slug>.yaml`:
+The scaffolded sidecar depends on `lokf[build]`. That `[build]` extra pulls in the `linkml` package: the full generator suite, not just the runtime. From `.lokf/schema/`, where a domain vocabulary's files sit, with the vocabulary in `<slug>.yaml`:
 
 ```bash
 uv run gen-json-schema <slug>.yaml > <slug>.schema.json   # what validators check
@@ -49,7 +49,7 @@ It is a subclass of the verification event carrying `tenant_id` and `object_id` 
 
 A domain vocabulary often binds a slot to codes from an external controlled vocabulary: a `diagnosis` slot's permissible values `meaning`-bound to SNOMED CT terms, say. That binding is a LinkML concern. Neither LOKF's schema nor `lokf validate` checks it. Schema validation confirms the *shape* is right, not that a bound term still exists, isn't obsolete, or carries the label a concept assumes.
 
-[`linkml-term-validator`](https://github.com/linkml/linkml-term-validator) checks that gap. Backed by the [Ontology Access Kit](https://github.com/INCATools/ontology-access-kit), it queries the live ontology behind a `meaning:` binding and reports whether the term still exists, isn't deprecated, and matches the expected label. Run it as an additional, optional gate alongside `lokf validate`, never a replacement for it. Treat "the ontology service was unreachable" as its own non-passing result rather than a silent pass. It only applies once a domain vocabulary introduces a binding like this. A bundle using LOKF's built-in vocabulary alone has nothing for it to check.
+[`linkml-term-validator`](https://github.com/linkml/linkml-term-validator) checks that gap. Backed by the [Ontology Access Kit](https://github.com/INCATools/ontology-access-kit), it queries the live ontology behind a `meaning:` binding and reports whether the term still exists, isn't deprecated, and matches the expected label. Run it as an additional, optional gate alongside `lokf validate`. Treat "the ontology service was unreachable" as its own non-passing result. It only applies once a domain vocabulary introduces a binding like this. A bundle using LOKF's built-in vocabulary alone has nothing for it to check.
 
 Roles stay as they are:
 

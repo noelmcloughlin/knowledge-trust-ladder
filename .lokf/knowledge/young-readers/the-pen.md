@@ -16,7 +16,7 @@ tags:
   - audience-13-18
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T11:58:36Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -33,7 +33,7 @@ This page is for readers aged 13 to 18. It retells [[the-pen]] in shorter words.
 
 # How does the librarian use it?
 
-ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`. The pen checks every operation. Then it writes the files, or it refuses the whole file and writes nothing.
+ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`. The pen checks every operation. Then it writes the files, or it refuses the whole file.
 
 # What does the pen do with a change?
 

@@ -1,6 +1,6 @@
 # Examples: `ktl-docent` answering questions
 
-Eight questions asked against this repository's own `.lokf/knowledge/` bundle, following `skills/ktl-docent/SKILL.md` exactly. That means: read the bundle first, widen along typed relations before searching the repo, and verify exact values at the source before stating them. State each concept's trust label, and fall back, out loud, only when the bundle has no answer. The answers are captured output.
+Eight questions asked against this repository's own `.lokf/knowledge/` bundle, following `skills/ktl-docent/SKILL.md`. That means: read the bundle first, widen along typed relations before searching the repo, and verify exact values at the source before stating them. State each concept's trust label, and fall back, out loud, only when the bundle has no answer. The answers are captured output.
 
 Trust labels here mean what `skills/ktl-curator/references/trust-fields.md` defines. At the time these were run, no concept in this bundle had been confirmed by a person yet, since `ktl-curator` had not been run. So every answer below is at most "checked by automation only" or "nobody has checked this yet", which examples 2 and 6 themselves demonstrate. The answers are what the **docent** said then. Some of the pages it checked have been rewritten since (`CONTRIBUTING.md` is now a shorter checklist), so take the sources named as current, not the values quoted.
 
@@ -147,4 +147,4 @@ The link checker follows each link below on every build, so a concept that is re
 
 ---
 
-Try these yourself once `ktl-docent` is installed, or ask your own: that is the point of the skill.
+Try these yourself once `ktl-docent` is installed, or ask your own.

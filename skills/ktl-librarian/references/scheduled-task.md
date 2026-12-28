@@ -28,7 +28,7 @@ Six things this skill must keep true for it:
 
 ## `knowledge-ingest.yaml`: the mirror before the run
 
-A host with `.lokf/ingest.yaml` also runs the ingest workflow, on Sundays, which fetches the sources outside the repository that the manifest names and opens one pull request with the mirror's changes under `.lokf/mirror/`. A person merges it, and your next run finds each concept whose mirror file moved in the work list, as it finds any moved source. The ingest does not run an agent or write anything to the bundle; what it mirrors reaches you only through that merge. A gone or unlisted status in `.lokf/ingest.lock.yaml` is a source that went away: [ingest.md](ingest.md) says what to do with the concepts that cite it.
+A host with `.lokf/ingest.yaml` also runs the ingest workflow, on Sundays, which fetches the sources outside the repository that the manifest names and opens one pull request with the mirror's changes under `.lokf/mirror/`. A person merges it, and your next run finds each concept whose mirror file moved in the work list. The ingest does not run an agent or write anything to the bundle; what it mirrors reaches you only through that merge. A gone or unlisted status in `.lokf/ingest.lock.yaml` is a source that went away: [ingest.md](ingest.md) says what to do with the concepts that cite it.
 
 ## `knowledge-librarian.sh`: the agent wrapper
 
@@ -41,15 +41,15 @@ The workflow invokes `.lokf/scripts/knowledge-librarian.sh` directly, a fixed, r
 5. Turn on *Allow GitHub Actions to create and approve pull requests* under Settings, Actions, General. The `publish` job opens its pull request with the job's own token, which GitHub refuses while that setting is off.
 6. Optionally set `KNOWLEDGE_RETRIEVAL` to `true`. Each run that changes the bundle then makes one more agent call, which scores whether the index leads to the concept behind each question readers asked, and the pull request carries the score.
 
-The sidecar's automation.md gives the full settings for Copilot CLI and Claude Code, and the five conditions any other agent must meet. If `KNOWLEDGE_LIBRARIAN_ENABLED` is not `true`, every job of the workflow is skipped, so it does nothing until you set the agent up.
+The sidecar's automation.md gives the full settings for Copilot CLI and Claude Code, and the five conditions any other agent must meet. If `KNOWLEDGE_LIBRARIAN_ENABLED` is not `true`, every job of the workflow is skipped.
 
 The script selects the ktl-librarian skill, builds a prompt telling the agent to follow it and re-scrape the repository, then calls `AGENT_CLI`. On a scheduled run the workflow first asks `knowledge-report.sh quiet`, in a step of its own, and does not call the script when nothing waits. The prompt takes the patch file's format from `knowledge-apply.sh --format`, so it holds for whichever release of this skill the pin installs.
 
-Its contract: the agent writes one file, `.lokf/patch.yaml`, with its own file-writing tool, never with a shell redirect, a heredoc or a script, since an unattended run may deny a shell write. The wrapper applies it with `knowledge-apply.sh` once the agent has finished. The pen writes the file's hand-off to the path the workflow names, after the wrapper has removed whatever the agent left there. The wrapper refuses a run that changed anything else, and one whose result touches a person's record. So `.lokf/knowledge/` changes only through that script, and the wrapper does not perform git or pull request operations. The workflow owns the branch, the commit and the pull request.
+Its contract: the agent writes one file, `.lokf/patch.yaml`, with its own file-writing tool, never with a shell redirect, a heredoc or a script, since an unattended run may deny a shell write. The wrapper applies it with `knowledge-apply.sh` once the agent has finished. The pen writes the file's hand-off to the path the workflow names, after the wrapper has removed whatever the agent left there. The wrapper refuses a run that changed anything else, and one whose result touches a person's record. So `.lokf/knowledge/` changes only through that script. The workflow owns the branch, the commit and the pull request.
 
 ## `knowledge-registrar.yaml`: the gate
 
-The registrar keeps records well-formed and provenanced. It never judges whether their content is true, a different job from this skill's own.
+The registrar keeps records well-formed and provenanced. It never judges whether their content is true.
 
 On the librarian's own pull request, its `pull_request` runs wait for a person. GitHub holds the `pull_request` runs of a pull request opened with the default `GITHUB_TOKEN`, which is how `publish` opens it, until someone with write access approves them. So `publish` carries the two checks that matter for this pull request itself, before it ever opens it:
 

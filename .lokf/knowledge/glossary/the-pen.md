@@ -30,8 +30,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T23:58:42Z"
-  revision: "sha256:37ff76eadb097075db7d489229d9815a1a1df790a839d54db66fb7c3207f5d5d"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -40,7 +39,7 @@ verified:
 
 # Overview
 
-*The pen* is the name the docs give `knowledge-apply.sh`.[^how-it-works-pen-name] ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and the pen checks every operation and writes the files, or refuses the whole file and writes nothing.
+*The pen* is the name the docs give `knowledge-apply.sh`.[^how-it-works-pen-name] ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and the pen checks every operation and writes the files, or refuses the whole file.
 
 The pen:
 
@@ -58,7 +57,7 @@ The pen also refuses a `question` or a `delete` on a concept a person retired, o
 
 The pen keeps the keys it stamps, such as `status` and `verified`, in any letter case. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person. With a folder's last concept, the pen removes the folder's section in the root index, its `index.md` and the folder itself, unless another index links the folder.
 
-In the scheduled run, the wrapper applies the patch file after the agent has finished, and refuses a run in which the agent changed any other file. In the agent's step the pen only checks the patch: the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`, so a run without `--dry-run` exits 2, writes nothing and leaves the patch file for the wrapper. A patch may also carry `handoff`, up to ten lines for the person reviewing the change, in the librarian's own words. The pen holds each to one line of printable text and writes none of it to the bundle. The scheduled pull request shows them under *From the librarian*.
+In the scheduled run, the wrapper applies the patch file after the agent has finished, and refuses a run in which the agent changed any other file. In the agent's step the pen only checks the patch: the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`, so a run without `--dry-run` exits 2 and leaves the patch file for the wrapper. A patch may also carry `handoff`, up to ten lines for the person reviewing the change, in the librarian's own words. The pen holds each to one line of printable text and writes none of it to the bundle. The scheduled pull request shows them under *From the librarian*.
 
 The pen exits 0 when it applied the patch, or with `--dry-run` would apply it. It exits 1 with its findings, and writes nothing. It exits 2 when there is no bundle, no patch file, a file that is not YAML or no runner, and on a run without `--dry-run` in the agent's step of a scheduled run.[^patch-md-exit-code-2]
 

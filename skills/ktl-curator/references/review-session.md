@@ -43,7 +43,7 @@ What to say, and what not to do:
 - Show the three `git config` lines from ktl-sidecar's [`references/gate.md`](../../ktl-sidecar/references/gate.md), and the part that catches people out: the same key must also be added at `github.com/settings/keys` **as a signing key**, because the job reads GitHub's verdict, not the local one.
 - **Never run them yourself.** This skill records what a person says; it does not reconfigure their machine. A `--global` change would alter how they commit in every unrelated repository, and a wrong `user.signingkey` breaks `git commit` everywhere until they find it.
 - A committed `.gitconfig` is not an option, and it is worth saying so when someone suggests it: git reads only `.git/config`, `~/.gitconfig`, and system config, never a file in the working tree. Git refuses this because a config file arriving with a clone could otherwise run commands. A tracked one sits there doing nothing.
-- Then carry on regardless. It is their call. *Retire*, *Later* and a send-back without a release do not record a `human:` actor, so they pass the gate untouched. A release removes the person's `generated` record, so it needs their signature, as a confirmation does.
+- Then carry on regardless. It is their call. *Retire*, *Later* and a send-back without a release do not record a `human:` actor, so they pass the gate untouched. A release removes the person's `generated` record, so it needs their signature.
 
 ## Showing the evidence
 
@@ -271,7 +271,7 @@ generated:
 - <date>, human:<id>: reported missing. Librarian: derive from the repository (they mention `workers/billing/`).
 ```
 
-With no authenticated login, the note's actor is the session too, `process:ktl-curator`, as a send-back's is.
+With no authenticated login, the note's actor is the session too, `process:ktl-curator`.
 
 Do not add a bullet to the nearest `index.md`. That file is the librarian's, and it will add the bullet when it fills the placeholder. Log the intake as part of the session's `**Curation**` line ("recorded 1 gap").
 
@@ -287,6 +287,6 @@ bash scripts/knowledge-conventions.sh knowledge --since "$(git merge-base origin
 
 Without `--since`, the script skips rule 14, and rule 6 does not ask whether a `revision` names a commit of this branch, so a run that passes here can still fail at the gate.
 
-Each named person must have approved the pull request or, when the pull request is their own, have signed its commits, since GitHub will not let authors approve themselves. An approval covers the concepts as they stood when it was given, so one given before a later push to a concept that carries their name is asked for again. Tell the person plainly that the pull request needs their approval or signature before the confirmations they just gave will pass. If they are the repository's only maintainer, tell them that GitHub will not let them approve their own pull request, so signing their commits is the path (ktl-sidecar's `references/gate.md` has the three-line setup). That is the gate working, not a fault in it. It is what makes their confirmation something a later reader can check rather than take on faith.
+Each named person must have approved the pull request or, when the pull request is their own, have signed its commits. An approval covers the concepts as they stood when it was given, so one given before a later push to a concept that carries their name is asked for again. Tell the person plainly that the pull request needs their approval or signature before the confirmations they just gave will pass. If they are the repository's only maintainer, tell them that GitHub will not let them approve their own pull request, so signing their commits is the path (ktl-sidecar's `references/gate.md` has the three-line setup). That is the gate working, not a fault in it. It is what makes their confirmation something a later reader can check rather than take on faith.
 
 **Gitignored `.lokf/`.** There is no diff to show; hand the person the list of changed files and the health line instead.

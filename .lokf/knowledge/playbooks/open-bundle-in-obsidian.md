@@ -22,7 +22,7 @@ sources:
   - resource: https://obsidian.md/help/symlinks
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 isPartOf:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
@@ -44,9 +44,9 @@ verified:
 The vault someone already keeps is the **workshop**: notes change freely there, and nothing about it is migrated or reorganised. The bundle is the **exhibition**, and it is opened as a vault of its own:
 
 1. Choose **File → Open folder as vault** → `knowledge_bundle`. The bundle becomes a small vault: every note a concept, the root `index.md` carrying the bundle's header. Obsidian writes its workspace state through the link into the real `.lokf/knowledge/.obsidian/`. That folder is harmless to `lokf validate` (it reads only `*.md`) and excluded from git by `.lokf/.gitignore`.
-2. Install KTL Registrar and KTL Curator *in that vault*, since Obsidian installs plugins per vault. There is nothing to configure: the root `index.md` carries the bundle's header, so the whole vault is the bundle.
+2. Install KTL Registrar and KTL Curator *in that vault*, since Obsidian installs plugins per vault. There is nothing to configure: the root `index.md` carries the bundle's header.
 
-The doorway is invisible to any vault it sits inside (the reconciler below), so the workshop vault and the exhibition vault never index the same file.
+The doorway is invisible to any vault it sits inside (the reconciler below).
 
 Per host:
 

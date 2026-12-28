@@ -1,6 +1,6 @@
 # Contributing to Knowledge Trust Ladder (KTL)
 
-*This file is a checklist, not a design log. Each rule is a line or two that links to where its reasoning lives: a code comment, a workflow header, or a page under `docs/`. `bash scripts/validate-repository.sh` fails when the file outgrows its word budget, so it stays that way.*
+*This file is a checklist, not a design log. Each rule is a line or two that links to where its reasoning lives: a code comment, a workflow header, or a page under `docs/`. `bash scripts/validate-repository.sh` fails when the file outgrows its word budget.*
 
 Thanks for your interest in improving `knowledge-trust-ladder`.
 
@@ -33,7 +33,7 @@ npx skills add ./knowledge-trust-ladder --skill ktl-sidecar
 | `skills/ktl-docent/SKILL.md` | The reader's side: answers from the bundle with each concept's trust label, and records misses in `.lokf/feedback.md`. Read-only on the bundle. `scripts/` holds its copies of two sidecar scripts. |
 | `skills/ktl-prose/SKILL.md` | The librarian's copy editor: rewords a concept body an agent wrote, in plain English, before a person confirms it. Wording, never facts. `scripts/prose-check.py` is its check. |
 | `skills/ktl-website/SKILL.md` | Lays `website/` down from `templates/`, this repository's own site (check 11w). |
-| `skills/*/references/*.md` | Detail loaded only when the router points to it, which keeps each `SKILL.md` small. |
+| `skills/*/references/*.md` | Detail loaded only when the router points to it. |
 | `scripts/` | The repository contract CI runs on every pull request: `validate-repository.sh` checks this repository's files; `smoke-test-install.sh` and `smoke-test-website.sh` install the skills and build the site in throwaway repos. |
 | `tests/` | The sidecar scripts' behavioural tests; `conftest.py` says how to run them. |
 

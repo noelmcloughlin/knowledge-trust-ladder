@@ -19,7 +19,7 @@ sources:
     excerpt: The package has no dependencies and needs Python 3.11 or later.
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T21:58:36Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
@@ -42,7 +42,7 @@ The skills are installed from this repository rather than copied into each proje
 
 A user install keeps the instructions an agent follows under the user's control. The scheduled librarian run installs `ktl-librarian` from the `ktl` package that `.lokf/pyproject.toml` pins before it starts. A team that wants every member on one version installs into the repository instead: it leaves out `--global`, or passes `--scope project`, and commits the `skills-lock.json` that `npx skills` writes.
 
-All six skills are released together under one `vMAJOR.MINOR.PATCH` tag with one `CHANGELOG.md`, so a set pinned to one tag agrees with itself. To pin it from PyPI, write the package version, which is the tag without its `v`, after the package name (`uvx ktl@X.Y.Z`). With the GitHub CLI, append the tag to the skill name (`ktl-docent@v0.16.0`) or pass `--pin`. A repository with a sidecar pins the `ktl` package once in `.lokf/pyproject.toml`, and its sync, which now runs each day, moves the pin.[^changelog-daily-sync] `docs/install.md` carries the commands, the pinning rule, and what each skill needs on the machine.
+All six skills are released together under one `vMAJOR.MINOR.PATCH` tag with one `CHANGELOG.md`. To pin it from PyPI, write the package version, which is the tag without its `v`, after the package name (`uvx ktl@X.Y.Z`). With the GitHub CLI, append the tag to the skill name (`ktl-docent@v0.16.0`) or pass `--pin`. A repository with a sidecar pins the `ktl` package once in `.lokf/pyproject.toml`, and its sync, which now runs each day, moves the pin.[^changelog-daily-sync] `docs/install.md` carries the commands, the pinning rule, and what each skill needs on the machine.
 
 The repository also carries its own bundle, kept by its own skills, so a reader can install the docent anywhere and ask about this project. The docent answers from this repository's `.lokf/`, saying how far each answer has been checked. Microsoft 365 Copilot is a fifth route for the docent alone. Once the repository's `KNOWLEDGE_M365_ENABLED` variable is `true`, each release that changes the bundle carries the docent as a zip with a snapshot of the bundle inside, to upload to a declarative agent ([The docent in Microsoft 365 Copilot](../playbooks/docent-in-m365-copilot.md)).
 

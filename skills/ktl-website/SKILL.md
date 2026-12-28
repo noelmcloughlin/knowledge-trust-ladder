@@ -50,7 +50,7 @@ The site's folder is `website/`. A folder is this skill's when it holds `site.to
 - `website/` exists: it is another site's. Install into `ktl-website/`.
 - Neither folder exists: install into `website/`.
 
-The workflow and the sidecar's sync look in both folders, so neither needs to be told.
+The workflow and the sidecar's sync look in both folders.
 
 ## Step 0: gather the facts
 

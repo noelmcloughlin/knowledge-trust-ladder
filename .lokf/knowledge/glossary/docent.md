@@ -25,8 +25,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "98ec24d0a38840bdb944c624f91bca7df7227abb"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -37,7 +36,7 @@ verified:
 
 A *docent* is a museum's name for a guide, as the retelling for readers aged 13 to 18 says. The docent's own page says that, like a real docent, it "explains the exhibition and moves nothing on the shelves".[^cast-docent.md] ktl-docent opens the same way: "A docent guides visitors through an exhibition. This skill guides an agent through the `.lokf/` knowledge bundle."[^docent-skill-opening]
 
-In the architecture page's table of roles the docent *guides the visitors*, the role the poem leaves implicit, because the collection exists for its visitors.[^architecture-roles-table-docent] It runs whenever anyone asks, and it is read-only on the bundle. It answers from the bundle first, and names each concept the answer rests on with its trust label. It opens the source before it states a version, a number or a path. When the bundle has no answer, it explores the repository and records the miss in `.lokf/feedback.md` through its own copy of `knowledge-feedback.sh`. The librarian handles that record on its next run. The docent writes nothing in the bundle.
+In the architecture page's table of roles the docent *guides the visitors*, the role the poem leaves implicit, because the collection exists for its visitors.[^architecture-roles-table-docent] It runs whenever anyone asks. It answers from the bundle first, and names each concept the answer rests on with its trust label. It opens the source before it states a version, a number or a path. When the bundle has no answer, it explores the repository and records the miss in `.lokf/feedback.md` through its own copy of `knowledge-feedback.sh`. The librarian handles that record on its next run. The docent writes nothing in the bundle.
 
 [^cast-docent.md]: docs/cast/docent.md, the opening paragraph
 

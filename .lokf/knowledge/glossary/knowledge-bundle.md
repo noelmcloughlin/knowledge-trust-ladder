@@ -21,8 +21,7 @@ sources:
   - resource: skills/ktl-librarian/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+  at: "2026-12-28T17:00:06Z"
 about:
   - https://w3id.org/ktl/knowledge/glossary/lokf
 verified:
@@ -73,7 +72,7 @@ ktl-sidecar puts a `knowledge_bundle` link at the host's root. It is the same `k
 
 `docs/obsidian.md` calls the vault a person already has the **workshop**, and nothing in it is moved or migrated. The bundle is the **exhibition**: the checked part of what the workshop knows, and the part that teammates, CI and agents read. It opens as a small vault of its own through the `knowledge_bundle` link, never through the repository root, which cannot see a dot-folder or a link that resolves inside it. The two vaults never index the same file.
 
-The plugins installed in that vault need no configuration, because the root `index.md` carries the bundle's header, so the whole vault is the bundle. Obsidian writes that vault's workspace state to `.lokf/knowledge/.obsidian/`, which the sidecar's `.gitignore` excludes. A person who links each repository's `.lokf/knowledge` into a folder of their own vault makes the one arrangement that puts exhibits in that vault's index, at the cost the plugins' architecture pages name.
+The plugins installed in that vault need no configuration, because the root `index.md` carries the bundle's header. Obsidian writes that vault's workspace state to `.lokf/knowledge/.obsidian/`, which the sidecar's `.gitignore` excludes. A person who links each repository's `.lokf/knowledge` into a folder of their own vault makes the one arrangement that puts exhibits in that vault's index, at the cost the plugins' architecture pages name.
 
 [^sidecar-readme-queryable-graph]: skills/ktl-sidecar/templates/README.md, the first paragraph
 [^architecture-catalogue-useful-only-when]: docs/architecture.md, the paragraph that calls the bundle the catalogue

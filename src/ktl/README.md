@@ -15,7 +15,7 @@ uvx ktl skills install --scope user --agent codex        # Codex
 uvx ktl skills install --dest path/to/skills             # any other agent's folder
 ```
 
-`--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together, so one version pins them all.
+`--scope` takes `user` or `project`, and `project` means the top folder of the repository you are in. To install one skill, add `--skill ktl-docent`. To pin a version, write `ktl@X.Y.Z` in place of `ktl`, or `ktl==X.Y.Z` to pip. The six skills are released together.
 
 To update the skills for all three agents at once, run:
 
@@ -29,7 +29,7 @@ Without uv, write `pipx run ktl` in place of `uvx ktl`, and `pipx run --no-cache
 
 ## Check what is installed
 
-`ktl skills status` says, for each folder an agent reads at project and user scope, whether each KTL skill there is the same as this package's, and names each file that differs. A copy `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs. It exits 1 when a copy differs, so a script can act on it, and names `ktl skills update`. `--dest` checks one folder.
+`ktl skills status` says, for each folder an agent reads at project and user scope, whether each KTL skill there is the same as this package's, and names each file that differs. A copy `gh skill install` made counts as the same when only gh's own rewrite of its `SKILL.md` differs. It exits 1 when a copy differs, and names `ktl skills update`. `--dest` checks one folder.
 
 `ktl skills install` leaves a `.ktl-release` file in each skill folder, which names the release it came from. `ktl skills update` reads it, so an earlier `ktl` does not take a copy back to its own release. `ktl skills install` says which agent it served, and names any other agent's folder at that scope whose KTL skills differ from this package's. With no `--agent`, it also says when the home folder holds another agent's settings and none of GitHub Copilot's.
 

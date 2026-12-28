@@ -51,7 +51,7 @@ The body is the run's summary, then the checklist. Read the diff as you would re
 
 A line marked `failed` with a credential's name is a secret not yet set, or expired, and the run shows it as a warning too. So is a line about the time limit. A line that says a page was fetched with under half the text of its last copy names a diff to read first, since a service may send a robot a block page in place of the page. Close the pull request if it did.
 
-A pull request closed without merging is a no: a scheduled run proposes the mirror again only once the manifest has changed, and a run started by hand proposes it now. Checks do not run on this pull request, and that is expected: GitHub starts none for a pull request a workflow opens, and the mirror has no bundle file to check. Merge it, and the librarian's next run reads what changed.
+A pull request closed without merging is a no: a scheduled run proposes the mirror again only once the manifest has changed, and a run started by hand proposes it now. Checks do not run on this pull request: GitHub starts none for a pull request a workflow opens, and the mirror has no bundle file to check. Merge it, and the librarian's next run reads what changed.
 
 ## Where the rest is written
 

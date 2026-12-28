@@ -25,7 +25,7 @@ KTL keeps any repository's scattered knowledge as a **collection**: catalogued, 
 
 Knowledge already exists: in code, documents, diagrams, policies, operational records. What's missing is a [**context layer**](context-layer.md): a governed layer between those sources and whoever consumes them, that persists from one task to the next. Without it every task starts the same way: find the material, connect it, judge what's still true. The next person or assistant does that work again.
 
-A **knowledge bundle** is the catalogue: a plain folder of Markdown concept files that keeps the work instead of discarding it. It is useful only when a reader can tell which entries are sound, and that depends on one question: *who is responsible for the quality of this context?* The trust ladder is the answer, written into each entry: where the entry came from and how far it has been checked, in [plain words](#trust-stays-visible). One bundle is one repository's context layer, and [context-layer.md](context-layer.md) says how a domain catalogue joins several bundles into one layer.
+A **knowledge bundle** is the catalogue: a plain folder of Markdown concept files that keeps the work. It is useful only when a reader can tell which entries are sound, and that depends on one question: *who is responsible for the quality of this context?* The trust ladder is the answer, written into each entry: where the entry came from and how far it has been checked, in [plain words](#trust-stays-visible). One bundle is one repository's context layer, and [context-layer.md](context-layer.md) says how a domain catalogue joins several bundles into one layer.
 
 ## Prose, Structure, Meaning, Context
 
@@ -97,7 +97,7 @@ The **curator** reports each concept's trust record in plain words:
 
 *As a flow diagram, drawn with Archify: [light](../.assets/companions/trust-ladder.svg), [dark](../.assets/companions/trust-ladder-dark.svg).*
 
-The labels are computed from the frontmatter on every read, never stored, so they always agree with what they describe. [The specification](../SPEC.md#8-trust-labels) gives the rule behind each label, and [the ladder](../SPEC.md#3-the-ladder) the four rules that move a concept on it. Each is a signal for the reader to weigh, never a score. The number to watch is **confirmed by a person: n of N**. It is meant to rise slowly, a handful of concepts in a sitting.
+The labels are computed from the frontmatter on every read, never stored. [The specification](../SPEC.md#8-trust-labels) gives the rule behind each label, and [the ladder](../SPEC.md#3-the-ladder) the four rules that move a concept on it. Each is a signal for the reader to weigh, never a score. The number to watch is **confirmed by a person: n of N**. It is meant to rise slowly, a handful of concepts in a sitting.
 
 ## Read on
 
@@ -117,7 +117,7 @@ The labels are computed from the frontmatter on every read, never stored, so the
 | Where each role sits in the three lines of defence, and [the model's critics](three-lines.md#what-the-critics-say) | [three-lines.md](three-lines.md) |
 | Whether KTL helps a repository whose content is Agent Skills, and what remains to do there | [skills-repositories.md](skills-repositories.md) |
 | Knowledge retold for readers aged 8 to 18, for a school or a youth group | [young-readers.md](young-readers.md) |
-| Versioning: all six skills are released under one `vMAJOR.MINOR.PATCH`, so a set pinned to one tag agrees with itself | [releasing.md](releasing.md), [CHANGELOG.md](../CHANGELOG.md) |
+| Versioning: all six skills are released under one `vMAJOR.MINOR.PATCH` | [releasing.md](releasing.md), [CHANGELOG.md](../CHANGELOG.md) |
 | Contributing, the repository tree, and reporting a security issue | [CONTRIBUTING.md](../CONTRIBUTING.md), [repository-layout.md](repository-layout.md), [SECURITY.md](../SECURITY.md) |
 
 ## Credits

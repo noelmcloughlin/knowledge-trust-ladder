@@ -7,8 +7,7 @@ genre: how-to
 resource: .
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T22:43:46Z"
-  revision: "65ba0ed95e410820e575153ba98eed6e11dd9bfa"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: human:noelmcloughlin
@@ -132,7 +131,7 @@ exclusions:
 # Notes for the next run
 
 - **This map keeps no account of a run.** Each row names a source, what it yields and how to re-check it, as ktl-librarian's `references/bootstrap.md` defines the map. What a run did goes in its `log` lines and its hand-off.
-- **No `Service`, `Dataset`, `Table`, `Metric` or `AttestedComputation` concept exists**, and that is correct. This repository holds documentation, agent skills and CI, and publishes a static website: it runs no API, stores no data and defines no measured quantity. `playbooks/website.md` covers the website.
+- **No `Service`, `Dataset`, `Table`, `Metric` or `AttestedComputation` concept exists**. This repository holds documentation, agent skills and CI, and publishes a static website: it runs no API, stores no data and defines no measured quantity. `playbooks/website.md` covers the website.
 - **No `Person` or `Organization` concept.** The maintainer is recorded once, as the bundle's `publisher` in `index.md`, and no concept links to a person.
 - **`base_iri` is `https://w3id.org/ktl/knowledge/`**, a persistent namespace the project controls. Every concept's `@id` is made under it, and the w3id rule redirects each one to the concept's page on the site, its JSON-LD or its Markdown file. KTL Federation names this bundle by it, so the namespace stays constant across releases, as `docs/federation.md` asks of a member.
 
