@@ -14,7 +14,7 @@ sources:
   - resource: skills/ktl-sidecar/templates/m365/knowledge-m365.sh
 generated:
   by: process:ktl-librarian
-  at: "2026-11-14T22:28:53Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 isPartOf:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
@@ -43,7 +43,7 @@ Getting it running takes three steps, in this order: get the zip, add it to an a
 
 - the repository's `KNOWLEDGE_M365_ENABLED` variable is unset;
 - the bundle did not change since the last release that carries one, and the reader takes the zip from that earlier release;
-- the repository's sidecar has no `.lokf/m365/`, and its releases carry the bundle zip alone.
+- the repository's sidecar has no `.lokf/m365/`.
 
 **Or build it.** A repository on another forge, or on none, runs the builder the release workflow runs, on its bundle folder. It needs bash and `zip`:
 

@@ -7,7 +7,7 @@ genre: reference
 resource: docs/threat-model.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T16:45:37Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -124,7 +124,7 @@ In a scheduled run the agent's one output is the patch file, and the `apply` job
 
 `knowledge-registrar.yaml`'s `provenance` job is the authority. It requires evidence GitHub holds, rather than evidence the bundle asserts: an approving review from the named account that is its last word and covers each concept carrying its name as the head holds it, or that account's verified signature, as committer, on each commit that introduced the event. The author of a commit is a name anyone may type, so it is never read as the signer, except on a commit GitHub signed in its web editor. That job reads the events themselves: whole, from the frontmatter, against every parent of a commit, and keyed by the concept's `id` and its place. So a re-dated event counts, and so does one moved or copied into another concept, while a rename, a merge and an example in a body code fence do not. Conventions rule 10 keeps those fields to spellings a line reader and a parser agree on.
 
-ktl-curator writes `human:` only for an authenticated identity: `gh api user`, `glab api user`, or a signing key the forge lists under the stated login. Without one, it refuses the two verbs that assert a person vouched for something, while the three that assert nothing about who checked what stay available. It refuses to run a review session unattended, and its report flags an unsigned `human:` commit rather than trusting it silently.
+ktl-curator writes `human:` only for an authenticated identity: `gh api user`, `glab api user`, or a signing key the forge lists under the stated login. Without one, it refuses the two verbs that assert a person vouched for something, while the three that assert nothing about who checked what stay available. It refuses to run a review session unattended, and its report flags an unsigned `human:` commit.
 
 `knowledge-provenance.sh` does the signature half where GitHub is not the forge, or as a second opinion where it is. It checks against public keys the repository carries under `.lokf/curators/`, one GPG or SSH key per curator id. It refuses a change that adds an id's key and that id's confirmation together. The optional `attestation` job is off unless `KNOWLEDGE_CURATION_ENVIRONMENT` names an environment, and naming one whose required reviewers are empty makes it self-approve instantly.
 

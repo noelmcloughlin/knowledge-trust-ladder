@@ -36,7 +36,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T21:58:36Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -45,7 +45,7 @@ verified:
 
 # Overview
 
-`ktl` is the PyPI package that carries the six KTL skills and a command of the same name. The package has no dependencies and needs Python 3.11 or later.[^ktl-readme.md] With an older default Python, `uvx ktl` and pip take an earlier release and do not say so, and `uvx ktl@latest` fetches a newer Python. A second package, `knowledge-trust-ladder`, holds no code and installs `ktl` at the same version under the repository's name. The command's code is in `src/ktl/`, and it uses the standard library alone.
+`ktl` is the PyPI package that carries the six KTL skills and a command of the same name. The package has no dependencies and needs Python 3.11 or later.[^ktl-readme.md] With an older default Python, `uvx ktl` and pip take an earlier release and do not say so, and `uvx ktl@latest` fetches a newer Python. A second package, `knowledge-trust-ladder`, holds no code and installs `ktl` at the same version under the repository's name. The command's code is in `src/ktl/`.
 
 # Install the skills: `ktl skills`
 

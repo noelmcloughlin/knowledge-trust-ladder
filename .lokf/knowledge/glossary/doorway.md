@@ -23,7 +23,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -32,7 +32,7 @@ verified:
 
 # Overview
 
-`docs/obsidian.md` calls `knowledge_bundle` the **doorway**. It is the link that `ktl-sidecar` creates at the root of the host (the repository or vault the bundle sits in), beside the sidecar's `.lokf/` folder. The link gives the bundle a name a folder picker can see.[^obsidian-doorway-beside-lokf] ktl-docent's `references/obsidian.md` gives the rule for opening it in Obsidian: open the link itself, never the host root.[^docent-obsidian-open-link-itself] A vault opened at the root lists neither the dot-folder nor the link, which keeps the [workshop](workshop.md) clean.
+`docs/obsidian.md` calls `knowledge_bundle` the **doorway**. It is the link that `ktl-sidecar` creates at the root of the host (the repository or vault the bundle sits in), beside the sidecar's `.lokf/` folder. The link gives the bundle a name a folder picker can see.[^obsidian-doorway-beside-lokf] ktl-docent's `references/obsidian.md` gives the rule for opening it in Obsidian: open the link itself, never the host root.[^docent-obsidian-open-link-itself] A vault opened at the root, the [workshop](workshop.md), lists neither the dot-folder nor the link.
 
 A host that commits `.lokf/` commits the link too. A host that gitignores `.lokf/` adds the link to the root `.gitignore` instead[^sidecar-doorway-commit-or-gitignore] ([why the bundle is in a hidden folder](../explanation/hosts-and-doorways.md)).
 

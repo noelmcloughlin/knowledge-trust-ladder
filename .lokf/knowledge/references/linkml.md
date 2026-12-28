@@ -7,7 +7,7 @@ genre: reference
 resource: https://linkml.io/linkml/
 generated:
   by: process:ktl-librarian
-  at: "2026-12-03T13:10:51Z"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -20,7 +20,7 @@ sources:
 
 # Overview
 
-LOKF is defined as a LinkML schema, which is why its JSON Schema, JSON-LD context, SHACL shapes, and OWL ontology are all generated artifacts rather than hand-maintained files.
+LOKF is defined as a LinkML schema, which is why its JSON Schema, JSON-LD context, SHACL shapes, and OWL ontology are all generated artifacts.
 
 LinkML matters to a bundle owner at exactly one moment: when LOKF's vocabulary stops fitting a deep or safety-critical domain. The answer is a domain vocabulary, a LinkML file that imports LOKF's and validates with `lokf validate --schema <file>`.[^domain-vocabulary-linkml-validate-schema] The recipe is the librarian skill's `references/domain-vocabulary.md`. The same file also yields Pydantic models, JSON Schema and rendered documentation, for people who think in JSON or Python rather than in RDF.
 

@@ -35,8 +35,7 @@ references:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-website-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "f3a736da56a98e86a5e89c35cebc5425a49b8411"
+  at: "2026-12-28T17:00:06Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -56,7 +55,7 @@ The page calls KTL an [OKF](okf-specification.md) runtime. OKF defines the forma
 - **Who writes what** (section 5). Every write to the bundle goes one of four ways: an agent's patch file, which [the pen](../glossary/the-pen.md) applies, the curator's verdict, ktl-prose's rewording of a body, and the KTL Registrar plugin's block and map. The section defines the actors, the pen's operations and the refusals that keep a person's record, the curator's verdicts, and the shape of a reader's entry and of a ledger line.
 - **The conventions** (section 6). A bundle KTL keeps holds to eighteen conventions beyond the format, which `knowledge-conventions.sh` checks.[^spec-eighteen-conventions] Conventions 2, 3, 8, 10 and 18 are stricter than the format,[^spec-stricter-conventions] so a bundle written to the letter of OKF may fail them. The page calls that a policy of the gate, and no defect in the bundle.
 - **A person's confirmation** (section 7). A `human:<id>` event claims that a named person checked a concept against its source, and nothing in the format proves the claim. A gate accepts it only with evidence from outside the bundle: an approving review from that account that still stands, or that person's signature on each commit that added or removed the event. A repository that cannot sign and has nobody else to approve may turn on a third route, the attestation. A person's record is never removed without that person.
-- **Trust labels** (section 8). The section gives the rule and the fields for each [trust label](../glossary/trust-label.md), the inputs a label is computed from, and the order of the curator's queue. A program computes each label on every read and stores none.
+- **Trust labels** (section 8). The section gives the rule and the fields for each [trust label](../glossary/trust-label.md), the inputs a label is computed from, and the order of the curator's queue. A program computes each label on every read.
 - **Conformance** (section 10). The section says when a bundle, a program that writes a bundle, a gate and a program that reports trust conform. `tests/conformance/reader/` holds a bundle with one concept for each label that needs neither git nor today's date, and `expected.json` beside it holds what such a program reports of it.
 
 Sections 3 to 8 and section 10 are rules. The examples, section 9 and section 12 explain and add no rule. Section 9 covers security, and points to [the threat model](../policies/threat-model.md) for each measure and its reasons.
