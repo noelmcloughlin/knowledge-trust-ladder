@@ -41,7 +41,7 @@
     "MD033": false,
     // templates/readme-for-ai-agents.md is an insertable fragment (spliced
     // into a host README after its intro, per ktl-sidecar Step 2), so
-    // it starts at "## For AI Agents" by design.
+    // it has no heading by design.
     "MD041": false,
     // CHANGELOG.md follows Keep a Changelog: every release repeats the same
     // Keep-a-Changelog category headings ("### Added", "### Changed", ...)
@@ -51,14 +51,9 @@
     "MD024": {
       "siblings_only": true
     },
-    // Tables everywhere in this repo (and everywhere on GitHub) pair a
-    // padded header (`| Col |`) with a bare `|---|` separator row, the
-    // GFM convention, not a mistake. MD060 treats that pairing as
-    // internally inconsistent and wants the separator padded too
-    // (`| --- |`), which nobody writes by hand and no other renderer
-    // cares about. No `style` setting reconciles this: "padded"/"compact"
-    // just relocates which row it flags, and "consistent" is the
-    // default behavior that produced the mismatch in the first place.
+    // MD060 wants a table's separator row padded as its header is
+    // (`| --- |` under `| Col |`). A bare `|---|` row there is valid GFM
+    // too, so the rule is off.
     "MD060": false
   }
 }

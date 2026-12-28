@@ -2,7 +2,8 @@
 
 This was check 11's synthetic bundle, and check 11c, in
 scripts/validate-repository.sh. A checker that cannot fail is not covering
-anything, so one bundle breaks each rule and the script must name each break.
+anything, so one bundle breaks every rule but 14 and 17, and the script must
+name each break.
 A bundle that keeps every rule must pass: with CRLF line endings, through a
 link, and without uv. Rule 14 reads the commits after a pull request's base,
 so a small history stages a confirmation alone, one with an edit, Correct now
@@ -10,9 +11,9 @@ and a merge. Rule 6 reads a pin against that base too, so another stages a
 pull request merged into a base that moved on, and a squash merge. Rule 17 reads log.md against the bundle, so another history
 stages two days of logged writes after a base.
 
-Thirteen of the eighteen rules run through `uv run`, so without uv the script
-reports none of them. These tests fail, rather than skip, when uv is missing:
-the job that runs them installs it.
+Thirteen of the eighteen rules need uv or the sidecar's .venv, so without both
+the script reports none of them. These tests fail, rather than skip, when uv
+is missing: the job that runs them installs it.
 """
 
 from __future__ import annotations
@@ -76,15 +77,13 @@ def sourced(x, name, sources, body):
     )
 
 
-# Rule 2: quoted times that one reader takes differently from another. No
-# script reads a lower-case z. The report cannot read a lower-case t or a time
-# with no offset, which the federation build reads. The stored queries,
-# comparing times as written, put an offset, a fraction or a date alone out
-# of order. The report reads 30 February, and the build cannot; some Pythons
-# read 24:00 and others refuse it. The report reads a leap second, which the
-# build refuses, and which time.strptime takes and only datetime refuses. A
-# zero-width space after the Z is invisible, so the finding prints the time
-# as JSON writes it.
+# Rule 2: quoted times that are not UTC to the second. The report, the
+# federation build and labels.rq read a lower-case t or z, an offset, a
+# fraction and a date alone. They refuse a time with no offset, 30 February
+# and a leap second, which time.strptime takes and only datetime refuses. The
+# report refuses 24:00, which the build reads on some Pythons. A zero-width
+# space after the Z is invisible, so the finding prints the time as JSON
+# writes it.
 ODD_TIMES = [
     ("ts-lower-z", "2026-09-14T00:00:00z"),
     ("ts-lower-t", "2026-09-14t00:00:00Z"),
@@ -98,14 +97,13 @@ ODD_TIMES = [
     ("ts-hidden", "2026-09-14T00:00:00Z" + chr(0x200B)),
 ]
 # The rule holds a `generated` record too. This one is to the minute, which
-# every script reads, and which the stored queries put after each time in
-# that minute.
+# none of those three reads.
 ODD_STAMP = ("ts-stamp-minutes", "2026-09-14T00:00Z")
 
 
 @pytest.fixture(scope="module")
 def findings(tmp_path_factory) -> str:
-    """What the script reports on a bundle that breaks each rule once."""
+    """What the script reports on a bundle that breaks every rule but 14 and 17."""
     bad = tmp_path_factory.mktemp("conventions-bad")
     k = bad / "k"
     x = k / "x"
@@ -490,7 +488,7 @@ def good(tmp_path):
 
 
 def test_reads_a_crlf_checkout_as_ci_reads_lf(good):
-    """A folded description is fine: rule 10 reads only the fields the gates read."""
+    """A folded description is fine: rule 10 refuses a folded value only in the fields the gates read."""
     result = bash(CONVENTIONS, good)
     assert result, f"conventions script misreads a CRLF checkout: {result.out}"
 

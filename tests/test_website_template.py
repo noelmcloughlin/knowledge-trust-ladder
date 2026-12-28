@@ -1,6 +1,6 @@
 """The ktl-website templates install a complete site, and the files a host owns are named alike everywhere.
 
-Step 1 of the skill copies templates/website/ into a host and fills four
+Step 1 of the skill copies templates/website/ into a host and fills five
 placeholders in two files. The copy must be complete, no placeholder may
 remain, and the build must refuse a site.toml that still holds one. The
 tests run the snippet SKILL.md gives for the placeholders, so a value is

@@ -2387,13 +2387,15 @@ finally:
         pathlib.Path(os.environ["RUNNER_LOG"]).write_text("\\n".join(log) + "\\n", encoding="utf-8")
 """
 
-# Answers `gh pr list` with the pull requests FAKE_GH_PRS names, and
-# `gh api repos/<owner>/<repo>/releases...` from <repo>.json in FAKE_GH_API
-# when that is set, and fails every other command, so the script never asks
-# a real repository. A release by its tag and an asset by its id are
-# answered from <repo>/tags/<tag> and <repo>/assets/<id> in FAKE_GH_ASSETS,
-# as the GitHub API answers a credential that can read the repository, and
-# with 404 when the file is not there, as it answers one that cannot.
+# Answers `gh --version`, `gh pr list` with the pull requests FAKE_GH_PRS
+# names, and `gh api repos/<owner>/<repo>/releases...` from <repo>.json in
+# FAKE_GH_API when that is set. It passes `gh attestation verify` for the
+# release workflow under the job's token, and fails every other command, so
+# the script never asks a real repository. A release by its tag and an asset
+# by its id are answered from <repo>/tags/<tag> and <repo>/assets/<id> in
+# FAKE_GH_ASSETS, as the GitHub API answers a credential that can read the
+# repository, and with 404 when the file is not there, as it answers one that
+# cannot.
 # FAKE_GH_REFUSES makes every such request answer 401, and FAKE_GH_LOG
 # keeps each one with the credentials gh was run with. FAKE_GH_MOVED makes
 # `attestation verify --repo` answer 404, as for a repository that moved.
@@ -2839,7 +2841,7 @@ def test_members_hands_the_job_token_to_gh_alone(released):
     assert r.rc != 0 and "gh has no credential" in r.out and "AGENT_API_KEY_ENV to KNOWLEDGE_FEDERATE_TOKEN" in r.out, r.out
     r = members_run(released, "--dry-run", attest=True, env={"KNOWLEDGE_FEDERATE_TOKEN": "job-token"})
     assert r.rc == 0 and "attested by knowledge-release.yaml of acme/a" in r.out and "loosely" not in r.out, r.out
-    # gh before 2.102.0 matches the signer workflow as a prefix, and says so.
+    # gh before 2.102.0 matches the signer workflow as a prefix, and the script says so.
     r = members_run(released, "--dry-run", attest=True, env={"KNOWLEDGE_FEDERATE_TOKEN": "job-token", "FAKE_GH_VERSION": "2.90.0"})
     assert r.rc == 0 and "matched loosely by gh 2.90.0" in r.out, r.out
     r = members_run(released, "--dry-run", attest=True, env={"KNOWLEDGE_FEDERATE_TOKEN": "job-token", "FAKE_GH_VERSION": "2.40.0"})

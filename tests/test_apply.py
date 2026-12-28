@@ -1876,7 +1876,7 @@ def test_delete_takes_a_dot_slash_fragment_link_out_of_a_list_of_links(fragment_
 
 
 def fake_lokf(root, rc):
-    """A toolkit in .lokf/.venv whose validate rejects every concept it is given, or accepts them all. The bundle is its last argument."""
+    """A toolkit in .lokf/.venv whose validate rejects playbooks/draft.md, or accepts every concept it is given. The bundle is its last argument."""
     say = 'for a; do last=$a; done; echo "[ERROR] $last/playbooks/draft.md: sources is not of type object"' if rc else 'echo "OK"'
     write(root / ".lokf" / ".venv" / "bin" / "lokf", f"#!/bin/sh\n{say}\nexit {rc}\n").chmod(0o755)
 

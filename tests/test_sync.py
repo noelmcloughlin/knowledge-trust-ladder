@@ -214,7 +214,7 @@ class Releases:
 
 @pytest.fixture
 def skills(tmp_path):
-    """The skills repository: the real templates released as v1.0.0, then as v1.1.0 changing four of them, with an origin that holds both tags."""
+    """The skills repository: the real templates released as v1.0.0, then as v1.1.0 changing four of them and the manifest, with an origin that holds both tags."""
     releases = Releases(tmp_path)
     repo = releases.repo
     repo.mkdir()

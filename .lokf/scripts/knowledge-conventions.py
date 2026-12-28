@@ -74,12 +74,10 @@ BLOCK_LISTS = {"sources", "exclusions"}
 # What a parser ends a line at and a line reader does not.
 UNSEEN_BREAK = re.compile("[\x85\u2028\u2029]")
 # Rule 2's one shape for a time: UTC to the second, as `date -u
-# +%Y-%m-%dT%H:%M:%SZ` writes it. In another shape the readers disagree.
-# knowledge-report.sh cannot read a lower-case `t`, which the federation
-# build reads, and no script reads a lower-case `z`. The workspace's stored
-# queries compare times as written, so they put an offset or a fraction out
-# of order. A time no script reads counts as no time, so a person's event
-# spelt that way would confirm every later edit.
+# +%Y-%m-%dT%H:%M:%SZ` writes it. knowledge-report.sh reads an offset, a
+# fraction and a lower-case `t` or `z` too, but a reader that compares
+# strings puts those out of order. A time the report cannot read counts as
+# none, so a person's event spelt that way confirms nothing.
 UTC_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 # What a person's confirmation does not cover, for rule 13. In the
 # frontmatter these are the trust, lifecycle and usage fields, which record
@@ -323,8 +321,8 @@ def find_odd_at(node, where: str) -> list[tuple[str, object]]:
 def utc_time(value) -> bool:
     """A string in rule 2's shape that names a real moment.
 
-    The pattern alone passes 30 February, which the report reads and the
-    build cannot, and 24:00, which only some Pythons read.
+    The pattern alone passes 30 February, which the report and the
+    federation build refuse, and 24:00, which only some Pythons read.
     """
     if not isinstance(value, str) or not UTC_TIME.fullmatch(value):
         return False

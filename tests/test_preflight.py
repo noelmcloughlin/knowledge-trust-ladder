@@ -496,7 +496,7 @@ def test_reads_the_floors_commit_from_the_installed_sidecars_template(tmp_path):
 def test_warns_when_the_pinned_core_schema_is_not_the_locked_lokfs(tmp_path, copy, locked, stale, where):
     """A domain vocabulary imports the copy of lokf.yaml beside it, and the gate runs the lokf that uv.lock pins. Under lokf 0.9.0 a bare-date stale_after is a datetime, which 0.8.0's copy rejects.
 
-    The floor stays >=0.9.0 in every case, so a lock on 0.9.1 with a copy to match gives no warning.
+    The floor is the template's in every case and plays no part, so a lock on 0.9.1 with a copy to match gives no warning.
     """
     write(tmp_path / ".lokf" / "pyproject.toml", (TEMPLATES / "pyproject.toml").read_text())
     write(tmp_path / ".lokf" / "uv.lock", f'version = 1\n\n[[package]]\nname = "lokf"\nversion = "{locked}"\nsource = {{ registry = "https://pypi.org/simple" }}\n')
