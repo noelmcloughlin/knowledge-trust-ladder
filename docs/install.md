@@ -86,7 +86,7 @@ Copilot runs custom skills in a sandbox with no repository, so only the **docent
 
 ## What each skill needs
 
-Every skill runs from a POSIX shell (on Windows, the bash of Git for Windows, as [portability.md](../skills/ktl-sidecar/references/portability.md#not-linux-windows-and-powershell) says) and starts with a preflight that prints what this machine can do and which steps that disables.
+Every skill runs from a POSIX shell (on Windows, the bash of Git for Windows, as [portability.md](../skills/ktl-sidecar/references/portability.md#not-linux-windows-and-powershell) says). Every skill but `ktl-docent` starts with a preflight that prints what this machine can do and which steps that disables.
 
 | Skill | Needs |
 | --- | --- |

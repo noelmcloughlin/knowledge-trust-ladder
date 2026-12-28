@@ -73,7 +73,7 @@ Never open `.lokf/feedback.md`. It holds readers' reports for ktl-librarian, and
 
 ## Step 0: preflight
 
-Run the preflight and the conventions script first, as every skill that touches the bundle does. From `.lokf/`:
+Run the preflight and the conventions script first, from `.lokf/`:
 
 ```sh
 bash scripts/knowledge-preflight.sh       # what this host can do; repeat its summary line in the hand-off
