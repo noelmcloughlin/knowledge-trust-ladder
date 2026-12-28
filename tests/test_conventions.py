@@ -1265,6 +1265,40 @@ def test_rule_5_takes_an_identifier_with_a_scheme_for_no_file(tmp_path):
     assert result, f"rule 5 looked for a file named by a urn or a doi: {result.out}"
 
 
+def inside(tmp_path, resource):
+    """A bundle in a repository of its own folder, with one concept that names the resource, and a file at each place the tests name."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    Git(repo).init()
+    for place in (tmp_path / "a.md", repo / "pinned.md", repo / "docs" / "b.md", repo / "vendor" / ".GIT" / "HEAD", repo / ".github" / "a.md", repo / ".gitignore"):
+        write(place, "text\n")
+    return bundle_of(repo, {"a.md": f'---\ntype: Service\nid: https://example.invalid/k/x/a\nresource: "{resource}"\n{STAMP}---\n'})
+
+
+@pytest.mark.parametrize(
+    ("resource", "why"),
+    [
+        ("{repo}/pinned.md", "is an absolute path"),
+        ("../a.md", "leaves the repository"),
+        ("docs/../../a.md", "leaves the repository"),
+        (".git/HEAD", "names a .git folder"),
+        ("vendor/.GIT/HEAD", "names a .git folder"),
+    ],
+)
+def test_rule_5_fails_a_resource_that_is_no_path_of_the_repository(tmp_path, resource, why):
+    """A `resource` is a path from the repository root to a file of the repository. Each of these names a file that exists, and the rule looked for nothing more."""
+    resource = resource.format(repo=tmp_path / "repo")
+    k = inside(tmp_path, resource)
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a.md: resource {why}: {resource} - a resource is a path from the repository root" in result.out, result.out
+
+
+@pytest.mark.parametrize("resource", ["pinned.md", "./pinned.md", "docs/../pinned.md", "docs", ".gitignore", ".github/a.md"])
+def test_rule_5_passes_a_path_that_stays_inside_the_repository(tmp_path, resource):
+    result = bash(CONVENTIONS, inside(tmp_path, resource))
+    assert result, f"rule 5 failed a file of the repository: {result.out}"
+
+
 def test_a_concept_that_is_a_dangling_link_is_reported_and_stops_no_other_rule(tmp_path):
     k = bundle_of(tmp_path, {"a.md": f"---\ntype: Service\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n{STAMP}---\n"})
     os.symlink("nowhere.md", k / "x" / "dangling.md")

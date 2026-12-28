@@ -20,7 +20,9 @@
 #   5. Every `resource:`, an exclusion's too, that names neither a URL nor
 #      another scheme, such as `urn:` or `doi:`, names a file or directory that
 #      exists, relative to the repository root: the nearest directory holding
-#      `.lokf/`, or else the bundle's parent. URLs are never fetched.
+#      `.lokf/`, or else the bundle's parent. An absolute path fails, and so
+#      does a path that leaves the repository root or names a `.git` folder.
+#      URLs are never fetched.
 #   6. A commit-shaped `revision`, seven or more
 #      lower-case hex characters on any event, names a commit in the history of
 #      HEAD that holds the concept's local `resource`. With `--since <commit>`
@@ -282,6 +284,7 @@ hold() {  # <file number> <rank> <finding>
 # tab-separated rows, each with the number and the path of its file:
 #   P  number  path                    a path out of rule 8 shape
 #   E  number  path  target  resource  a local resource rule 5 looks for
+#   O  number  path  why  resource     a resource that is no path of the repository, which rule 5 fails unseen
 #   W  number  path  revision  resource  a commit-shaped revision rule 6 asks git about
 # and, in the file KC_ATS names, each `at:` the frontmatter holds, after a
 # \003, the number, the path git gives the concept and its path here (rule
@@ -315,6 +318,22 @@ function flowvals(l, key, out,   n, v, q, j) {
 function after(l, key) { sub("^[ \t]*(- )?" key ":[ \t]*", "", l); sub(/[ \t]+$/, "", l); return l }
 function unquote(v) { sub(/^["'"'"']/, "", v); sub(/["'"'"']$/, "", v); return v }
 function scheme(v) { return v ~ /^[A-Za-z][A-Za-z0-9+.-]+:/ }
+# Why a resource is no path of the repository, or nothing when it is one: an
+# absolute path, a path that climbs out of the repository root, or one that
+# names a `.git` folder, which holds the data of git and no file of the
+# repository. The name is read in any letter case, as a file system that
+# folds case reads it.
+function outside(r,  n, a, i, depth) {
+  if (r ~ /^\//) return "is an absolute path"
+  n = split(r, a, "/"); depth = 0
+  for (i = 1; i <= n; i++) {
+    if (a[i] == "" || a[i] == ".") continue
+    if (a[i] == "..") { if (depth == 0) return "leaves the repository"; depth--; continue }
+    if (tolower(a[i]) == ".git") return "names a .git folder"
+    depth++
+  }
+  return ""
+}
 function local(v) {
   if (v ~ /:\/\//) return ""
   sub(/^["'"'"']/, "", v); if (scheme(v)) return ""
@@ -340,7 +359,9 @@ BEGIN {
     if (l ~ /^[ \t]*(- )?resource:[ \t]*[^ \t]/) {
       v = after(l, "resource"); if (top == "" && l ~ /^resource:/) top = v
       r = local(v); if (r == "") continue
-      print "E\t" k "\t" f "\t" (r ~ /^\// ? r : ENVIRON["KC_ROOT"] "/" r) "\t" r
+      why = outside(r)
+      if (why != "") print "O\t" k "\t" f "\t" why "\t" r
+      else print "E\t" k "\t" f "\t" ENVIRON["KC_ROOT"] "/" r "\t" r
     }
     else if (l ~ /^[ \t]*(- )?revision:[ \t]*[^ \t]/) rev[++nr] = unquote(after(l, "revision"))
     else if (l ~ /^[ \t]*(- )?at:[ \t]*[^ \t]/) print "\003" k "\t" pfx rel "\t" f "\t" after(l, "at") > ats
@@ -377,6 +398,7 @@ while IFS=$'\t' read -r kind n f val res; do
     P) hold "$n" 0 "$f: path is not lowercase a-z, 0-9, '.', '_', '-' - case-insensitive hosts and sync conflict copies are why" ;;
     # 5. local resource paths exist: top-level `resource:` and `sources[].resource`
     E) [ -e "$val" ] || hold "$n" 1 "$f: resource not found: $res (looked at $val)" ;;
+    O) hold "$n" 1 "$f: resource $val: $res - a resource is a path from the repository root to a file or directory of the repository" ;;
     # 6. commit-shaped revisions, asked of git in one call below
     W)
       [ -n "$gitroot" ] || continue
