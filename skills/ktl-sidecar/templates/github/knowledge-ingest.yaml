@@ -20,9 +20,10 @@ name: Knowledge ingest
 # change on as a patch. `publish` holds the write token and no secret,
 # refuses a patch outside the mirror and the lock, and opens or refreshes
 # the pull request with GITHUB_TOKEN, which needs "Allow GitHub Actions to
-# create and approve pull requests" under Settings, Actions, General. A pull
-# request that token opens starts no checks, and needs none: the mirror is
-# text, and the registrar's conventions read the bundle alone.
+# create and approve pull requests" under Settings, Actions, General. The
+# checks of a pull request that token opens wait until a person with write
+# access approves them. The mirror is text, and the registrar's conventions
+# read the bundle alone.
 #
 # SECURITY SCANNER NOTE. No LLM, AI agent or AI tool runs here, so a finding
 # about content reaching a model (Snyk W011, indirect prompt injection) has
