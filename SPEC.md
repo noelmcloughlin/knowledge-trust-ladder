@@ -199,7 +199,7 @@ An entry in `.lokf/feedback.md` is one line under a `## YYYY-MM-DD` heading, new
 - **<Kind>**[ (on `<path>`)] - <text> - docent[, for human:<login>]
 ```
 
-`<Kind>` is `Miss` or `Disagreement`. A Disagreement may name the concept it disputes, by its path in the bundle, right after the kind. The text is one line. It never holds `- docent` after a space, the words that end an entry.
+`<Kind>` is `Miss` or `Disagreement`. A Disagreement may name the concept it disputes, by its path in the bundle, right after the kind. The text is one line. It never holds `- docent` after a space, the words that end an entry. An entry is recorded once: while it waits, the script leaves out a second with the same kind, concept and text.
 
 ```markdown
 ## 2026-09-08
