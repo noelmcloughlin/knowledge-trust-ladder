@@ -18,6 +18,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The ingest blames a credential for a 401 or 403 only where one was sent, and a page that goes or leaves the selection keeps no reason from a failed run before it.**
 - **A mirror file whose page and converted text did not change stays as it is, where a new converter number, or a good run after a failed one, wrote it again with a new `retrieved_at` and so flagged each concept confirmed against it.**
 - **`knowledge-feedback.sh` records an entry once, so a report repeated in the same words takes one of the ten entries the librarian handles in a run and no more.**
+- **Conventions rule 6 says what a hex `revision` names when it is no commit, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
 
 ## [0.80.0] - 2026-12-27
 

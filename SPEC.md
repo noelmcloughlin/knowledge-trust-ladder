@@ -234,7 +234,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 5. Every `resource:`, an exclusion's too, that names neither a URL nor another scheme, such as `urn:` or `doi:`, names a file or directory that exists, relative to the repository root: the nearest directory holding `.lokf/`, or else the bundle's parent. URLs are never fetched.
 
-6. A commit-shaped `revision`, seven or more lower-case hex characters on any event, names a commit in the history of HEAD that holds the concept's local `resource`. With `--since <commit>` it does not name a commit made after that base: a squash merge or a rebase replaces such a commit, and a `sha256:` digest pins the file instead. A `revision` of any other shape, such as an ETag or a digest, is not checked. The rule needs the full history: outside git it is skipped, and a shallow clone is reported.
+6. A commit-shaped `revision`, seven or more lower-case hex characters on any event, names a commit in the history of HEAD that holds the concept's local `resource`. With `--since <commit>` it does not name a commit made after that base: a squash merge or a rebase replaces such a commit, and a `sha256:` digest pins the file instead. A `revision` of any other shape, such as an ETag or a digest, is not checked. A git blob id, or a version label that is all hex, has a commit's shape and fails: on a file of the repository a pin is a commit or a `sha256:` digest. The rule needs the full history: outside git it is skipped, and a shallow clone is reported.
 
 7. One file per `id`. A sync client's conflict copy or a pasted duplicate passes `lokf validate` and silently merges into the original in the graph.
 

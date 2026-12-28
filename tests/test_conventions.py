@@ -923,6 +923,40 @@ def test_rule_6_reports_a_pin_a_squash_merge_left_behind(tmp_path):
     assert want in out, f"conventions rule 6 passed a pin on a commit the history does not hold: {out}"
 
 
+def test_rule_6_says_what_a_hex_revision_names_when_it_is_no_commit(tmp_path):
+    """A git blob id, a version label of digits and a bare hex ETag each failed as "no such commit, or the path was absent in it", which named neither."""
+    k = tmp_path / "k"
+    git = Git(tmp_path)
+    git.init()
+    write(tmp_path / "docs" / "a.md", "a\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the first source")
+    early = git("rev-parse", "HEAD")
+    write(tmp_path / "docs" / "b.md", "b\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a second source")
+    blob, tree = git("rev-parse", "HEAD:docs/a.md"), git("rev-parse", "HEAD^{tree}")
+    pin = "on a file of the repository a pin is a commit or a sha256: digest"
+    cases = {
+        "blob": (blob, "docs/a.md", f"names a git blob and not a commit - {pin}"),
+        "tree": (tree, "docs/a.md", f"names a git tree and not a commit - {pin}"),
+        "label": ("20261206", "docs/a.md", f"does not hold docs/a.md - git holds no such commit, and {pin}"),
+        "etag": ("9b2cf535f27731c974343645a3985328", "docs/a.md", f"does not hold docs/a.md - git holds no such commit, and {pin}"),
+        "early": (early, "docs/b.md", "does not hold docs/b.md - the path was absent in that commit"),
+    }
+    for name, (revision, resource, _) in cases.items():
+        v6c(k, name, resource, confirmed_with(revision))
+    v6c(k, "held", "docs/a.md", confirmed_with(early))
+    v6c(k, "prefixed", "docs/a.md", confirmed_with(f"gitoid:blob:sha1:{blob}"))
+    git("add", "-A")
+    git("commit", "-q", "-m", "seven concepts")
+    out = bash(CONVENTIONS, k).out
+    for name, (revision, _, why) in cases.items():
+        assert f"k/x/{name}.md: revision {revision} {why}" in out, f"conventions rule 6 did not say what the revision of {name}.md names: {out}"
+    for quiet in ("held.md", "prefixed.md"):
+        assert quiet not in out, f"conventions rule 6 reported {quiet}, whose revision is a commit that holds the file, or carries a prefix: {out}"
+
+
 # Rule 17. Each Added and Deprecation bullet names a concept the bundle holds,
 # by its first link or by starting with a concept's title. Two days of claims
 # are committed after a base: `--since` reads both days, and no base reads
