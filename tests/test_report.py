@@ -190,7 +190,7 @@ def test_the_health_line_counts_each_label_an_edited_concept_under_its_own_and_a
 
 
 LABELS = [
-    "- Confirmed (x/confirmed.md) - confirmed by a person, 2026-01-02, against 3f9c2a1, past its review date (2020-01-01)",
+    "- Confirmed (x/confirmed.md) - confirmed by a person, 2026-01-02, against 3f9c2a1, past its review date (2020-01-01), a source moved since (src/a.md)",
     "- Edited (x/edited.md) - edited since a person last confirmed it (confirmed 2026-01-02T10:00:00Z, edited 2026-01-02T14:00:00Z)",
     "- Auto (x/auto.md) - checked by automation only",
     "- Draft one (x/draft.md) - nobody has checked this yet, still a draft",
@@ -1663,6 +1663,117 @@ def test_a_body_changed_after_a_confirmation_is_on_the_curators_list(stamped):
     assert matches(out, r"^Confirmed by a person, and a source moved after that confirmation: 1$"), out
     assert matches(out, r"^- x/one\.md: its own body \(\d"), out
     assert "confirmed by a person, and a source moved since" in out, out
+    assert report(stamped, "labels").out == "- One (x/one.md) - confirmed by a person, 2026-02-01, a source moved since (its own body)"
+
+
+# ---- a moved source, on the line a reader sees --------------------------------
+LISTED = "Confirmed by a person, and a source moved after that confirmation"
+
+
+def moved_after(out):
+    """The concepts the whole report lists as confirmed by a person with a source that moved since."""
+    rows = out.split(f"\n{LISTED}: ", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
+    return sorted(row[2:].split(": ", 1)[0] for row in rows)
+
+
+def said(out):
+    """The concepts whose line says a source moved."""
+    return sorted(m.group(1) for m in re.finditer(r"^- .* \(([^()]+\.md)\) - .*moved since", out, re.M))
+
+
+def confirmed_with(root, sources):
+    """One concept that ann confirmed, committed with each of its sources. The first is its resource."""
+    kk = root / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for source in sources:
+        write(root / source, "one\n")
+    rest = "".join(f'  - resource: "{source}"\n' for source in sources[1:])
+    write(
+        kk / "x" / "one.md",
+        f'---\ntype: Service\ntitle: One\nresource: "{sources[0]}"\n{"sources:" + chr(10) + rest if rest else ""}{STAMP}'
+        'verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n---\n\nBody.\n',
+    )
+    git = Git(root)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "a concept ann confirmed, and its sources")
+    return git
+
+
+ONE = "- One (x/one.md) - confirmed by a person, 2026-02-01"
+
+
+def test_the_line_of_a_concept_says_a_source_moved_where_the_report_lists_it(moved):
+    """The docent quotes this line under each answer. It once said nothing of a source that moved after the confirmation, which only the report of the curator did."""
+    whole = report(moved).out
+    out = report(moved, "labels").out
+    assert moved_after(whole) == said(out) == said(whole.split(f"\n{LISTED}: ", 1)[0]) == ["x/confirmed.md"], f"the line and the report differ on what moved: {out}\n{whole}"
+    assert has_line(out, LABELS[0]) and has_line(whole, LABELS[0]), out
+    assert out.count("moved since") == 1, f"a concept no person confirmed, or one with no moved source, says a source moved: {out}"
+
+
+def test_each_moved_source_is_counted_and_the_first_is_named(tmp_path):
+    """One that changed in a later commit, one with an edit not yet committed, one that is gone, and the body of the concept."""
+    git = confirmed_with(tmp_path, ["src/a.md", "src/b.md", "src/c.md", "src/d.md"])
+    assert report(tmp_path, "labels").out == ONE, "no source has moved yet"
+    write(tmp_path / "src" / "c.md", "two\n")
+    git("commit", "-q", "-am", "one source moves")
+    assert report(tmp_path, "labels").out == f"{ONE}, a source moved since (src/c.md)"
+    write(tmp_path / "src" / "a.md", "two\n")
+    git("rm", "-q", "src/d.md")
+    git("commit", "-q", "-am", "one more moves, and one goes")
+    write(tmp_path / "src" / "b.md", "two\n")
+    assert report(tmp_path, "labels", "x/one.md").out == f"{ONE}, 4 sources moved since (src/a.md and 3 more)"
+    replace_in(tmp_path / ".lokf" / "knowledge" / "x" / "one.md", "Body.", "Another body.")
+    git("commit", "-q", "-am", "the body changes by hand")
+    out = report(tmp_path, "labels").out
+    assert out == f"{ONE}, 5 sources moved since (src/a.md and 4 more)", out
+    assert moved_after(report(tmp_path).out) == ["x/one.md"]
+
+
+def test_a_moved_source_with_a_bracket_in_its_name_is_counted_and_not_named(tmp_path):
+    """The website finds a concept by the last ` (<path>.md) - ` of its line, so a name with a round bracket would give the label to another concept."""
+    git = confirmed_with(tmp_path, ["src/a (old).md", "src/b.md"])
+    write(tmp_path / "src" / "a (old).md", "two\n")
+    git("commit", "-q", "-am", "the source moves")
+    out = report(tmp_path, "labels").out
+    assert out == f"{ONE}, a source moved since", out
+    write(tmp_path / "src" / "b.md", "two\n")
+    git("commit", "-q", "-am", "a second moves")
+    out = report(tmp_path, "labels").out
+    assert out == f"{ONE}, 2 sources moved since", out
+    found = re.findall(r"^- (.*) \(([^()]+)\.md\) - (.*)$", out, re.M)
+    assert found == [("One", "x/one", "confirmed by a person, 2026-02-01, 2 sources moved since")], "the website reads the line as it reads any other"
+
+
+def test_a_line_says_nothing_of_a_moved_source_where_git_does_not_hold_the_history(tmp_path):
+    """Outside git, and in a shallow clone, nothing can be compared: the line reads as it did, and the report says that nothing was compared."""
+    git = confirmed_with(tmp_path / "full", ["src/a.md"])
+    write(tmp_path / "full" / "src" / "a.md", "two\n")
+    git("commit", "-q", "-am", "the source moves")
+    assert report(tmp_path / "full", "labels").out == f"{ONE}, a source moved since (src/a.md)"
+    run(["git", "clone", "-q", "--depth", "1", (tmp_path / "full").as_uri(), str(tmp_path / "shallow")])
+    assert report(tmp_path / "shallow", "labels").out == ONE
+    shutil.copytree(tmp_path / "full", tmp_path / "bare", ignore=shutil.ignore_patterns(".git"))
+    outside = report(tmp_path / "bare", "labels", env={"GIT_CEILING_DIRECTORIES": str(tmp_path)})
+    assert outside and outside.out == ONE, outside.out
+
+
+def test_the_line_of_a_concept_no_person_confirmed_asks_git_for_no_history(moved):
+    """The docent runs `labels` under each answer, so only a concept that stands confirmed by a person pays for the walk through history."""
+    shim = moved.parent / "logging"
+    real = shutil.which("git")
+    write(shim / "git", f'#!/bin/sh\necho "$*" >> "{shim}/calls"\nexec "{real}" "$@"\n')
+    (shim / "git").chmod(0o755)
+    env = {"PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"}
+
+    def walks(*paths):
+        (shim / "calls").unlink(missing_ok=True)
+        assert report(moved, "labels", *paths, env=env)
+        return sum(" log " in f" {call} " for call in read(shim / "calls").splitlines())
+
+    assert walks("x/auto.md", "x/draft.md", "x/edited.md", "x/retired.md", "x/none.md") == 0, "a concept on another rung started a walk through history"
+    assert walks("x/confirmed.md") > 0 and walks() > 0, "a concept confirmed by a person was not compared"
 
 
 def test_a_linked_bundle_is_read_as_any_other(tmp_path):

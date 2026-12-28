@@ -57,6 +57,12 @@
 #                                at 00:00 in UTC
 #   a reader disputed this       a reader's Disagreement that names the
 #                                concept waits in .lokf/feedback.md
+#   a source moved since         on a concept confirmed by a person, a source
+#                                of it, or its own body, moved after that
+#                                confirmation (`moved` says how). The line
+#                                names the first, and counts the others.
+#                                The line leaves it out where git does not
+#                                hold the whole history of the bundle
 #   retired                      `status: deprecated`; no other label applies,
 #                                and it names the concept that replaced it
 #                                when its superseded_by, or else its
@@ -764,6 +770,9 @@ quotes_load() {
 # One that is a `sha256:` digest is compared with the file as HEAD holds it,
 # so a change in the recording commit is a move too.
 #
+# For the line of a concept, `M l path count first` counts the entries of
+# its `M c` line and names the first source among them.
+#
 # For the work list, a source that a question of the librarian covers is in
 # `M a path list`, one that a closed pull request had before it in a `D`
 # line, and one that git holds no history of in `M u path list`. The
@@ -1173,6 +1182,9 @@ function bymerge(c, h, apart) {
   return ", by a merge"
 }
 function body(c, p) { if ((c, p) in BODY) return BODY[c, p]; need("B\t" c "\t" p); return "same" }
+# One more source that moved after the confirmation of a person: the line of
+# the concept, which a reader sees, counts them and names the first.
+function took(r) { if (which == "c") { cn++; if (cfirst == "") cfirst = r } }
 function first(p, s) { return ((p, s) in FIRST) ? FIRST[p, s] : "" }
 function add(s, e) { return s (s == "" ? "" : ", ") e }
 function quoted(p, r) {
@@ -1269,12 +1281,12 @@ END {
       # A digest that the `revision` gives, of the resource of the concept
       # only: the file moved when HEAD holds other bytes.
       dg = (rv ~ /^sha256:[0-9a-f]+$/) ? substr(rv, 8) : ""
-      out = ""; asked = ""; aside = ""; nohist = ""
+      out = ""; asked = ""; aside = ""; nohist = ""; cn = 0; cfirst = ""
       for (i = 1; i <= m; i++) {
         r = srt[i]; if (!(r in STATE)) continue
         st = STATE[r]; h = HASH[r]; entry = ""
         if (st == "gone") entry = r " (gone)"
-        else if (st == "edited") { if (!dirty) out = add(out, r " (edited, not yet committed" quoted(p, r) ")") }
+        else if (st == "edited") { if (!dirty) { out = add(out, r " (edited, not yet committed" quoted(p, r) ")"); took(r) } }
         else if (st == "clean") {
           # `since` is true when the source changed after the recording
           # commit, and `from` is the commit a move is counted from, which
@@ -1296,7 +1308,7 @@ END {
           path = r; sub(/#.*/, "", path)
           if (asked_since(p, st, h, path)) { asked = add(asked, entry); continue }
         }
-        out = add(out, entry)
+        out = add(out, entry); took(r)
       }
       # The body of the concept, as one more source.
       if (rec != "") {
@@ -1306,13 +1318,14 @@ END {
         if (changed) {
           h = ""; entry = "its own body (edited, not yet committed)"
           if (!dirty) { h = L; entry = "its own body (" LDAY[p] ")" }
-          if (which == "c") out = add(out, entry)
+          if (which == "c") { out = add(out, entry); took("its own body") }
           else if (dec != "" && h != "" && upto(h, dd[1])) aside = add(aside, entry)
           else if (asked_after(p, h)) asked = add(asked, entry)
           else out = add(out, entry)
         }
       }
       if (out != "") print "M\t" which "\t" p "\t" out
+      if (cn > 0) print "M\tl\t" p "\t" cn "\t" cfirst
       if (asked != "") print "M\ta\t" p "\t" asked
       if (aside != "") print "D\tsource\t" p ": " aside "\t" dd[2] "\t" dd[3] "\t1"
       if (nohist != "") print "M\tu\t" p "\t" nohist
@@ -1400,6 +1413,14 @@ function otherstatus(  v) {
 # written out, since an awk without POSIX classes reads [[:cntrl:]] as a set
 # of letters.
 function nameable(p) { return p !~ /[()]/ && p !~ /[\001-\037\177]/ }
+# What the line of a concept says of the sources that moved after a person
+# confirmed it: how many, and the first by name, which is left out when it
+# is not nameable, as a successor is.
+function movedsince(n, first,  s) {
+  s = (n == 1 ? "a source" : n " sources") " moved since"
+  if (first == "" || !nameable(first)) return s
+  return s " (" first (n > 1 ? " and " (n - 1) " more" : "") ")"
+}
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.
@@ -1427,6 +1448,20 @@ health() {  # [<the count of concepts not tied to a signed commit>]
     if ($4 == "draft") { if ($9 > 0) reop++; else drafts++ }
     if (due()) past++ }
   END { printf "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Edited since confirmed: %d · Retired: %d%s\n", confirmed, n, auto, none, drafts, reop, past, was, retired, (unsigned != "" ? " · Not tied to a signed commit: " unsigned : "") }'
+}
+
+# What `labels` needs of `moved`: the `M l` line of each concept that stands
+# confirmed by a person and has a source that moved since. Git is asked only
+# when a concept asked about stands so, and only about those concepts, so the
+# line of any other concept costs what it did.
+moved_for() {  # [<path>...]
+  [ "$tracked" = 1 ] || return 0
+  printf '%s\n' "$all" | awk -F'\t' -v want="$*" "$label_fn"'
+    BEGIN { nw = split(want, w, " "); for (i = 1; i <= nw; i++) pick[w[i]] = 1 }
+    $1 == "C" && (!nw || ($2 in pick)) && rung() == "person" { print $2 }' > "$tmp/picked"
+  [ -s "$tmp/picked" ] || return 0
+  all="$(printf '%s\n' "$all" | awk -F'\t' -v picked="$tmp/picked" 'BEGIN { while ((getline p < picked) > 0) keep[p] = 1 } $2 in keep')"
+  moved | awk -F'\t' '$1 == "M" && $2 == "l"'
 }
 
 # The base_iri of the root index.md, or nothing.
@@ -1564,15 +1599,20 @@ disputed() {
   }' "$root/.lokf/feedback.md"
 }
 
+# The `M l` lines of `times`, which say what moved after a confirmation.
+moved_lines() { printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "l"'; }
+
 labels() {  # [<path>...]
-  { successors; disputed; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v now="$now" -v want="$*" -v dir="$bundle" "$label_fn"'
+  { successors; disputed; moved_lines; printf '%s\n' "$all"; } | awk -F'\t' -v today="$today" -v now="$now" -v want="$*" -v dir="$bundle" "$label_fn"'
   BEGIN { nw = split(want, w, " "); for (i = 1; i <= nw; i++) pick[w[i]] = 1 }
   $1 == "S" { if (!($2 in after)) after[$2] = $3; next }
   $1 == "G" { if (!($2 in disp)) disp[$2] = $3; next }
+  $1 == "M" { mvn[$3] = $4; mvf[$3] = $5; next }
   $1 != "C" { next }
   nw && !($2 in pick) { next }
   { s = label(); if ($4 == "deprecated" && ($2 in after) && after[$2] != $2 && nameable(after[$2])) s = s ", replaced by " after[$2]
     if ($4 != "deprecated" && ($2 in disp)) s = s ", a reader disputed this on " disp[$2]
+    if (($2 in mvn) && rung() == "person") s = s ", " movedsince(mvn[$2], mvf[$2])
     seen[$2] = 1; print "- " $3 " (" $2 ") - " s }
   END { for (i = 1; i <= nw; i++) if (!(w[i] in seen)) print "- " w[i] " - no such concept in this bundle" }'
 }
@@ -2420,7 +2460,7 @@ times=""
 
 case "$cmd" in
   health)   [ $# -eq 0 ] || usage; health ;;
-  labels)   labels "$@" ;;
+  labels)   times="$(moved_for "$@")"; labels "$@" ;;
   questions) [ $# -eq 0 ] || usage; lists questions ;;
   coverage) coverage "$@"; exit $? ;;
   isolated) [ $# -eq 0 ] || usage; ranked isolated ;;

@@ -1657,6 +1657,12 @@ def test_a_label_parts_into_its_rung_and_what_follows_at_the_first_flag_the_repo
         "confirmed by a person, 2026-01-02", "status archived, past its review date (2026-01-01)"]
     assert parts("edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05), a reader disputed this on 2026-02-01") == [
         "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-01-05)", "a reader disputed this on 2026-02-01"]
+    assert parts("confirmed by a person, 2026-01-02, against 3f9c2a1, a source moved since (src/a.md)") == [
+        "confirmed by a person, 2026-01-02, against 3f9c2a1", "a source moved since (src/a.md)"]
+    assert parts("confirmed by a person, 2026-01-02, 3 sources moved since (src/a.md and 2 more)") == [
+        "confirmed by a person, 2026-01-02", "3 sources moved since (src/a.md and 2 more)"]
+    assert parts("confirmed by a person, 2026-01-02, a reader disputed this on 2026-02-01, a source moved since (src/a.md)") == [
+        "confirmed by a person, 2026-01-02", "a reader disputed this on 2026-02-01, a source moved since (src/a.md)"]
     assert read(REPO / "website" / "layouts" / "_partials" / "trust.html") == source, "the site of this repository parts a label as the template does"
 
 

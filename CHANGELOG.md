@@ -19,6 +19,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A mirror file whose page and converted text did not change stays as it is, where a new converter number, or a good run after a failed one, wrote it again with a new `retrieved_at` and so flagged each concept confirmed against it.**
 - **`knowledge-feedback.sh` records an entry once, so a report repeated in the same words takes one of the ten entries the librarian handles in a run and no more.**
 - **Conventions rule 6 says what a hex `revision` names when it is no commit, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
+- **The line `knowledge-report.sh labels` prints for a concept says *a source moved since*, and names the source, when one changed after a person confirmed it, so the docent's footer and the website say what only the curator's report said.**
 
 ## [0.80.0] - 2026-12-27
 
