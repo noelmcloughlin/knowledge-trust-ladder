@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+* **Changed**: portability says every skill but ktl-docent runs the preflight first, and no longer says the gate is the same on every host, as `references/portability.md` lists hosts without it.
 * **Prose**: cut 23 closing phrases that added no fact from 14 concepts. No fact, link, number or frontmatter changed.
 * **Changed**: the three-lines page says the report lists each confirmed concept whose source changed after the confirmation, as `docs/three-lines.md` now does, and its footnote calls the gate's two checks the ones on the bundle. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the young readers page says a page outside the bundle gains one sentence that points to its retelling, as `docs/young-readers.md` now does.
