@@ -41,7 +41,7 @@ The skills repository tests every script and workflow under `templates/` before 
 - **A port.** The gate ported to another forge by the recipe below, or a step rewritten for another shell, is the host's, with its tests.
 - **Another operating system.** The tests run on Linux. The scripts are written for bash 3.2 and POSIX tools, so macOS and Git for Windows are covered by design and not by a run there. Run the preflight and the conventions check once on such a host, and report a difference as an issue on the skills repository.
 
-A test cannot prove that an agent follows a `SKILL.md`. The trust labels, the gate and the curator's verdicts guard against that, and they are the same on every host.
+A test cannot prove that an agent follows a `SKILL.md`. The trust labels, the gate and the curator's verdicts guard against that.
 
 ## The host need not be git, GitHub, or Linux
 
@@ -61,7 +61,7 @@ What has to be rewritten is what talks to GitHub:
 - In the registrar workflow, the `provenance` job reads reviews and commit verification through `gh api`. GitLab exposes the same facts as `GET /projects/:id/merge_requests/:iid/approvals` and `GET /projects/:id/repository/commits/:sha/signature`. Forgejo, which Codeberg runs, and Gitea expose them as the pull request's reviews and the commit's `verification` object.
 - The release workflow uploads the zip with `gh release upload` and records a GitHub attestation. On another forge, attach the zip through that forge's release API, or skip the workflow; the bundle is in git either way.
 
-One difference to carry over: GitHub forbids approving one's own pull request, and GitLab does so only when the project's *Prevent approval by author* setting is on. A port must therefore check that the approver is not the author instead of assuming it. Forgejo Actions, on Codeberg among other hosts, and Gitea Actions run GitHub Actions syntax, so the workflows may run nearly as they are there, with those calls replaced. Where porting the gate is not worth it, the forge-free gate below does not need a forge.
+One difference to carry over: GitHub forbids approving one's own pull request, and GitLab does so only when the project's *Prevent approval by author* setting is on. A port must therefore check that the approver is not the author. Forgejo Actions, on Codeberg among other hosts, and Gitea Actions run GitHub Actions syntax, so the workflows may run nearly as they are there, with those calls replaced. Where porting the gate is not worth it, the forge-free gate below does not need a forge.
 
 ### Not Linux: Windows and PowerShell
 
@@ -95,7 +95,7 @@ Every script needs Python 3.11 or later. Where python3 is older, as RHEL 9's and
 
 ### Synced or shared folders: OneDrive, SharePoint, Drive, Dropbox, iCloud
 
-The sidecar syncs as ordinary files. Microsoft's restricted-name list for OneDrive and SharePoint has nothing against a leading dot, so `.lokf/knowledge` is the same real folder on every machine. OneDrive syncs neither symbolic links nor junctions, so the Step 2 doorway is the one per-machine piece. Recreate it after the first sync (`just lokf-link` from `.lokf/`, or the junction above), or open `.lokf/knowledge` by path. Git, unlike a sync client, carries the link itself.
+The sidecar syncs as ordinary files. Microsoft's restricted-name list for OneDrive and SharePoint has nothing against a leading dot. OneDrive syncs neither symbolic links nor junctions, so the Step 2 doorway is the one per-machine piece. Recreate it after the first sync (`just lokf-link` from `.lokf/`, or the junction above), or open `.lokf/knowledge` by path. Git, unlike a sync client, carries the link itself.
 
 A sync client does three things git does not, and each is caught:
 

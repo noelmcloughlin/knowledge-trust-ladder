@@ -28,7 +28,7 @@ A private repository publishes Pages only on a paid plan. The build still runs o
 
 Two publishers overwrite each other's site, so the preflight's `pages` line warns when it finds one: a workflow that names `deploy-pages`, `upload-pages-artifact`, `gh-pages`, `gh-deploy` or `github-pages-deploy-action`, a `CNAME` file, or an `mkdocs.yml` with a `site_url`. Install the workflow, leave the variable unset, and put the choice to the maintainer:
 
-- **Retire the other publisher** and let this workflow publish the whole site. The knowledge site has a home page built from the README and shows the LinkML schema's `gen-doc` pages itself, so it can be the repository's site. For an mkdocs site, the next section lists the steps.
+- **Retire the other publisher** and let this workflow publish the whole site. The knowledge site has a home page built from the README and shows the LinkML schema's `gen-doc` pages itself. For an mkdocs site, the next section lists the steps.
 - **Keep the other publisher and serve the bundle inside it.** The four files `lokf export` writes are plain files. A MkDocs or Sphinx build can copy them into its own output from a build step, which makes the repository a producer node without this site.
 - **Publish from the `gh-pages` branch under a sub-path**, with an action such as `peaceiris/actions-gh-pages` and a `destination_dir`, and `baseURL` ending in that path. This survives only beside a publisher that does not force-push the branch, and `mkdocs gh-deploy --force` does force-push it.
 
@@ -44,9 +44,9 @@ The file changes go on a branch with the site, for review. The maintainer takes 
 4. **Check the kept addresses**: run `curl -sI` on a schema page's mkdocs address, such as `<site>/elements/<Class>/`, and on a docs page's, such as `<site>/about/`.
 5. **Delete the `gh-pages` branch** last, where origin has one, once the new site answers and nothing publishes to the branch (`git push origin --delete gh-pages`). The preflight's `branch` line says whether origin has it, and `git ls-remote --exit-code --heads origin gh-pages` exits 0 when it does. The Pages API goes on naming the branch after the switch to Actions, which does not show that the branch exists.
 
-The pull request preview is lost: the workflow builds and checks every pull request, and deploys none. Tell the maintainer once. A preview that pushed into `gh-pages` would race the deployment, so the trade is the right one.
+The pull request preview is lost: the workflow builds and checks every pull request, and deploys none. Tell the maintainer once. A preview that pushed into `gh-pages` would race the deployment.
 
-A link to a file mkdocs served beside the pages, such as `schema/<name>.yaml`, goes to the repository at the built commit, as any link to a file that is not a page does.
+A link to a file mkdocs served beside the pages, such as `schema/<name>.yaml`, goes to the repository at the built commit.
 
 An `mkdocs.yml` inside `.linkml/`, the linkml-sidecar's copier project, publishes nothing and does not need retiring.
 
@@ -54,7 +54,7 @@ An `mkdocs.yml` inside `.linkml/`, the linkml-sidecar's copier project, publishe
 
 Step 0 reads `mkdocs.yml` once, by eye, and Step 1 writes what it found into `site.toml`:
 
-- Give each page `nav` names an entry under `[params.redirects]` from its mkdocs address to its file, such as `"about" = "docs/about.md"`, so old links keep working. The schema's pages need none: each answers at `/elements/<Name>/`, where a schema's w3id rules point.
+- Give each page `nav` names an entry under `[params.redirects]` from its mkdocs address to its file, such as `"about" = "docs/about.md"`. The schema's pages need none: each answers at `/elements/<Name>/`, where a schema's w3id rules point.
 - Add each folder `exclude_docs` names to `docsExclude`.
 - Check the Pages address against `site_url`.
 

@@ -1,6 +1,6 @@
 # The same labels as SPARQL (optional)
 
-This page is for people who run `just lokf-serve`. That serves a SPARQL endpoint at `http://127.0.0.1:8000/sparql` with the LOKF prefixes preset, so no `PREFIX` lines are needed. Nothing in the **curator** skill requires these queries: the report is computed from frontmatter. They are here because the questions are natural graph questions once the bundle is projected.
+This page is for people who run `just lokf-serve`. That serves a SPARQL endpoint at `http://127.0.0.1:8000/sparql` with the LOKF prefixes preset. Nothing in the **curator** skill requires these queries: the report is computed from frontmatter. They are here because the questions are natural graph questions once the bundle is projected.
 
 > Written from the LOKF schema's declared slot URIs (`verified` ->
 > `lokf:verified`, its `by`/`at` -> `prov:wasAssociatedWith` /

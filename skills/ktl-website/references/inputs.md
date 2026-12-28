@@ -1,6 +1,6 @@
 # What the site reads from the repository
 
-Every page comes from a file the repository already holds, so a change to the site is a change to that file. This page lists each input and the rule applied to it, so a page that looks wrong can be traced to its source. Nothing is copied into the site's folder before a build: Hugo reads the files where they are, through the mounts in `hugo.toml`. Only `scripts/prepare.sh` runs first, and what it writes into `generated/` is never committed. After Hugo, `scripts/clean-html.py` cleans each page's raw HTML and `scripts/check-links.py` checks its links.
+Every page comes from a file the repository already holds. This page lists each input and the rule applied to it, so a page that looks wrong can be traced to its source. Nothing is copied into the site's folder before a build: Hugo reads the files where they are, through the mounts in `hugo.toml`. Only `scripts/prepare.sh` runs first, and what it writes into `generated/` is never committed. After Hugo, `scripts/clean-html.py` cleans each page's raw HTML and `scripts/check-links.py` checks its links.
 
 A file the repository lacks is passed over without a setting: its mount finds nothing, and the part of the site built from it is not drawn.
 
@@ -50,8 +50,8 @@ A file the repository lacks is passed over without a setting: its mount finds no
 
 ## The specification
 
-- A root `SPEC.md` becomes the page `/spec/`, as written, titled by its first `#` heading and laid out as a docs page is, with the list of its sections and an *Edit this page* link. Its frontmatter is read as data, as the README's is. The navigation lists it as *Specification*, under *Home* in the Guide part. With no `SPEC.md`, none of this is drawn.
-- Its Markdown is served at `/spec.md`, as a docs page's is, and `llms.txt` lists it. A link to `SPEC.md` goes to the page, and a relative link inside the file is resolved from the repository's root, as the README's is.
+- A root `SPEC.md` becomes the page `/spec/`, as written, titled by its first `#` heading and laid out as a docs page is, with the list of its sections and an *Edit this page* link. Its frontmatter is read as data. The navigation lists it as *Specification*, under *Home* in the Guide part. With no `SPEC.md`, none of this is drawn.
+- Its Markdown is served at `/spec.md`, as a docs page's is, and `llms.txt` lists it. A link to `SPEC.md` goes to the page, and a relative link inside the file is resolved from the repository's root.
 
 ## The docs pages
 
@@ -71,9 +71,9 @@ A file the repository lacks is passed over without a setting: its mount finds no
 
 - The schema is the file `site.toml`'s `schema` names, when it is set: a path from the root, or `pkg:<package>/<path>` for a schema inside a Python package, found without importing it in the environment of the uv project `schemaProject` names. Otherwise it is the first `src/<name>/schema/<name>.yaml` whose folder and file share a name, in `site.toml`'s `linkml` folder, at the root, then under `.linkml/`.
 - With none, it is the schema the bundle is written in: the domain vocabulary in `.lokf/schema/catalogue.yaml`, or in `.lokf/schema/domain.yaml`, the name it had before, on a host whose bundle federates others, or else LOKF core, `.lokf/schema/lokf.yaml` or the copy in the `lokf` package that `.lokf/uv.lock` pins. Its overview says so and names LOKF's version, and its elements have no `/elements/<Name>/` address, since their identifiers resolve elsewhere. It describes the bundle and not the repository, so it has no part of the navigation and no button: the bundle's part has one line for it, *Bundle schema*, its pages are in the bundle's colour, and its overview lists its elements.
-- `prepare.sh` runs LinkML's `gen-doc` on it, with the LinkML that `.lokf/uv.lock` already pins, so the site does not add a tool for it. Each class, slot, enumeration and type has `gen-doc`'s own page under `/schema/classes/`, `/schema/slots/`, `/schema/enums/` and `/schema/types/`, its name's case kept: a class has its Mermaid diagram, its slots with the inherited ones, where it is used, its mappings, and its YAML as written and as induced. Imports are read, so a type such as `string` has a page.
-- Each element also answers at `/elements/<Name>/`, whatever its kind, which sends the browser on to its page. That is the address mkdocs gave it and the one a schema's w3id rules point at, so it does not need a setting. `/elements/` itself goes to the overview.
-- The overview shows an entity-relationship diagram of the whole schema, which `gen-erdiagram` writes. When that diagram is too large for Mermaid to draw, the overview shows it without attributes, and when that too is too large, the class hierarchy. The schema file is served beside the pages, with each local file it imports at the same relative path, so the served copy loads as the repository's does.
+- `prepare.sh` runs LinkML's `gen-doc` on it, with the LinkML that `.lokf/uv.lock` already pins. Each class, slot, enumeration and type has `gen-doc`'s own page under `/schema/classes/`, `/schema/slots/`, `/schema/enums/` and `/schema/types/`, its name's case kept: a class has its Mermaid diagram, its slots with the inherited ones, where it is used, its mappings, and its YAML as written and as induced. Imports are read, so a type such as `string` has a page.
+- Each element also answers at `/elements/<Name>/`, whatever its kind, which sends the browser on to its page. That is the address mkdocs gave it and the one a schema's w3id rules point at. `/elements/` itself goes to the overview.
+- The overview shows an entity-relationship diagram of the whole schema, which `gen-erdiagram` writes. When that diagram is too large for Mermaid to draw, the overview shows it without attributes, and when that too is too large, the class hierarchy. The schema file is served beside the pages, with each local file it imports at the same relative path.
 - `gen-doc` writes for mkdocs, so its frontmatter and search wrapper are removed and each `<details>` is given the blank lines that make its YAML a code block.
 - Search covers the schema's overview, classes and enumerations, and leaves its slots and types out.
 

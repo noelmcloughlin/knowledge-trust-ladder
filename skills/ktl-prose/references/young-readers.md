@@ -134,7 +134,7 @@ In the band for 13 to 18, a sentence may carry one subordinate clause, an idea m
 - **Its frontmatter** has the adult concept's `type`, `genre`, `about` and `resource`. Its `title` names the band, as in "The pen, for readers aged 13 to 18", and its `description` says who it is for and what it retells. `derivedFrom` names the adult concept's `id`, a `sources` entry gives the adult concept's own path as its `resource`, and `tags` carries the band, such as `audience-13-18`.
 - **Its body** opens with the sentence in rule 1, and links the adult concept as a wikilink: "It retells [[the-pen]] in shorter words."
 
-The `sources` entry matters. It puts the retelling on the librarian's work list whenever the adult concept changes, so the two cannot drift apart unseen.
+The `sources` entry matters. It puts the retelling on the librarian's work list whenever the adult concept changes.
 
 ktl-prose then treats the retelling as any concept the librarian wrote: Step 1 lists it, and it is held to its band's limits. A **curator**, an adult with a forge login, confirms it against the adult concept, and asks whether the adult concept supports every sentence. Retell a concept a person has confirmed where you can: the retelling reads its body and spends nothing of its confirmation.
 
@@ -153,7 +153,7 @@ Two rules join the thirteen, because a dyslexic reader meets crowded text as a b
 - Use bold for emphasis and for a term where it first appears, never italics or underlining.
 - Do not use capitals in running text. A rewording never changes an RFC 2119 keyword, so a keyword in capitals stays.
 
-Never add HTML or CSS to set a font, a size, spacing or a colour. Those belong to the renderer and to the reader's own settings. Studies find that the shape of the letters does not help ([Azzarello et al. 2026](https://doi.org/10.1007/s11881-026-00389-8)), while wider spacing can ([Zorzi et al. 2012](https://doi.org/10.1073/pnas.1205566109)), and spacing is the reader's to set.
+Never add HTML or CSS to set a font, a size, spacing or a colour. Those belong to the renderer and to the reader's own settings. Studies find that the shape of the letters does not help ([Azzarello et al. 2026](https://doi.org/10.1007/s11881-026-00389-8)), while wider spacing can ([Zorzi et al. 2012](https://doi.org/10.1073/pnas.1205566109)).
 
 ## The hand-off for a retelling
 

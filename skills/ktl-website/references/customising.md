@@ -23,13 +23,13 @@ The site finds what it shows, so `site.toml` is short: four values every site ne
 | `params.browse`, `params.browseBuild` | a folder of SQLite databases, from the repository's root, to serve under `browse/` in place of `data/`, each with a page that shows its tables in the reader's browser, and the command that writes the folder when it has no database; `browse = "none"` serves no data | the databases in `data/`, a database of the files of each folder of `data/`, and one of the schema's examples in `tests/data` |
 | `params.exhibit` | the card of the exhibit the home page leads with, by its path from the repository's root, when there is more than one `exhibit.json`; `exhibit = "none"` leaves the exhibit out | the one `exhibit.json` the repository holds |
 
-With `docsGroups`, the build stops when a group names a page that is not there or a page is in none of the groups, so a new page cannot go missing from the navigation. A retelling is not in a group: the page it retells offers it.
+With `docsGroups`, the build stops when a group names a page that is not there or a page is in none of the groups. A retelling is not in a group: the page it retells offers it.
 
 A redirect whose file has no page stops the build.
 
 Step 1 writes each of its four values into `site.toml` as an escaped TOML string, and into the README as it is. It writes neither file when a value holds a line break or a character that does not print: a value from the bundle or the README may be a model's text, and a second line could set `browseBuild`, whose command the build runs.
 
-`scripts/prepare.sh` reads `site.toml` through a TOML parser, as Hugo does, so both read the same values. The build stops when the file is not TOML, when it writes a key twice or in two cases, and when a value `prepare.sh` reads is not a string on one line.
+`scripts/prepare.sh` reads `site.toml` through a TOML parser, as Hugo does. The build stops when the file is not TOML, when it writes a key twice or in two cases, and when a value `prepare.sh` reads is not a string on one line.
 
 ## What has no value
 

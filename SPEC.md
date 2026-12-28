@@ -66,7 +66,7 @@ Only these four rules move a concept on the ladder:
 
 4. **A retirement takes it off.** A retired concept does not stand on a rung or carry any other label.
 
-A program does not store a rung or a label. It computes each one from the records on every read, as section 8 says, so a label always agrees with the records behind it.
+A program does not store a rung or a label. It computes each one from the records on every read, as section 8 says.
 
 ## 4. The sidecar's files
 
@@ -343,7 +343,7 @@ A program reports the labels below. It computes each one on every read and does 
 | Doesn't fit the known vocabulary | a `type` that is neither one of LOKF's core classes nor a class of the host's domain vocabulary; or a `status` other than `draft`, `stable` and `deprecated` | `type`, `status` | `@type` |
 | Not tied to a signed commit | a `human:` `verified` event whose introducing commit has no signature, or that no commit git holds added. The signature's presence is read, not its validity | `verified` + git history | - |
 
-Every concept is counted under exactly one of *confirmed by a person*, *edited since a person last confirmed it*, *checked by automation only*, *nobody has checked this yet* and *retired*, so those five add up to the number of concepts. The other labels overlap them: a concept can be confirmed by a person and past its review date. A retired concept does not carry any other label.
+Every concept is counted under exactly one of *confirmed by a person*, *edited since a person last confirmed it*, *checked by automation only*, *nobody has checked this yet* and *retired*. The other labels overlap them: a concept can be confirmed by a person and past its review date. A retired concept does not carry any other label.
 
 The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. A `verified` event counts when its `by` is an actor (section 5.1) and its `at` reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current, and none counts as a person's, so the concept reads *nobody has checked this yet*. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
 
