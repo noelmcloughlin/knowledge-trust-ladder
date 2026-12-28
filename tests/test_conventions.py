@@ -923,6 +923,40 @@ def test_rule_6_reports_a_pin_a_squash_merge_left_behind(tmp_path):
     assert want in out, f"conventions rule 6 passed a pin on a commit the history does not hold: {out}"
 
 
+def test_rule_6_says_what_a_hex_revision_names_when_it_is_no_commit(tmp_path):
+    """A git blob id, a version label of digits and a bare hex ETag each failed as "no such commit, or the path was absent in it", which named neither."""
+    k = tmp_path / "k"
+    git = Git(tmp_path)
+    git.init()
+    write(tmp_path / "docs" / "a.md", "a\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the first source")
+    early = git("rev-parse", "HEAD")
+    write(tmp_path / "docs" / "b.md", "b\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a second source")
+    blob, tree = git("rev-parse", "HEAD:docs/a.md"), git("rev-parse", "HEAD^{tree}")
+    pin = "on a file of the repository a pin is a commit or a sha256: digest"
+    cases = {
+        "blob": (blob, "docs/a.md", f"names a git blob and not a commit - {pin}"),
+        "tree": (tree, "docs/a.md", f"names a git tree and not a commit - {pin}"),
+        "label": ("20261206", "docs/a.md", f"does not hold docs/a.md - git does not hold a commit with that id, and {pin}"),
+        "etag": ("9b2cf535f27731c974343645a3985328", "docs/a.md", f"does not hold docs/a.md - git does not hold a commit with that id, and {pin}"),
+        "early": (early, "docs/b.md", "does not hold docs/b.md - the path was absent in that commit"),
+    }
+    for name, (revision, resource, _) in cases.items():
+        v6c(k, name, resource, confirmed_with(revision))
+    v6c(k, "held", "docs/a.md", confirmed_with(early))
+    v6c(k, "prefixed", "docs/a.md", confirmed_with(f"gitoid:blob:sha1:{blob}"))
+    git("add", "-A")
+    git("commit", "-q", "-m", "seven concepts")
+    out = bash(CONVENTIONS, k).out
+    for name, (revision, _, why) in cases.items():
+        assert f"k/x/{name}.md: revision {revision} {why}" in out, f"conventions rule 6 did not say what the revision of {name}.md names: {out}"
+    for quiet in ("held.md", "prefixed.md"):
+        assert quiet not in out, f"conventions rule 6 reported {quiet}, whose revision is a commit that holds the file, or carries a prefix: {out}"
+
+
 # Rule 17. Each Added and Deprecation bullet names a concept the bundle holds,
 # by its first link or by starting with a concept's title. Two days of claims
 # are committed after a base: `--since` reads both days, and no base reads
@@ -1384,6 +1418,31 @@ def test_rule_13_still_passes_the_text_the_person_saw(confirmed_repo):
     git("commit", "-q", "-m", "another concept", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
     result = bash(CONVENTIONS, k, "--since", base)
     assert result, result.out
+
+
+def test_rule_13_leaves_out_the_usage_signals_and_keeps_the_date_of_a_source(tmp_path):
+    """A pipeline counts how often a source is used, and that count is not a claim. The date a source last changed is one: a person confirmed the concept against that state of it."""
+    git = Git(tmp_path)
+    git.init()
+
+    def signals(count, upto, modified):
+        return (
+            f'usage_window:\n  from: "2026-08-01T00:00:00Z"\n  to: "{upto}"\n'
+            f'sources:\n  - resource: https://example.invalid/src/doc\n    usage_count: {count}\n    last_modified: "{modified}"\n'
+        )
+
+    k = bundle_of(tmp_path, {"a.md": confirmed_by_ada("a", "What ada read.", more=signals(10, "2026-09-01T00:00:00Z", "2026-01-01T00:00:00Z"))})
+    git("add", "-A")
+    git("commit", "-q", "-m", "ada confirms", env={"GIT_COMMITTER_DATE": "2026-09-17T00:00:00Z"})
+    base = git("rev-parse", "HEAD").strip()
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=signals(99, "2026-10-01T00:00:00Z", "2026-01-01T00:00:00Z")))
+    git("commit", "-q", "-am", "the usage signals move", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result, f"a usage count or a usage window ended a confirmation: {result.out}"
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=signals(99, "2026-10-01T00:00:00Z", "2026-02-01T00:00:00Z")))
+    git("commit", "-q", "-am", "the date of the source moves", env={"GIT_COMMITTER_DATE": "2026-09-19T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result.rc == 1 and "a.md: changed since human:ada confirmed it" in result.out, result.out
 
 
 def test_rule_14_passes_a_confirmed_concept_that_is_renamed(confirmed_repo):

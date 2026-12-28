@@ -14,6 +14,7 @@ script has to earn that trust:
 - a concept named only on a Disagreement, only in the bundle's own spelling,
   and only one the bundle holds;
 - not a word of what is already in the file on its own output;
+- an entry that already waits recorded once, whoever it is for;
 - a refusal that leaves the file exactly as it was;
 - a bundle told apart from no bundle, a read-only one, and one another run holds;
 - no write and no read through a symbolic link the repository holds, at the
@@ -237,6 +238,43 @@ def test_refuses_a_bad_concept_for_its_own_reason(with_concept, args, why):
     assert not result, f"knowledge-feedback.sh accepted {' '.join(args)}: {result.out}"
     assert why in result.out and read(with_concept / ".lokf" / "feedback.md") == before, (
         f"knowledge-feedback.sh refused {' '.join(args)} for the wrong reason or changed the file: {result.out}"
+    )
+
+
+ALREADY = re.compile(r"^already recorded: (Miss|Disagreement) in \.lokf/feedback\.md, so nothing was added \((\d+) waiting for the librarian\)$")
+
+
+def test_an_entry_that_already_waits_is_recorded_once(with_concept):
+    """The same Disagreement recorded twice was two entries, and the librarian handles ten entries a run."""
+    file = with_concept / ".lokf" / "feedback.md"
+    disputed = ("--concept", "x/one.md", "Disagreement", "one is disputed SENTINEL")
+    feedback(with_concept, "Miss", "another gap")
+    feedback(with_concept, *disputed)
+    before = read(file)
+    for who in ((), ("--for", "ada-lovelace")):
+        again = feedback(with_concept, *who, *disputed)
+        match = ALREADY.match(again.out.strip())
+        assert again.rc == 0 and match and match.groups() == ("Disagreement", "2") and "SENTINEL" not in again.out and read(file) == before, (
+            f"knowledge-feedback.sh recorded an entry that already waits, or said so in other words: {again.out}"
+        )
+    leftover = sorted(p.name for p in (with_concept / ".lokf").iterdir() if p.name not in ("feedback.md", "knowledge"))
+    assert not leftover, f"knowledge-feedback.sh left something beside feedback.md: {leftover}"
+    # Another kind, another concept or another word is another entry.
+    for other in (("Disagreement", "one is disputed SENTINEL"), ("Miss", "one is disputed SENTINEL"),
+                  ("--concept", "x/one.md", "Disagreement", "one is disputed SENTINEL too"), ("--concept", "x/one.md", "Disagreement", "one is disputed")):
+        result = feedback(with_concept, *other)
+        assert result and RECORDED.match(result.out), f"knowledge-feedback.sh took {' '.join(other)} for an entry that already waits: {result.out}"
+    assert len(entries(with_concept)) == 6, f"knowledge-feedback.sh holds other entries than the six recorded: {entries(with_concept)}"
+
+
+def test_an_entry_that_waits_under_an_earlier_day_is_not_recorded_again(fb):
+    """The day an entry was recorded does not matter while it waits, nor does a file with Windows line endings."""
+    file = fb / ".lokf" / "feedback.md"
+    file.write_bytes(b"# Reader feedback for the librarian\r\n\r\n## 2026-01-02\r\n\r\n- **Miss** - an old gap - docent, for human:ada-lovelace\r\n")
+    before = file.read_bytes()
+    result = feedback(fb, "Miss", "an old gap")
+    assert result and ALREADY.match(result.out.strip()) and file.read_bytes() == before, (
+        f"knowledge-feedback.sh recorded again an entry that waits under an earlier day: {result.out}"
     )
 
 

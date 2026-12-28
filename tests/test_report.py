@@ -11,15 +11,16 @@ This was checks 20 and 20a in scripts/validate-repository.sh:
 - events written as a block list, a flow sequence or a bare mapping;
 - an open question read only under its real heading.
 
-A source has moved when history, not a clock, puts its last commit after the
+A source has moved when the newest commit holds other content for it than the
 one that recorded the event, or when it carries an uncommitted edit; one
-changed in the same commit has not. No reader's words leave the script,
-except inside the one prompt the retrieval test builds. The script scores the
-reply by program: against what the ledger expects and never against a line of
-the reply, and without a question whose concept has left the bundle. `changes`
-says what a change does to each confirmed concept's label. `quiet` and the
-work list set a moved source aside once the librarian's own question covers
-it, and set aside what a person declined by closing the workflow's pull
+changed in the same commit has not, and one a merge commit changed since has.
+History names the two commits, and no clock does. No reader's words leave the
+script, except inside the one prompt the retrieval test builds. The script
+scores the reply by program: against what the ledger expects and never against
+a line of the reply, and without a question whose concept has left the bundle.
+`changes` says what a change does to each confirmed concept's label. `quiet`
+and the work list set a moved source aside once the librarian's own question
+covers it, and set aside what a person declined by closing the workflow's pull
 request, until it changes again.
 
 The whole report also ranks the curator's queue (check 20a):
@@ -189,7 +190,7 @@ def test_the_health_line_counts_each_label_an_edited_concept_under_its_own_and_a
 
 
 LABELS = [
-    "- Confirmed (x/confirmed.md) - confirmed by a person, 2026-01-02, against 3f9c2a1, past its review date (2020-01-01)",
+    "- Confirmed (x/confirmed.md) - confirmed by a person, 2026-01-02, against 3f9c2a1, past its review date (2020-01-01), a source moved since (src/a.md)",
     "- Edited (x/edited.md) - edited since a person last confirmed it (confirmed 2026-01-02T10:00:00Z, edited 2026-01-02T14:00:00Z)",
     "- Auto (x/auto.md) - checked by automation only",
     "- Draft one (x/draft.md) - nobody has checked this yet, still a draft",
@@ -236,11 +237,11 @@ def test_the_work_list(moved, want):
     assert want in out, f"report script's work list lacks '{want}': {out}"
 
 
-def test_the_work_list_leaves_out_an_unmoved_source_a_url_and_a_fenced_example(moved):
+def test_the_work_list_leaves_out_an_unmoved_source_and_a_fenced_example_and_names_a_url_apart(moved):
     out = report(moved, "worklist").out
-    assert not re.search(r"src/c\.md|never-fetched|example in a fence", out), (
-        f"report script's work list names an unmoved source, a URL or a fenced example: {out}"
-    )
+    assert not re.search(r"src/c\.md|example in a fence", out), f"report script's work list names an unmoved source or a fenced example: {out}"
+    assert out.count("never-fetched") == 1 and has_line(out, "- x/confirmed.md: https://example.invalid/never-fetched"), f"a URL is named once, as a source that is not compared: {out}"
+    assert has_line(out, f"{NOT_FILES}: 1"), out
 
 
 def test_the_work_list_is_paths_and_dates_with_nobodys_words_in_it(moved):
@@ -1662,6 +1663,121 @@ def test_a_body_changed_after_a_confirmation_is_on_the_curators_list(stamped):
     assert matches(out, r"^Confirmed by a person, and a source moved after that confirmation: 1$"), out
     assert matches(out, r"^- x/one\.md: its own body \(\d"), out
     assert "confirmed by a person, and a source moved since" in out, out
+    assert report(stamped, "labels").out == "- One (x/one.md) - confirmed by a person, 2026-02-01, a source moved since (its own body)"
+
+
+# ---- a moved source, on the line a reader sees --------------------------------
+LISTED = "Confirmed by a person, and a source moved after that confirmation"
+
+
+def moved_after(out):
+    """The concepts the whole report lists as confirmed by a person with a source that moved since."""
+    rows = []
+    for row in out.split(f"\n{LISTED}: ", 1)[1].splitlines()[1:]:
+        if not row.startswith("- "):
+            break
+        rows.append(row[2:].split(": ", 1)[0])
+    return sorted(rows)
+
+
+def said(out):
+    """The concepts whose line says a source moved."""
+    return sorted(m.group(1) for m in re.finditer(r"^- .* \(([^()]+\.md)\) - .*moved since", out, re.M))
+
+
+def confirmed_with(root, sources):
+    """One concept that ann confirmed, committed with each of its sources. The first is its resource."""
+    kk = root / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for source in sources:
+        write(root / source, "one\n")
+    rest = "".join(f'  - resource: "{source}"\n' for source in sources[1:])
+    write(
+        kk / "x" / "one.md",
+        f'---\ntype: Service\ntitle: One\nresource: "{sources[0]}"\n{"sources:" + chr(10) + rest if rest else ""}{STAMP}'
+        'verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n---\n\nBody.\n',
+    )
+    git = Git(root)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "a concept ann confirmed, and its sources")
+    return git
+
+
+ONE = "- One (x/one.md) - confirmed by a person, 2026-02-01"
+
+
+def test_the_line_of_a_concept_says_a_source_moved_where_the_report_lists_it(moved):
+    """The docent quotes this line under each answer. It once said nothing of a source that moved after the confirmation, which only the report of the curator did."""
+    whole = report(moved).out
+    out = report(moved, "labels").out
+    assert moved_after(whole) == said(out) == said(whole.split(f"\n{LISTED}: ", 1)[0]) == ["x/confirmed.md"], f"the line and the report differ on what moved: {out}\n{whole}"
+    assert has_line(out, LABELS[0]) and has_line(whole, LABELS[0]), out
+    assert out.count("moved since") == 1, f"a concept no person confirmed, or one with no moved source, says a source moved: {out}"
+
+
+def test_each_moved_source_is_counted_and_the_first_is_named(tmp_path):
+    """One that changed in a later commit, one with an edit not yet committed, one that is gone, and the body of the concept."""
+    git = confirmed_with(tmp_path, ["src/a.md", "src/b.md", "src/c.md", "src/d.md"])
+    assert report(tmp_path, "labels").out == ONE, "no source has moved yet"
+    write(tmp_path / "src" / "c.md", "two\n")
+    git("commit", "-q", "-am", "one source moves")
+    assert report(tmp_path, "labels").out == f"{ONE}, a source moved since (src/c.md)"
+    write(tmp_path / "src" / "a.md", "two\n")
+    git("rm", "-q", "src/d.md")
+    git("commit", "-q", "-am", "one more moves, and one goes")
+    write(tmp_path / "src" / "b.md", "two\n")
+    assert report(tmp_path, "labels", "x/one.md").out == f"{ONE}, 4 sources moved since (src/a.md and 3 more)"
+    replace_in(tmp_path / ".lokf" / "knowledge" / "x" / "one.md", "Body.", "Another body.")
+    git("commit", "-q", "-am", "the body changes by hand")
+    out = report(tmp_path, "labels").out
+    assert out == f"{ONE}, 5 sources moved since (src/a.md and 4 more)", out
+    assert moved_after(report(tmp_path).out) == ["x/one.md"]
+
+
+def test_a_moved_source_with_a_bracket_in_its_name_is_counted_and_not_named(tmp_path):
+    """The website finds a concept by the last ` (<path>.md) - ` of its line, so a name with a round bracket would give the label to another concept."""
+    git = confirmed_with(tmp_path, ["src/a (old).md", "src/b.md"])
+    write(tmp_path / "src" / "a (old).md", "two\n")
+    git("commit", "-q", "-am", "the source moves")
+    out = report(tmp_path, "labels").out
+    assert out == f"{ONE}, a source moved since", out
+    write(tmp_path / "src" / "b.md", "two\n")
+    git("commit", "-q", "-am", "a second moves")
+    out = report(tmp_path, "labels").out
+    assert out == f"{ONE}, 2 sources moved since", out
+    found = re.findall(r"^- (.*) \(([^()]+)\.md\) - (.*)$", out, re.M)
+    assert found == [("One", "x/one", "confirmed by a person, 2026-02-01, 2 sources moved since")], "the website reads the line as it reads any other"
+
+
+def test_a_line_says_nothing_of_a_moved_source_where_git_does_not_hold_the_history(tmp_path):
+    """Outside git, and in a shallow clone, nothing can be compared: the line reads as it did, and the report says that nothing was compared."""
+    git = confirmed_with(tmp_path / "full", ["src/a.md"])
+    write(tmp_path / "full" / "src" / "a.md", "two\n")
+    git("commit", "-q", "-am", "the source moves")
+    assert report(tmp_path / "full", "labels").out == f"{ONE}, a source moved since (src/a.md)"
+    run(["git", "clone", "-q", "--depth", "1", (tmp_path / "full").as_uri(), str(tmp_path / "shallow")])
+    assert report(tmp_path / "shallow", "labels").out == ONE
+    shutil.copytree(tmp_path / "full", tmp_path / "bare", ignore=shutil.ignore_patterns(".git"))
+    outside = report(tmp_path / "bare", "labels", env={"GIT_CEILING_DIRECTORIES": str(tmp_path)})
+    assert outside and outside.out == ONE, outside.out
+
+
+def test_the_line_of_a_concept_no_person_confirmed_asks_git_for_no_history(moved):
+    """The docent runs `labels` under each answer, so only a concept that stands confirmed by a person pays for the walk through history."""
+    shim = moved.parent / "logging"
+    real = shutil.which("git")
+    write(shim / "git", f'#!/bin/sh\necho "$*" >> "{shim}/calls"\nexec "{real}" "$@"\n')
+    (shim / "git").chmod(0o755)
+    env = {"PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"}
+
+    def walks(*paths):
+        (shim / "calls").unlink(missing_ok=True)
+        assert report(moved, "labels", *paths, env=env)
+        return sum(" log " in f" {call} " for call in read(shim / "calls").splitlines())
+
+    assert walks("x/auto.md", "x/draft.md", "x/edited.md", "x/retired.md", "x/none.md") == 0, "a concept on another rung started a walk through history"
+    assert walks("x/confirmed.md") > 0 and walks() > 0, "a concept confirmed by a person was not compared"
 
 
 def test_a_linked_bundle_is_read_as_any_other(tmp_path):
@@ -3021,6 +3137,127 @@ def test_without_a_revision_this_history_holds_the_recording_commit_decides(tmp_
     assert has_line(out, "Sources that moved since the concept was derived or last checked: none"), out
 
 
+def branched(tmp_path, revision="none", sources="  - resource: docs/b.md\n", change="docs/a.md"):
+    """A file changes on a branch that left the default branch before a person confirmed the concept there, and a merge commit brings the change in afterwards."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "the limit is 600\n")
+    write(tmp_path / "docs" / "b.md", "one\n")
+    write(tmp_path / "notes.md", "one\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    pin = git("rev-parse", "HEAD")
+    git("checkout", "-q", "-b", "side")
+    write(tmp_path / change, "the limit is 100\n")
+    git("commit", "-q", "-am", "the branch changes a file")
+    git("checkout", "-q", "main")
+    rev = {"none": "", "commit": f'\n    revision: "{pin}"', "digest": f'\n    revision: "sha256:{hashlib.sha256(b"the limit is 600" + bytes([10])).hexdigest()}"'}[revision]
+    write(
+        kk / "t" / "a.md",
+        f'---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n{sources}generated:\n  by: process:ktl-librarian\n  at: "2026-11-01T00:00:00Z"\n'
+        f'verified:\n  - by: human:ada\n    at: "2026-11-02T00:00:00Z"{rev}\n---\n\nSays what docs/a.md says.\n',
+    )
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person confirms the concept on the default branch")
+    git("merge", "-q", "--no-ff", "-m", "merge the branch", "side")
+    return git
+
+
+BY_A_MERGE = r"^- t/a\.md: docs/a\.md \(\d{4}-\d\d-\d\d, by a merge\)$"
+
+
+@pytest.mark.parametrize("revision", ["none", "commit", "digest"])
+def test_a_change_that_a_merge_commit_brings_in_after_the_confirmation_has_moved(tmp_path, revision):
+    """The last commit of the source is on the branch, so it does not come after the commit that recorded the confirmation, and the order of the two once read as no move."""
+    branched(tmp_path, revision)
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: 1") and matches(out, BY_A_MERGE), f"a change merged after the confirmation did not move: {out}"
+    assert "confirmed by a person, and a source moved since" in out, f"the queue left out a concept whose source a merge changed: {out}"
+    assert "docs/b.md (" not in out, f"a source that no commit changed moved: {out}"
+    assert matches(report(tmp_path, "worklist").out, BY_A_MERGE) and report(tmp_path, "quiet").rc == 1
+
+
+def test_a_merge_that_leaves_the_sources_alone_moves_none(tmp_path):
+    branched(tmp_path, change="notes.md")
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: none"), out
+    assert report(tmp_path, "quiet").rc == 0, report(tmp_path, "quiet").out
+
+
+def test_a_folder_and_the_root_move_with_a_file_that_a_merge_brings_in(tmp_path):
+    branched(tmp_path, sources="  - resource: docs\n  - resource: .\n")
+    out = report(tmp_path).out
+    assert matches(out, r"^- t/a\.md: \. \(\d{4}-\d\d-\d\d, by a merge\), docs \(\d{4}-\d\d-\d\d, by a merge\), docs/a\.md \(\d{4}-\d\d-\d\d, by a merge\)$"), out
+
+
+def test_a_confirmation_on_a_branch_does_not_cover_a_change_made_beside_it(tmp_path):
+    """The person confirmed on a branch that did not hold the change, and the merge joined the two."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "the limit is 600\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    git("checkout", "-q", "-b", "curation")
+    write(kk / "t" / "a.md", '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nverified:\n  - by: human:ada\n    at: "2026-11-02T00:00:00Z"\n---\n\nSays what docs/a.md says.\n')
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person confirms the concept on a branch")
+    git("checkout", "-q", "main")
+    write(tmp_path / "docs" / "a.md", "the limit is 100\n")
+    git("commit", "-q", "-am", "the default branch changes the source")
+    git("merge", "-q", "--no-ff", "-m", "merge the curation", "curation")
+    assert matches(report(tmp_path).out, BY_A_MERGE), report(tmp_path).out
+
+
+def test_a_source_that_holds_again_what_the_event_saw_has_not_moved(tmp_path):
+    """Content is compared, so a change and its revert leave the confirmation standing on the text the person saw."""
+    git = branched(tmp_path, change="notes.md")
+    write(tmp_path / "docs" / "a.md", "the limit is 100\n")
+    git("commit", "-q", "-am", "the source changes")
+    assert matches(report(tmp_path).out, MOVED_A), report(tmp_path).out
+    write(tmp_path / "docs" / "a.md", "the limit is 600\n")
+    git("commit", "-q", "-am", "the source changes back")
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: none"), out
+
+
+def test_a_resource_changed_while_the_pull_request_waited_and_in_it_has_moved(tmp_path):
+    """The squash merge is the last commit of the resource, and only its own change is what the event saw."""
+    waited(tmp_path, "base")
+    git = Git(tmp_path)
+    git("reset", "-q", "--soft", "HEAD~1")
+    append(tmp_path / "docs" / "a.md", "three, in the pull request\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged, with a change to its resource")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, r"^- t/a\.md: docs/a\.md \(\d{4}-\d\d-\d\d\)$"), f"a resource changed before the squash merge, and in it, did not move: {out}"
+
+
+def test_a_revision_that_names_a_later_commit_than_the_recording_one_decides(tmp_path):
+    """The pen's `repin` writes such a pin: the resource is as that commit holds it, whatever changed before."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "one\n")
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-11-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\n{stamp}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the concept")
+    append(tmp_path / "docs" / "a.md", "two\n")
+    git("commit", "-q", "-am", "the resource changes")
+    assert matches(report(tmp_path, "worklist").out, MOVED_A)
+    replace_in(kk / "t" / "a.md", '"2026-11-01T00:00:00Z"\n', f'"2026-11-01T00:00:00Z"\n  revision: {git("rev-parse", "HEAD")}\n')
+    git("commit", "-q", "-am", "the pin moves to the commit that was read")
+    assert has_line(report(tmp_path, "worklist").out, "Sources that moved since the concept was derived or last checked: none"), report(tmp_path, "worklist").out
+    append(tmp_path / "docs" / "a.md", "three\n")
+    git("commit", "-q", "-am", "the resource changes again")
+    assert matches(report(tmp_path, "worklist").out, MOVED_A), report(tmp_path, "worklist").out
+
+
 def digest_pinned(tmp_path, shown, merged):
     """A pull request changes a source, a person confirms its concept with a digest of the file as shown, and the squash merge holds the file as merged."""
     git = Git(tmp_path)
@@ -3107,6 +3344,96 @@ def test_a_source_git_holds_no_history_of_is_named_and_makes_no_run_busy(tmp_pat
     ), f"the work list did not name a source git holds no history of: {out}"
     quiet = report(tmp_path, "quiet")
     assert quiet.rc == 0, f"a source git holds no history of made a run busy: {quiet.out}"
+
+
+def test_a_revision_pins_the_first_source_of_a_concept_with_no_resource_of_its_own(tmp_path):
+    """An event carries one `revision`, and it pins one source. A change that the recording commit makes is a move for the pinned source alone, since a digest names what the person was shown."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "src" / f"{name}.md", "one\n")
+    head = "---\ntype: GlossaryTerm\ntitle: One\nsources:\n  - resource: src/a.md\n  - resource: src/b.md\n" + 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    write(kk / "t" / "one.md", head + "---\n")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "the concept and its two sources")
+    shown = hashlib.sha256(b"one\n").hexdigest()
+    write(kk / "t" / "one.md", head + f'verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n    revision: "sha256:{shown}"\n---\n')
+    for name in ("a", "b"):
+        write(tmp_path / "src" / f"{name}.md", "two\n")
+    git("commit", "-q", "-am", "ann confirms, and the same commit changes both sources")
+    out = report(tmp_path).out
+    assert has_line(out, "Confirmed by a person, and a source moved after that confirmation: 1") and matches(out, r"^- t/one\.md: src/a\.md \(\d{4}-\d\d-\d\d\)$"), f"the first source is not the one the revision pins: {out}"
+    assert "src/b.md (" not in out, f"a second source was read as pinned: {out}"
+
+
+def test_a_sidecar_in_a_folder_that_names_the_top_of_the_work_tree_still_compares_its_other_sources(tmp_path):
+    """The top has an empty path from the top. Git refused it, the one walk through history failed, and every source of the bundle read as one git holds no history of."""
+    app = tmp_path / "app"
+    kk = app / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(app / "src" / "a.md", "one\n")
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"---\ntype: GlossaryTerm\ntitle: A\nresource: src/a.md\n{stamp}---\n")
+    write(kk / "t" / "top.md", f"---\ntype: GlossaryTerm\ntitle: Top\nresource: ..\n{stamp}---\n")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "one")
+    write(app / "src" / "a.md", "two\n")
+    git("commit", "-q", "-am", "the source moves")
+    out = report(app, "worklist").out
+    assert has_line(out, "Sources that moved since the concept was derived or last checked: 1") and matches(out, r"^- t/a\.md: src/a\.md \(\d{4}-\d\d-\d\d\)$"), f"a source was not compared: {out}"
+    assert has_line(out, "Sources git holds no history of, so not compared (an ignored file, or one inside a submodule): 1") and has_line(out, "- t/top.md: .."), out
+
+
+NOT_FILES = "Sources that are not files of this repository, so not compared (a web address, an absolute path or an identifier such as a DOI)"
+NOT_COMPARED = "Confirmed by a person, with a source that is not compared (a web address, an absolute path or an identifier such as a DOI)"
+
+
+def test_a_source_that_is_not_a_file_of_the_repository_is_named_and_makes_no_run_busy(tmp_path):
+    """A web address, an absolute path and an identifier are not compared. Every list said "none" of a concept that rests on one, which read as unchanged."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(tmp_path / "docs" / "a.md", "a\n")
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    ann = 'verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n'
+    early = 'verified:\n  - by: human:ann\n    at: "2025-12-01T00:00:00Z"\n'
+    several = "resource: https://acme.example/limits\nsources:\n  - resource: docs/a.md\n  - resource: /etc/hostname\n  - resource: doi:10.1000/182\n  - resource: https://acme.example/limits\n"
+    write(kk / "t" / "web.md", f"---\ntype: GlossaryTerm\ntitle: Web\n{several}{stamp}{ann}---\n")
+    write(kk / "t" / "auto.md", f"---\ntype: GlossaryTerm\ntitle: Auto\nresource: https://acme.example/other\n{stamp}---\n")
+    write(kk / "t" / "edited.md", f"---\ntype: GlossaryTerm\ntitle: Edited\nresource: https://acme.example/edited\n{stamp}{early}---\n")
+    write(kk / "t" / "old.md", f"---\ntype: GlossaryTerm\ntitle: Old\nstatus: deprecated\nresource: https://acme.example/old\n{stamp}{ann}---\n")
+    write(kk / "t" / "doc.md", f"---\ntype: GlossaryTerm\ntitle: Doc\nresource: docs/a.md\n{stamp}{ann}---\n")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "one")
+    named = "- t/web.md: /etc/hostname, doi:10.1000/182, https://acme.example/limits"
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, f"{NOT_FILES}: 3") and has_line(out, named), f"the work list did not name each source that is not a file of the repository: {out}"
+    assert has_line(out, "- t/auto.md: https://acme.example/other") and has_line(out, "- t/edited.md: https://acme.example/edited"), out
+    assert "acme.example/old" not in out and "- t/doc.md: " not in out, f"a retired concept or a file of the repository is listed as not compared: {out}"
+    assert has_line(out, "Sources that moved since the concept was derived or last checked: none"), out
+    whole = report(tmp_path).out
+    assert has_line(whole, f"{NOT_COMPARED}: 1") and has_line(whole, named), f"the report did not name the confirmed concept that rests on a source that is not compared: {whole}"
+    assert "- t/auto.md: https" not in whole and "- t/edited.md: https" not in whole, f"a concept that no confirmation stands for is listed: {whole}"
+    assert has_line(whole, "Confirmed by a person, and a source moved after that confirmation: none"), whole
+    assert has_line(report(tmp_path, "labels").out, "- Web (t/web.md) - confirmed by a person, 2026-02-01"), "the line of the concept reads as it did"
+    quiet = report(tmp_path, "quiet")
+    assert quiet.rc == 0, f"a source that is not compared made a run busy: {quiet.out}"
+
+
+def test_the_lists_of_sources_not_compared_say_none_and_are_left_out_where_nothing_is_compared(stamped):
+    """Where git holds no history, the report says so of every source, and names none apart."""
+    assert has_line(report(stamped, "worklist").out, f"{NOT_FILES}: none") and has_line(report(stamped).out, f"{NOT_COMPARED}: none")
+    bare = stamped.parent / "bare"
+    shutil.copytree(stamped, bare, ignore=shutil.ignore_patterns(".git"))
+    env = {"GIT_CEILING_DIRECTORIES": str(stamped.parent)}
+    out = report(bare, "worklist", env=env).out + report(bare, env=env).out
+    assert "Sources: not compared here" in out and "Sources against confirmations: not compared here" in out, out
+    assert NOT_FILES not in out and NOT_COMPARED not in out, out
 
 
 def test_a_folder_named_like_a_concept_hides_no_concept(tmp_path):
