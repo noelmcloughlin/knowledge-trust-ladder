@@ -11,6 +11,12 @@
 # file is repository content the librarian reads as any tracked file, and
 # not knowledge yet.
 #
+# Only an answer of 200 carries a page. Any other status, and an answer
+# that a header marks as a bot challenge, is recorded as failed, and the copy
+# the mirror holds stays as it was. An `http` page fetched with under half
+# the text of its last copy is written, and the summary names it, since a
+# block page under 200 reads as any other page.
+#
 # A confidential entry's copies go to .lokf/.cache/mirror/ and their records
 # to .lokf/.cache/ingest.lock.yaml, both out of git. The committed lock holds
 # only the entry's status, unless the entry sets lock_details: true. Records
@@ -48,7 +54,7 @@
 #     addresses, and a git address that git's configuration rewrites;
 #   - a path outside the mirror root;
 #   - an unexpected content type;
-#   - a PDF with no text layer.
+#   - a PDF with no text layer, and an `http` page with no text.
 #
 # Characters no reader sees are removed, apart from the two joiners some
 # scripts spell with. One entry's failure, expected or not, never stops the
@@ -146,6 +152,13 @@ TIME_LIMIT = 25  # minutes; the workflow's job stops at 30, and the work after t
 GIT_BATCH = 50  # the files a git entry downloads at a time, so a run stopped at its limit keeps those it read
 BODY_TIMEOUTS = 10  # the time a whole body may take, in timeouts: the timeout bounds each wait for a byte, and a body sent a byte at a time meets it
 ATTEMPTS = 3
+# The response headers by which a service marks an answer as a bot challenge
+# and not the page asked for, each with the values it documents. AWS WAF
+# sends x-amzn-waf-action, with `challenge` under status 202 and `captcha`
+# under 405 (docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge-actions.html).
+# Cloudflare sends cf-mitigated: challenge on every challenge page
+# (developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/).
+CHALLENGES = {"x-amzn-waf-action": ("challenge", "captcha"), "cf-mitigated": ("challenge",)}
 TEXT_TYPES = {"text/markdown": "text", "text/x-markdown": "text", "text/plain": "text", "text/html": "html-markdown",
               "application/xhtml+xml": "html-markdown", "application/pdf": "pdf-text"}
 KEPT = "\u200c\u200d"  # the zero-width non-joiner and joiner, which Persian, Arabic and Indic scripts and emoji sequences spell with
@@ -797,6 +810,15 @@ class Response:
     url: str = ""  # the address the body came from, after any redirect
 
 
+def challenge_in(headers) -> str:
+    """The header that marks an answer as a bot challenge, as `name: value`, or "". Only a value from CHALLENGES is given back, so no text a server chose reaches the lock."""
+    for name, values in CHALLENGES.items():
+        value = str(headers.get(name) or "").strip().lower()
+        if value in values:
+            return f"{name}: {value}"
+    return ""
+
+
 def capped(seconds: float, until: float) -> float:
     """A wait of up to seconds, cut to the time left before until, a time.monotonic() or 0 for no limit, and never under a second."""
     return seconds if not until else max(1.0, min(seconds, until - time.monotonic()))
@@ -805,6 +827,11 @@ def capped(seconds: float, until: float) -> float:
 def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeout: int = TIMEOUT, accept_304: bool = False,
              until: float = 0.0) -> Response:
     """GET with retries on 429, 5xx and a broken connection, a size cap read as it streams, and the address checks. 404 and 410 raise Gone.
+
+    Only an answer of 200 carries the page. Any other status that is not an
+    error, such as the 202 of a bot challenge, fails, and so does an answer
+    of any status that a header marks as a challenge: it is never read as
+    the page, and never as a page that is gone.
 
     until is when the run's time limit passes, as a time.monotonic(), or 0
     for none. Each wait is cut to it, and once it passes OutOfTime is raised.
@@ -825,6 +852,11 @@ def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeo
         delay = 2 ** attempt
         try:
             with opener.open(req, timeout=capped(timeout, until)) as resp:  # noqa: S310 - an address the manifest names
+                mark = challenge_in(resp.headers)
+                if mark:
+                    raise FetchFailed(f"{resp.status} from {parts.netloc}: a bot challenge, not the page ({mark})")
+                if resp.status != 200:
+                    raise FetchFailed(f"{resp.status} from {parts.netloc}: only an answer of 200 carries the page")
                 deadline = time.monotonic() + timeout * BODY_TIMEOUTS
                 data = bytearray()
                 while len(data) <= max_bytes:
@@ -848,6 +880,9 @@ def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeo
         except urllib.error.HTTPError as e:
             if e.code == 304 and accept_304:
                 return Response(304, {k.lower(): v for k, v in e.headers.items()}, b"")
+            mark = challenge_in(e.headers)
+            if mark:
+                raise FetchFailed(f"{e.code} from {parts.netloc}: a bot challenge, not the page ({mark})") from e
             if e.code in (404, 410):
                 raise Gone(f"{e.code}") from e
             if e.code in (401, 403):
@@ -1752,6 +1787,10 @@ def run_http(ctx: Context, entry: Entry, prior: dict) -> tuple[list[Item], dict]
             # where it was served, as a browser reads them.
             served = resp.url or url
             text, title, how = convert(resp.data, content_type_of(resp.headers), entry.convert, charset_of(resp.headers), base=served)
+            # An empty answer under 200 is what some services send a robot.
+            # Written, it would replace the copy with a file of no text.
+            if not text.strip():
+                raise Refused("no text in the page once converted")
         except OutOfTime:
             ctx.leave(entry, item_id, was or None)
             continue
@@ -2447,6 +2486,7 @@ class Run:
             record["settings"] = settings
         new_items: dict = {}
         skipped: list[tuple[str, str]] = []
+        shrunk: list[tuple[str, int, int]] = []
         total = self.total_mirror_size() - self.entry_mirror_size(self.records(entry))
         for item_id, was in unchanged.items():
             fresh = self.ctx.fresher.get((entry.id, item_id))
@@ -2524,6 +2564,13 @@ class Run:
                 counts["refused"] += 1
                 continue
             total += written
+            # A service may answer a robot with a block page under 200, which
+            # no rule tells from the page. Such a page is short, so one that
+            # lost over half its text is named in the summary for the person
+            # who reviews the run, and is written as any other.
+            held = int(was.get("bytes", 0) or 0) if was.get("path") else 0
+            if entry.kind == "http" and written * 2 < held:
+                shrunk.append((it.item, written, held))
             # A copy restored with the bytes its record names keeps the record,
             # as an unchanged copy does. So a checkout without the confidential
             # cache, or a file deleted by hand, changes no line of the lock and
@@ -2563,6 +2610,12 @@ class Run:
         for item_id, it in sorted(new_items.items()):
             if it.get("status") == "ok" and it.get("command_unchecked"):
                 self.summary.append(f"  - {item_id}: ran unchecked, {it['command_unchecked']}")
+        if shrunk and entry.local_lock:
+            n = len(shrunk)
+            self.summary.append(f"  - {n} item{'s' if n != 1 else ''}: fetched with under half the text of {'their' if n != 1 else 'its'} last copy")
+        elif shrunk:
+            self.summary.extend(f"  - {item_id}: fetched with under half the text of its last copy ({now} bytes, after {before})"
+                                for item_id, now, before in sorted(shrunk))
         problems = [(item_id, it) for item_id, it in sorted(new_items.items()) if it.get("status") in ("refused", "failed", "gone", "unlisted", "skipped")]
         if entry.local_lock:
             # The summary is the pull request's body, so a confidential
