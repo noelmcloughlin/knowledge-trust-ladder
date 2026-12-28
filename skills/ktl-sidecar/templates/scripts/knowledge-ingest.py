@@ -825,8 +825,11 @@ def capped(seconds: float, until: float) -> float:
 
 
 def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeout: int = TIMEOUT, accept_304: bool = False,
-             until: float = 0.0) -> Response:
+             until: float = 0.0, credential: bool = False) -> Response:
     """GET with retries on 429, 5xx and a broken connection, a size cap read as it streams, and the address checks. 404 and 410 raise Gone.
+
+    credential says the headers hold one, so that a 401 or 403 blames it
+    only when the address that answered was sent it.
 
     Only an answer of 200 carries the page. Any other status that is not an
     error, such as the 202 of a bot challenge, fails, and so does an answer
@@ -886,7 +889,13 @@ def http_get(url: str, headers: dict, allow_private: bool, max_bytes: int, timeo
             if e.code in (404, 410):
                 raise Gone(f"{e.code}") from e
             if e.code in (401, 403):
-                raise FetchFailed(f"{e.code} from {parts.netloc}: the credential was refused or lacks a scope") from e
+                # A redirect to another origin drops the credential, so the
+                # address that answered may have been sent none.
+                answered = e.url or url
+                if credential and origin(answered) == origin(url):
+                    raise FetchFailed(f"{e.code} from {parts.netloc}: the credential was refused or lacks a scope") from e
+                raise FetchFailed(f"{e.code} from {urllib.parse.urlsplit(answered).netloc or parts.netloc}: the request was refused, "
+                                  "and it carried no credential") from e
             if e.code != 429 and e.code < 500:
                 raise FetchFailed(f"{e.code} from {parts.netloc}") from e
             last = f"{e.code} from {parts.netloc}"
@@ -1601,8 +1610,9 @@ class Context:
 
     def get(self, url: str, entry: Entry, extra: dict | None = None, accept_304: bool = False) -> Response:
         headers = self.headers(entry)
+        credential = bool(headers)
         headers.update(extra or {})
-        return http_get(url, headers, self.manifest.allow_private, entry.max_item_bytes, self.timeout, accept_304, self.until)
+        return http_get(url, headers, self.manifest.allow_private, entry.max_item_bytes, self.timeout, accept_304, self.until, credential)
 
 
 class Confluence:
@@ -2533,6 +2543,7 @@ class Run:
                 continue
             if it.version == "gone":
                 new_items[it.item] = dict(was, status="gone", origin=it.origin, since=self.away_since(was))
+                new_items[it.item].pop("reason", None)  # the reason of a failed or refused run before, which this status does not carry
                 counts["gone"] += 1
                 continue
             # The folder is the resolved root and the names below it, so a path
@@ -2595,6 +2606,7 @@ class Run:
             # A file no longer listed is unlisted, and one that was skipped needs its record no more.
             if item_id not in new_items and was.get("status") != "skipped":
                 new_items[item_id] = dict(was, status="unlisted", since=self.away_since(was))
+                new_items[item_id].pop("reason", None)
                 counts["unlisted"] += 1
         rewritten = self.rewrite_headers(entry, new_items, folder) if stored and stored != settings else 0
         record["items"] = new_items

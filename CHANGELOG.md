@@ -15,6 +15,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **A source changed on a branch and merged after a person confirmed its concept reads as moved, in the report, the queue and the work list, which read the order of two commits and missed it.** Its entry says *by a merge*.
 - **The ingest records a bot challenge, an answer of any status but 200 and a page with no text as `failed` or `refused` and keeps the copy, where each was mirrored as the page.** The summary names an `http` page fetched with under half the text of its last copy.
+- **The ingest blames a credential for a 401 or 403 only where one was sent, and a page that goes or leaves the selection keeps no reason from a failed run before it.**
 
 ## [0.80.0] - 2026-12-27
 

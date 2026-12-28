@@ -264,7 +264,7 @@ def mirrored(tmp_path, server, **entry):
     Stub.routes["/limits.html"] = (200, HTML, LIMITS)
     root = host(tmp_path, manifest_for([{"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public", **entry}]))
     ingest(root)
-    copy = next((root / ".lokf" / "mirror" / "vendor").glob("*.md"))
+    copy = next((root / ".lokf" / "mirror" / "vendor").glob("limits-*.md"))
     return root, copy, read(copy), lock_of(root)["entries"]["vendor"]["items"][copy.stem]
 
 
@@ -362,6 +362,46 @@ def test_a_confidential_page_that_lost_most_of_its_text_is_counted_and_not_named
     result = ingest(root, "--visibility", "private", "--now", "2026-10-25T06:00:00Z")
     checks.ok(result and "  - 1 item: fetched with under half the text of its last copy" in result.out and "limits" not in result.out,
               "the summary counts it and names no page", result.out)
+
+
+def test_a_refusal_blames_the_credential_only_where_one_was_sent(tmp_path, server, checks):
+    """A 403 from a page that takes no credential was recorded as "the credential was refused or lacks a scope"."""
+    site, port = server.split("//", 1)[1], server.rsplit(":", 1)[1]
+    Stub.routes["/open.md"] = (403, {"Content-Type": "text/plain"}, b"denied")
+    Stub.routes["/keyed.md"] = (401, {"Content-Type": "text/plain"}, b"denied")
+    Stub.routes["/moved.md"] = (302, {"Location": f"http://localhost:{port}/open.md"}, b"")
+    auth = {"scheme": "bearer", "env": "KNOWLEDGE_INGEST_ATLASSIAN_TOKEN"}
+    root = host(tmp_path, manifest_for([
+        {"id": "open", "kind": "http", "urls": [f"{server}/open.md"], "sensitivity": "public"},
+        {"id": "keyed", "kind": "http", "urls": [f"{server}/keyed.md"], "auth": auth, "sensitivity": "public"},
+        {"id": "moved", "kind": "http", "urls": [f"{server}/moved.md"], "auth": auth, "sensitivity": "public"},
+    ]))
+    result = ingest(root)
+    checks.ok(matches(result.out, rf"^  - open-\w+: failed, 403 from {re.escape(site)}: the request was refused, and it carried no credential$"),
+              "an entry with no credential is not told that its credential was refused", result.out)
+    checks.ok(matches(result.out, rf"^  - keyed-\w+: failed, 401 from {re.escape(site)}: the credential was refused or lacks a scope$"),
+              "an entry whose credential was sent is", result.out)
+    checks.ok(matches(result.out, rf"^  - moved-\w+: failed, 403 from localhost:{port}: the request was refused, and it carried no credential$"),
+              "after a redirect to another host, which gets no credential, the line names the host that answered", result.out)
+    checks.ok("secret-token-value" not in result.out + read(root / ".lokf" / "ingest.lock.yaml"), "and no line holds the secret")
+
+
+def test_a_page_that_goes_keeps_no_reason_from_a_failed_run(tmp_path, server, checks):
+    """After a 403, a 404 was recorded as `gone` with the 403's reason beside it, and the summary printed the two as one line."""
+    Stub.routes["/b.md"] = (200, {"Content-Type": "text/markdown"}, b"# B\n")
+    root, copy, _, _ = mirrored(tmp_path, server, urls=[f"{server}/limits.html", f"{server}/b.md"])
+    b = next(i for i, it in lock_of(root)["entries"]["vendor"]["items"].items() if it["origin"].endswith("/b.md"))
+    Stub.routes["/limits.html"] = Stub.routes["/b.md"] = (403, {"Content-Type": "text/plain"}, b"denied")
+    result = ingest(root, "--now", "2026-10-25T06:00:00Z")
+    checks.ok("2 failed" in result.out and all("reason" in it for it in lock_of(root)["entries"]["vendor"]["items"].values()), "both pages fail, with a reason", result.out)
+    Stub.routes.pop("/limits.html")
+    write(root / ".lokf" / "ingest.yaml", yaml.safe_dump(manifest_for([{"id": "vendor", "kind": "http", "urls": [f"{server}/limits.html"], "sensitivity": "public"}])))
+    result = ingest(root, "--now", "2026-11-01T06:00:00Z")
+    items = lock_of(root)["entries"]["vendor"]["items"]
+    checks.ok(has_line(result.out, f"  - {copy.stem}: gone since 2026-11-01") and items[copy.stem]["status"] == "gone" and "reason" not in items[copy.stem],
+              "the page that answers 404 is gone, with no reason", result.out + str(items[copy.stem]))
+    checks.ok(has_line(result.out, f"  - {b}: unlisted since 2026-11-01") and items[b]["status"] == "unlisted" and "reason" not in items[b],
+              "the page that left the manifest is unlisted, with no reason", result.out + str(items[b]))
 
 
 # 2. private addresses
