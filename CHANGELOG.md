@@ -21,6 +21,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **Conventions rule 6 says what a hex `revision` names when it is no commit, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
 - **The line `knowledge-report.sh labels` prints for a concept says *a source moved since*, and names the source, when one changed after a person confirmed it, so the docent's footer and the website say what only the curator's report said.**
 - **The work list names each source that is not a file of the repository, such as a web address, and the report names each that a confirmed concept rests on, where every list said "none" of a source that is not compared.**
+- **A sidecar in a subfolder that names the top of the work tree as a source, as `..`, compares its other sources again, where git refused the empty path and every source of the bundle read as not compared.**
 
 ## [0.80.0] - 2026-12-27
 

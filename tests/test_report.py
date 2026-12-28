@@ -3346,6 +3346,26 @@ def test_a_source_git_holds_no_history_of_is_named_and_makes_no_run_busy(tmp_pat
     assert quiet.rc == 0, f"a source git holds no history of made a run busy: {quiet.out}"
 
 
+def test_a_sidecar_in_a_folder_that_names_the_top_of_the_work_tree_still_compares_its_other_sources(tmp_path):
+    """The top has an empty path from the top. Git refused it, the one walk through history failed, and every source of the bundle read as one git holds no history of."""
+    app = tmp_path / "app"
+    kk = app / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(app / "src" / "a.md", "one\n")
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"---\ntype: GlossaryTerm\ntitle: A\nresource: src/a.md\n{stamp}---\n")
+    write(kk / "t" / "top.md", f"---\ntype: GlossaryTerm\ntitle: Top\nresource: ..\n{stamp}---\n")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "one")
+    write(app / "src" / "a.md", "two\n")
+    git("commit", "-q", "-am", "the source moves")
+    out = report(app, "worklist").out
+    assert has_line(out, "Sources that moved since the concept was derived or last checked: 1") and matches(out, r"^- t/a\.md: src/a\.md \(\d{4}-\d\d-\d\d\)$"), f"a source was not compared: {out}"
+    assert has_line(out, "Sources git holds no history of, so not compared (an ignored file, or one inside a submodule): 1") and has_line(out, "- t/top.md: .."), out
+
+
 NOT_FILES = "Sources that are not files of this repository, so not compared (a web address, an absolute path or an identifier such as a DOI)"
 NOT_COMPARED = "Confirmed by a person, with a source that is not compared (a web address, an absolute path or an identifier such as a DOI)"
 

@@ -899,7 +899,11 @@ sources_load() {
   # once every path has one, since git lists the newest first. With renames
   # found, a commit that moves one source to the name of another lists the
   # new name alone, and the old one would take an earlier commit as its last.
-  awk -F'\t' '$3 == "P" && !seen[$4]++ { print $4 }' "$tmp/res.top" > "$tmp/specs"
+  # The top of the work tree, which a sidecar in a folder below it can name
+  # as `..`, has an empty path here. Git takes no empty path, and one would
+  # fail the walk for every source, so the top is left out and is listed with
+  # the sources git holds no history of.
+  awk -F'\t' '$3 == "P" && $4 != "" && !seen[$4]++ { print $4 }' "$tmp/res.top" > "$tmp/specs"
   if [ -s "$tmp/specs" ]; then
     local specs=()
     while IFS= read -r p; do specs+=("$p"); done < "$tmp/specs"
