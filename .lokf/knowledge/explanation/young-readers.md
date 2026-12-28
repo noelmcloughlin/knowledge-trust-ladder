@@ -23,7 +23,7 @@ references:
   - https://w3id.org/ktl/knowledge/glossary/registrar
 generated:
   by: process:ktl-librarian
-  at: "2026-11-14T20:13:07Z"
+  at: "2026-12-28T16:41:19Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -59,7 +59,7 @@ A retelling names the adult concept as its source. So when the adult concept cha
 
 # How to ask
 
-- For a page outside the bundle, a person asks for a version for a band. ktl-prose writes a new file beside the page, such as `README.en-simple.md`, and leaves the page as it is.
+- For a page outside the bundle, a person asks for a version for a band. ktl-prose writes a new file beside the page, such as `README.en-simple.md`. Once the person agrees, it adds one sentence to the page that points to the new file.
 - For a concept in the bundle, a person asks the librarian to retell it for a band, and the librarian writes it through the pen.
 - For every confirmed concept, on a schedule, a person sets `Younger readers: 8-12` in the curation policy with ktl-curator.[^docs-young-readers.md]
 - For one answer, the asker tells the docent who the answer is for.
