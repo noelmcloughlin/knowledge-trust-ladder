@@ -2021,8 +2021,11 @@ quiet() {
     echo "Work may wait: git holds no full history of this bundle (no git, a shallow clone, or a gitignored .lokf/), so nothing says what moved"
     return 1
   fi
-  local unstamped moved_n notes feedback scan asked_n left_n with=""
+  local unstamped moved_n notes feedback scan asked_n left_n with="" norec=""
   scan="$(note_scan; declined_rest)"
+  # A clone whose settings do not fetch the run records can miss a source
+  # that changed while the pull request of a run waited; the work list says how.
+  [ ! -s "$tmp/norecords" ] || norec=" · run records: not fetched in this clone, so a source that changed while a run's pull request waited can be missed; the work list says how to fetch them"
   unstamped="$(printf '%s\n' "$all" | awk -F'\t' '$1 == "C" && $4 != "deprecated" && $7 == "" && $11 == "" { n++ } END { print n + 0 }')"
   unstamped=$((unstamped - $(printf '%s\n' "$scan" | awk -F'\t' '$1 == "D" && $2 == "stamp" { n++ } END { print n + 0 }')))
   moved_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "w" { n++ } END { print n + 0 }')"
@@ -2035,13 +2038,13 @@ quiet() {
   [ "$left_n" -eq 0 ] || with="${with}${with:+ · }left from a pull request a person closed without merging: $left_n"
   if [ "$unstamped" -eq 0 ] && [ "$moved_n" -eq 0 ] && [ "$notes" -eq 0 ] && [ "$feedback" -eq 0 ]; then
     if [ -z "$with" ]; then
-      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, every concept carries a stamp, and no reader feedback waits"
+      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, every concept carries a stamp, and no reader feedback waits${norec}"
     else
-      echo "Quiet: nothing new waits for the librarian. Already with a person: $with"
+      echo "Quiet: nothing new waits for the librarian. Already with a person: $with${norec}"
     fi
     return 0
   fi
-  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback${with:+ · already with a person: $with}"
+  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback${with:+ · already with a person: $with}${norec}"
   return 1
 }
 

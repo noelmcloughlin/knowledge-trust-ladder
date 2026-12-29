@@ -3406,10 +3406,12 @@ def test_a_clone_that_does_not_fetch_the_records_says_how_to(tmp_path):
     assert matches(out, MOVED_B) and FETCH not in out, out
     out = report(one, "worklist").out
     assert has_line(out, NONE_MOVED) and out.count(FETCH) == 1, out
+    assert "run records: not fetched in this clone" in report(one, "quiet").out and "run records" not in report(every, "quiet").out
     fetched = run(["sh", "-c", FETCH], cwd=one)
     assert fetched.rc == 0, fetched.out
     out = report(one, "worklist").out
     assert matches(out, MOVED_B) and FETCH not in out, out
+    assert "run records" not in report(one, "quiet").out
     assert run(ONCE.split(), cwd=two).rc == 0
     out = report(two, "worklist").out
     assert matches(out, MOVED_B) and out.count(FETCH) == 1, f"a clone that fetched the records once is not told that it keeps none: {out}"

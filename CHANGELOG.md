@@ -7,7 +7,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Changed
 
 - **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
-- **In a clone made with `--single-branch`, the work list says that the run records are missing and gives the command that fetches them.**
+- **In a clone made with `--single-branch`, the work list and `quiet` say that the run records are missing, and the work list gives the command that fetches them.**
 - **The run record names the time the pen stamped, and the work list matches an event to its run by that time**, so a session of your own in the run's minutes, or a job run again days later, no longer counts as the run's.
 
 ### Fixed
