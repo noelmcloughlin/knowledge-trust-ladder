@@ -781,10 +781,11 @@ quotes_load() {
 # between the commit it read and the merge. A note that a person left after
 # the commit read is new, and a question of the run does not cover what
 # somebody else changed before the merge. With no record, the recording
-# commit decides. An event is the run's when a process wrote it between the
-# start and the end that the record gives. The exception is an event that a
-# session of a person wrote in that time: it counts as the run's, so a source
-# can be listed that the session had read.
+# commit decides. An event is the run's when a process wrote it at the time
+# the record names as stamped, or, for a record of an older run, between the
+# start and the end the record gives. The exception, under such a record, is
+# an event that a session of a person wrote in that time: it counts as the
+# run's, so a source can be listed that the session had read.
 # A `revision` on the event pins the resource of the concept alone. One that
 # names a commit in this history is what the resource is compared with. When
 # that commit comes before the recording commit, the change that the
@@ -1051,7 +1052,8 @@ digests_load() {
 }
 
 # What each run of the scheduled librarian read, from its run record, as `ZU
-# start end commit`. The branch knowledge-run-records holds the records, here
+# start end commit stamp`, where the stamp is the time the pen wrote, which a
+# record of an older run lacks. The branch knowledge-run-records holds the records, here
 # or on origin, and the default branch holds those that a pull request
 # merged. Another remote can be a fork, whose runs read the fork. Only a run
 # that ended as `changed` or `failed` can have written an event. The schema
@@ -1070,12 +1072,13 @@ runs_load() {
     git -C "$root" ls-tree -r HEAD -- .lokf/runs
     for ref in $refs; do git -C "$root" ls-tree -r "$ref" -- .lokf/runs; done
   } 2>/dev/null | awk '$2 == "blob" && !seen[$3]++ { print $3 }' | git -C "$root" cat-file --batch 2>/dev/null | awk '
-    function flush() { if (from != "" && to != "" && commit != "" && wrote) print "ZU\t" from "\t" to "\t" commit; from = ""; to = ""; commit = ""; wrote = 0 }
+    function flush() { if (from != "" && to != "" && commit != "" && wrote) print "ZU\t" from "\t" to "\t" commit "\t" stamp; from = ""; to = ""; commit = ""; stamp = ""; wrote = 0 }
     function value() { sub(/^[a-z_]+:[ \t]*/, ""); sub(/[ \t]#.*/, ""); gsub(/["\047 \t\r]/, ""); return $0 }
     function time(v) { return v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ ? v : "" }
     /^[0-9a-f]+ blob [0-9]+$/ { flush(); next }
     /^started_at:/ { from = time(value()) }
     /^ended_at:/ { to = time(value()) }
+    /^stamped_at:/ { stamp = time(value()) }
     /^commit:/ { v = value(); commit = (v ~ /^[0-9a-f]+$/ && length(v) == 40 ? v : "") }
     /^outcome:/ { v = value(); wrote = (v == "changed" || v == "failed") }
     END { flush() }' > "$tmp/runs"
@@ -1246,13 +1249,14 @@ function bymerge(c, h, apart) {
   return ", by a merge"
 }
 # The commit whose files an event saw: the one that recorded it, or, when a
-# process wrote it while a run of the scheduled librarian lasted, the one
-# that the run read. That one comes before the recording commit. Where two
-# records match, the earlier commit counts, since more can have changed after
-# it.
+# process wrote it in a run of the scheduled librarian, the one that the run
+# read. A record names the time its pen stamped, and a record of an older
+# run the start and the end of the run instead. That commit comes before the
+# recording commit. Where two records match, the earlier commit counts, since
+# more can have changed after it.
 function saw(rec, by, at,  i) {
   if (rec == "" || by !~ /^process:/) return rec
-  for (i = 1; i <= nu; i++) if (at >= UFROM[i] && at <= UTO[i] && anc(UREAD[i], rec)) rec = UREAD[i]
+  for (i = 1; i <= nu; i++) if ((USTAMP[i] != "" ? at == USTAMP[i] : (at >= UFROM[i] && at <= UTO[i])) && anc(UREAD[i], rec)) rec = UREAD[i]
   return rec
 }
 # The scheduled librarian writes the bundle and its two ledgers alone, so a
@@ -1333,7 +1337,7 @@ $1 == "ZF" { FIRST[$2, $4] = $3; next }
 $1 == "ZY" { DIRTY[$2] = 1; next }
 $1 == "ZV" { VALID[$2] = $3; next }
 $1 == "ZD" { DIG[$2] = $3; next }
-$1 == "ZU" { nu++; UFROM[nu] = $2; UTO[nu] = $3; UREAD[nu] = $4; next }
+$1 == "ZU" { nu++; UFROM[nu] = $2; UTO[nu] = $3; UREAD[nu] = $4; USTAMP[nu] = $5; next }
 $1 == "ZA" { ANC[$2, $3] = $4; next }
 $1 == "ZC" { CONT[$2, $3, $4] = $5; next }
 $1 == "ZB" { BODY[$2, $3, $5] = $4; next }

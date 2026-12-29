@@ -3193,10 +3193,10 @@ def scheduled(tmp_path, event=None, sources=("docs/b.md",), waiting="docs/b.md",
     return git
 
 
-def keep_record(git, commit, outcome="changed", ran=RAN, where="branch", run_id="101-1", remote="origin"):
-    """The run record as knowledge-runs.py writes one, where the workflow of the day kept it."""
+def keep_record(git, commit, outcome="changed", ran=RAN, where="branch", run_id="101-1", remote="origin", stamped=None):
+    """The run record as knowledge-runs.py writes one, where the workflow of the day kept it. `stamped` is the time the pen stamped, which a record of an older run lacks."""
     text = (
-        f"id: {run_id}\nworkflow: knowledge-librarian\ntrigger: schedule\nstarted_at: '{ran[0]}'\nended_at: '{ran[1]}'\ncommit: {commit}\n"
+        f"id: {run_id}\nworkflow: knowledge-librarian\ntrigger: schedule\nstarted_at: '{ran[0]}'\nended_at: '{ran[1]}'\n{f"stamped_at: '{stamped}'" + chr(10) if stamped else ''}commit: {commit}\n"
         f"agents:\n- role: skill\n  name: ktl-librarian\noutcome: {outcome}\npull_request: 7\nurl: https://example.invalid/runs/101/attempts/1\n"
     )
     if where != "default branch":
@@ -3348,6 +3348,14 @@ def test_a_revision_a_process_recorded_in_the_run_is_the_run_s_event(tmp_path):
     git("commit", "-q", "-m", "a producer revises it, squash-merged")
     keep_record(git, read_at)
     assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize("stamped, moved", [("2026-11-02T05:29:00Z", True), ("2026-11-02T05:29:01Z", False)], ids=["the pen's time", "a second later, inside the run"])
+def test_a_record_that_names_the_time_the_pen_stamped_matches_an_event_by_it_alone(tmp_path, stamped, moved):
+    """A stamp from a session of a person in the run's minutes, or from a job run again days later, is then not the run's."""
+    scheduled(tmp_path, stamped=stamped)
+    out = report(tmp_path, "worklist").out
+    assert matches(out, MOVED_B) == moved, out
 
 
 def test_a_record_that_names_a_commit_after_the_merge_is_not_used(tmp_path):
