@@ -768,7 +768,7 @@ quotes_load() {
 # a move, and its entry says `by a merge`. A change in that recording commit,
 # as a squash merge makes, is no move. An event not yet committed is newer
 # than any commit, and one that git cannot find is skipped, so a moved source
-# may be missed but is never invented.
+# may be missed but, with one exception below, is never invented.
 # An event of the scheduled librarian is compared with the commit that its
 # run read, which the run record names. The pull request can wait for days,
 # and the squash merge that records the event holds each change made
@@ -779,7 +779,10 @@ quotes_load() {
 # between the commit it read and the merge. A note that a person left after
 # the commit read is new, and a question of the run does not cover what
 # somebody else changed before the merge. With no record, the recording
-# commit decides.
+# commit decides. An event is the run's when a process wrote it between the
+# start and the end that the record gives. The exception is an event that a
+# session of a person wrote in that time: it counts as the run's, so a source
+# can be listed that the session had read.
 # A `revision` on the event pins the resource of the concept alone. One that
 # names a commit in this history is what the resource is compared with. When
 # that commit comes before the recording commit, the change that the
@@ -1047,19 +1050,25 @@ digests_load() {
 
 # What each run of the scheduled librarian read, from its run record, as `ZU
 # start end commit`. The branch knowledge-run-records holds the records, here
-# or on a remote, and the default branch holds those that a pull request
-# merged. Only a run that ended as `changed` or `failed` can have written an
-# event. A clone without the branch, and a record in any other shape, gives
-# no line.
+# or on origin, and the default branch holds those that a pull request
+# merged. Another remote can be a fork, whose runs read the fork. Only a run
+# that ended as `changed` or `failed` can have written an event. The schema
+# run-record.yaml holds a record to the shape read here, and one in any other
+# shape gives no line. A clone that does not fetch the branch gives none
+# either, and leaves the file norecords for the work list to say so.
 runs_load() {
-  local ref
+  local ref refs fetched
+  refs="$(git -C "$root" for-each-ref --format='%(refname)' refs/heads/knowledge-run-records refs/remotes/origin/knowledge-run-records 2>/dev/null || true)"
+  if [ -z "$refs" ]; then
+    fetched="$(git -C "$root" config --get-all remote.origin.fetch 2>/dev/null || true)"
+    case "$fetched" in "" | *'refs/heads/*'*) ;; *) echo 1 > "$tmp/norecords" ;; esac
+  fi
   {
     git -C "$root" ls-tree -r HEAD -- .lokf/runs
-    git -C "$root" for-each-ref --format='%(refname)' refs/heads/knowledge-run-records 'refs/remotes/*/knowledge-run-records' \
-      | while IFS= read -r ref; do git -C "$root" ls-tree -r "$ref" -- .lokf/runs; done
+    for ref in $refs; do git -C "$root" ls-tree -r "$ref" -- .lokf/runs; done
   } 2>/dev/null | awk '$2 == "blob" && !seen[$3]++ { print $3 }' | git -C "$root" cat-file --batch 2>/dev/null | awk '
     function flush() { if (from != "" && to != "" && commit != "" && wrote) print "ZU\t" from "\t" to "\t" commit; from = ""; to = ""; commit = ""; wrote = 0 }
-    function value() { sub(/^[a-z_]+:[ \t]*/, ""); gsub(/["\047 \t\r]/, ""); return $0 }
+    function value() { sub(/^[a-z_]+:[ \t]*/, ""); sub(/[ \t]#.*/, ""); gsub(/["\047 \t\r]/, ""); return $0 }
     function time(v) { return v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ ? v : "" }
     /^[0-9a-f]+ blob [0-9]+$/ { flush(); next }
     /^started_at:/ { from = time(value()) }
@@ -1235,10 +1244,12 @@ function bymerge(c, h, apart) {
 }
 # The commit whose files an event saw: the one that recorded it, or, when a
 # process wrote it while a run of the scheduled librarian lasted, the one
-# that the run read. That one comes before the recording commit.
+# that the run read. That one comes before the recording commit. Where two
+# records match, the earlier commit counts, since more can have changed after
+# it.
 function saw(rec, by, at,  i) {
   if (rec == "" || by !~ /^process:/) return rec
-  for (i = 1; i <= nu; i++) if (at >= UFROM[i] && at <= UTO[i] && anc(UREAD[i], rec)) return UREAD[i]
+  for (i = 1; i <= nu; i++) if (at >= UFROM[i] && at <= UTO[i] && anc(UREAD[i], rec)) rec = UREAD[i]
   return rec
 }
 # Whether the body in one commit differs from the one in another, or, with no
@@ -2567,6 +2578,7 @@ case "$cmd" in
     fi
     echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths and dates only)"
     lists worklist
+    [ ! -s "$tmp/norecords" ] || echo "Run records of the scheduled librarian: this clone does not fetch the branch that holds them, so this list can miss a source that changed while a run's pull request waited. If that librarian runs in this repository, run this, then ask for the list again: git fetch origin knowledge-run-records:refs/remotes/origin/knowledge-run-records"
     echo "Reader feedback waiting: $(waiting_feedback)"
     repeats
     times="$times"$'\n'"$(declined_held)"

@@ -71,7 +71,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from conftest import BOM, SCRIPTS, Git, bash, has_line, have, matches, mawk_path, read, replace_in, run, stopping_awk, today_utc, write
+from conftest import BOM, REPO, SCRIPTS, Git, bash, has_line, have, matches, mawk_path, read, replace_in, run, stopping_awk, today_utc, write
 
 REPORT = SCRIPTS / "knowledge-report.sh"
 
@@ -3172,7 +3172,7 @@ def scheduled(tmp_path, event=None, sources=("docs/b.md",), waiting="docs/b.md",
     return git
 
 
-def keep_record(git, commit, outcome="changed", ran=RAN, where="branch", run_id="101-1"):
+def keep_record(git, commit, outcome="changed", ran=RAN, where="branch", run_id="101-1", remote="origin"):
     """The run record as knowledge-runs.py writes one, where the workflow of the day kept it."""
     text = (
         f"id: {run_id}\nworkflow: knowledge-librarian\ntrigger: schedule\nstarted_at: '{ran[0]}'\nended_at: '{ran[1]}'\ncommit: {commit}\n"
@@ -3187,7 +3187,7 @@ def keep_record(git, commit, outcome="changed", ran=RAN, where="branch", run_id=
     if where != "default branch":
         git("checkout", "-q", "main")
     if where == "remote":
-        git("update-ref", "refs/remotes/origin/knowledge-run-records", "knowledge-run-records")
+        git("update-ref", f"refs/remotes/{remote}/knowledge-run-records", "knowledge-run-records")
         git("branch", "-q", "-D", "knowledge-run-records")
 
 
@@ -3246,8 +3246,9 @@ def test_what_the_pull_request_itself_changed_is_no_move(tmp_path):
         {"outcome": "held"},
         {"outcome": "no_change"},
         {"outcome": "agent_failed"},
+        {"where": "remote", "remote": "contributor"},
     ],
-    ids=["a person's event", "after the run", "before the run", "an unknown commit", "no commit id", "quiet", "held", "no change", "agent failed"],
+    ids=["a person's event", "after the run", "before the run", "an unknown commit", "no commit id", "quiet", "held", "no change", "agent failed", "a fork's run"],
 )
 def test_the_recording_commit_decides_where_no_run_can_have_written_the_event(tmp_path, case):
     """A move is never invented: a person, or a session after the run, may have read the change."""
@@ -3264,6 +3265,40 @@ def test_a_record_that_names_a_commit_after_the_merge_is_not_used(tmp_path):
     keep_record(git, later)
     out = report(tmp_path, "worklist").out
     assert matches(out, r"^- t/a\.md: docs/c\.md \(\d{4}-\d\d-\d\d\)$"), f"a record hid a change made after the merge: {out}"
+
+
+def test_where_two_records_match_an_event_the_earlier_commit_counts(tmp_path):
+    """A record that names the parent of the merge would otherwise hide what changed while the pull request waited."""
+    git = scheduled(tmp_path)
+    keep_record(git, git("rev-parse", "HEAD^").strip(), run_id="100-1")
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize("outcome", ["'changed'", '"failed"', "changed  # it opened a pull request"])
+def test_a_quoted_value_and_a_comment_in_a_record_are_read(tmp_path, outcome):
+    scheduled(tmp_path, outcome=outcome)
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+FETCH = "git fetch origin knowledge-run-records:refs/remotes/origin/knowledge-run-records"
+
+
+def test_a_clone_that_does_not_fetch_the_records_says_how_to(tmp_path):
+    """A clone made with --single-branch misses the change. In it, a fetch that names the branch alone does not keep the branch, so the command names where to keep it."""
+    host, one, every = (tmp_path / name for name in ("host", "one", "every"))
+    host.mkdir()
+    scheduled(host)
+    run(["git", "clone", "-q", "--single-branch", host.as_uri(), one])
+    run(["git", "clone", "-q", host.as_uri(), every])
+    out = report(every, "worklist").out
+    assert matches(out, MOVED_B) and FETCH not in out, out
+    out = report(one, "worklist").out
+    assert has_line(out, NONE_MOVED) and out.count(FETCH) == 1, out
+    fetched = run(FETCH.split(), cwd=one)
+    assert fetched.rc == 0, fetched.out
+    out = report(one, "worklist").out
+    assert matches(out, MOVED_B) and FETCH not in out, out
+    assert FETCH in read(REPO / "skills" / "ktl-sidecar" / "references" / "automation.md")
 
 
 def test_a_question_of_the_run_covers_no_change_made_while_its_pull_request_waited(tmp_path):

@@ -4,6 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
+- **In a clone made with `--single-branch`, the work list says that the run records are missing and gives the command that fetches them.**
+
 ### Fixed
 
 - **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.

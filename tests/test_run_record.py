@@ -270,6 +270,20 @@ def test_a_record_is_never_written_over(host):
 
 
 @needs_linkml
+@pytest.mark.parametrize("field", ["started_at", "ended_at"])
+@pytest.mark.parametrize("end", ["+00:00", ".5Z"])
+def test_check_refuses_a_time_the_report_does_not_read(host, field, end):
+    """knowledge-report.sh compares the times as text, and leaves out a record that writes one another way."""
+    assert write(host, changed_run()).rc == 0
+    [path] = records(host)
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data[field] = data[field].replace("Z", end)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    result = check(host, path)
+    assert result.rc == 1 and f"in /{field}" in result.out, result.out
+
+
+@needs_linkml
 def test_check_refuses_a_record_renamed_or_changed_by_hand(host):
     assert write(host, changed_run()).rc == 0
     [path] = records(host)
