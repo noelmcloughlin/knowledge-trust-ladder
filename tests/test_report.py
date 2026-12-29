@@ -358,11 +358,11 @@ def test_changes_counts_a_file_that_loses_or_gains_its_type_as_a_concept_removed
 
 
 def test_the_report_does_not_write_to_the_git_folder(moved):
-    """`git status` saves the file times it refreshed unless it is told not to take the lock, and a report is a reader."""
+    """`git status` and `git diff` save the file times they refresh, and a report is a reader. Git compares a time by the second, so the file gets one from long ago."""
     index = moved / ".git" / "index"
-    os.utime(moved / ".lokf" / "knowledge" / "x" / "confirmed.md")
+    os.utime(moved / ".lokf" / "knowledge" / "x" / "confirmed.md", (10**9, 10**9))
     before = (index.read_bytes(), index.stat().st_mtime_ns)
-    for command in ("report", "changes", "labels"):
+    for command in ("report", "changes", "labels", "worklist"):
         assert report(moved, command).rc == 0, command
     assert (index.read_bytes(), index.stat().st_mtime_ns) == before, "the report script wrote the index"
 

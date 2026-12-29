@@ -2065,7 +2065,11 @@ changes() {
     esac
     case "$rel" in *[!a-z0-9._/-]*) hidden=$((hidden + 1)) ;; *) demoted="${demoted}- ${rel}: ${does}"$'\n' ;; esac
   done < <(
-    git -C "$root" -c core.quotePath=false diff --no-renames --name-status HEAD -- .lokf/knowledge knowledge_bundle 2>/dev/null
+    # `git diff` saves the file times it refreshed whatever
+    # GIT_OPTIONAL_LOCKS says, so it works on a copy of the index.
+    (cd "$root" || exit 0
+     if cp "$(git rev-parse --git-path index)" "$tmp/index"; then export GIT_INDEX_FILE="$tmp/index"; fi
+     git -c core.quotePath=false diff --no-renames --name-status HEAD -- .lokf/knowledge knowledge_bundle) 2>/dev/null
     git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard --full-name -- .lokf/knowledge knowledge_bundle 2>/dev/null | sed "s/^/A$(printf '\t')/"
   )
   echo "Concepts added: $added · changed: $changed · removed: $removed"
