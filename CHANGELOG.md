@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.
+
 ## [0.80.1] - 2026-12-28
 
 ### Changed

@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import importlib.util
 import shutil
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 import yaml
 
-from conftest import REPO, run
+from conftest import REPO, SCRIPTS, Git, bash, run
 
 TEMPLATES = REPO / "skills" / "ktl-sidecar" / "templates"
 SCRIPT = TEMPLATES / "scripts" / "knowledge-runs.py"
@@ -138,6 +139,47 @@ def test_a_changed_run_is_written_valid_and_named_by_its_day_and_id(host):
     ]
     assert {c["name"]: c["result"] for c in data["checks"]}["conventions"] == "failure"
     assert check(host).rc == 0
+
+
+def test_a_run_checks_out_the_branch_that_holds_the_records():
+    """The report reads the records from their branch, and actions/checkout fetches every branch at depth 0 alone."""
+    workflow = yaml.safe_load((TEMPLATES / "github" / "knowledge-librarian.yaml").read_text(encoding="utf-8"))
+    [checkout] = [step for step in workflow["jobs"]["refresh"]["steps"] if step.get("uses", "").startswith("actions/checkout@")]
+    assert checkout["with"]["fetch-depth"] == 0
+
+
+@needs_linkml
+def test_the_report_reads_a_record_as_the_script_writes_it(tmp_path, host):
+    """knowledge-report.sh takes the times, the commit and the outcome from a record with awk. A record it cannot read gives no error: the work list only misses what changed while the pull request waited."""
+    now = datetime.now(timezone.utc)
+    started, stamped = (f"{now - timedelta(minutes=m):%Y-%m-%dT%H:%M:%SZ}" for m in (10, 5))
+    concept, source = host / "knowledge" / "t" / "a.md", tmp_path / "docs" / "a.md"
+    concept.parent.mkdir(parents=True)
+    (host / "knowledge" / "index.md").write_text("---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n", encoding="utf-8")
+    source.parent.mkdir()
+    front = "---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\n"
+    git = Git(tmp_path)
+    git.init()
+    steps = [
+        ("the commit the run read", concept, f"{front}---\n\nA.\n"),
+        ("the default branch moves on", source, "two\n"),
+        ("the pull request of the run", concept, f'{front}verified:\n  - by: process:ktl-librarian\n    at: "{stamped}"\n---\n\nA.\n'),
+    ]
+    source.write_text("one\n", encoding="utf-8")
+    commits = []
+    for message, path, text in steps:
+        path.write_text(text, encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+        commits.append(git("rev-parse", "HEAD").strip())
+    out = bash(SCRIPTS / "knowledge-report.sh", "--root", tmp_path, "worklist").out
+    assert "Sources that moved since the concept was derived or last checked: none\n" in out, f"with no record, the report starts from the merge: {out}"
+    result = write(host, changed_run(RUN_COMMIT=commits[0], RUN_STARTED_AT=started))
+    assert result.rc == 0, result.out
+    git("add", "-A")
+    git("commit", "-q", "-m", "the run record")
+    out = bash(SCRIPTS / "knowledge-report.sh", "--root", tmp_path, "worklist").out
+    assert "\n- t/a.md: docs/a.md (" in out, out
 
 
 @needs_linkml
