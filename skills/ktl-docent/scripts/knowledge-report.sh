@@ -777,8 +777,9 @@ quotes_load() {
 # The change of the recording commit itself is still no move. The body of
 # the concept counts in the same way: the run did not see an edit made
 # between the commit it read and the merge. A note that a person left after
-# the commit read is new, and a question of the run covers no later change.
-# With no record, the recording commit decides.
+# the commit read is new, and a question of the run does not cover what
+# somebody else changed before the merge. With no record, the recording
+# commit decides.
 # A `revision` on the event pins the resource of the concept alone. One that
 # names a commit in this history is what the resource is compared with. When
 # that commit comes before the recording commit, the change that the
@@ -1270,31 +1271,37 @@ function names(t, p,  n, off, i, at, before, after, beyond) {
 # A note counts as left by a person when its actor is human: or the
 # curator, which records the send-back of a person with no login.
 function person(a) { return a ~ /^human:/ || a == "process:ktl-curator" }
-# The commit that first held a question a process asked, or "new". A run of
-# the scheduled librarian asked at the commit it read. A question carries a
-# day and no time, so a stamp of the run in the same commit names the run.
-function asked_at(p, i) { c = first(p, "- " qd[p, i] ", " qa[p, i] ": " qt[p, i]); return c == "" ? "new" : ((c in READ) ? READ[c] : c) }
+# The commit that first held a question a process asked, or "new".
+function asked_at(p, i) { c = first(p, "- " qd[p, i] ", " qa[p, i] ": " qt[p, i]); return c == "" ? "new" : c }
 # A question a process asked, naming the source, with this state of it before
 # it: not yet committed, or first committed at or after the last commit of
 # the source. A source that is gone and that git never held has no commit to
-# order, so any question on file that names it covers it.
-function asked_since(p, state, h, path,  i, c) {
+# order, so any question on file that names it covers it. A run of the
+# scheduled librarian did not see what changed between the commit it read and
+# its merge, so its question does not cover that. A question carries a day
+# and no time, so a stamp of the run in the same commit names the run.
+function asked_since(p, state, h, r,  i, c, path, late) {
+  path = r; sub(/#.*/, "", path)
   for (i = 1; i <= nq[p]; i++) {
     if (person(qa[p, i]) || !names(qt[p, i], path)) continue
     c = asked_at(p, i)
     if (c == "new") return 1
-    if (h == "") { if (state == "gone") return 1 }
-    else if (anc(h, c)) return 1
+    if (h == "") { if (state == "gone") return 1; continue }
+    late = ((c in READ) && differs(READ[c], c "^", r))
+    if (anc(h, c) && !late) return 1
   }
   return 0
 }
-# A question a process asked at or after the commit that changed the body.
-function asked_after(p, h,  i, c) {
+# A question a process asked at or after the commit that changed the body,
+# by the same rule.
+function asked_after(p, h,  i, c, late) {
   for (i = 1; i <= nq[p]; i++) {
     if (person(qa[p, i])) continue
     c = asked_at(p, i)
     if (c == "new") return 1
-    if (h != "" && anc(h, c)) return 1
+    if (h == "") continue
+    late = ((c in READ) && body(READ[c], p, c "^") == "differs")
+    if (anc(h, c) && !late) return 1
   }
   return 0
 }
@@ -1316,16 +1323,17 @@ $1 == "ZT" { if (!($2 in DEC)) DEC[$2] = $3; next }
 $1 == "ZQ" { QUOTED[$2, $3] = 1; next }
 $1 == "ZG" { QGONE[$2, $3] = 1; next }
 END {
-  # Each commit that recorded an event of a run, with the commit the run read.
+  # The commit whose files the latest event of each concept saw, and each
+  # commit that recorded an event of a run, with the commit the run read.
   for (ci = 1; ci <= nc; ci++) {
-    p = order[ci]; $0 = C[p]; rec = ($14 != "" ? first(p, $14) : ""); rd = saw(rec, $18, $19)
-    if (rd != rec) READ[rec] = rd
+    p = order[ci]; $0 = C[p]; rec = ($14 != "" ? first(p, $14) : ""); RD[p] = saw(rec, $18, $19)
+    if (RD[p] != rec) READ[rec] = RD[p]
   }
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]
     if ($4 == "deprecated") continue
     ref = $14; human = $13; hn = $9 + 0; wasedited = (hn > 0 && $7 != "" && $8 != "" && $7 > $8)
-    wrev = $16; hrev = $17; wby = $18; wat = $19
+    wrev = $16; hrev = $17
     dirty = (p in DIRTY)
     dec = (p in DEC) ? DEC[p] : ""; split(dec, dd, " ")
     # The sources, each once, in byte order.
@@ -1338,7 +1346,7 @@ END {
       # under its own derivation, so it is counted there, not here as well.
       if (which == "c") { if (hn == 0 || wasedited) continue; at = human; rv = hrev }
       rec = (at != "" ? first(p, at) : "")
-      rd = (which == "w" ? saw(rec, wby, wat) : rec)
+      rd = (which == "w" ? RD[p] : rec)
       # The commit that the `revision` names, when this history holds it. It
       # applies to the resource of the concept only, and each other source is
       # compared with the commit that recorded the stamp. `early` says the
@@ -1379,8 +1387,7 @@ END {
         if (entry == "") continue
         if (which == "w") {
           if (dec != "" && upto(h, dd[1])) { aside = add(aside, entry); continue }
-          path = r; sub(/#.*/, "", path)
-          if (asked_since(p, st, h, path)) { asked = add(asked, entry); continue }
+          if (asked_since(p, st, h, r)) { asked = add(asked, entry); continue }
         }
         out = add(out, entry); took(r)
       }
@@ -1417,7 +1424,7 @@ END {
     p = order[ci]; $0 = C[p]
     if ($4 == "deprecated") continue
     dec = (p in DEC) ? DEC[p] : ""; split(dec, dd, " ")
-    rec = ($14 != "" ? first(p, $14) : ""); rec = saw(rec, $18, $19)
+    rec = RD[p]
     for (i = 1; i <= nq[p]; i++) {
       if (!person(qa[p, i])) continue
       if ($4 != "draft" && $8 != "" && qd[p, i] <= substr($8, 1, 10)) continue

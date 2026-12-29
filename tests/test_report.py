@@ -3274,6 +3274,69 @@ def test_a_question_of_the_run_covers_no_change_made_while_its_pull_request_wait
     assert matches(out, MOVED_B) and "where your own question has waited for a person since: 1" not in out, out
 
 
+OWN_TEXT, RUN_CHANGES_IT, CHANGES_BACK = "its own body", "a source the run changes too", "a source that changes back while the pull request waits"
+
+
+def questioned(tmp_path, change, unread=""):
+    """A run asks about concept A, which the pen does not stamp, and checks concept C in the same pull request. `change` is what the run asks about, and `unread` is a line somebody else adds to A while the pull request waits."""
+    git = Git(tmp_path)
+    git.init()
+    docs, kk = tmp_path / "docs", tmp_path / ".lokf" / "knowledge"
+    source = ".lokf/knowledge/t/c.md" if change == RUN_CHANGES_IT else "docs/b.md"
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\n'
+    a = f"---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: {source}\n{stamp}"
+    c = f"---\ntype: GlossaryTerm\ntitle: C\nresource: docs/c.md\n{stamp}"
+    text = "The text.\n"
+
+    def commit(message):
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+        return git("rev-parse", "HEAD").strip()
+
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in "abc":
+        write(docs / f"{name}.md", "one\n")
+    write(kk / "t" / "a.md", f"{a}---\n\n{text}")
+    write(kk / "t" / "c.md", f"{c}---\n\nSays what docs/c.md says.\n")
+    commit("init")
+    append(docs / "c.md", "two\n")
+    if change == CHANGES_BACK:
+        append(docs / "b.md", "two\n")
+    if change == OWN_TEXT:
+        text = "The text, reworded.\n"
+        write(kk / "t" / "a.md", f"{a}---\n\n{text}")
+    read_at = commit("what the run finds")
+    if change == CHANGES_BACK:
+        append(docs / "b.md", "three\n")
+        commit("b.md changes")
+        write(docs / "b.md", "one\ntwo\n")
+    text += unread
+    write(kk / "t" / "a.md", f"{a}---\n\n{text}")
+    write(docs / "d.md", "one\n")
+    commit("the default branch moves on")
+    asked = f"\n## Open questions\n\n- 2026-11-02, process:ktl-librarian: {source} does not say who owns this; who does?\n"
+    write(kk / "t" / "a.md", f"{a}status: draft\n---\n\n{text}{asked}")
+    write(kk / "t" / "c.md", f'{c}verified:\n  - by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"\n---\n\nSays what docs/c.md says.\n')
+    commit("the librarian pull request, squash-merged")
+    keep_record(git, read_at)
+
+
+@pytest.mark.parametrize("change", [OWN_TEXT, RUN_CHANGES_IT, CHANGES_BACK])
+def test_a_question_of_the_run_covers_what_the_run_read(tmp_path, change):
+    """Only a person can answer it. Without its cover, the concept is work every week and starts the agent each time."""
+    questioned(tmp_path, change)
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, NONE_MOVED) and has_line(out, "Sources that moved, where your own question has waited for a person since: 1"), out
+    assert report(tmp_path, "quiet"), report(tmp_path, "quiet").out
+
+
+def test_a_question_of_the_run_covers_no_text_somebody_wrote_while_its_pull_request_waited(tmp_path):
+    questioned(tmp_path, OWN_TEXT, unread="Somebody adds this line.\n")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, OWN_BODY), out
+    assert report(tmp_path, "quiet").rc == 1
+
+
 @pytest.mark.parametrize("wrote", ["", "The run adds this line.\n"], ids=["a check alone", "an edit by the run too"])
 def test_a_text_somebody_else_edited_while_the_pull_request_waited_is_work(tmp_path, wrote):
     """The squash merge puts the edit under the stamp of a run that never saw it."""
