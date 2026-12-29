@@ -3216,6 +3216,7 @@ def test_a_source_changed_while_the_librarian_s_pull_request_waited_has_moved(tm
     scheduled(tmp_path, where=where)
     out = report(tmp_path, "worklist").out
     assert matches(out, MOVED_B), f"a source changed between the commit the run read and the merge did not move: {out}"
+    assert FETCH not in out, f"a repository with no remote was told to fetch: {out}"
     quiet = report(tmp_path, "quiet")
     assert quiet.rc == 1 and "concepts whose source moved: 1" in quiet.out, quiet.out
 
@@ -3266,13 +3267,74 @@ def test_what_the_pull_request_itself_changed_is_no_move(tmp_path):
         {"outcome": "no_change"},
         {"outcome": "agent_failed"},
         {"where": "remote", "remote": "contributor"},
+        {"ran": ("2026-11-02T05:17:00+00:00", "2026-11-02T05:31:00+00:00")},
     ],
-    ids=["a person's event", "after the run", "before the run", "an unknown commit", "no commit id", "quiet", "held", "no change", "agent failed", "a fork's run"],
+    ids=["a person's event", "after the run", "before the run", "an unknown commit", "no commit id", "quiet", "held", "no change", "agent failed", "a fork's run", "times in another shape"],
 )
 def test_the_recording_commit_decides_where_no_run_can_have_written_the_event(tmp_path, case):
     """A move is never invented: a person, or a session after the run, may have read the change."""
     scheduled(tmp_path, **case)
     assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize("at", [RAN[0], RAN[1]], ids=["the first second of the run", "the last second of the run"])
+def test_a_stamp_in_the_first_or_the_last_second_of_the_run_is_the_run_s(tmp_path, at):
+    scheduled(tmp_path, event=f'by: process:ktl-librarian\n    at: "{at}"')
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+def test_a_record_whose_commit_is_not_a_full_id_is_not_read(tmp_path):
+    """The gate refuses such a record, and the report resolves no name: a short id, like a branch name, gives no line."""
+    git = scheduled(tmp_path)
+    git("branch", "-q", "-D", "knowledge-run-records")
+    keep_record(git, git("rev-parse", "HEAD~2").strip()[:12])
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+
+
+def test_a_run_s_recheck_hides_no_source_that_moved_after_a_person_s_confirmation(tmp_path):
+    """The confirmation is compared with its own commit, and only the run's stamp with the commit the run read, which already held the change."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    head = '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: docs/b.md\ngenerated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\nverified:\n  - by: human:ada\n    at: "2026-10-05T09:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person confirms")
+    append(tmp_path / "docs" / "b.md", EDIT)
+    git("commit", "-q", "-am", "the source changes")
+    read_at = git("rev-parse", "HEAD").strip()
+    write(kk / "t" / "a.md", f'{head}  - by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"\n---\n\nSays what docs/a.md says.\n')
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged")
+    keep_record(git, read_at)
+    out = report(tmp_path).out
+    assert matches(out, MOVED_B) and "Confirmed by a person, and a source moved after that confirmation: 1" in out, out
+    assert "a source moved since (docs/b.md)" in report(tmp_path, "labels").out, report(tmp_path, "labels").out
+
+
+def test_a_revision_a_process_recorded_in_the_run_is_the_run_s_event(tmp_path):
+    """LOKF lets another producer record an edit as `revised`. Its actor, and not the maker's, says whether a run wrote the event."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    head = '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: docs/b.md\ngenerated:\n  by: human:ada\n  at: "2026-10-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person writes the concept")
+    read_at = git("rev-parse", "HEAD").strip()
+    append(tmp_path / "docs" / "b.md", EDIT)
+    git("commit", "-q", "-am", "the default branch moves on")
+    write(kk / "t" / "a.md", f'{head}revised:\n  by: process:ktl-librarian\n  at: "2026-11-02T05:29:00Z"\n---\n\nSays what docs/a.md says.\n')
+    git("add", "-A")
+    git("commit", "-q", "-m", "a producer revises it, squash-merged")
+    keep_record(git, read_at)
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
 
 
 def test_a_record_that_names_a_commit_after_the_merge_is_not_used(tmp_path):
