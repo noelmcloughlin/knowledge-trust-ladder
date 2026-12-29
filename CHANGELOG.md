@@ -4,19 +4,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-### Changed
-
-- **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
-- **In a clone made with `--single-branch`, the work list and `quiet` say that the run records are missing, and the work list gives the command that fetches them.**
-- **The run record names the time the pen stamped, and the work list matches an event to its run by that time**, so a session of your own in the run's minutes, or a job run again days later, no longer counts as the run's.
-
-### Fixed
-
-- **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.
-- **A source that somebody corrected on the scheduled librarian's own pull request is on the next work list.** The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against.
-- **`knowledge-report.sh changes` leaves git's index as it is, where it saved the file times it refreshed and could make a git command beside it fail on the lock.**
-
-## [0.80.1] - 2026-12-28
+## [0.80.1] - 2026-12-29
 
 ### Changed
 
@@ -24,6 +12,9 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The `ktl` package needs Python 3.11 or later, as the skills' scripts do.** With an older default Python, run `uvx ktl@latest`, which fetches a newer one.
 - **The sync picks a release for the oldest Python the host's `requires-python` allows, so a machine with an older python3 still finds the newest one.**
 - **A source that holds again what the commit of the event held has not moved, since the report compares what two commits hold for it.**
+- **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
+- **In a clone made with `--single-branch`, the work list and `quiet` say that the run records are missing, and the work list gives the command that fetches them.**
+- **The run record names the time the pen stamped, and the work list matches an event to its run by that time**, so a session of your own in the run's minutes, or a job run again days later, no longer counts as the run's.
 
 ### Fixed
 
@@ -36,6 +27,9 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The line `knowledge-report.sh labels` prints for a concept says *a source moved since*, and names the source, when one changed after a person confirmed it, so the docent's footer and the website say what only the curator's report said.**
 - **The work list names each source that is not a file of the repository, such as a web address, and the report names each one a confirmed concept rests on, since neither compares it.**
 - **A sidecar in a subfolder that names the top of the work tree as a source, as `..`, compares its other sources again, where git refused the empty path and every source of the bundle read as not compared.**
+- **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.
+- **A source that somebody corrected on the scheduled librarian's own pull request is on the next work list.** The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against.
+- **`knowledge-report.sh changes` leaves git's index as it is, where it saved the file times it refreshed and could make a git command beside it fail on the lock.**
 
 ## [0.80.0] - 2026-12-27
 
