@@ -1054,15 +1054,16 @@ digests_load() {
 # merged. Another remote can be a fork, whose runs read the fork. Only a run
 # that ended as `changed` or `failed` can have written an event. The schema
 # run-record.yaml holds a record to the shape read here, and one in any other
-# shape gives no line. A clone that does not fetch the branch gives none
-# either, and leaves the file norecords for the work list to say so.
+# shape gives no line. A clone whose settings do not fetch the branch
+# leaves the file norecords for the work list to say so.
 runs_load() {
   local ref refs fetched
   refs="$(git -C "$root" for-each-ref --format='%(refname)' refs/heads/knowledge-run-records refs/remotes/origin/knowledge-run-records 2>/dev/null || true)"
-  if [ -z "$refs" ]; then
-    fetched="$(git -C "$root" config --get-all remote.origin.fetch 2>/dev/null || true)"
-    case "$fetched" in "" | *'refs/heads/*'*) ;; *) echo 1 > "$tmp/norecords" ;; esac
-  fi
+  # A clone that fetches every branch, or that names this one, keeps the
+  # records fresh. One that fetched them once, by hand, does not, so the
+  # setting decides and not what the clone holds.
+  fetched="$(git -C "$root" config --get-all remote.origin.fetch 2>/dev/null || true)"
+  case "$fetched" in "" | *'refs/heads/*'* | *refs/heads/knowledge-run-records*:*) ;; *) echo 1 > "$tmp/norecords" ;; esac
   {
     git -C "$root" ls-tree -r HEAD -- .lokf/runs
     for ref in $refs; do git -C "$root" ls-tree -r "$ref" -- .lokf/runs; done
@@ -2584,7 +2585,7 @@ case "$cmd" in
     fi
     echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths and dates only)"
     lists worklist
-    [ ! -s "$tmp/norecords" ] || echo "Run records of the scheduled librarian: this clone does not fetch the branch that holds them, so this list can miss a source that changed while a run's pull request waited. If that librarian runs in this repository, run this, then ask for the list again: git fetch origin knowledge-run-records:refs/remotes/origin/knowledge-run-records"
+    [ ! -s "$tmp/norecords" ] || echo "Run records of the scheduled librarian: this clone does not fetch the branch that holds them, so this list can miss a source that changed while a run's pull request waited. If that librarian runs in this repository, run this once, then ask for the list again: git remote set-branches --add origin 'knowledge-run-records*' && git fetch origin"
     echo "Reader feedback waiting: $(waiting_feedback)"
     repeats
     times="$times"$'\n'"$(declined_held)"

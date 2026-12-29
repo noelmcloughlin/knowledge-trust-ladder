@@ -3161,6 +3161,7 @@ def test_without_a_revision_this_history_holds_the_recording_commit_decides(tmp_
 RAN = ("2026-11-02T05:17:00Z", "2026-11-02T05:31:00Z")
 NONE_MOVED = "Sources that moved since the concept was derived or last checked: none"
 MOVED_B = r"^- t/a\.md: docs/b\.md \(\d{4}-\d\d-\d\d\)$"
+MOVED_C = r"^- t/a\.md: docs/c\.md \(\d{4}-\d\d-\d\d\)$"
 OWN_BODY = r"^- t/a\.md: its own body \(\d{4}-\d\d-\d\d\)$"
 CONCEPT, EDIT = ".lokf/knowledge/t/a.md", "two, while the pull request waits\n"
 
@@ -3298,25 +3299,61 @@ def test_a_quoted_value_and_a_comment_in_a_record_are_read(tmp_path, outcome):
     assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
 
 
-FETCH = "git fetch origin knowledge-run-records:refs/remotes/origin/knowledge-run-records"
+FETCH = "git remote set-branches --add origin 'knowledge-run-records*' && git fetch origin"
+ONCE = "git fetch origin knowledge-run-records:refs/remotes/origin/knowledge-run-records"
+
+
+def next_run(git, host):
+    """The next run of the librarian reads the default branch, docs/c.md changes while its pull request waits, and the squash merge lands."""
+    append(host / "docs" / "c.md", EDIT)
+    git("commit", "-q", "-am", "the default branch moves on again")
+    replace_in(host / CONCEPT, "2026-11-02T05:29:00Z", "2026-11-09T05:29:00Z")
+    git("commit", "-q", "-am", "the next pull request of the librarian, squash-merged")
+    keep_record(git, git("rev-parse", "HEAD~2").strip(), ran=("2026-11-09T05:17:00Z", "2026-11-09T05:31:00Z"), run_id="102-1")
 
 
 def test_a_clone_that_does_not_fetch_the_records_says_how_to(tmp_path):
-    """A clone made with --single-branch misses the change. In it, a fetch that names the branch alone does not keep the branch, so the command names where to keep it."""
-    host, one, every = (tmp_path / name for name in ("host", "one", "every"))
+    """A clone made with --single-branch misses the change. The command adds the branch to what the clone fetches, so a later pull brings the next record, where a fetch by name brings that day's alone."""
+    host, one, two, every = (tmp_path / name for name in ("host", "one", "two", "every"))
     host.mkdir()
-    scheduled(host)
-    run(["git", "clone", "-q", "--single-branch", host.as_uri(), one])
-    run(["git", "clone", "-q", host.as_uri(), every])
+    git = scheduled(host, sources=("docs/b.md", "docs/c.md"))
+    for clone, options in ((one, ["--single-branch"]), (two, ["--single-branch"]), (every, [])):
+        run(["git", "clone", "-q", *options, host.as_uri(), clone])
     out = report(every, "worklist").out
     assert matches(out, MOVED_B) and FETCH not in out, out
     out = report(one, "worklist").out
     assert has_line(out, NONE_MOVED) and out.count(FETCH) == 1, out
-    fetched = run(FETCH.split(), cwd=one)
+    fetched = run(["sh", "-c", FETCH], cwd=one)
     assert fetched.rc == 0, fetched.out
     out = report(one, "worklist").out
     assert matches(out, MOVED_B) and FETCH not in out, out
+    assert run(ONCE.split(), cwd=two).rc == 0
+    out = report(two, "worklist").out
+    assert matches(out, MOVED_B) and out.count(FETCH) == 1, f"a clone that fetched the records once is not told that it keeps none: {out}"
+    next_run(git, host)
+    for clone in (one, two):
+        assert Git(clone)("pull", "-q") == ""
+    out = report(one, "worklist").out
+    assert matches(out, MOVED_C) and not matches(out, MOVED_B), out
+    out = report(two, "worklist").out
+    assert has_line(out, NONE_MOVED) and out.count(FETCH) == 1, f"the pull brought the record of the next run to a clone that fetched the branch once: {out}"
     assert FETCH in read(REPO / "skills" / "ktl-sidecar" / "references" / "automation.md")
+
+
+def test_the_fetch_command_breaks_no_clone_of_a_repository_whose_librarian_has_not_run(tmp_path):
+    """A pattern asks for no branch the repository lacks, so the command and every later pull succeed, and the first record comes with a pull."""
+    host, one = tmp_path / "host", tmp_path / "one"
+    host.mkdir()
+    git = scheduled(host)
+    git("branch", "-q", "-D", "knowledge-run-records")
+    run(["git", "clone", "-q", "--single-branch", host.as_uri(), one])
+    assert run(["sh", "-c", FETCH], cwd=one).rc == 0
+    assert Git(one)("pull", "-q") == ""
+    assert has_line(report(one, "worklist").out, NONE_MOVED)
+    keep_record(git, git("rev-parse", "HEAD~2").strip())
+    assert Git(one)("pull", "-q") == ""
+    out = report(one, "worklist").out
+    assert matches(out, MOVED_B) and FETCH not in out, out
 
 
 def test_a_question_of_the_run_covers_no_change_made_while_its_pull_request_waited(tmp_path):
