@@ -382,6 +382,24 @@ def test_an_item_whose_dash_stands_alone_is_an_event_of_its_own(tmp_path):
     assert "confirmed by a person, 2026-01-02" in out, f"the report lost a person's event: {out}"
 
 
+def test_changes_sees_an_edit_made_in_the_second_the_index_was_written(tmp_path):
+    """Git re-reads a file whose time is the second it wrote the index in, and trusts the size and time of every other. The copy of the index that `changes` works on keeps that second."""
+    write(tmp_path / ".lokf" / "knowledge" / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    concept = write(tmp_path / ".lokf" / "knowledge" / "x" / "a.md", "---\ntype: Service\ntitle: A\n---\n\nSays one.\n")
+    git = Git(tmp_path)
+    git.init()
+    git("config", "core.trustctime", "false")
+    second = (10**9, 10**9)
+    os.utime(concept, second)
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    os.utime(tmp_path / ".git" / "index", second)
+    replace_in(concept, "Says one.", "Says two.")
+    os.utime(concept, second)
+    out = report(tmp_path, "changes").out
+    assert has_line(out, "Concepts added: 0 · changed: 1 · removed: 0"), f"an edit of the same size, made in the second of the index, was missed: {out}"
+
+
 def test_changes_reads_a_sidecar_in_a_subfolder_from_the_top(tmp_path):
     """git names each changed path from the top of the work tree; the concept is named bundle-relative, and the feedback delta reads HEAD from the subfolder."""
     pkg = tmp_path / "pkg"

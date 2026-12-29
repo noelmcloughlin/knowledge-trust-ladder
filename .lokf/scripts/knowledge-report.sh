@@ -2066,9 +2066,11 @@ changes() {
     case "$rel" in *[!a-z0-9._/-]*) hidden=$((hidden + 1)) ;; *) demoted="${demoted}- ${rel}: ${does}"$'\n' ;; esac
   done < <(
     # `git diff` saves the file times it refreshed whatever
-    # GIT_OPTIONAL_LOCKS says, so it works on a copy of the index.
+    # GIT_OPTIONAL_LOCKS says, so it works on a copy of the index. The copy
+    # keeps the index's own time: git re-reads a file written in the second
+    # the index was, and trusts the size and time of every other.
     (cd "$root" || exit 0
-     if cp "$(git rev-parse --git-path index)" "$tmp/index"; then export GIT_INDEX_FILE="$tmp/index"; fi
+     if cp -p "$(git rev-parse --git-path index)" "$tmp/index"; then export GIT_INDEX_FILE="$tmp/index"; fi
      git -c core.quotePath=false diff --no-renames --name-status HEAD -- .lokf/knowledge knowledge_bundle) 2>/dev/null
     git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard --full-name -- .lokf/knowledge knowledge_bundle 2>/dev/null | sed "s/^/A$(printf '\t')/"
   )
