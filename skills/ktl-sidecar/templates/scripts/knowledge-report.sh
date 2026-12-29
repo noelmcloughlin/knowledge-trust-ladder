@@ -774,7 +774,9 @@ quotes_load() {
 # and the squash merge that records the event holds each change made
 # meanwhile. A source moved when it changed between the commit read and the
 # merge, or after the merge, and HEAD holds other content than the run read.
-# The change of the recording commit itself is still no move. The body of
+# What that recording commit itself changed in the bundle and the two
+# ledgers, the run wrote, and is still no move; a change it made to any other
+# file was somebody's correction on the pull request, and is one. The body of
 # the concept counts in the same way: the run did not see an edit made
 # between the commit it read and the merge. A note that a person left after
 # the commit read is new, and a question of the run does not cover what
@@ -1253,6 +1255,10 @@ function saw(rec, by, at,  i) {
   for (i = 1; i <= nu; i++) if (at >= UFROM[i] && at <= UTO[i] && anc(UREAD[i], rec)) rec = UREAD[i]
   return rec
 }
+# The scheduled librarian writes the bundle and its two ledgers alone, so a
+# change that the merge of its pull request brought to any other file is a
+# correction somebody made on the pull request, which the run did not see.
+function own(r) { return r ~ /^(\.\/)?(\.lokf(\/(knowledge(\/.*)?|(feedback|questions)\.md)?)?|knowledge_bundle(\/.*)?)(#.*)?$/ }
 # Whether the body in one commit differs from the one in another, or, with no
 # other, from the file.
 function body(c, p, d) { if ((c, p, d) in BODY) return BODY[c, p, d]; need("B\t" c "\t" p "\t" d); return "same" }
@@ -1385,11 +1391,11 @@ END {
           # What changed between the commit a run read and the merge of its
           # pull request, the run did not see. All three are asked at once,
           # to save a round.
-          if (rd != rec) { late = differs(rd, rec "^", r); other = differs(rd, head, r); mv = (other && (late || since)); from = rd }
+          if (rd != rec) { late = differs(rd, rec "^", r); other = differs(rd, head, r); mv = (other && (late || since || !own(r))); from = rd }
           if (pin != "" && r == MAIN[p]) {
             # Asked before the order of the commits is known, to save a round.
             waited = (rec != "" && differs(pin, rec "^", r)); pinned = differs(pin, head, r)
-            if (base != "" && early) { mv = (waited || since); from = (since ? rec : "") }
+            if (base != "" && early) { mv = (waited || since || (rd != rec && pinned && !own(r))); from = (since ? rec : "") }
             else if (base != "") { mv = pinned; from = base }
           }
           else if (dg != "" && r == MAIN[p] && (r in DIG)) { mv = (DIG[r] != dg); apart = 1 }

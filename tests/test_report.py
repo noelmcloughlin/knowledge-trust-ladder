@@ -3166,8 +3166,8 @@ OWN_BODY = r"^- t/a\.md: its own body \(\d{4}-\d\d-\d\d\)$"
 CONCEPT, EDIT = ".lokf/knowledge/t/a.md", "two, while the pull request waits\n"
 
 
-def scheduled(tmp_path, event=None, sources=("docs/b.md",), waiting="docs/b.md", notes="", **record):
-    """A run of the librarian reads the default branch and checks a concept, a file changes there while the pull request waits, and a squash merge records the check. The run record is on its own branch."""
+def scheduled(tmp_path, event=None, sources=("docs/b.md",), waiting="docs/b.md", notes="", corrected=None, pinned=False, **record):
+    """A run of the librarian reads the default branch and checks a concept, a file changes there while the pull request waits, and a squash merge records the check. The run record is on its own branch. `corrected` names a file somebody changed on the pull request itself, and `pinned` gives the event a `revision` of the commit the run read."""
     git = Git(tmp_path)
     git.init()
     kk = tmp_path / ".lokf" / "knowledge"
@@ -3183,7 +3183,9 @@ def scheduled(tmp_path, event=None, sources=("docs/b.md",), waiting="docs/b.md",
     if waiting:
         append(tmp_path / waiting, EDIT)
         git("commit", "-q", "-am", "the default branch moves on")
-    event = event or 'by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"'
+    event = event or 'by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"' + (f"\n    revision: {read_at}" if pinned else "")
+    if corrected:
+        append(tmp_path / corrected, "three, corrected on the pull request\n")
     write(kk / "t" / "a.md", f"{head}verified:\n  - {event}\n---\n\nSays what docs/a.md says.\n{notes}")
     git("add", "-A")
     git("commit", "-q", "-m", "the librarian pull request, squash-merged")
@@ -3245,6 +3247,17 @@ def test_a_source_changed_after_the_merge_has_moved_and_one_that_holds_again_wha
     git("commit", "-q", "-am", "c.md changes after the merge")
     out = report(tmp_path, "worklist").out
     assert matches(out, r"^- t/a\.md: docs/c\.md \(\d{4}-\d\d-\d\d\)$"), out
+
+
+def test_a_source_corrected_on_the_librarian_s_own_pull_request_has_moved(tmp_path):
+    """The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against."""
+    scheduled(tmp_path, waiting=None, corrected="docs/b.md")
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+def test_the_resource_corrected_on_the_pull_request_has_moved_though_the_event_pins_what_the_run_read(tmp_path):
+    scheduled(tmp_path, waiting=None, corrected="docs/a.md", pinned=True)
+    assert matches(report(tmp_path, "worklist").out, MOVED_A), report(tmp_path, "worklist").out
 
 
 def test_what_the_pull_request_itself_changed_is_no_move(tmp_path):
