@@ -780,7 +780,9 @@ quotes_load() {
 # the concept counts in the same way: the run did not see an edit made
 # between the commit it read and the merge. A note that a person left after
 # the commit read is new, and a question of the run does not cover what
-# somebody else changed before the merge. With no record, the recording
+# somebody else changed before the merge; a stamp from the same commit says
+# which run asked it, or else the day the question carries and the day the
+# record says the run stamped. With no record, the recording
 # commit decides. An event is the run's when a process wrote it at the time
 # the record names as stamped, or, for a record of an older run, between the
 # start and the end the record gives. The exception, under such a record, is
@@ -1259,6 +1261,9 @@ function saw(rec, by, at,  i) {
   for (i = 1; i <= nu; i++) if ((USTAMP[i] != "" ? at == USTAMP[i] : (at >= UFROM[i] && at <= UTO[i])) && anc(UREAD[i], rec)) rec = UREAD[i]
   return rec
 }
+# Whether a record says its run stamped on a day: the day of the time its pen
+# stamped, or, for a record of an older run, a day from its start to its end.
+function onday(j, d) { return USTAMP[j] != "" ? substr(USTAMP[j], 1, 10) == d : (substr(UFROM[j], 1, 10) <= d && d <= substr(UTO[j], 1, 10)) }
 # The scheduled librarian writes the bundle and its two ledgers alone, so a
 # change that the merge of its pull request brought to any other file is a
 # correction somebody made on the pull request, which the run did not see.
@@ -1350,6 +1355,19 @@ END {
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]; rec = ($14 != "" ? first(p, $14) : ""); RD[p] = saw(rec, $18, $19)
     if (RD[p] != rec) READ[rec] = RD[p]
+  }
+  # A question a process asked in a commit that no stamp ties to a run, as
+  # when a run asked and stamped nothing: the run whose record says it
+  # stamped on the day the question carries, and that read a commit before
+  # the one with the question, asked it. Where two match, the earlier commit
+  # counts.
+  for (ci = 1; ci <= nc; ci++) {
+    p = order[ci]
+    for (i = 1; i <= nq[p]; i++) {
+      if (person(qa[p, i])) continue
+      c = asked_at(p, i); if (c == "new" || (c in READ)) continue
+      for (j = 1; j <= nu; j++) if (onday(j, qd[p, i]) && UREAD[j] != c && anc(UREAD[j], (c in READ) ? READ[c] : c)) READ[c] = UREAD[j]
+    }
   }
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]

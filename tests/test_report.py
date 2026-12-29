@@ -3447,6 +3447,30 @@ def test_a_question_of_the_run_covers_no_change_made_while_its_pull_request_wait
     assert matches(out, MOVED_B) and "where your own question has waited for a person since: 1" not in out, out
 
 
+@pytest.mark.parametrize("day, covered", [("2026-11-02", False), ("2026-11-03", True)], ids=["the run stamped that day", "no run stamped that day"])
+def test_a_question_of_a_run_that_stamped_nothing_covers_no_change_made_while_its_pull_request_waited(tmp_path, day, covered):
+    """No stamp ties the question's commit to a run, so the record of the run that stamped on the question's day does."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    head = '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: docs/b.md\ngenerated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    read_at = git("rev-parse", "HEAD").strip()
+    append(tmp_path / "docs" / "b.md", EDIT)
+    git("commit", "-q", "-am", "the default branch moves on")
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n\n## Open questions\n\n- 2026-11-02, process:ktl-librarian: docs/b.md and docs/a.md disagree; which is right?\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged, with a question and no stamp")
+    keep_record(git, read_at, ran=(f"{day}T05:17:00Z", f"{day}T05:31:00Z"), stamped=f"{day}T05:29:00Z")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, MOVED_B) and ("where your own question has waited for a person since: 1" in out) == covered, out
+
+
 OWN_TEXT, RUN_CHANGES_IT, CHANGES_BACK = "its own body", "a source the run changes too", "a source that changes back while the pull request waits"
 
 
