@@ -278,6 +278,8 @@ jobs:
         with:
           egress-policy: audit
 
+      # The full history and every branch: the work list compares commits, and
+      # reads the run records on the branch knowledge-run-records.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -592,6 +594,7 @@ jobs:
       conventions_outcome: ${{ steps.conventions.outcome }}
       pen_outcome: ${{ steps.pen.outcome }}
       patch_file: ${{ steps.digest.outputs.patch_file }}
+      stamped_at: ${{ steps.pen.outputs.stamped_at }}
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -660,10 +663,13 @@ jobs:
         run: |
           set -euo pipefail
           rm -f "$RUNNER_TEMP/handoff.txt"
-          if ! bash .lokf/scripts/knowledge-apply.sh --handoff "$RUNNER_TEMP/handoff.txt" "$RUNNER_TEMP/patch.yaml"; then
+          if ! bash .lokf/scripts/knowledge-apply.sh --handoff "$RUNNER_TEMP/handoff.txt" "$RUNNER_TEMP/patch.yaml" | tee "$RUNNER_TEMP/pen.txt"; then
             echo "::error::knowledge-apply.sh refused the agent's patch file on a clean checkout, so nothing was written. Its findings are above."
             exit 1
           fi
+          # The run record names the time the pen stamped, from the pen's last
+          # line, so the work list matches each event to this run exactly.
+          echo "stamped_at=$(sed -n 's/^OK - .* at \([0-9T:Z-]*\);.*$/\1/p' "$RUNNER_TEMP/pen.txt" | tail -n 1)" >> "$GITHUB_OUTPUT"
 
       - name: Validate the LOKF bundle
         id: validate-lokf
@@ -1039,6 +1045,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
           RUN_WORK_LIST: ${{ needs.refresh.outputs.work_list }}
           RUN_PATCH_FILE: ${{ needs.apply.outputs.patch_file }}
+          RUN_STAMPED_AT: ${{ needs.apply.outputs.stamped_at }}
           # The skill ran from this repository's own skills/ where the
           # install step in `refresh` was skipped, under the same switch.
           RUN_SKILL_SOURCE: ${{ github.repository == 'noelmcloughlin/knowledge-trust-ladder' && 'repository' || 'package' }}

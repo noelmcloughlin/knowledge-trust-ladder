@@ -4,6 +4,18 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
+- **In a clone made with `--single-branch`, the work list and `quiet` say that the run records are missing, and the work list gives the command that fetches them.**
+- **The run record names the time the pen stamped, and the work list matches an event to its run by that time**, so a session of your own in the run's minutes, or a job run again days later, no longer counts as the run's.
+
+### Fixed
+
+- **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.
+- **A source that somebody corrected on the scheduled librarian's own pull request is on the next work list.** The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against.
+- **`knowledge-report.sh changes` leaves git's index as it is, where it saved the file times it refreshed and could make a git command beside it fail on the lock.**
+
 ## [0.80.1] - 2026-12-28
 
 ### Changed

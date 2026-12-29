@@ -14,14 +14,16 @@ This was checks 20 and 20a in scripts/validate-repository.sh:
 A source has moved when the newest commit holds other content for it than the
 one that recorded the event, or when it carries an uncommitted edit; one
 changed in the same commit has not, and one a merge commit changed since has.
-History names the two commits, and no clock does. No reader's words leave the
-script, except inside the one prompt the retrieval test builds. The script
-scores the reply by program: against what the ledger expects and never against
-a line of the reply, and without a question whose concept has left the bundle.
-`changes` says what a change does to each confirmed concept's label. `quiet`
-and the work list set a moved source aside once the librarian's own question
-covers it, and set aside what a person declined by closing the workflow's pull
-request, until it changes again.
+History names the two commits, and no clock does. An event a run of the
+scheduled librarian wrote is compared with the commit the run read, which its
+run record names, so a change made while its pull request waited counts. No
+reader's words leave the script, except inside the one prompt the retrieval
+test builds. The script scores the reply by program: against what the ledger
+expects and never against a line of the reply, and without a question whose
+concept has left the bundle. `changes` says what a change does to each
+confirmed concept's label. `quiet` and the work list set a moved source aside
+once the librarian's own question covers it, and set aside what a person
+declined by closing the workflow's pull request, until it changes again.
 
 The whole report also ranks the curator's queue (check 20a):
 
@@ -69,7 +71,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from conftest import BOM, SCRIPTS, Git, bash, has_line, have, matches, mawk_path, read, replace_in, run, stopping_awk, today_utc, write
+from conftest import BOM, REPO, SCRIPTS, Git, bash, has_line, have, matches, mawk_path, read, replace_in, run, stopping_awk, today_utc, write
 
 REPORT = SCRIPTS / "knowledge-report.sh"
 
@@ -356,11 +358,11 @@ def test_changes_counts_a_file_that_loses_or_gains_its_type_as_a_concept_removed
 
 
 def test_the_report_does_not_write_to_the_git_folder(moved):
-    """`git status` saves the file times it refreshed unless it is told not to take the lock, and a report is a reader."""
+    """`git status` and `git diff` save the file times they refresh, and a report is a reader. Git compares a time by the second, so the file gets one from long ago."""
     index = moved / ".git" / "index"
-    os.utime(moved / ".lokf" / "knowledge" / "x" / "confirmed.md")
+    os.utime(moved / ".lokf" / "knowledge" / "x" / "confirmed.md", (10**9, 10**9))
     before = (index.read_bytes(), index.stat().st_mtime_ns)
-    for command in ("report", "changes", "labels"):
+    for command in ("report", "changes", "labels", "worklist"):
         assert report(moved, command).rc == 0, command
     assert (index.read_bytes(), index.stat().st_mtime_ns) == before, "the report script wrote the index"
 
@@ -378,6 +380,24 @@ def test_an_item_whose_dash_stands_alone_is_an_event_of_its_own(tmp_path):
     git("commit", "-q", "-m", "an event in an item whose dash stands alone")
     out = report(tmp_path, "labels", "x/alone.md").out
     assert "confirmed by a person, 2026-01-02" in out, f"the report lost a person's event: {out}"
+
+
+def test_changes_sees_an_edit_made_in_the_second_the_index_was_written(tmp_path):
+    """Git re-reads a file whose time is the second it wrote the index in, and trusts the size and time of every other. The copy of the index that `changes` works on keeps that second."""
+    write(tmp_path / ".lokf" / "knowledge" / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    concept = write(tmp_path / ".lokf" / "knowledge" / "x" / "a.md", "---\ntype: Service\ntitle: A\n---\n\nSays one.\n")
+    git = Git(tmp_path)
+    git.init()
+    git("config", "core.trustctime", "false")
+    second = (10**9, 10**9)
+    os.utime(concept, second)
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    os.utime(tmp_path / ".git" / "index", second)
+    replace_in(concept, "Says one.", "Says two.")
+    os.utime(concept, second)
+    out = report(tmp_path, "changes").out
+    assert has_line(out, "Concepts added: 0 · changed: 1 · removed: 0"), f"an edit of the same size, made in the second of the index, was missed: {out}"
 
 
 def test_changes_reads_a_sidecar_in_a_subfolder_from_the_top(tmp_path):
@@ -3135,6 +3155,419 @@ def test_a_revision_pins_the_resource_alone_and_the_recording_commit_decides_the
 def test_without_a_revision_this_history_holds_the_recording_commit_decides(tmp_path, revision):
     out = report(waited(tmp_path, revision), "worklist").out
     assert has_line(out, "Sources that moved since the concept was derived or last checked: none"), out
+
+
+# ---- a pull request of the scheduled librarian that waited ---------------------
+RAN = ("2026-11-02T05:17:00Z", "2026-11-02T05:31:00Z")
+NONE_MOVED = "Sources that moved since the concept was derived or last checked: none"
+MOVED_B = r"^- t/a\.md: docs/b\.md \(\d{4}-\d\d-\d\d\)$"
+MOVED_C = r"^- t/a\.md: docs/c\.md \(\d{4}-\d\d-\d\d\)$"
+OWN_BODY = r"^- t/a\.md: its own body \(\d{4}-\d\d-\d\d\)$"
+CONCEPT, EDIT = ".lokf/knowledge/t/a.md", "two, while the pull request waits\n"
+
+
+def scheduled(tmp_path, event=None, sources=("docs/b.md",), waiting="docs/b.md", notes="", corrected=None, pinned=False, **record):
+    """A run of the librarian reads the default branch and checks a concept, a file changes there while the pull request waits, and a squash merge records the check. The run record is on its own branch. `corrected` names a file somebody changed on the pull request itself, and `pinned` gives the event a `revision` of the commit the run read."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b", "c"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    named = "".join(f"  - resource: {source}\n" for source in sources)
+    head = f'---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n{named}generated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    read_at = git("rev-parse", "HEAD").strip()
+    if waiting:
+        append(tmp_path / waiting, EDIT)
+        git("commit", "-q", "-am", "the default branch moves on")
+    event = event or 'by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"' + (f"\n    revision: {read_at}" if pinned else "")
+    if corrected:
+        append(tmp_path / corrected, "three, corrected on the pull request\n")
+    write(kk / "t" / "a.md", f"{head}verified:\n  - {event}\n---\n\nSays what docs/a.md says.\n{notes}")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged")
+    keep_record(git, **{"commit": read_at, **record})
+    return git
+
+
+def keep_record(git, commit, outcome="changed", ran=RAN, where="branch", run_id="101-1", remote="origin", stamped=None):
+    """The run record as knowledge-runs.py writes one, where the workflow of the day kept it. `stamped` is the time the pen stamped, which a record of an older run lacks."""
+    text = (
+        f"id: {run_id}\nworkflow: knowledge-librarian\ntrigger: schedule\nstarted_at: '{ran[0]}'\nended_at: '{ran[1]}'\n{f"stamped_at: '{stamped}'" + chr(10) if stamped else ''}commit: {commit}\n"
+        f"agents:\n- role: skill\n  name: ktl-librarian\noutcome: {outcome}\npull_request: 7\nurl: https://example.invalid/runs/101/attempts/1\n"
+    )
+    if where != "default branch":
+        git("checkout", "-q", *([] if git("branch", "--list", "knowledge-run-records").strip() else ["-b"]), "knowledge-run-records")
+    record = f"{ran[1][:10]}-{run_id}"
+    write(git.repo / ".lokf" / "runs" / f"{record}.yaml", text)
+    git("add", "-A")
+    git("commit", "-q", "-m", f"chore(lokf): run record {record}")
+    if where != "default branch":
+        git("checkout", "-q", "main")
+    if where == "remote":
+        git("update-ref", f"refs/remotes/{remote}/knowledge-run-records", "knowledge-run-records")
+        git("branch", "-q", "-D", "knowledge-run-records")
+
+
+@pytest.mark.parametrize("where", ["branch", "remote", "default branch"])
+def test_a_source_changed_while_the_librarian_s_pull_request_waited_has_moved(tmp_path, where):
+    """The squash merge records the check after the change, so the work list once lost a source that nobody had read."""
+    scheduled(tmp_path, where=where)
+    out = report(tmp_path, "worklist").out
+    assert matches(out, MOVED_B), f"a source changed between the commit the run read and the merge did not move: {out}"
+    assert FETCH not in out, f"a repository with no remote was told to fetch: {out}"
+    quiet = report(tmp_path, "quiet")
+    assert quiet.rc == 1 and "concepts whose source moved: 1" in quiet.out, quiet.out
+
+
+def test_a_waiting_change_is_seen_under_mawk(tmp_path):
+    env = mawk_path(tmp_path)
+    if env is None:
+        pytest.skip("mawk is not installed")
+    (tmp_path / "host").mkdir()
+    scheduled(tmp_path / "host")
+    assert matches(report(tmp_path / "host", "worklist", env=env).out, MOVED_B)
+
+
+def test_the_resource_of_a_concept_changed_while_the_pull_request_waited_has_moved(tmp_path):
+    """With no `revision` on the event, only the run record says what the run read."""
+    scheduled(tmp_path, waiting="docs/a.md")
+    assert matches(report(tmp_path, "worklist").out, MOVED_A), report(tmp_path, "worklist").out
+
+
+def test_a_source_changed_after_the_merge_has_moved_and_one_that_holds_again_what_the_run_read_has_not(tmp_path):
+    git = scheduled(tmp_path, sources=("docs/b.md", "docs/c.md"))
+    write(tmp_path / "docs" / "b.md", "one\n")
+    git("commit", "-q", "-am", "b.md changes back")
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+    append(tmp_path / "docs" / "c.md", "two\n")
+    git("commit", "-q", "-am", "c.md changes after the merge")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, r"^- t/a\.md: docs/c\.md \(\d{4}-\d\d-\d\d\)$"), out
+
+
+def test_a_source_corrected_on_the_librarian_s_own_pull_request_has_moved(tmp_path):
+    """The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against."""
+    scheduled(tmp_path, waiting=None, corrected="docs/b.md")
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+def test_the_resource_corrected_on_the_pull_request_has_moved_though_the_event_pins_what_the_run_read(tmp_path):
+    scheduled(tmp_path, waiting=None, corrected="docs/a.md", pinned=True)
+    assert matches(report(tmp_path, "worklist").out, MOVED_A), report(tmp_path, "worklist").out
+
+
+def test_what_the_pull_request_itself_changed_is_no_move(tmp_path):
+    """A concept may name the sidecar as a source. The run changes the bundle in it each time, and would find work each week."""
+    scheduled(tmp_path, sources=(".lokf",), waiting="docs/c.md")
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+    assert report(tmp_path, "quiet"), report(tmp_path, "quiet").out
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        {"event": 'by: human:ada\n    at: "2026-11-02T05:29:00Z"'},
+        {"event": 'by: process:ktl-librarian\n    at: "2026-11-02T05:31:01Z"'},
+        {"event": 'by: process:ktl-librarian\n    at: "2026-11-02T05:16:59Z"'},
+        {"commit": "0" * 40},
+        {"commit": "main"},
+        {"outcome": "quiet"},
+        {"outcome": "held"},
+        {"outcome": "no_change"},
+        {"outcome": "agent_failed"},
+        {"where": "remote", "remote": "contributor"},
+        {"ran": ("2026-11-02T05:17:00+00:00", "2026-11-02T05:31:00+00:00")},
+    ],
+    ids=["a person's event", "after the run", "before the run", "an unknown commit", "no commit id", "quiet", "held", "no change", "agent failed", "a fork's run", "times in another shape"],
+)
+def test_the_recording_commit_decides_where_no_run_can_have_written_the_event(tmp_path, case):
+    """A move is never invented: a person, or a session after the run, may have read the change."""
+    scheduled(tmp_path, **case)
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize("at", [RAN[0], RAN[1]], ids=["the first second of the run", "the last second of the run"])
+def test_a_stamp_in_the_first_or_the_last_second_of_the_run_is_the_run_s(tmp_path, at):
+    scheduled(tmp_path, event=f'by: process:ktl-librarian\n    at: "{at}"')
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+def test_a_record_whose_commit_is_not_a_full_id_is_not_read(tmp_path):
+    """The gate refuses such a record, and the report resolves no name: a short id, like a branch name, gives no line."""
+    git = scheduled(tmp_path)
+    git("branch", "-q", "-D", "knowledge-run-records")
+    keep_record(git, git("rev-parse", "HEAD~2").strip()[:12])
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+
+
+def test_a_run_s_recheck_hides_no_source_that_moved_after_a_person_s_confirmation(tmp_path):
+    """The confirmation is compared with its own commit, and only the run's stamp with the commit the run read, which already held the change."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    head = '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: docs/b.md\ngenerated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\nverified:\n  - by: human:ada\n    at: "2026-10-05T09:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person confirms")
+    append(tmp_path / "docs" / "b.md", EDIT)
+    git("commit", "-q", "-am", "the source changes")
+    read_at = git("rev-parse", "HEAD").strip()
+    write(kk / "t" / "a.md", f'{head}  - by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"\n---\n\nSays what docs/a.md says.\n')
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged")
+    keep_record(git, read_at)
+    out = report(tmp_path).out
+    assert matches(out, MOVED_B) and "Confirmed by a person, and a source moved after that confirmation: 1" in out, out
+    assert "a source moved since (docs/b.md)" in report(tmp_path, "labels").out, report(tmp_path, "labels").out
+
+
+def test_a_revision_a_process_recorded_in_the_run_is_the_run_s_event(tmp_path):
+    """LOKF lets another producer record an edit as `revised`. Its actor, and not the maker's, says whether a run wrote the event."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    head = '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: docs/b.md\ngenerated:\n  by: human:ada\n  at: "2026-10-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "a person writes the concept")
+    read_at = git("rev-parse", "HEAD").strip()
+    append(tmp_path / "docs" / "b.md", EDIT)
+    git("commit", "-q", "-am", "the default branch moves on")
+    write(kk / "t" / "a.md", f'{head}revised:\n  by: process:ktl-librarian\n  at: "2026-11-02T05:29:00Z"\n---\n\nSays what docs/a.md says.\n')
+    git("add", "-A")
+    git("commit", "-q", "-m", "a producer revises it, squash-merged")
+    keep_record(git, read_at)
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize("stamped, moved", [("2026-11-02T05:29:00Z", True), ("2026-11-02T05:29:01Z", False)], ids=["the pen's time", "a second later, inside the run"])
+def test_a_record_that_names_the_time_the_pen_stamped_matches_an_event_by_it_alone(tmp_path, stamped, moved):
+    """A stamp from a session of a person in the run's minutes, or from a job run again days later, is then not the run's."""
+    scheduled(tmp_path, stamped=stamped)
+    out = report(tmp_path, "worklist").out
+    assert matches(out, MOVED_B) == moved, out
+
+
+def test_a_record_that_names_a_commit_after_the_merge_is_not_used(tmp_path):
+    git = scheduled(tmp_path, sources=("docs/b.md", "docs/c.md"), commit="0" * 40)
+    append(tmp_path / "docs" / "c.md", "two\n")
+    git("commit", "-q", "-am", "c.md changes after the merge")
+    later = git("rev-parse", "HEAD").strip()
+    git("branch", "-q", "-D", "knowledge-run-records")
+    keep_record(git, later)
+    out = report(tmp_path, "worklist").out
+    assert matches(out, r"^- t/a\.md: docs/c\.md \(\d{4}-\d\d-\d\d\)$"), f"a record hid a change made after the merge: {out}"
+
+
+def test_where_two_records_match_an_event_the_earlier_commit_counts(tmp_path):
+    """A record that names the parent of the merge would otherwise hide what changed while the pull request waited."""
+    git = scheduled(tmp_path)
+    keep_record(git, git("rev-parse", "HEAD^").strip(), run_id="100-1")
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize("outcome", ["'changed'", '"failed"', "changed  # it opened a pull request"])
+def test_a_quoted_value_and_a_comment_in_a_record_are_read(tmp_path, outcome):
+    scheduled(tmp_path, outcome=outcome)
+    assert matches(report(tmp_path, "worklist").out, MOVED_B), report(tmp_path, "worklist").out
+
+
+FETCH = "git remote set-branches --add origin 'knowledge-run-records*' && git fetch origin"
+ONCE = "git fetch origin knowledge-run-records:refs/remotes/origin/knowledge-run-records"
+
+
+def next_run(git, host):
+    """The next run of the librarian reads the default branch, docs/c.md changes while its pull request waits, and the squash merge lands."""
+    append(host / "docs" / "c.md", EDIT)
+    git("commit", "-q", "-am", "the default branch moves on again")
+    replace_in(host / CONCEPT, "2026-11-02T05:29:00Z", "2026-11-09T05:29:00Z")
+    git("commit", "-q", "-am", "the next pull request of the librarian, squash-merged")
+    keep_record(git, git("rev-parse", "HEAD~2").strip(), ran=("2026-11-09T05:17:00Z", "2026-11-09T05:31:00Z"), run_id="102-1")
+
+
+def test_a_clone_that_does_not_fetch_the_records_says_how_to(tmp_path):
+    """A clone made with --single-branch misses the change. The command adds the branch to what the clone fetches, so a later pull brings the next record, where a fetch by name brings that day's alone."""
+    host, one, two, every = (tmp_path / name for name in ("host", "one", "two", "every"))
+    host.mkdir()
+    git = scheduled(host, sources=("docs/b.md", "docs/c.md"))
+    for clone, options in ((one, ["--single-branch"]), (two, ["--single-branch"]), (every, [])):
+        run(["git", "clone", "-q", *options, host.as_uri(), clone])
+    out = report(every, "worklist").out
+    assert matches(out, MOVED_B) and FETCH not in out, out
+    out = report(one, "worklist").out
+    assert has_line(out, NONE_MOVED) and out.count(FETCH) == 1, out
+    assert "run records: not fetched in this clone" in report(one, "quiet").out and "run records" not in report(every, "quiet").out
+    fetched = run(["sh", "-c", FETCH], cwd=one)
+    assert fetched.rc == 0, fetched.out
+    out = report(one, "worklist").out
+    assert matches(out, MOVED_B) and FETCH not in out, out
+    assert "run records" not in report(one, "quiet").out
+    assert run(ONCE.split(), cwd=two).rc == 0
+    out = report(two, "worklist").out
+    assert matches(out, MOVED_B) and out.count(FETCH) == 1, f"a clone that fetched the records once is not told that it keeps none: {out}"
+    next_run(git, host)
+    for clone in (one, two):
+        assert Git(clone)("pull", "-q") == ""
+    out = report(one, "worklist").out
+    assert matches(out, MOVED_C) and not matches(out, MOVED_B), out
+    out = report(two, "worklist").out
+    assert has_line(out, NONE_MOVED) and out.count(FETCH) == 1, f"the pull brought the record of the next run to a clone that fetched the branch once: {out}"
+    assert FETCH in read(REPO / "skills" / "ktl-sidecar" / "references" / "automation.md")
+
+
+def test_the_fetch_command_breaks_no_clone_of_a_repository_whose_librarian_has_not_run(tmp_path):
+    """A pattern asks for no branch the repository lacks, so the command and every later pull succeed, and the first record comes with a pull."""
+    host, one = tmp_path / "host", tmp_path / "one"
+    host.mkdir()
+    git = scheduled(host)
+    git("branch", "-q", "-D", "knowledge-run-records")
+    run(["git", "clone", "-q", "--single-branch", host.as_uri(), one])
+    assert run(["sh", "-c", FETCH], cwd=one).rc == 0
+    assert Git(one)("pull", "-q") == ""
+    assert has_line(report(one, "worklist").out, NONE_MOVED)
+    keep_record(git, git("rev-parse", "HEAD~2").strip())
+    assert Git(one)("pull", "-q") == ""
+    out = report(one, "worklist").out
+    assert matches(out, MOVED_B) and FETCH not in out, out
+
+
+def test_a_question_of_the_run_covers_no_change_made_while_its_pull_request_waited(tmp_path):
+    """The librarian asked about the file as the run read it, so the change since is work and is not set aside."""
+    asked = "\n## Open questions\n\n- 2026-11-02, process:ktl-librarian: docs/b.md and docs/a.md disagree; which is right?\n"
+    scheduled(tmp_path, notes=asked)
+    out = report(tmp_path, "worklist").out
+    assert matches(out, MOVED_B) and "where your own question has waited for a person since: 1" not in out, out
+
+
+@pytest.mark.parametrize("day, covered", [("2026-11-02", False), ("2026-11-03", True)], ids=["the run stamped that day", "no run stamped that day"])
+def test_a_question_of_a_run_that_stamped_nothing_covers_no_change_made_while_its_pull_request_waited(tmp_path, day, covered):
+    """No stamp ties the question's commit to a run, so the record of the run that stamped on the question's day does."""
+    git = Git(tmp_path)
+    git.init()
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in ("a", "b"):
+        write(tmp_path / "docs" / f"{name}.md", "one\n")
+    head = '---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: docs/b.md\ngenerated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\n'
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    read_at = git("rev-parse", "HEAD").strip()
+    append(tmp_path / "docs" / "b.md", EDIT)
+    git("commit", "-q", "-am", "the default branch moves on")
+    write(kk / "t" / "a.md", f"{head}---\n\nSays what docs/a.md says.\n\n## Open questions\n\n- 2026-11-02, process:ktl-librarian: docs/b.md and docs/a.md disagree; which is right?\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "the librarian pull request, squash-merged, with a question and no stamp")
+    keep_record(git, read_at, ran=(f"{day}T05:17:00Z", f"{day}T05:31:00Z"), stamped=f"{day}T05:29:00Z")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, MOVED_B) and ("where your own question has waited for a person since: 1" in out) == covered, out
+
+
+OWN_TEXT, RUN_CHANGES_IT, CHANGES_BACK = "its own body", "a source the run changes too", "a source that changes back while the pull request waits"
+
+
+def questioned(tmp_path, change, unread=""):
+    """A run asks about concept A, which the pen does not stamp, and checks concept C in the same pull request. `change` is what the run asks about, and `unread` is a line somebody else adds to A while the pull request waits."""
+    git = Git(tmp_path)
+    git.init()
+    docs, kk = tmp_path / "docs", tmp_path / ".lokf" / "knowledge"
+    source = ".lokf/knowledge/t/c.md" if change == RUN_CHANGES_IT else "docs/b.md"
+    stamp = 'generated:\n  by: process:ktl-librarian\n  at: "2026-10-01T00:00:00Z"\n'
+    a = f"---\ntype: GlossaryTerm\ntitle: A\nresource: docs/a.md\nsources:\n  - resource: {source}\n{stamp}"
+    c = f"---\ntype: GlossaryTerm\ntitle: C\nresource: docs/c.md\n{stamp}"
+    text = "The text.\n"
+
+    def commit(message):
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+        return git("rev-parse", "HEAD").strip()
+
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    for name in "abc":
+        write(docs / f"{name}.md", "one\n")
+    write(kk / "t" / "a.md", f"{a}---\n\n{text}")
+    write(kk / "t" / "c.md", f"{c}---\n\nSays what docs/c.md says.\n")
+    commit("init")
+    append(docs / "c.md", "two\n")
+    if change == CHANGES_BACK:
+        append(docs / "b.md", "two\n")
+    if change == OWN_TEXT:
+        text = "The text, reworded.\n"
+        write(kk / "t" / "a.md", f"{a}---\n\n{text}")
+    read_at = commit("what the run finds")
+    if change == CHANGES_BACK:
+        append(docs / "b.md", "three\n")
+        commit("b.md changes")
+        write(docs / "b.md", "one\ntwo\n")
+    text += unread
+    write(kk / "t" / "a.md", f"{a}---\n\n{text}")
+    write(docs / "d.md", "one\n")
+    commit("the default branch moves on")
+    asked = f"\n## Open questions\n\n- 2026-11-02, process:ktl-librarian: {source} does not say who owns this; who does?\n"
+    write(kk / "t" / "a.md", f"{a}status: draft\n---\n\n{text}{asked}")
+    write(kk / "t" / "c.md", f'{c}verified:\n  - by: process:ktl-librarian\n    at: "2026-11-02T05:29:00Z"\n---\n\nSays what docs/c.md says.\n')
+    commit("the librarian pull request, squash-merged")
+    keep_record(git, read_at)
+
+
+@pytest.mark.parametrize("change", [OWN_TEXT, RUN_CHANGES_IT, CHANGES_BACK])
+def test_a_question_of_the_run_covers_what_the_run_read(tmp_path, change):
+    """Only a person can answer it. Without its cover, the concept is work every week and starts the agent each time."""
+    questioned(tmp_path, change)
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, NONE_MOVED) and has_line(out, "Sources that moved, where your own question has waited for a person since: 1"), out
+    assert report(tmp_path, "quiet"), report(tmp_path, "quiet").out
+
+
+def test_a_question_of_the_run_covers_no_text_somebody_wrote_while_its_pull_request_waited(tmp_path):
+    questioned(tmp_path, OWN_TEXT, unread="Somebody adds this line.\n")
+    out = report(tmp_path, "worklist").out
+    assert matches(out, OWN_BODY), out
+    assert report(tmp_path, "quiet").rc == 1
+
+
+@pytest.mark.parametrize("wrote", ["", "The run adds this line.\n"], ids=["a check alone", "an edit by the run too"])
+def test_a_text_somebody_else_edited_while_the_pull_request_waited_is_work(tmp_path, wrote):
+    """The squash merge puts the edit under the stamp of a run that never saw it."""
+    scheduled(tmp_path, waiting=CONCEPT, notes=EDIT + wrote)
+    out = report(tmp_path, "worklist").out
+    assert matches(out, OWN_BODY), out
+    assert report(tmp_path, "quiet").rc == 1
+
+
+def test_a_text_the_run_itself_wrote_is_no_edit(tmp_path):
+    scheduled(tmp_path, waiting="docs/c.md", notes="The run adds this line.\n")
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+
+
+@pytest.mark.parametrize(("waiting", "notes"), [("docs/b.md", ""), (CONCEPT, EDIT)], ids=["a source", "the text"])
+def test_the_next_run_reads_what_changed_and_the_work_ends(tmp_path, waiting, notes):
+    git = scheduled(tmp_path, waiting=waiting, notes=notes)
+    assert report(tmp_path, "quiet").rc == 1
+    read_at = git("rev-parse", "HEAD").strip()
+    replace_in(tmp_path / CONCEPT, "2026-11-02T05:29:00Z", "2026-11-09T05:29:00Z")
+    git("commit", "-q", "-am", "the next pull request of the librarian, squash-merged")
+    keep_record(git, read_at, ran=("2026-11-09T05:17:00Z", "2026-11-09T05:31:00Z"), run_id="102-1")
+    assert has_line(report(tmp_path, "worklist").out, NONE_MOVED), report(tmp_path, "worklist").out
+    assert report(tmp_path, "quiet"), report(tmp_path, "quiet").out
+
+
+def test_a_note_a_person_left_while_the_pull_request_waited_is_new_to_the_librarian(tmp_path):
+    git = scheduled(tmp_path, waiting="", notes="\n## Open questions\n\n- 2026-11-03, human:ada: docs/a.md says more than this\n")
+    quiet = report(tmp_path, "quiet")
+    assert quiet.rc == 1 and "notes a person left since the librarian last looked: 1" in quiet.out, quiet.out
+    git("branch", "-q", "-D", "knowledge-run-records")
+    assert report(tmp_path, "quiet"), "with no record, a note in the recording commit is one the librarian has read"
 
 
 def branched(tmp_path, revision="none", sources="  - resource: docs/b.md\n", change="docs/a.md"):

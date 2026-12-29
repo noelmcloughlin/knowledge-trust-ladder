@@ -80,8 +80,8 @@
 # by git history (`moved` says how), and say so where git holds no full
 # history of the bundle. The work list names apart a source that git holds
 # no history of, which never makes a run busy. The body of a concept counts
-# as a moved source, "its own body", when it differs from the text in the
-# commit of its stamp, until a `patch` or a `recheck`.
+# as a moved source, "its own body", when an edit after its stamp changed the
+# text, until a `patch` or a `recheck`.
 #
 # A source that is not a file of the repository is not compared: a web
 # address, an absolute path, or an identifier such as a DOI. The work list
@@ -242,6 +242,7 @@ trap 'rm -rf "$tmp"' EXIT
 #      that human time as written  the later of generated.at and verified.at as written
 #      the revision that human event carries, a commit hash cut to seven characters and a digest to seven after `sha256:`
 #      the revision of the event the work list compares with, and that of the human event, whole
+#      the actor of the event the work list compares with, and its time
 #   I  path  id  type  resource  one per concept: its `id`, its `type`, and its top `resource`, else its first source
 #   R  path  resource            one per `resource:` line, the concept's own and each source's
 #   X  path  resource            one per exclusion's `resource:` line, which no R line repeats
@@ -339,9 +340,9 @@ function emit(  n) {
   if (inev) {
     n = norm(at)
     if (kind == "generated") { gen_by = by; gen_at = n; gen_raw = at; gen_rev = rev; hasgen = 1; if (n == "") nochange = 1 }
-    else if (kind == "revised") { if (n == "") nochange = 1; else if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev } }
+    else if (kind == "revised") { if (n == "") nochange = 1; else if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev; rvd_by = by } }
     else { vn++; eby[vn] = by; eat[vn] = n; eraw[vn] = at; erev[vn] = rev
-           if (isactor(by) && n > check_at) { check_at = n; check_raw = at; check_rev = rev }
+           if (isactor(by) && n > check_at) { check_at = n; check_raw = at; check_rev = rev; check_by = by }
            if (isperson(by) && n > human_at) { human_at = n; human_raw = at; human_rev = rev } }
   }
   inev = 0; by = ""; at = ""; rev = ""
@@ -433,8 +434,8 @@ function mention(f, l,  n, items, i, w) { sub(/^[ \t]*(-[ \t]+)*/, "", l)
 function reset() {
   title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; typeraw = ""; topres = ""; firstres = ""
   fm = 0; body = 0; started = 0; skip = 0; top = ""; inv = 0; inev = 0; kind = ""; by = ""; at = ""; rev = ""
-  gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""
-  check_at = ""; check_raw = ""; check_rev = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
+  gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""; rvd_by = ""
+  check_at = ""; check_raw = ""; check_rev = ""; check_by = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
   inflow = 0; flowbuf = ""; flowseq = 0; sidx = -1; kcol = 0; sres = ""; shas = 0; sid = 0; skey = 0
   rel = ""; rp = ""; rt = ""; inrels = 0; fence = 0; inq = 0; qn = 0
   split("", eby); split("", eat); split("", eraw); split("", erev); split("", ord); split("", shown); split("", hum); split("", chk)
@@ -578,8 +579,8 @@ function finish() {
   # LOKF lets a producer record a later edit as `revised` and leave
   # `generated` alone. The last change is the later of the two times, and
   # the evidence row keeps what `generated` itself says.
-  made_at = gen_at; made_raw = gen_raw; made_rev = gen_rev
-  if (rvd_at > gen_at) { gen_at = rvd_at; gen_raw = rvd_raw; gen_rev = rvd_rev }
+  made_at = gen_at; made_raw = gen_raw; made_rev = gen_rev; last_by = gen_by
+  if (rvd_at > gen_at) { gen_at = rvd_at; gen_raw = rvd_raw; gen_rev = rvd_rev; last_by = rvd_by }
   # The events that count, as the legend at the top says: hn of them are a
   # person, and cn are current. When the time of a change does not read,
   # an event is never current, and an event by a person does not count either.
@@ -604,7 +605,7 @@ function finish() {
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
-  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full
+  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full, (gen_at > check_at ? last_by : check_by), (gen_at > check_at ? gen_at : check_at)
   printf "I\t%s\t%s\t%s\t%s\n", path, cid, ctype, (topres != "" ? topres : firstres)
   for (i = 1; i <= vn; i++) if (isperson(eby[i]) && eraw[i] != "") print "H\t" path "\t" eraw[i]
   if (!rows) return
@@ -767,7 +768,26 @@ quotes_load() {
 # a move, and its entry says `by a merge`. A change in that recording commit,
 # as a squash merge makes, is no move. An event not yet committed is newer
 # than any commit, and one that git cannot find is skipped, so a moved source
-# may be missed but is never invented.
+# may be missed but, with one exception below, is never invented.
+# An event of the scheduled librarian is compared with the commit that its
+# run read, which the run record names. The pull request can wait for days,
+# and the squash merge that records the event holds each change made
+# meanwhile. A source moved when it changed between the commit read and the
+# merge, or after the merge, and HEAD holds other content than the run read.
+# What that recording commit itself changed in the bundle and the two
+# ledgers, the run wrote, and is still no move; a change it made to any other
+# file was somebody's correction on the pull request, and is one. The body of
+# the concept counts in the same way: the run did not see an edit made
+# between the commit it read and the merge. A note that a person left after
+# the commit read is new, and a question of the run does not cover what
+# somebody else changed before the merge; a stamp from the same commit says
+# which run asked it, or else the day the question carries and the day the
+# record says the run stamped. With no record, the recording
+# commit decides. An event is the run's when a process wrote it at the time
+# the record names as stamped, or, for a record of an older run, between the
+# start and the end the record gives. The exception, under such a record, is
+# an event that a session of a person wrote in that time: it counts as the
+# run's, so a source can be listed that the session had read.
 # A `revision` on the event pins the resource of the concept alone. One that
 # names a commit in this history is what the resource is compared with. When
 # that commit comes before the recording commit, the change that the
@@ -806,11 +826,12 @@ moved() {
   history_load
   revisions_load
   digests_load
+  runs_load
   round=0
   while :; do
     round=$((round + 1))
     : > "$tmp/need"; : > "$tmp/notes.next"
-    { printf '%s\n' "$all"; cat "$tmp/sources" "$tmp/hist" "$tmp/revs" "$tmp/digs" "$tmp/anc" "$tmp/bodies" "$tmp/conts"
+    { printf '%s\n' "$all"; cat "$tmp/sources" "$tmp/hist" "$tmp/revs" "$tmp/digs" "$tmp/runs" "$tmp/anc" "$tmp/bodies" "$tmp/conts"
       awk -F'\t' '{ print "ZT\t" $1 "\t" $2 " " $3 " " $4 }' "$tmp/touched" 2>/dev/null
       awk -F'\t' '{ print "ZQ\t" $1 "\t" $3 }' "$tmp/quoted"
       awk -F'\t' '{ print "ZG\t" $1 "\t" $2 }' "$tmp/quote_gone"
@@ -1032,6 +1053,39 @@ digests_load() {
     { h = $1; sub(/^\\/, "", h); n = $NF; sub(/.*\//, "", n); if (n in res) print "ZD\t" res[n] "\t" h }' > "$tmp/digs"
 }
 
+# What each run of the scheduled librarian read, from its run record, as `ZU
+# start end commit stamp`, where the stamp is the time the pen wrote, which a
+# record of an older run lacks. The branch knowledge-run-records holds the records, here
+# or on origin, and the default branch holds those that a pull request
+# merged. Another remote can be a fork, whose runs read the fork. Only a run
+# that ended as `changed` or `failed` can have written an event. The schema
+# run-record.yaml holds a record to the shape read here, and one in any other
+# shape gives no line. A clone whose settings do not fetch the branch
+# leaves the file norecords for the work list to say so.
+runs_load() {
+  local ref refs fetched
+  refs="$(git -C "$root" for-each-ref --format='%(refname)' refs/heads/knowledge-run-records refs/remotes/origin/knowledge-run-records 2>/dev/null || true)"
+  # A clone that fetches every branch, or that names this one, keeps the
+  # records fresh. One that fetched them once, by hand, does not, so the
+  # setting decides and not what the clone holds.
+  fetched="$(git -C "$root" config --get-all remote.origin.fetch 2>/dev/null || true)"
+  case "$fetched" in "" | *'refs/heads/*'* | *refs/heads/knowledge-run-records*:*) ;; *) echo 1 > "$tmp/norecords" ;; esac
+  {
+    git -C "$root" ls-tree -r HEAD -- .lokf/runs
+    for ref in $refs; do git -C "$root" ls-tree -r "$ref" -- .lokf/runs; done
+  } 2>/dev/null | awk '$2 == "blob" && !seen[$3]++ { print $3 }' | git -C "$root" cat-file --batch 2>/dev/null | awk '
+    function flush() { if (from != "" && to != "" && commit != "" && wrote) print "ZU\t" from "\t" to "\t" commit "\t" stamp; from = ""; to = ""; commit = ""; stamp = ""; wrote = 0 }
+    function value() { sub(/^[a-z_]+:[ \t]*/, ""); sub(/[ \t]#.*/, ""); gsub(/["\047 \t\r]/, ""); return $0 }
+    function time(v) { return v ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ ? v : "" }
+    /^[0-9a-f]+ blob [0-9]+$/ { flush(); next }
+    /^started_at:/ { from = time(value()) }
+    /^ended_at:/ { to = time(value()) }
+    /^stamped_at:/ { stamp = time(value()) }
+    /^commit:/ { v = value(); commit = (v ~ /^[0-9a-f]+$/ && length(v) == 40 ? v : "") }
+    /^outcome:/ { v = value(); wrote = (v == "changed" || v == "failed") }
+    END { flush() }' > "$tmp/runs"
+}
+
 # Whether one commit comes before another in history, for each pair moved_fn
 # asked about, as `ZA first second 1` or `... 0`. A commit with several pairs
 # asks git once for the commits after it up to HEAD, whose history holds the
@@ -1111,15 +1165,15 @@ contents_run() {
       print "ZC\t" $2 "\t" $3 "\t" $4 "\t" v }' "$tmp/tq" >> "$tmp/conts"
 }
 
-# Whether a body differs from the text in the commit of its stamp, for each
-# `B commit path` moved_fn asked about, as `ZB commit path differs` or
-# `... same`. Spaces and line breaks do not count, nor do the lokf:related
-# block and `## Open questions`. One `git cat-file --batch` reads every old
-# text.
+# Whether the body a commit holds differs from the one another commit holds,
+# or from the file where there is no other, for each `B commit path other`
+# moved_fn asked about, as `ZB commit path differs other` or `... same
+# other`. Spaces and line breaks do not count, nor do the lokf:related block
+# and `## Open questions`. One `git cat-file --batch` reads every old text.
 bodies_run() {
-  awk -F'\t' '$1 == "B" { print $2 "\t" $3 }' "$tmp/need" | LC_ALL=C sort -u > "$tmp/bq"
+  awk -F'\t' '$1 == "B" { print $2 "\t" $3 "\t" $4 }' "$tmp/need" | LC_ALL=C sort -u > "$tmp/bq"
   [ -s "$tmp/bq" ] || return 0
-  awk -F'\t' '{ print $1 ":./" $2 }' "$tmp/bq" | git -C "$kdir" cat-file --batch > "$tmp/blobs" 2>/dev/null || : > "$tmp/blobs"
+  awk -F'\t' '{ print $1 ":./" $2; if ($3 != "") print $3 ":./" $2 }' "$tmp/bq" | git -C "$kdir" cat-file --batch > "$tmp/blobs" 2>/dev/null || : > "$tmp/blobs"
   awk -F'\t' -v blobs="$tmp/blobs" -v dir="$kdir" '
     function reset() { fm = 0; related = 0; fence = 0; inq = 0; said = ""; nl = 0 }
     function feed(l) {
@@ -1145,10 +1199,10 @@ bodies_run() {
         old[++nb] = said
       }
     }
-    { k++; reset(); f = dir "/" $2
-      while ((getline l < f) > 0) feed(l)
-      close(f)
-      print "ZB\t" $1 "\t" $2 "\t" ((old[k] == "\001" || old[k] == said) ? "same" : "differs") }' "$tmp/bq" >> "$tmp/bodies"
+    { a = old[++k]
+      if ($3 != "") b = old[++k]
+      else { reset(); f = dir "/" $2; while ((getline l < f) > 0) feed(l); close(f); b = said }
+      print "ZB\t" $1 "\t" $2 "\t" ((a == "\001" || b == "\001" || a == b) ? "same" : "differs") "\t" $3 }' "$tmp/bq" >> "$tmp/bodies"
 }
 
 # The decisions, over every concept that is not retired, in the order the
@@ -1158,6 +1212,7 @@ bodies_run() {
 #       a text in it; ZY a concept not yet committed (history_load)
 #   ZV  a revision that names a commit (revisions_load)
 #   ZD  the digest of a file that a revision pins (digests_load)
+#   ZU  what a run of the scheduled librarian read (runs_load)
 #   ZA  the order of two commits (ancestry_run); ZC whether two commits hold
 #       other content for a source (contents_run); ZB whether a body changed
 #       (bodies_run)
@@ -1167,7 +1222,7 @@ bodies_run() {
 # to notefile: `new` for each one the librarian has not read since its
 # stamp, or a D line when a closed pull request had it before it. What it
 # cannot tell yet goes to needfile, as `A first second`, `T first second
-# resource` or `B commit path`, and counts as no for this round.
+# resource` or `B commit path other`, and counts as no for this round.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 moved_fn='
 function need(s) { if (!(s in sought)) { sought[s] = 1; print s > needfile } }
@@ -1195,7 +1250,27 @@ function bymerge(c, h, apart) {
   if (apart && (anc(h, c) || !((h, c) in ANC))) return ""
   return ", by a merge"
 }
-function body(c, p) { if ((c, p) in BODY) return BODY[c, p]; need("B\t" c "\t" p); return "same" }
+# The commit whose files an event saw: the one that recorded it, or, when a
+# process wrote it in a run of the scheduled librarian, the one that the run
+# read. A record names the time its pen stamped, and a record of an older
+# run the start and the end of the run instead. That commit comes before the
+# recording commit. Where two records match, the earlier commit counts, since
+# more can have changed after it.
+function saw(rec, by, at,  i) {
+  if (rec == "" || by !~ /^process:/) return rec
+  for (i = 1; i <= nu; i++) if ((USTAMP[i] != "" ? at == USTAMP[i] : (at >= UFROM[i] && at <= UTO[i])) && anc(UREAD[i], rec)) rec = UREAD[i]
+  return rec
+}
+# Whether a record says its run stamped on a day: the day of the time its pen
+# stamped, or, for a record of an older run, a day from its start to its end.
+function onday(j, d) { return USTAMP[j] != "" ? substr(USTAMP[j], 1, 10) == d : (substr(UFROM[j], 1, 10) <= d && d <= substr(UTO[j], 1, 10)) }
+# The scheduled librarian writes the bundle and its two ledgers alone, so a
+# change that the merge of its pull request brought to any other file is a
+# correction somebody made on the pull request, which the run did not see.
+function own(r) { return r ~ /^(\.\/)?(\.lokf(\/(knowledge(\/.*)?|(feedback|questions)\.md)?)?|knowledge_bundle(\/.*)?)(#.*)?$/ }
+# Whether the body in one commit differs from the one in another, or, with no
+# other, from the file.
+function body(c, p, d) { if ((c, p, d) in BODY) return BODY[c, p, d]; need("B\t" c "\t" p "\t" d); return "same" }
 # One more source that moved after the confirmation of a person: the line of
 # the concept, which a reader sees, counts them and names the first.
 function took(r) { if (which == "c") { cn++; if (cfirst == "") cfirst = r } }
@@ -1228,24 +1303,32 @@ function asked_at(p, i) { c = first(p, "- " qd[p, i] ", " qa[p, i] ": " qt[p, i]
 # A question a process asked, naming the source, with this state of it before
 # it: not yet committed, or first committed at or after the last commit of
 # the source. A source that is gone and that git never held has no commit to
-# order, so any question on file that names it covers it.
-function asked_since(p, state, h, path,  i, c) {
+# order, so any question on file that names it covers it. A run of the
+# scheduled librarian did not see what changed between the commit it read and
+# its merge, so its question does not cover that. A question carries a day
+# and no time, so a stamp of the run in the same commit names the run.
+function asked_since(p, state, h, r,  i, c, path, late) {
+  path = r; sub(/#.*/, "", path)
   for (i = 1; i <= nq[p]; i++) {
     if (person(qa[p, i]) || !names(qt[p, i], path)) continue
     c = asked_at(p, i)
     if (c == "new") return 1
-    if (h == "") { if (state == "gone") return 1 }
-    else if (anc(h, c)) return 1
+    if (h == "") { if (state == "gone") return 1; continue }
+    late = ((c in READ) && differs(READ[c], c "^", r))
+    if (anc(h, c) && !late) return 1
   }
   return 0
 }
-# A question a process asked at or after the commit that changed the body.
-function asked_after(p, h,  i, c) {
+# A question a process asked at or after the commit that changed the body,
+# by the same rule.
+function asked_after(p, h,  i, c, late) {
   for (i = 1; i <= nq[p]; i++) {
     if (person(qa[p, i])) continue
     c = asked_at(p, i)
     if (c == "new") return 1
-    if (h != "" && anc(h, c)) return 1
+    if (h == "") continue
+    late = ((c in READ) && body(READ[c], p, c "^") == "differs")
+    if (anc(h, c) && !late) return 1
   }
   return 0
 }
@@ -1259,13 +1342,33 @@ $1 == "ZF" { FIRST[$2, $4] = $3; next }
 $1 == "ZY" { DIRTY[$2] = 1; next }
 $1 == "ZV" { VALID[$2] = $3; next }
 $1 == "ZD" { DIG[$2] = $3; next }
+$1 == "ZU" { nu++; UFROM[nu] = $2; UTO[nu] = $3; UREAD[nu] = $4; USTAMP[nu] = $5; next }
 $1 == "ZA" { ANC[$2, $3] = $4; next }
 $1 == "ZC" { CONT[$2, $3, $4] = $5; next }
-$1 == "ZB" { BODY[$2, $3] = $4; next }
+$1 == "ZB" { BODY[$2, $3, $5] = $4; next }
 $1 == "ZT" { if (!($2 in DEC)) DEC[$2] = $3; next }
 $1 == "ZQ" { QUOTED[$2, $3] = 1; next }
 $1 == "ZG" { QGONE[$2, $3] = 1; next }
 END {
+  # The commit whose files the latest event of each concept saw, and each
+  # commit that recorded an event of a run, with the commit the run read.
+  for (ci = 1; ci <= nc; ci++) {
+    p = order[ci]; $0 = C[p]; rec = ($14 != "" ? first(p, $14) : ""); RD[p] = saw(rec, $18, $19)
+    if (RD[p] != rec) READ[rec] = RD[p]
+  }
+  # A question a process asked in a commit that no stamp ties to a run, as
+  # when a run asked and stamped nothing: the run whose record says it
+  # stamped on the day the question carries, and that read a commit before
+  # the one with the question, asked it. Where two match, the earlier commit
+  # counts.
+  for (ci = 1; ci <= nc; ci++) {
+    p = order[ci]
+    for (i = 1; i <= nq[p]; i++) {
+      if (person(qa[p, i])) continue
+      c = asked_at(p, i); if (c == "new" || (c in READ)) continue
+      for (j = 1; j <= nu; j++) if (onday(j, qd[p, i]) && UREAD[j] != c && anc(UREAD[j], (c in READ) ? READ[c] : c)) READ[c] = UREAD[j]
+    }
+  }
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]
     if ($4 == "deprecated") continue
@@ -1283,6 +1386,7 @@ END {
       # under its own derivation, so it is counted there, not here as well.
       if (which == "c") { if (hn == 0 || wasedited) continue; at = human; rv = hrev }
       rec = (at != "" ? first(p, at) : "")
+      rd = (which == "w" ? RD[p] : rec)
       # The commit that the `revision` names, when this history holds it. It
       # applies to the resource of the concept only, and each other source is
       # compared with the commit that recorded the stamp. `early` says the
@@ -1306,10 +1410,14 @@ END {
           # commit, and `from` is the commit a move is counted from, which
           # its last commit follows unless a merge brought the change in.
           since = differs(rec, head, r); mv = since; from = rec; apart = 0
+          # What changed between the commit a run read and the merge of its
+          # pull request, the run did not see. All three are asked at once,
+          # to save a round.
+          if (rd != rec) { late = differs(rd, rec "^", r); other = differs(rd, head, r); mv = (other && (late || since || !own(r))); from = rd }
           if (pin != "" && r == MAIN[p]) {
             # Asked before the order of the commits is known, to save a round.
             waited = (rec != "" && differs(pin, rec "^", r)); pinned = differs(pin, head, r)
-            if (base != "" && early) { mv = (waited || since); from = (since ? rec : "") }
+            if (base != "" && early) { mv = (waited || since || (rd != rec && pinned && !own(r))); from = (since ? rec : "") }
             else if (base != "") { mv = pinned; from = base }
           }
           else if (dg != "" && r == MAIN[p] && (r in DIG)) { mv = (DIG[r] != dg); apart = 1 }
@@ -1319,19 +1427,21 @@ END {
         if (entry == "") continue
         if (which == "w") {
           if (dec != "" && upto(h, dd[1])) { aside = add(aside, entry); continue }
-          path = r; sub(/#.*/, "", path)
-          if (asked_since(p, st, h, path)) { asked = add(asked, entry); continue }
+          if (asked_since(p, st, h, r)) { asked = add(asked, entry); continue }
         }
         out = add(out, entry); took(r)
       }
       # The body of the concept, as one more source.
       if (rec != "") {
-        L = LAST[p]; changed = 0
-        if (dirty) changed = (body(rec, p) == "differs")
+        L = LAST[p]; changed = 0; loose = 0
+        if (dirty) loose = changed = (body(rec, p) == "differs")
         else if (L != "" && L != rec && anc(rec, L)) changed = (body(rec, p) == "differs")
+        # An edit somebody else made while the pull request of the run
+        # waited. The change of the run itself is in the merge alone.
+        if (!changed && rd != rec) changed = (body(rd, p, rec "^") == "differs")
         if (changed) {
-          h = ""; entry = "its own body (edited, not yet committed)"
-          if (!dirty) { h = L; entry = "its own body (" LDAY[p] ")" }
+          h = L; entry = "its own body (" LDAY[p] ")"
+          if (loose) { h = ""; entry = "its own body (edited, not yet committed)" }
           if (which == "c") { out = add(out, entry); took("its own body") }
           else if (dec != "" && h != "" && upto(h, dd[1])) aside = add(aside, entry)
           else if (asked_after(p, h)) asked = add(asked, entry)
@@ -1347,13 +1457,14 @@ END {
     }
   }
   # The notes a person left, not answered by a later confirmation, whose
-  # commit comes after the one that recorded their stamp: the ones the
+  # commit comes after the one that recorded the stamp, or, for a stamp of
+  # the scheduled librarian, after the one its run read: the ones the
   # librarian has not read since.
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]
     if ($4 == "deprecated") continue
     dec = (p in DEC) ? DEC[p] : ""; split(dec, dd, " ")
-    rec = ($14 != "" ? first(p, $14) : "")
+    rec = RD[p]
     for (i = 1; i <= nq[p]; i++) {
       if (!person(qa[p, i])) continue
       if ($4 != "draft" && $8 != "" && qd[p, i] <= substr($8, 1, 10)) continue
@@ -1910,8 +2021,11 @@ quiet() {
     echo "Work may wait: git holds no full history of this bundle (no git, a shallow clone, or a gitignored .lokf/), so nothing says what moved"
     return 1
   fi
-  local unstamped moved_n notes feedback scan asked_n left_n with=""
+  local unstamped moved_n notes feedback scan asked_n left_n with="" norec=""
   scan="$(note_scan; declined_rest)"
+  # A clone whose settings do not fetch the run records can miss a source
+  # that changed while the pull request of a run waited; the work list says how.
+  [ ! -s "$tmp/norecords" ] || norec=" · run records: not fetched in this clone, so a source that changed while a run's pull request waited can be missed; the work list says how to fetch them"
   unstamped="$(printf '%s\n' "$all" | awk -F'\t' '$1 == "C" && $4 != "deprecated" && $7 == "" && $11 == "" { n++ } END { print n + 0 }')"
   unstamped=$((unstamped - $(printf '%s\n' "$scan" | awk -F'\t' '$1 == "D" && $2 == "stamp" { n++ } END { print n + 0 }')))
   moved_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "w" { n++ } END { print n + 0 }')"
@@ -1924,13 +2038,13 @@ quiet() {
   [ "$left_n" -eq 0 ] || with="${with}${with:+ · }left from a pull request a person closed without merging: $left_n"
   if [ "$unstamped" -eq 0 ] && [ "$moved_n" -eq 0 ] && [ "$notes" -eq 0 ] && [ "$feedback" -eq 0 ]; then
     if [ -z "$with" ]; then
-      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, every concept carries a stamp, and no reader feedback waits"
+      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, every concept carries a stamp, and no reader feedback waits${norec}"
     else
-      echo "Quiet: nothing new waits for the librarian. Already with a person: $with"
+      echo "Quiet: nothing new waits for the librarian. Already with a person: $with${norec}"
     fi
     return 0
   fi
-  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback${with:+ · already with a person: $with}"
+  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback${with:+ · already with a person: $with}${norec}"
   return 1
 }
 
@@ -1983,7 +2097,13 @@ changes() {
     esac
     case "$rel" in *[!a-z0-9._/-]*) hidden=$((hidden + 1)) ;; *) demoted="${demoted}- ${rel}: ${does}"$'\n' ;; esac
   done < <(
-    git -C "$root" -c core.quotePath=false diff --no-renames --name-status HEAD -- .lokf/knowledge knowledge_bundle 2>/dev/null
+    # `git diff` saves the file times it refreshed whatever
+    # GIT_OPTIONAL_LOCKS says, so it works on a copy of the index. The copy
+    # keeps the index's own time: git re-reads a file written in the second
+    # the index was, and trusts the size and time of every other.
+    (cd "$root" || exit 0
+     if cp -p "$(git rev-parse --git-path index)" "$tmp/index"; then export GIT_INDEX_FILE="$tmp/index"; fi
+     git -c core.quotePath=false diff --no-renames --name-status HEAD -- .lokf/knowledge knowledge_bundle) 2>/dev/null
     git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard --full-name -- .lokf/knowledge knowledge_bundle 2>/dev/null | sed "s/^/A$(printf '\t')/"
   )
   echo "Concepts added: $added · changed: $changed · removed: $removed"
@@ -2496,6 +2616,7 @@ case "$cmd" in
     fi
     echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths and dates only)"
     lists worklist
+    [ ! -s "$tmp/norecords" ] || echo "Run records of the scheduled librarian: this clone does not fetch the branch that holds them, so this list can miss a source that changed while a run's pull request waited. If that librarian runs in this repository, run this once, then ask for the list again: git remote set-branches --add origin 'knowledge-run-records*' && git fetch origin"
     echo "Reader feedback waiting: $(waiting_feedback)"
     repeats
     times="$times"$'\n'"$(declined_held)"

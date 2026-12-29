@@ -32,7 +32,7 @@ The format's terms, such as *bundle*, *concept*, *frontmatter* and *actor*, mean
 
 - **Sidecar**: the `.lokf/` folder, which holds the bundle and its tools beside the repository's own files.
 
-- **Event**: a mapping in a concept's frontmatter that names who acted and when, as `by` and `at`, and may name the state of one source as `revision`. That source is the concept's `resource`, or else the first entry of its `sources`. An event pins that one source, and a program compares each other source with the commit that recorded the event (section 8). The `generated` record is one event, and each entry of `verified` is one.
+- **Event**: a mapping in a concept's frontmatter that names who acted and when, as `by` and `at`, and may name the state of one source as `revision`. That source is the concept's `resource`, or else the first entry of its `sources`. An event pins that one source, and a program that computes a label compares each other source with the commit that recorded the event (section 8). The `generated` record is one event, and each entry of `verified` is one.
 
 - **A person's record**: every mapping in the frontmatter whose `by` starts with `human:`, under any key, and every note that a person left under `## Open questions`. A note under `process:ktl-curator` counts as one, since that actor stands for a person.
 
