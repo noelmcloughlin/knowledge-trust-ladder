@@ -35,7 +35,6 @@ generated:
   by: process:ktl-librarian
   at: "2026-12-30T03:12:54Z"
   revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
-status: draft
 about:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
@@ -55,7 +54,10 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-11-13T14:56:10Z"
     revision: "38892f8d2d5af8495e2b17d503f1f6dba9fd45ba"
-stale_after: 2027-11-13
+  - by: human:noelmcloughlin
+    at: "2026-12-30T03:14:18Z"
+    revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
+stale_after: 2028-12-30
 ---
 
 # Overview
@@ -99,7 +101,3 @@ Each handoff is written down:
 [^architecture-deterministic-tools]: docs/architecture.md, *The fifth role, which is not a skill*
 [^sidecar-skill-runs-once]: skills/ktl-sidecar/SKILL.md, *Scope*
 [^sidecar-skill-model]: skills/ktl-sidecar/SKILL.md, the *Model* note
-
-## Open questions
-
-- 2026-12-30, human:noelmcloughlin: sent back. The concept gives a reason for separating the librarian from the curator, and for the registrar. For the sidecar and the docent it still says what they do, not why each is a separate role. The nearest reason is in `docs/architecture.md`, which calls the docent "the role the poem leaves implicit, because the collection exists for its visitors". The concept does not quote that.

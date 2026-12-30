@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+* **Curation**: human:noelmcloughlin confirmed 1 concept, `explanation/why-four-roles.md`, and sent none back.
 * **Changed**: the page on the four roles says why the docent stands apart, in the words of `docs/architecture.md`, and what sets the sidecar apart from the librarian, as `ktl-sidecar`'s skill gives it. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin confirmed 1 concept, `explanation/skillwiki.md`, and sent 1 back, `explanation/why-four-roles.md`. The page came back a second time for the same fault: it says what a role does where its title promises why the role is separate.
 * **Changed**: the SkillWiki page says that the three things carrying a `confidence` number are those in SkillWiki's `models/` folder, and that other classes in its code carry one too. It quotes two of them. Edited since a person confirmed it; the label says so until the curator looks again.
