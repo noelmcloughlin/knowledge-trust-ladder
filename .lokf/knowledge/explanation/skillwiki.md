@@ -105,3 +105,7 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^skillwiki-repository-transition-author]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py>, the `transition_state` method
 [^skillwiki-repository-replacement-skill]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py>, the `deprecate` method
 [^skillwiki-evolution-pending-proposals]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py>, the `_store_proposal` function
+
+## Open questions
+
+- 2026-12-30, human:noelmcloughlin: sent back. Say what the `confidence` number is attached to, and refresh this concept from its sources.

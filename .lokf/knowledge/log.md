@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+* **Curation**: human:noelmcloughlin sent 3 concepts back, confirmed none. Each asks the concept to state or quote more of what its sources say: `explanation/domain-vocabularies.md`, `explanation/skillwiki.md` and `explanation/why-four-roles.md`.
 * **Curation**: process:ktl-curator cleared 14 notes at the maintainer's word, confirmed none. The librarian has made every cut the notes asked for.
 * **Changed**: 14 concepts lose 32 closing phrases that repeat what the text already says or only judge it, as the curator's notes ask. No fact changes with these cuts. `explanation/domain-vocabularies.md`, `explanation/hosts-and-doorways.md`, `explanation/skillwiki.md`, `explanation/why-four-roles.md`, `playbooks/knowledge-sources.md`, `policies/security.md` and `policies/versioning.md` were edited since a person confirmed them; each label says so until the curator looks again.
 * **Changed**: the knowledge bundle entry says of the catalogue what `docs/architecture.md` now says. Edited since a person confirmed it; the label says so until the curator looks again.

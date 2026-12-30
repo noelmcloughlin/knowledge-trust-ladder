@@ -80,3 +80,7 @@ The shape waits for the curator's write path.
 Where a domain vocabulary binds a slot to an external code list (SNOMED CT, for example), neither LOKF's schema nor `lokf validate` checks that the term still exists. `linkml-term-validator` can, as an optional extra gate whose "service unreachable" counts as not passing.
 
 **Roles stay as they are.** The curator raises the question, as a report line and a conversation. The team decides whether a domain vocabulary, a small piece of governed software, is worth owning. The librarian applies it. Until then a misfit concept is still knowledge, just not yet checkable knowledge, since the spec says consumers MUST NOT reject unknown types. It is also still outside what `lokf validate` checks, so the registrar gate stays red.
+
+## Open questions
+
+- 2026-12-30, human:noelmcloughlin: sent back. Refresh this concept from its sources. Check three parts against them and make the concept say the same: where the vocabulary lives (`.lokf/schema/`), the Microsoft 365 shape, and how it works ("Every class is closed", "`type` names the class exactly"). Quote the correct skill reference for each, from ktl-curator, ktl-librarian or both.

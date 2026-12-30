@@ -66,3 +66,7 @@ Each handoff is written down:
 - the pen marks what the librarian creates `status: draft`;
 - a curator's `verified` event by a `human:` actor confirms it;
 - the librarian consumes the docent's `.lokf/feedback.md` entries on its next run.
+
+## Open questions
+
+- 2026-12-30, human:noelmcloughlin: sent back. The title and description promise why there are four roles, but the text mostly says how the work is split. The nearest thing to a reason in its sources is in `docs/three-lines.md`: "Maker and checker: the agent cannot vouch, and the person does not derive." The concept does not use that sentence.
