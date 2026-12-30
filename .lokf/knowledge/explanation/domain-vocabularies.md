@@ -80,7 +80,3 @@ The shape waits for the curator's write path.
 Where a domain vocabulary binds a slot to an external code list (SNOMED CT, for example), neither LOKF's schema nor `lokf validate` checks that the term still exists. `linkml-term-validator` can, as an optional extra gate whose "service unreachable" counts as not passing.
 
 **Roles stay as they are.** The curator raises the question, as a report line and a conversation. The team decides whether a domain vocabulary, a small piece of governed software, is worth owning. The librarian applies it. Until then a misfit concept is still knowledge, just not yet checkable knowledge, since the spec says consumers MUST NOT reject unknown types. It is also still outside what `lokf validate` checks, so the registrar gate stays red.
-
-## Open questions
-
-- 2026-12-30, process:ktl-curator: sent back on four points of wording. No fact is in question. Remove these phrases. 1. "so nothing else in the sidecar changes": the paragraph has already said that one variable names the root file and that the recipes pass it on. 2. "so the same list of classes goes into both": the sentence before says that both plugins are told the new classes. 3. "with nothing new to install": the same sentence says that the generators are installed. 4. "rather than re-describe it": "reuse it" already says that.

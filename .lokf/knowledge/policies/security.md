@@ -79,7 +79,3 @@ Check 10 of `scripts/validate-repository.sh` fails when `SECURITY.md` outgrows a
 
 [^security-templates-surface]: SECURITY.md, the first row of the table under *What executes here*
 [^validate-word-budgets]: scripts/validate-repository.sh, check 10, the `for spec` line
-
-## Open questions
-
-- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "so a hung step stops": that is what a time limit does.

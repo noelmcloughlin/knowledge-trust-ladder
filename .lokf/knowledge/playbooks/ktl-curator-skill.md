@@ -140,7 +140,3 @@ Accepting a member's move to a new release is the same confirm again. When the n
 [^review-session.md]: skills/ktl-curator/references/review-session.md, the curation policy template
 
 [^review-session-without-since]: skills/ktl-curator/references/review-session.md, the paragraph on running the conventions check before the push
-
-## Open questions
-
-- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "and not as confirmed, because the person confirmed an earlier text": "counted once, under *Edited since confirmed*" already says that.

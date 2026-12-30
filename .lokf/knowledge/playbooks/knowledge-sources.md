@@ -140,7 +140,3 @@ exclusions:
 [^threat-model-docent-holdout]: docs/threat-model.md, The docent eval
 
 [^changelog-daily-sync]: CHANGELOG.md, 0.70.3, Changed
-
-## Open questions
-
-- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "and that is correct": it judges the fact, and the next sentence gives the reason for it.

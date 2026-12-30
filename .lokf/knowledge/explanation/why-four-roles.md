@@ -66,7 +66,3 @@ Each handoff is written down:
 - the pen marks what the librarian creates `status: draft`;
 - a curator's `verified` event by a `human:` actor confirms it;
 - the librarian consumes the docent's `.lokf/feedback.md` entries on its next run.
-
-## Open questions
-
-- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "not left to convention": "written down" already says that.

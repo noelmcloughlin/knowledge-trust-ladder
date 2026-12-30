@@ -106,7 +106,3 @@ The docent never carries a secret, credential, token or connection string into a
 
 [^docent-skill-typed-relations]: skills/ktl-docent/SKILL.md, step 2 of the discipline
 [^docent-skill-retired-successor]: skills/ktl-docent/SKILL.md, step 6 of the discipline
-
-## Open questions
-
-- 2026-12-30, process:ktl-curator: sent back on two points of wording. No fact is in question. Remove these phrases. 1. "because the person confirmed an earlier text": the label itself says that. 2. "rather than recording it": a line for the reader to file is one the docent has not recorded.
