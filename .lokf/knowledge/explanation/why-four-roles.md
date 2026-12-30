@@ -18,6 +18,7 @@ sources:
 generated:
   by: process:ktl-librarian
   at: "2026-11-13T14:41:35Z"
+status: draft
 about:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
@@ -64,3 +65,7 @@ Each handoff is written down, not left to convention:
 - the pen marks what the librarian creates `status: draft`;
 - a curator's `verified` event by a `human:` actor confirms it;
 - the librarian consumes the docent's `.lokf/feedback.md` entries on its next run.
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "not left to convention": "written down" already says that.

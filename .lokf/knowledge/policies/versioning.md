@@ -32,6 +32,7 @@ generated:
   by: process:ktl-librarian
   at: "2026-12-30T02:15:10Z"
   revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
+status: draft
 about: []
 verified:
   - by: process:ktl-librarian
@@ -74,3 +75,7 @@ One asymmetry to know: tags carry a `v` prefix (`v0.16.0`), and `publish.yml` re
 [^release-package-commit-analyzer]: .release/package.json, the `dependencies` block
 [^conventionalcommits-header-pattern]: <https://unpkg.com/conventional-changelog-conventionalcommits@10.4.3/src/parser.js>, the `headerPattern` line
 [^commit-analyzer-default-rules]: <https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js>, the first rules of the exported list
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on three points of wording. No fact is in question. Remove these phrases. 1. "and nobody picks a version number": "computed" already says that. 2. "so a `feat!:` or `fix!:` commit gives a major release, as a `BREAKING CHANGE:` note does": the list above says that both are major. 3. "so a set pinned to one tag agrees with itself": "released together under one tag" already says that.

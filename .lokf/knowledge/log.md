@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+* **Curation**: process:ktl-curator sent back 14 concepts at the maintainer's word, confirmed none. The same fault came up 32 times: a phrase that repeats what the text already says, or that only judges it. `skills/ktl-librarian/SKILL.md` now has a rule against it.
 * **Changed**: the releasing playbook gives the changelog preset at 10.4.3 and quotes its new header pattern, as `.release/package.json` now pins it. It names the README's schema link among what a sync's pull request holds, and no longer says that `publish.yml` requests a sync.
 * **Changed**: the versioning policy gives the changelog preset at 10.4.3 and quotes its new header pattern. It drops what a comment in `semantic-release.yml` said of the Angular preset, since the workflow no longer has that comment. Edited since a person confirmed it; the label says so until the curator looks again.
 

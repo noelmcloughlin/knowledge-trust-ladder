@@ -23,6 +23,7 @@ relatedTo:
 generated:
   by: process:ktl-librarian
   at: "2026-12-27T11:58:36Z"
+status: draft
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T01:04:01Z"
@@ -104,3 +105,7 @@ The workflow has two jobs, for least privilege. `build` checks out the whole his
 
 [^website-readme-two-parts]: website/README.md, the paragraph on the site's two parts
 [^knowledge-website-cron]: .github/workflows/knowledge-website.yaml, the `schedule` trigger
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on three points of wording. No fact is in question. Remove these phrases. 1. "so a change to the site is a change to that file": *What to edit* says that. 2. "like any other change to the bundle": it does not add a step to "through the librarian and the curator". 3. "so review still matters": it judges the risk that the sentence has just stated.

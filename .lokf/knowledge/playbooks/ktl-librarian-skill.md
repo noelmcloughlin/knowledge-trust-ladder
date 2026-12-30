@@ -159,3 +159,7 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 
 [^golden-rules-history-stays-out]: skills/ktl-librarian/references/golden-rules.md, *History stays out of the body* under Rule 6
 [^patch-md-retired-successor-keys]: skills/ktl-librarian/references/patch.md, the refusal on a concept a person retired
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on six points of wording. No fact is in question. Remove these phrases. 1. "and writes nothing where the source states none": the next sentence says that it never adds a relation only to join two concepts. 2. "before anything is written": `--dry-run` already says that. 3. "and writes nothing" after "exits 2": the sentence before says that the pen there only checks the patch file. 4. "so a scheduled run skips the step": the paragraph opens by saying that the check runs only in interactive sessions. 5. "so nothing else in the sidecar changes": the paragraph has already said that there is one variable and that the recipes pass it on. 6. "which runs only when the person says yes": "offers" already says that.

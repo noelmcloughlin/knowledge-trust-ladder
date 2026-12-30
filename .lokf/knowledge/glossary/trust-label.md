@@ -56,3 +56,7 @@ A question asked after a confirmation reopens a concept and flags what waits. It
 A concept is past its review date from the instant that `stale_after` names, whatever offset it is written with.[^trust-fields-review-instant] A bare date is that day at 00:00 in UTC. A value that does not read as a date is past too, and the label shows it as written.
 
 [^trust-fields-review-instant]: skills/ktl-curator/references/trust-fields.md, the note on datetimes
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on two points of wording. No fact is in question. Remove these phrases. 1. "so those five add up to the number of concepts": "exactly one of" already says that. 2. "because the person confirmed an earlier text": "edited since its confirmation" already says that.

@@ -68,3 +68,7 @@ A shared folder rearranged by hand, with a real `knowledge_bundle/` and `.lokf/k
 [^sidecar-doorway-commit-or-gitignore]: skills/ktl-sidecar/SKILL.md, the `knowledge_bundle` symlink item in Step 2
 [^portability-restricted-names]: skills/ktl-sidecar/references/portability.md, the paragraph on a shared drive syncing the sidecar as ordinary files
 [^obsidian-onedrive-no-links]: docs/obsidian.md, the shared-drive bullet of *Where the bundle lives, host by host*
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on three points of wording. No fact is in question. Remove these phrases. 1. "once at each path": "twice" already says that. 2. "so the two never index the same file": the bullet has already said that the notes vault never indexes `.lokf/` and skips the doorway. 3. "so the real folder is the same on every machine": "`.lokf/` syncs" already says that.

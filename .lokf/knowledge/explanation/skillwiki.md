@@ -52,6 +52,7 @@ relatedTo:
 generated:
   by: process:ktl-librarian
   at: "2026-12-26T01:08:53Z"
+status: draft
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
@@ -104,3 +105,7 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^skillwiki-repository-transition-author]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py>, the `transition_state` method
 [^skillwiki-repository-replacement-skill]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_repository/repository.py>, the `deprecate` method
 [^skillwiki-evolution-pending-proposals]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/api/routes/evolution.py>, the `_store_proposal` function
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "where SkillWiki has a number": the bullet opens with SkillWiki's number.

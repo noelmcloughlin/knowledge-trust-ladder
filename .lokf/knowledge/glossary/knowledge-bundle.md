@@ -23,6 +23,7 @@ generated:
   by: process:ktl-librarian
   at: "2026-12-26T00:45:34Z"
   revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+status: draft
 about:
   - https://w3id.org/ktl/knowledge/glossary/lokf
 verified:
@@ -78,3 +79,7 @@ The plugins installed in that vault need no configuration, because the root `ind
 [^sidecar-readme-queryable-graph]: skills/ktl-sidecar/templates/README.md, the first paragraph
 [^architecture-catalogue-useful-only-when]: docs/architecture.md, the paragraph that calls the bundle the catalogue
 [^architecture-read-on-context-layer]: docs/architecture.md, the context layer row of the Read on table
+
+## Open questions
+
+- 2026-12-30, process:ktl-curator: sent back on one point of wording. No fact is in question. Remove "so the whole vault is the bundle": the paragraph above says that the bundle opens as a vault of its own.
