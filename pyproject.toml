@@ -48,7 +48,7 @@ ktl = "ktl.cli:main"
 [build-system]
 # Bounded so that a major release of either cannot change what a release
 # builds without a deliberate bump. hatchling 1.27 reads PEP 639's license.
-requires = ["hatchling>=1.27,<2", "uv-dynamic-versioning>=0.8,<1"]
+requires = ["hatchling>=1.27,<2", "uv-dynamic-versioning>=0.9,<1"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
@@ -58,6 +58,9 @@ source = "uv-dynamic-versioning"
 vcs = "git"
 style = "pep440"
 fallback-version = "0.0.0"
+# A build between releases ends in the commit's short hash. Python reads a hash
+# of digits alone as a number and drops a leading zero, so a letter goes first.
+commit-prefix = "g"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ktl"]

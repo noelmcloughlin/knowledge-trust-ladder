@@ -51,6 +51,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -666,6 +667,13 @@ def test_the_other_package_and_the_release_name_the_same_oldest_python():
     """pypi.yml installs the wheels on that Python once the tag exists, too late to find that the two files disagree."""
     assert f'requires-python = ">={OLDEST_PYTHON}"' in (REPO / "alias" / "pyproject.toml").read_text(encoding="utf-8")
     assert f"uv venv -q --python {OLDEST_PYTHON} " in PYPI.read_text(encoding="utf-8")
+
+
+def test_a_letter_goes_before_the_commit_hash_in_a_version():
+    """Without it, a hash such as 0718759 is read as a number and loses its zero, and the alias asks for another version of ktl."""
+    for file in ("pyproject.toml", "alias/pyproject.toml"):
+        settings = tomllib.loads((REPO / file).read_text(encoding="utf-8"))["tool"]["uv-dynamic-versioning"]
+        assert settings["commit-prefix"] == "g", file
 
 
 uv = shutil.which("uv")
