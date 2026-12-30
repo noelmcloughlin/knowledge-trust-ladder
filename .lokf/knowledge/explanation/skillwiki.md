@@ -35,6 +35,12 @@ sources:
   - resource: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/models/maintenance_model.py
     id: skillwiki-maintenance-model-confidence
     excerpt: "class MaintenanceProposal(BaseModel): ... confidence: float = Field(default=0.5, ge=0.0, le=1.0)"
+  - resource: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_runtime/retriever.py
+    id: skillwiki-retriever-confidence
+    excerpt: "class RetrievalResult: ... confidence: float = 0.0"
+  - resource: https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/feedback_evolution/repair.py
+    id: skillwiki-repair-confidence
+    excerpt: "class RepairResult: ... confidence: float = 0.0"
   - resource: CHANGELOG.md
     id: changelog-curator-queue
     excerpt: "**The curator's queue comes from the script**: `knowledge-report.sh` prints it, from reliance counts to *Worth ten minutes today*, ranked as `references/trust-fields.md` says, and ktl-curator quotes it."
@@ -66,7 +72,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T03:02:44Z"
+  at: "2026-12-30T03:08:53Z"
 status: draft
 verified:
   - by: human:noelmcloughlin
@@ -105,7 +111,7 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 
 - **Who stands behind a decision.** Transitions made through SkillWiki's repository manager are recorded with `author="repository"`,[^skillwiki-repository-transition-author] and the paper says that by default its governance workflow "can operate fully autonomously", though user decisions always take precedence.[^skillwiki-paper-autonomous] KTL records a verdict only for a person the forge can name.
 - **What a state names.** SkillWiki stores a skill's state. KTL does not store a label: `knowledge-report.sh` computes each one from the events.
-- **Scores and signals.** SkillWiki's data models give a `confidence` number from 0 to 1 to three things: a proposal for a new skill,[^skillwiki-experience-model-confidence] a relation between two skills,[^skillwiki-graph-model-confidence] and a proposal to maintain a skill.[^skillwiki-maintenance-model-confidence] The skill itself does not carry one. LOKF's schema says that "OKF stores signals, never a score",[^lokf-yaml-signals-not-score] and KTL records a named person's verdict.
+- **Scores and signals.** In SkillWiki's `models/` folder, three things carry a `confidence` number from 0 to 1: a proposal for a new skill,[^skillwiki-experience-model-confidence] a relation between two skills,[^skillwiki-graph-model-confidence] and a proposal to maintain a skill.[^skillwiki-maintenance-model-confidence] Other classes in its code carry one too, such as the result of a search for skills[^skillwiki-retriever-confidence] and the result of a repair.[^skillwiki-repair-confidence] The `Skill` class itself does not. LOKF's schema says that "OKF stores signals, never a score",[^lokf-yaml-signals-not-score] and KTL records a named person's verdict.
 - **A declined proposal.** SkillWiki compares a new proposal with the pending ones, so it can raise a rejected proposal again.[^skillwiki-evolution-pending-proposals] When a person closes the librarian's pull request without merging it, the librarian does not propose those changes again until the source moves, a person leaves a new note or a reader asks again.
 
 [^changelog-curator-queue]: CHANGELOG.md, the entry on the curator's queue coming from the script
@@ -126,6 +132,8 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^skillwiki-experience-model-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/models/experience_model.py>, the `SkillProposal` model
 [^skillwiki-graph-model-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/models/graph_model.py>, the `SkillEdge` model
 [^skillwiki-maintenance-model-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/models/maintenance_model.py>, the `MaintenanceProposal` model
+[^skillwiki-retriever-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_runtime/retriever.py>, the `RetrievalResult` class
+[^skillwiki-repair-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/feedback_evolution/repair.py>, the `RepairResult` class
 
 ## Open questions
 
