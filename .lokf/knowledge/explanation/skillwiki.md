@@ -73,7 +73,6 @@ relatedTo:
 generated:
   by: process:ktl-librarian
   at: "2026-12-30T03:08:53Z"
-status: draft
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
@@ -85,7 +84,9 @@ verified:
     at: "2026-12-26T01:03:15Z"
   - by: human:noelmcloughlin
     at: "2026-12-26T01:09:53Z"
-stale_after: 2028-12-26
+  - by: human:noelmcloughlin
+    at: "2026-12-30T03:10:51Z"
+stale_after: 2028-12-30
 ---
 
 # Overview
@@ -134,7 +135,3 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 [^skillwiki-maintenance-model-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/models/maintenance_model.py>, the `MaintenanceProposal` model
 [^skillwiki-retriever-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/skill_runtime/retriever.py>, the `RetrievalResult` class
 [^skillwiki-repair-confidence]: <https://raw.githubusercontent.com/Huangdingcheng/SkillWiki/050d540215374f73cf295c410a8beb4415f7c128/skillwiki/skillwiki/layers/feedback_evolution/repair.py>, the `RepairResult` class
-
-## Open questions
-
-- 2026-12-30, human:noelmcloughlin: sent back. The three things that carry `confidence` are only those in SkillWiki's `models/` folder. Say so, and say that other classes in its code carry one too.

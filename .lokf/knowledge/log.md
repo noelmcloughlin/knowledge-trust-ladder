@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+* **Curation**: human:noelmcloughlin confirmed 1 concept, `explanation/skillwiki.md`, and sent 1 back, `explanation/why-four-roles.md`. The page came back a second time for the same fault: it says what a role does where its title promises why the role is separate.
 * **Changed**: the SkillWiki page says that the three things carrying a `confidence` number are those in SkillWiki's `models/` folder, and that other classes in its code carry one too. It quotes two of them. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Curation**: human:noelmcloughlin confirmed 1 concept, `explanation/domain-vocabularies.md`, and sent 1 back, `explanation/skillwiki.md`. The same claim in `explanation/skillwiki.md` came back a second time: it gave a list as complete after a look at one folder of the source.
 * **Changed**: the domain vocabularies page quotes the skill reference behind each of three parts: `ktl-librarian`'s for where the files live and how the check works, and `ktl-curator`'s for the Microsoft 365 shape. It says where a domain schema lives in any host, and that the team chooses which one to adapt. It loses a sentence on the linkml-author skill that no source of the page states. Edited since a person confirmed it; the label says so until the curator looks again.

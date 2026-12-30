@@ -84,4 +84,4 @@ Each handoff is written down:
 
 ## Open questions
 
-- 2026-12-30, human:noelmcloughlin: sent back. The title and description promise why there are four roles, but the text mostly says how the work is split. The nearest thing to a reason in its sources is in `docs/three-lines.md`: "Maker and checker: the agent cannot vouch, and the person does not derive." The concept does not use that sentence.
+- 2026-12-30, human:noelmcloughlin: sent back. The concept gives a reason for separating the librarian from the curator, and for the registrar. For the sidecar and the docent it still says what they do, not why each is a separate role. The nearest reason is in `docs/architecture.md`, which calls the docent "the role the poem leaves implicit, because the collection exists for its visitors". The concept does not quote that.
