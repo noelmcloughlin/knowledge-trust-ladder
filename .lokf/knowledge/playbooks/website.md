@@ -22,7 +22,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T11:58:36Z"
+  at: "2026-12-30T02:40:38Z"
+  revision: "16915446a121646984aedd00399a62f65c37e4a4"
 status: draft
 verified:
   - by: human:noelmcloughlin
@@ -39,11 +40,11 @@ stale_after: 2027-11-14
 
 # Overview
 
-The folder `website/` builds the project's site with Hugo. The Knowledge website workflow, `.github/workflows/knowledge-website.yaml`, publishes the default branch's build to GitHub Pages at <https://noelmcloughlin.github.io/knowledge-trust-ladder/>. The README and the architecture page link the site at its persistent address, <https://w3id.org/ktl/>, which redirects to the GitHub Pages site. Every page comes from a file the repository already holds, so a change to the site is a change to that file.
+The folder `website/` builds the project's site with Hugo. The Knowledge website workflow, `.github/workflows/knowledge-website.yaml`, publishes the default branch's build to GitHub Pages at <https://noelmcloughlin.github.io/knowledge-trust-ladder/>. The README and the architecture page link the site at its persistent address, <https://w3id.org/ktl/>, which redirects to the GitHub Pages site. Every page comes from a file the repository already holds.
 
 # What each page comes from
 
-No setting names any of these, though `site.toml`'s `source` can move where the README, `SPEC.md`, the docs, the changelog and the figures come from, `linkml` can move the LinkML project whose schema the site shows, and `schema` can name the schema file itself. The build otherwise looks for each and shows what it finds:
+`site.toml` can name another place for some of these: `source` can move where the README, `SPEC.md`, the docs, the changelog and the figures come from, `linkml` can move the LinkML project whose schema the site shows, and `schema` can name the schema file itself. The build looks for each and shows what it finds:
 
 - Each concept in `.lokf/knowledge/` becomes a page under `knowledge/`, with its trust label from `knowledge-report.sh`, its sources and its relations both ways. The bundle also gives the health page, the graph, the four files `lokf export` writes, each concept's Markdown and JSON-LD, the bundle log as an Atom feed, `knowledge/log.xml`, and `badge.json`, labelled `KTL scorecard`: how many of the bundle's concepts a person confirmed, as `n of m`, where `m` counts every concept, a retired one included, as the health line does, in the form a shields.io endpoint badge reads. A README shows it as a badge that links to the health page.
 - The README becomes the home page, and its Markdown is served at `index.md`. With no README, the home page opens with the bundle's own introduction.
@@ -83,7 +84,7 @@ Hugo and Pagefind come from PyPI, at the versions `pyproject.toml` names and the
 
 # What to edit
 
-- **A page's words:** edit the file it comes from: the README, `SPEC.md`, a page under `docs/`, the schema, or a concept, through the librarian and the curator like any other change to the bundle.
+- **A page's words:** edit the file it comes from: the README, `SPEC.md`, a page under `docs/`, the schema, or a concept, through the librarian and the curator.
 - **The site's own values:** edit `site.toml`: its address, title and description, the repository, and optionally a logo, the folder the README, `SPEC.md`, the docs, the changelog and the figures come from, a LinkML project's folder, the docs pages' groups, more docs folders to leave out, old addresses to redirect, and the data to publish. A comment above each says what it takes.
 - **Its look:** edit `assets/css/custom.css`, which is loaded last and is this repository's own. The colours and the trust tones are custom properties at the top of `assets/css/site.css`.
 
@@ -91,7 +92,7 @@ Those two files and the folder's `README.md` are the repository's own. Every oth
 
 # Security
 
-`scripts/clean-html.py` cleans raw HTML in the repository's Markdown after the build, to the tags GitHub allows in a README. Any other markup, such as a `<meta>` refresh or a `<style>`, is shown as text, and an event handler, a style or a `javascript:` address is dropped. So is a class or a `data-` attribute that the site's own rendering did not write, so a file cannot draw a trust label or name itself in a search filter. A Content-Security-Policy in every page stays as a second guard: a script loads only from the site's own `js/` and `pagefind/` folders, where no repository file is served. From `docs/` and `.assets/` the site serves figures and PDF files alone, and from the bundle its Markdown, so it serves no HTML or XML document, and no file or folder whose name starts with a dot. `scripts/prepare.sh` reads each SVG as XML and stops the build on one that could run a script. An image from another site loads from that site's own address, with no referrer. Raw HTML that GitHub allows can still mislead, such as a link whose words name another address, so review still matters.
+`scripts/clean-html.py` cleans raw HTML in the repository's Markdown after the build, to the tags GitHub allows in a README. Any other markup, such as a `<meta>` refresh or a `<style>`, is shown as text, and an event handler, a style or a `javascript:` address is dropped. So is a class or a `data-` attribute that the site's own rendering did not write, so a file cannot draw a trust label or name itself in a search filter. A Content-Security-Policy in every page stays as a second guard: a script loads only from the site's own `js/` and `pagefind/` folders, where no repository file is served. From `docs/` and `.assets/` the site serves figures and PDF files alone, and from the bundle its Markdown, so it serves no HTML or XML document, and no file or folder whose name starts with a dot. `scripts/prepare.sh` reads each SVG as XML and stops the build on one that could run a script. An image from another site loads from that site's own address, with no referrer. Raw HTML that GitHub allows can still mislead, such as a link whose words name another address.
 
 A database's page runs SQLite's WebAssembly build from the site's `js/` folder on a copy of the database opened for reading alone, and writes what the database holds as text.
 

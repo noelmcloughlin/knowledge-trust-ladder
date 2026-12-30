@@ -8,8 +8,8 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T22:47:58Z"
-  revision: "sha256:662bbfc540f0886930d07c5b89cfb551edae12a6fac4679ffbd97372a9792119"
+  at: "2026-12-30T02:40:38Z"
+  revision: "sha256:d7469ef27b1021b2225408b6bb838611e67023e631d71ff422766721d1cf7f0d"
 definedBy: []
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -43,13 +43,13 @@ The labels restate OKF 0.3 section 5's trust fields in words a non-specialist ca
 - `status: draft` with no `human:` `verified` event means still a draft.
 - `status: draft` with a `human:` `verified` event means reopened: the pen's `question` and the curator's send-back set it. The label gives the earliest open question asked on or after the confirmation's day, or else the earliest of all, with its asker and how many wait in all. The confirmation still counts as one, so the rung stays.
 
-`knowledge-report.sh` reads `resource`, `sources[].resource` and git history for the label *a source moved since the confirmation*.
+`knowledge-report.sh` reads `resource`, `sources[].resource` and git history for the label *a source moved since the confirmation*. It compares what git holds for a source at `HEAD` with what the commit that recorded the confirmation held. It does not compare the order of the two commits, so a change that a merge brings in after the confirmation counts. The concept's own line says *a source moved since*, names the first such source and counts the others. A source that is not a file of the repository, such as a web address, an absolute path or a DOI, is not compared, and the report lists apart each confirmed concept that names one.
 
 It reads `.lokf/feedback.md` for the label *a reader disputed this*: a waiting `**Disagreement**` that names the concept, never on a retired concept. It reads a retired concept's `isReplacedBy` for the successor it names, and a `**Deprecation**` line in `log.md` names none. It reads `derivedFrom` for the label *derived from a concept edited since its confirmation*.
 
-A `revision` on an event is shown beside that event's date. Its absence means unrecorded, never unchanged, so it changes no label. When a confirmation carries a `revision` that names a commit this history holds, the script compares the concept's `resource` with that commit for the label *a source moved since the confirmation*. When the `revision` is a `sha256:` digest, the script compares it with the file as the newest commit holds it, so a `resource` changed after the person was shown it has moved, whichever commit changed it. It compares every other source with the commit that recorded the confirmation.
+A `revision` on an event is shown beside that event's date. Its absence means unrecorded, never unchanged, so it changes no label. When a confirmation carries a `revision` that names a commit this history holds, the script compares the concept's `resource`, or else the first entry of its `sources`, with that commit for the label *a source moved since the confirmation*. When the `revision` is a `sha256:` digest, the script compares it with the file as the newest commit holds it, so a source changed after the person was shown it has moved, whichever commit changed it. It compares every other source with the commit that recorded the confirmation.
 
-Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*, so those five add up to the number of concepts. A concept edited since its confirmation is not counted as confirmed, because the person confirmed an earlier text. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
+Every concept is counted under exactly one of *confirmed by a person*, *edited since confirmed*, *checked by automation only*, *nobody has checked* and *retired*. A concept edited since its confirmation is not counted as confirmed. The other labels overlap those five: a concept can be confirmed by a person *and* past its review date. Nothing is scored and nothing is stored: the spec keeps scores out of frontmatter.
 
 A question asked after a confirmation reopens a concept and flags what waits. It never drops the rung: only an edit after the confirmation does that. The health line counts the two apart: *Drafts* for a concept no person has confirmed, and *Reopened* for one a person confirmed and a question has since put back to `status: draft`.
 

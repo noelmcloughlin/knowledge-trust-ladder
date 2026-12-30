@@ -7,8 +7,8 @@ genre: how-to
 resource: skills/ktl-curator/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "f3a736da56a98e86a5e89c35cebc5425a49b8411"
+  at: "2026-12-30T02:40:38Z"
+  revision: "add3d88483287905b6821ae8a4e09d47219d4da6"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
 about:
@@ -66,7 +66,7 @@ Step 1 always runs, is read-only and fits on one screen. It runs `knowledge-pref
 4. how many reader feedback entries wait, counted with `grep -c` and never read;
 5. the vocabulary fit;
 6. the confirmations git cannot back, only when there are any;
-7. the confirmed concepts whose source has a commit after the one that recorded the confirmation, each confirmed concept derived from one edited after that confirmation, and each retired concept whose successor no person has confirmed, only when the script lists any: an agent may propose a retirement, but the retired concept governs until a person confirms the successor;[^ktl-curator-skill.md]
+7. the confirmed concepts whose source changed since the confirmation, each confirmed concept derived from one edited after that confirmation, and each retired concept whose successor no person has confirmed, only when the script lists any: an agent may propose a retirement, but the retired concept governs until a person confirms the successor;[^ktl-curator-skill.md]
 8. the samples the curation policy asks for, only when it sets `Independent re-check: <n>` or `Automation re-check: <n>` above zero: n concepts confirmed by a person, for someone other than the person who confirmed them to re-check, and n concepts checked by automation only, for a person to check against their sources, both drawn by the script, which orders the concepts by the SHA-256 of a seed and the path, so the curator cannot steer the pick, and an auditor passes `knowledge-report.sh sample --seed` for a sample nobody could foresee;[^ktl-curator-skill.md]
 9. a *Ready to record* line from the preflight: the id a confirmation would carry and where it came from, signing on or off, and attended or not.
 10. how many more concepts wait, not yet checked, with the reminder that every confirmation counts;
@@ -108,7 +108,9 @@ On a host with no forge, the id is the account the platform's version history sh
 
 There is no "confirm everything". After the session the skill prepends one `**Curation**` line with the counts to `log.md`, and prepares a pull request scoped to `.lokf/` that it opens only when the person says so. It commits the verdicts in a signed commit of their own, on top of the commit that changed the concepts and never amended into it, because conventions rule 14 reads each commit of the pull request and fails one that records a person's confirmation and also changes what the concept says; the squash merge afterwards is fine. Before the push it runs the conventions check as the gate does, with `--since` naming the merge-base with the pull request's base branch, since without `--since` the script skips rule 14 (`references/review-session.md`).[^review-session-without-since] Each named person must have approved that pull request or, when the pull request is their own, have signed its commits. An approval covers the concepts as they stood when it was given, so one given before a later push to a concept that carries their name is asked for again.
 
-**Revision.** A confirmation event also carries `revision`, the state of the source the person was shown. For a committed path it is the full commit hash of the last commit that touched the file, and for a file the branch changed it is `sha256:` plus the digest of the file as committed, because a squash merge or a rebase replaces the commits of a branch. For a URL it is the ETag, else a `sha256:` digest. The skill leaves it out when the file has uncommitted changes, where the host has no version control, and for a folder the branch changed. When a confirmation carries a `revision`, the report compares the concept's resource with the commit it names, where the history holds it, or with the file as the newest commit holds it, for a `sha256:` digest, so a resource changed while the pull request waited reads as moved (`references/trust-fields.md`).
+**Revision.** A confirmation event also carries `revision`, the state of the source the person was shown. For a committed path it is the full commit hash of the last commit that touched the file, and for a file the branch changed it is `sha256:` plus the digest of the file as committed, because a squash merge or a rebase replaces the commits of a branch. For a URL it is the ETag, else a `sha256:` digest. The skill leaves it out when the file has uncommitted changes, where the host has no version control, and for a folder the branch changed.
+
+When a confirmation carries a `revision`, the report checks the concept's `resource`, or else the first entry of its `sources`. It compares that source with the commit the `revision` names, where the history holds it, or compares a `sha256:` digest with the file as the newest commit holds it. So a source changed while the pull request waited reads as moved. A source that is not a file of the repository is not compared, and the report lists each confirmed concept that names one (`references/trust-fields.md`).
 
 **A mirror.** A `resource` under `.lokf/mirror/` is a copy the ingest keeps of a page or document outside the repository. The skill quotes it as any source and shows the header above it: the origin, the version and the retrieval date. It offers the origin link to a person with access to it. The confirmation attests the concept against the copy as retrieved, and `revision` pins that state.
 
@@ -116,7 +118,7 @@ There is no "confirm everything". After the session the skill prepends one `**Cu
 
 ## The labels
 
-The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*, and not as confirmed, because the person confirmed an earlier text. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
+The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
 
 ## Step 3: dig deeper
 
