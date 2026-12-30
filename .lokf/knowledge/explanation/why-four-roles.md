@@ -10,12 +10,21 @@ sources:
     id: architecture.md
     excerpt: The **librarian** records *facts about the repository*, never verdicts about truth. The **curator** records *judgements a person made*, never facts it derived.
   - resource: docs/architecture.md
+    id: architecture-docent-visitors
+    excerpt: the role the poem leaves implicit, because the collection exists for its visitors
+  - resource: docs/architecture.md
     id: architecture-deterministic-tools
     excerpt: a check gives the same answer every time, which neither the librarian nor the curator can promise
   - resource: docs/cast/sidecar.md
   - resource: docs/cast/curator.md
   - resource: docs/cast/prose.md
   - resource: docs/cast/website.md
+  - resource: skills/ktl-sidecar/SKILL.md
+    id: sidecar-skill-runs-once
+    excerpt: "**This skill** runs **once**, to create `.lokf/` or to **repair** a missing or broken sidecar file (anything in the Step 1/5 tables). It never authors real concepts."
+  - resource: skills/ktl-sidecar/SKILL.md
+    id: sidecar-skill-model
+    excerpt: a small/mid-tier model is enough here
   - resource: skills/ktl-librarian/SKILL.md
   - resource: skills/ktl-docent/SKILL.md
   - resource: docs/three-lines.md
@@ -24,7 +33,7 @@ sources:
   - resource: docs/obsidian.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T03:02:44Z"
+  at: "2026-12-30T03:12:54Z"
   revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
 status: draft
 about:
@@ -53,7 +62,13 @@ stale_after: 2027-11-13
 
 The work is split so that the agent that derives a claim is not the one that vouches for it. `docs/three-lines.md` calls the two sides maker and checker: "the agent cannot vouch, and the person does not derive".[^three-lines.md] The librarian is the maker. It records facts about the repository, never verdicts about truth. The curator is the checker. A named person decides, and the skill records that judgement, never a fact it derived.[^architecture.md]
 
-The other two skills stand outside that pair. The sidecar installs the tools and the gate. The docent sits where the reader does, and reports a miss or a disagreement to the librarian as untrusted input. Programs play a fifth role, the registrar: "a check gives the same answer every time, which neither the librarian nor the curator can promise".[^architecture-deterministic-tools]
+The other two skills stand outside that pair, each for a different job.
+
+The docent is there for the reader. `docs/architecture.md` calls it "the role the poem leaves implicit, because the collection exists for its visitors".[^architecture-docent-visitors] It sits where the reader does and is read-only on the bundle. It reports a miss or a disagreement to the librarian as untrusted input.
+
+The sidecar installs the tools and the gate. Two things set it apart from the librarian. It runs once, or again to repair a file, and never writes a real concept, while the librarian runs often to write them.[^sidecar-skill-runs-once] Its skill says a small or mid-tier model is enough, since it copies templates and fills in placeholders, and calls the librarian "the opposite case".[^sidecar-skill-model]
+
+Programs play a fifth role, the registrar: "a check gives the same answer every time, which neither the librarian nor the curator can promise".[^architecture-deterministic-tools]
 
 The architecture page names five roles, and four of them are skills. Its section is "Four skills, three lines of the poem", after the three lines of Amy Lowell's *The Congressional Library* it opens with. The fifth role, the **registrar**, is not a skill. It is the `lokf` toolkit, CI's gate, `knowledge-apply.sh` at the librarian's desk and `knowledge-report.sh` at the reader's desk and the curator's ([why a registrar role](why-a-registrar-role.md)). In Obsidian, where there is no CI, the optional KTL Registrar plugin does the registrar's work, checking each record as it is typed.
 
@@ -80,7 +95,10 @@ Each handoff is written down:
 
 [^three-lines.md]: docs/three-lines.md, the *First* row of the table
 [^architecture.md]: docs/architecture.md, *Four skills, three lines of the poem*
+[^architecture-docent-visitors]: docs/architecture.md, the *Docent* row of the table in *Four skills, three lines of the poem*
 [^architecture-deterministic-tools]: docs/architecture.md, *The fifth role, which is not a skill*
+[^sidecar-skill-runs-once]: skills/ktl-sidecar/SKILL.md, *Scope*
+[^sidecar-skill-model]: skills/ktl-sidecar/SKILL.md, the *Model* note
 
 ## Open questions
 
