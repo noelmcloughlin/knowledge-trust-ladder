@@ -345,52 +345,71 @@ else
 fi
 
 # ---- what the site can show beside the bundle ---------------------------------
-if [ -f "$root/README.md" ]; then
-  title="$(awk '/^[[:space:]]*(```|~~~)/ { fence = !fence; next } !fence && /^# / { sub(/^# /, ""); print; exit }' "$root/README.md")"
+# A text value of site.toml's [params], in either quote: <key>. A key of
+# another table, such as the source of a Hugo mount, is not a setting.
+setting() {
+  awk -v key="$1" '
+    /^[[:space:]]*\[/ { other = ($0 !~ /^[[:space:]]*\[[[:space:]]*params[[:space:]]*\]/); next }
+    !other && $0 ~ ("^[[:space:]]*" key "[[:space:]]*=") {
+      sub(/^[^=]*=[[:space:]]*/, ""); q = substr($0, 1, 1)
+      if (q == "\"" || q == "\047") { $0 = substr($0, 2); sub(q ".*$", ""); print; exit }
+    }' "$root/$site/site.toml" 2>/dev/null
+}
+# The README, docs/, the changelog and .assets/ come from the folder
+# site.toml's source names, or else from the root.
+source="$(setting source)"; source="${source%/}"
+from="$root${source:+/$source}"; at="${source:+$source/}"
+if [ ! -d "$from" ]; then
+  warn readme "site.toml's source names $source, which is not a folder of the repository - the build stops on it"
+elif [ -f "$from/README.md" ]; then
+  title="$(awk '/^[[:space:]]*(```|~~~)/ { fence = !fence; next } !fence && /^# / { sub(/^# /, ""); print; exit }' "$from/README.md")"
   if [ -n "$title" ]; then
-    ok readme "README.md, titled \"$title\": the home page"
+    ok readme "${at}README.md, titled \"$title\": the home page"
   else
-    warn readme "README.md has no '# ' title - the home page shows it under no heading; give it one"
+    warn readme "${at}README.md has no '# ' title - the home page shows it under no heading; give it one"
   fi
 else
-  info readme "no README.md - the home page opens with the bundle's own introduction"
+  info readme "no ${at}README.md - the home page opens with the bundle's own introduction"
 fi
-if [ -d "$root/docs" ]; then
+if [ -d "$from/docs" ]; then
   if [ "$ingit" = 1 ]; then
-    n="$(git -C "$root" ls-files --cached --others --exclude-standard -- docs 2>/dev/null | grep -c '\.md$' || true)"
+    n="$(git -C "$root" ls-files --cached --others --exclude-standard -- "${at}docs" 2>/dev/null | grep -c '\.md$' || true)"
   else
-    n="$(find "$root/docs/" -name '*.md' | wc -l | tr -d ' ')"
+    n="$(find "$from/docs/" -name '*.md' | wc -l | tr -d ' ')"
   fi
   arch="no architecture.md, so the home page has no Architecture button"
-  [ -f "$root/docs/architecture.md" ] && arch="architecture.md, the home page's Architecture button"
-  simple="$(find "$root/docs/" -name '*.*-simple.md' | wc -l | tr -d ' ')"
-  ok docs "docs/, $n Markdown page(s) as git sees them: the Guide part; $arch; $simple retelling(s) named <page>.<language>-simple.md"
+  [ -f "$from/docs/architecture.md" ] && arch="architecture.md, the home page's Architecture button"
+  simple="$(find "$from/docs/" -name '*.*-simple.md' | wc -l | tr -d ' ')"
+  ok docs "${at}docs/, $n Markdown page(s) as git sees them: the Guide part; $arch; $simple retelling(s) named <page>.<language>-simple.md"
 else
-  info docs "no docs/ - the Guide part lists the home page alone, and the home page has no Architecture button"
+  info docs "no ${at}docs/ - the Guide part lists the home page alone, and the home page has no Architecture button"
 fi
-if [ -f "$root/CHANGELOG.md" ]; then
-  n="$(grep -cE '^## \[[^]]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}' "$root/CHANGELOG.md" || true)"
+if [ -f "$from/CHANGELOG.md" ]; then
+  n="$(grep -cE '^## \[[^]]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}' "$from/CHANGELOG.md" || true)"
   if [ "${n:-0}" -gt 0 ]; then
-    ok changelog "CHANGELOG.md, $n released version(s): a page per release"
+    ok changelog "${at}CHANGELOG.md, $n released version(s): a page per release"
   else
-    warn changelog "CHANGELOG.md has no '## [version] - date' heading, so no release page can be made from it (Keep a Changelog form)"
+    warn changelog "${at}CHANGELOG.md has no '## [version] - date' heading, so no release page can be made from it (Keep a Changelog form)"
   fi
 else
-  info changelog "no CHANGELOG.md - no release pages"
+  info changelog "no ${at}CHANGELOG.md - no release pages"
 fi
-if [ -d "$root/.assets" ]; then
-  n="$(find "$root/.assets/" -type f | wc -l | tr -d ' ')"
-  logos="$(find "$root/.assets/" -maxdepth 1 -type f -iname '*logo*' | sed "s#^$root/##" | sort | tr '\n' ' ')"
-  ok assets ".assets/, $n file(s)${logos:+; logo candidates: ${logos% }}"
+if [ -d "$from/.assets" ]; then
+  n="$(find "$from/.assets/" -type f | wc -l | tr -d ' ')"
+  # Each candidate as site.toml's logo takes it: from the folder source names.
+  logos="$(find "$from/.assets/" -maxdepth 1 -type f -iname '*logo*' | sed "s#^$from/##" | sort | tr '\n' ' ')"
+  ok assets "${at}.assets/, $n file(s)${logos:+; logo candidates: ${logos% }}"
 else
-  info assets "no .assets/ folder - the site serves no figures, and shows the Knowledge Trust Ladder logo"
+  info assets "no ${at}.assets/ folder - the site serves no figures, and shows the Knowledge Trust Ladder logo"
 fi
 
 # The schema, as the site's scripts/prepare.sh finds it: the file site.toml's
-# schema names, or else a LinkML project's src/<name>/schema/<name>.yaml, at
-# the root first, then in the .linkml/ sidecar.
-schema="$(sed -n 's/^schema = "\(.*\)"$/\1/p' "$root/$site/site.toml" 2>/dev/null || true)"
-for f in "$root"/src/*/schema/*.yaml "$root"/.linkml/src/*/schema/*.yaml; do
+# schema names, or else a LinkML project's src/<name>/schema/<name>.yaml, in
+# the folder site.toml's linkml names first, then at the root, then in the
+# .linkml/ sidecar.
+schema="$(setting schema)"; named_schema="$schema"
+linkml="$(setting linkml)"; linkml="${linkml%/}"
+for f in ${linkml:+"$root/$linkml"/src/*/schema/*.yaml} "$root"/src/*/schema/*.yaml "$root"/.linkml/src/*/schema/*.yaml; do
   [ -z "$schema" ] && [ -f "$f" ] || continue
   name="$(basename "$f" .yaml)"
   [ "$(basename "${f%/schema/*}")" = "$name" ] || continue
@@ -400,7 +419,7 @@ done
 # exhibit names, or else each exhibit.json that git lists, or that the folder
 # holds outside git, but in the site's folder, node_modules and a folder whose
 # name starts with a dot. With one card the home page leads with the exhibit.
-named="$(sed -n -E "s/^[[:space:]]*exhibit[[:space:]]*=[[:space:]]*(\"([^\"]*)\"|'([^']*)')[[:space:]]*(#.*)?\$/\\2\\3/p" "$root/$site/site.toml" 2>/dev/null | head -n 1 || true)"
+named="$(setting exhibit)"
 # Where Python runs it, the build's own search answers: the copy of
 # exhibit.py this skill ships prints the card, and the build command of a
 # card whose pages are not there, or stops with the build's message. Its
@@ -486,21 +505,24 @@ elif [ "$count" -gt 1 ]; then
 else
   info exhibit "no exhibit.json - the home page leads with no tool of the repository's own (references/inputs.md)"
 fi
-if [ -n "$schema" ]; then
+nowhere="no src/<name>/schema/<name>.yaml ${linkml:+in $linkml/, }at the root or under .linkml/"
+if [ -n "$named_schema" ] && [ "${schema#pkg:}" = "$schema" ] && [ ! -f "$root/$schema" ]; then
+  warn schema "site.toml's schema names $schema, which is not a file of the repository - the build stops on it"
+elif [ -n "$schema" ]; then
   if [ "$leads" = 1 ]; then lead="the exhibit leads the home page in its place"; else lead="the home page leads with it"; fi
   ok schema "$schema: the Schema part, a page per class, slot, enumeration and type, and $lead"
 elif [ -f "$root/.lokf/schema/catalogue.yaml" ] || [ -f "$root/.lokf/schema/domain.yaml" ]; then
   # domain.yaml is the name catalogue.yaml had before, which the site still reads.
   vocabulary=catalogue.yaml; [ -f "$root/.lokf/schema/$vocabulary" ] || vocabulary=domain.yaml
-  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for .lokf/schema/$vocabulary, the domain vocabulary the bundle is written in, and the home page does not lead with it"
+  info schema "$nowhere - the bundle's part has a Bundle schema line for .lokf/schema/$vocabulary, the domain vocabulary the bundle is written in, and the home page does not lead with it"
 else
-  info schema "no src/<name>/schema/<name>.yaml at the root or under .linkml/ - the bundle's part has a Bundle schema line for LOKF core, the schema the bundle is written in, and the home page does not lead with it"
+  info schema "$nowhere - the bundle's part has a Bundle schema line for LOKF core, the schema the bundle is written in, and the home page does not lead with it"
 fi
 # The data, as the site's scripts/prepare.sh finds it: the databases of the
 # folder site.toml's browse names, or else those in data/ and one made of
 # the files of each of its folders, and one made of the examples and one of
 # the counter-examples in the tests/data of the schema's LinkML project.
-browse="$(sed -n 's/^browse = "\(.*\)"$/\1/p' "$root/$site/site.toml" 2>/dev/null || true)"
+browse="$(setting browse)"
 if [ "$browse" = none ]; then
   info data "site.toml's browse is none - the site serves no data"
 else

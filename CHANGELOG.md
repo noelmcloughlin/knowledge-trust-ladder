@@ -4,6 +4,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- **ktl-librarian leaves out a closing clause that a reader could write from the rest of the paragraph, or that only judges the result.**
+
+### Fixed
+
+- **The website preflight reads `source` and `linkml` in `site.toml` as the build does, and warns when `source` or `schema` names a path the repository does not have.**
+
 ## [0.80.1] - 2026-12-29
 
 ### Changed

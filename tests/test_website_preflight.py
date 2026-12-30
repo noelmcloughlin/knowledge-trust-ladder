@@ -13,8 +13,12 @@ no site. It:
 - names the registry npm reads for the repository, without its login, and
   with no npm warns where the site committed its copies;
 - names the report script the sidecar must still install;
-- finds a LinkML schema at the root or under .linkml/, and a domain host's
-  federation workflow;
+- finds a LinkML schema in the folder site.toml's linkml names, at the root
+  or under .linkml/, and a domain host's federation workflow;
+- reads the README, the docs, the changelog and the figures from the folder
+  site.toml's source names;
+- warns when site.toml's source or schema names a path the repository does
+  not have;
 - settles the site's folder: website/, or ktl-website/ where website/ is
   another site's, on a first run and on a rerun, and names the earlier Astro
   site as one to move. The skill's page gives the same rule, in the order
@@ -294,6 +298,66 @@ def test_names_the_schema_site_toml_sets_and_else_the_domain_vocabulary(tmp_path
     write(tmp_path / "website" / "site.toml", 'schema = "pkg:acme/schema/acme.yaml"\n')
     result = preflight(tmp_path)
     assert result and matches(result.out, r"^ok      schema +pkg:acme/schema/acme\.yaml: the Schema part"), f"preflight passed over site.toml's schema: {result.out}"
+
+
+def test_reads_the_schema_from_the_folder_site_toml_s_linkml_names_first(tmp_path):
+    skeleton(tmp_path)
+    for project in ("my-project/", "", ".linkml/"):
+        name = project.strip("./").replace("-", "_") or "root"
+        write(tmp_path / f"{project}src" / name / "schema" / f"{name}.yaml", f"id: https://acme.example/{name}\nname: {name}\n")
+    write(tmp_path / "my-project" / "tests" / "data" / "valid" / "Service-001.yaml", "owner: The platform team\n")
+    write(tmp_path / "website" / "hugo.toml", "")
+    for setting in ('linkml = "my-project"', "linkml = 'my-project/'  # ours"):
+        write(tmp_path / "website" / "site.toml", f"[params]\n{setting}\n")
+        result = preflight(tmp_path)
+        assert result and matches(result.out, r"^ok      schema +my-project/src/my_project/schema/my_project\.yaml: the Schema part"), f"{setting}: {result.out}"
+        assert matches(result.out, r"^ok      data +a database of the schema's 1 example\(s\) in my-project/tests/data/valid: "), f"{setting}: {result.out}"
+    for setting in ("", 'linkml = "elsewhere"', '[params.redirects]\nlinkml = "my-project"'):
+        write(tmp_path / "website" / "site.toml", f"[params]\n{setting}\n")
+        result = preflight(tmp_path)
+        assert result and matches(result.out, r"^ok      schema +src/root/schema/root\.yaml: the Schema part"), f"{setting}: {result.out}"
+    shutil.rmtree(tmp_path / "src")
+    shutil.rmtree(tmp_path / ".linkml")
+    write(tmp_path / "website" / "site.toml", '[params]\nlinkml = "elsewhere"\n')
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^info    schema +no src/<name>/schema/<name>\.yaml in elsewhere/, at the root or under \.linkml/ - "), result.out
+
+
+def test_reads_the_pages_from_the_folder_site_toml_s_source_names(tmp_path):
+    skeleton(tmp_path)
+    write(tmp_path / "README.md", "# The project forked\n")
+    write(tmp_path / ".linkml" / "README.md", "# Its schema\n")
+    write(tmp_path / ".linkml" / "docs" / "architecture.md", "# Architecture\n")
+    write(tmp_path / ".linkml" / "CHANGELOG.md", "# Changelog\n\n## [1.0.0] - 2026-01-02\n")
+    write(tmp_path / ".linkml" / ".assets" / "logo.svg", "<svg/>")
+    write(tmp_path / "website" / "hugo.toml", "")
+    write(tmp_path / "website" / "site.toml", '[params]\nsource = ".linkml/"\n')
+    for git in (False, True):
+        if git:
+            Git(tmp_path).init()
+        result = preflight(tmp_path)
+        for line in (r'^ok      readme +\.linkml/README\.md, titled "Its schema": the home page$',
+                     r"^ok      docs +\.linkml/docs/, 1 Markdown page\(s\) .*; architecture\.md, the home page's Architecture button",
+                     r"^ok      changelog +\.linkml/CHANGELOG\.md, 1 released version",
+                     r"^ok      assets +\.linkml/\.assets/, 1 file\(s\); logo candidates: \.assets/logo\.svg$"):
+            assert result and matches(result.out, line), f"{line}: {result.out}"
+    write(tmp_path / "website" / "site.toml", '[[module.mounts]]\nsource = ".linkml"\n[params]\nrepo = "https://github.com/acme/acme"\n')
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r'^ok      readme +README\.md, titled "The project forked"'), f"a Hugo mount's source is not the setting: {result.out}"
+    write(tmp_path / "website" / "site.toml", '[params]\nsource = "gone"\n')
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    readme +site\.toml's source names gone, which is not a folder of the repository - the build stops on it$"), result.out
+
+
+def test_warns_of_a_schema_site_toml_names_that_is_not_there(tmp_path):
+    skeleton(tmp_path)
+    write(tmp_path / "website" / "hugo.toml", "")
+    write(tmp_path / "website" / "site.toml", '[params]\nschema = "model/acme.yaml"\n')
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^warn    schema +site\.toml's schema names model/acme\.yaml, which is not a file of the repository - the build stops on it$"), result.out
+    write(tmp_path / "model" / "acme.yaml", "id: https://acme.example/schema\nname: acme\n")
+    result = preflight(tmp_path)
+    assert result and matches(result.out, r"^ok      schema +model/acme\.yaml: the Schema part"), result.out
 
 
 def test_names_the_exhibit_the_home_page_leads_with_and_says_it_takes_the_schema_s_place(tmp_path):

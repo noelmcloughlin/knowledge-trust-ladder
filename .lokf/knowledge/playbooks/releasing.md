@@ -7,8 +7,8 @@ genre: how-to
 resource: .github/workflows/publish.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T01:08:53Z"
-  revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
+  at: "2026-12-30T02:15:10Z"
+  revision: "accedfcde60fc494b7cb97388d2e8ca1539ccf2f"
 status: draft
 dependsOn:
   - https://w3id.org/ktl/knowledge/references/gh-skill-cli
@@ -33,7 +33,7 @@ sources:
     excerpt: '"@semantic-release/commit-analyzer": "14.0.0"'
   - resource: .release/package.json
     id: release-package-conventionalcommits
-    excerpt: '"conventional-changelog-conventionalcommits": "10.4.1"'
+    excerpt: '"conventional-changelog-conventionalcommits": "10.4.3"'
   - resource: .github/workflows/knowledge-release.yaml
     id: knowledge-release.yaml
     excerpt: It stops on a name two files define differently
@@ -44,9 +44,9 @@ sources:
   - resource: https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js
     id: commit-analyzer-default-rules
     excerpt: '{ breaking: true, release: "major" }, { revert: true, release: "patch" }, ... { type: "feat", release: "minor" }, { type: "fix", release: "patch" }, { type: "perf", release: "patch" },'
-  - resource: https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js
+  - resource: https://unpkg.com/conventional-changelog-conventionalcommits@10.4.3/src/parser.js
     id: conventionalcommits-header-pattern
-    excerpt: "headerPattern: /^(\\w*)(?:\\((.*)\\))?!?: (.*)$/,"
+    excerpt: "headerPattern: /^([^\\s:()!]*)(?:\\((.*)\\))?!?: (.*)$/,"
   - resource: .github/workflows/pypi.yml
   - resource: .pypi
   - resource: docs/releasing.md
@@ -62,7 +62,7 @@ verified:
 
 # Overview
 
-A person no longer hand-picks the version, but two tools never race to tag it. `semantic-release.yml`'s `release` job runs on every push to `main`, behind the `release` GitHub Environment. `@semantic-release/commit-analyzer` computes the next version from Conventional Commits since the last *tag*, using `.releaserc.json`'s `releaseRules`. Those rules add one type, `security:`, as a patch. A commit they do not match falls to the analyzer's default rules, where `fix:`, `perf:` and a revert give a patch, `feat:` a minor release, and a `BREAKING CHANGE:` note a major one.[^commit-analyzer-default-rules] `docs/releasing.md` counts a revert only as `git revert` writes it, and counts neither the revert nor the commit it reverts while that commit is still unreleased. The analyzer reads each commit with the Conventional Commits preset,[^changelog-major-release] which `.releaserc.json` names. `semantic-release.yml` installs the release tools with `npm ci` from `.release/`, whose `package.json` pins `conventional-changelog-conventionalcommits` at 10.4.1[^release-package-conventionalcommits] beside `@semantic-release/commit-analyzer` at 14.0.0.[^release-package-commit-analyzer] That preset's header pattern allows a `!` after the type,[^conventionalcommits-header-pattern] so a `feat!:` commit gives a major release, as `docs/releasing.md` says. The `plan` job counts such a commit as one that would release.
+A person no longer hand-picks the version, but two tools never race to tag it. `semantic-release.yml`'s `release` job runs on every push to `main`, behind the `release` GitHub Environment. `@semantic-release/commit-analyzer` computes the next version from Conventional Commits since the last *tag*, using `.releaserc.json`'s `releaseRules`. Those rules add one type, `security:`, as a patch. A commit they do not match falls to the analyzer's default rules, where `fix:`, `perf:` and a revert give a patch, `feat:` a minor release, and a `BREAKING CHANGE:` note a major one.[^commit-analyzer-default-rules] `docs/releasing.md` counts a revert only as `git revert` writes it, and counts neither the revert nor the commit it reverts while that commit is still unreleased. The analyzer reads each commit with the Conventional Commits preset,[^changelog-major-release] which `.releaserc.json` names. `semantic-release.yml` installs the release tools with `npm ci` from `.release/`, whose `package.json` pins `conventional-changelog-conventionalcommits` at 10.4.3[^release-package-conventionalcommits] beside `@semantic-release/commit-analyzer` at 14.0.0.[^release-package-commit-analyzer] That preset's header pattern allows a `!` after the type,[^conventionalcommits-header-pattern] so a `feat!:` commit gives a major release, as `docs/releasing.md` says. The `plan` job counts such a commit as one that would release.
 
 Semantic-release always runs with `--dry-run` here. `@semantic-release/exec` calls `.github/scripts/changelog-release.mjs check` with the computed version, which refuses to proceed if `CHANGELOG.md`'s `## [Unreleased]` section is empty, and `notes`, which supplies the release notes.
 
@@ -89,7 +89,7 @@ Each `publish.yml` run validates:
 - that the tag does not already exist;
 - that the bare version matches the top released heading in CHANGELOG.md, skipping `## [Unreleased]`, which catches a typed version nobody wrote release notes for.
 
-These checks, the repository contract and the sidecar scripts' tests under `tests/` (run with pytest) run in a read-only `verify` job, which installs the test packages by hash from `tests/requirements.txt`, compiled from `tests/requirements.in`. The `publish` job holds the write token behind the `release` Environment, needs `verify` and runs neither (`CHANGELOG.md`). It checks again that the tag is still free, since the tag may have been made while the run waited, then runs `gh skill publish --dry-run`. `gh skill publish` tags the head of `main`, so the job publishes only while `main` is still the commit `verify` checked. After a merge during the run, a maintainer runs the workflow again. Once it has published, the job reads the tag back, and requests no bundle zip, package or sync when the tag names another commit. The version is typed *with* the `v` (`v0.16.0`). The changelog heading never carries one, and the cross-check strips it before comparing.
+These checks, the repository contract and the sidecar scripts' tests under `tests/` (run with pytest) run in a read-only `verify` job, which installs the test packages by hash from `tests/requirements.txt`, compiled from `tests/requirements.in`. The `publish` job holds the write token behind the `release` Environment, needs `verify` and runs neither (`CHANGELOG.md`). It checks again that the tag is still free, since the tag may have been made while the run waited, then runs `gh skill publish --dry-run`. `gh skill publish` tags the head of `main`, so the job publishes only while `main` is still the commit `verify` checked. After a merge during the run, a maintainer runs the workflow again. Once it has published, the job reads the tag back, and requests neither the bundle zip nor the package when the tag names another commit. The version is typed *with* the `v` (`v0.16.0`). The changelog heading never carries one, and the cross-check strips it before comparing.
 
 It then dispatches `knowledge-release.yaml` for the new tag. That workflow attaches the bundle to the release as `knowledge-vX.Y.Z-knowledge-trust-ladder.zip` when the bundle changed since the last release that carries one. The zip is named after the repository, or after the name its `KNOWLEDGE_RELEASE_NAME` variable sets. Beside it, the workflow attaches the docent as a Microsoft 365 Copilot skill, `ktl-docent-m365-vX.Y.Z-knowledge-trust-ladder.zip`, once the repository variable `KNOWLEDGE_M365_ENABLED` is `true`, since the Copilot skill is unfinished.[^knowledge-release.yaml] It attaches one zip per instructions file under `.lokf/m365/`, each with its own checksum and attested alongside the bundle zip. If the builder is missing or refuses the bundle, the release carries the bundle zip alone.
 
@@ -107,7 +107,7 @@ No workflow here tells a host about a release.[^releasing-hosts-poll] Each host'
 
 A host is any repository that carries the KTL sidecar. Each host carries byte-identical copies of the sidecar templates and its own skills pin. Only the first line of `.lokf/justfile`, which names the host, and its `schema :=` line are the host's own.
 
-Each host keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in `.lokf/pyproject.toml` and asks its package index for the newest release each day. When the pin is behind, it runs the host's copy of `.lokf/scripts/knowledge-sync.sh`, which reads what to copy from the release's `templates/knowledge-sync.manifest`. The workflow then opens one pull request with the diff: the copies, the pin, and the changelog entry under `## [Unreleased]` and `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the host.[^releasing-sync-commit] A later run refreshes that one pull request to the newest release until it is merged. The branch the sync pushes carries no workflow a release wrote (`CHANGELOG.md`). `publish` keeps every workflow as the default branch has it, and holds the release's workflow changes for a person to apply. The header of `knowledge-sync.sh` says what a sync copies, adds and refuses.
+Each host keeps itself current. Its `knowledge-sync.yaml` reads the `ktl` pin in `.lokf/pyproject.toml` and asks its package index for the newest release each day. When the pin is behind, it runs the host's copy of `.lokf/scripts/knowledge-sync.sh`, which reads what to copy from the release's `templates/knowledge-sync.manifest`. The workflow then opens one pull request with the diff: the copies, the pin, the README's link to LOKF's schema, and the changelog entry under `## [Unreleased]` and `### Changed`. The commit is typed `chore(sidecar)`, so a sync cuts no release in the host.[^releasing-sync-commit] A later run refreshes that one pull request to the newest release until it is merged. The branch the sync pushes carries no workflow a release wrote (`CHANGELOG.md`). `publish` keeps every workflow as the default branch has it, and holds the release's workflow changes for a person to apply. The header of `knowledge-sync.sh` says what a sync copies, adds and refuses.
 
 A new template goes in the manifest and in ktl-sidecar's Step 5 table, and nowhere else, because the preflight and contract check 11 read the manifest.
 
@@ -136,4 +136,4 @@ Before the first upload to each index, a maintainer registers a pending publishe
 [^release-package-conventionalcommits]: .release/package.json, the `dependencies` block
 [^release-package-commit-analyzer]: .release/package.json, the `dependencies` block
 [^commit-analyzer-default-rules]: <https://github.com/semantic-release/commit-analyzer/blob/v14.0.0/lib/default-release-rules.js>, the first rules of the exported list
-[^conventionalcommits-header-pattern]: <https://unpkg.com/conventional-changelog-conventionalcommits@10.4.1/src/parser.js>, the `headerPattern` line
+[^conventionalcommits-header-pattern]: <https://unpkg.com/conventional-changelog-conventionalcommits@10.4.3/src/parser.js>, the `headerPattern` line
