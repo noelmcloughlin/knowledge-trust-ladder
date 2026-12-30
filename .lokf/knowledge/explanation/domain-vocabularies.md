@@ -40,7 +40,6 @@ generated:
   by: process:ktl-librarian
   at: "2026-12-30T03:02:44Z"
   revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
-status: draft
 verified:
   - by: human:noelmcloughlin
     at: "2026-11-12T20:37:20Z"
@@ -53,7 +52,10 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-12-26T00:13:17Z"
     revision: "69ed2587c16c7b4dca97150e72c42e6bdf221ae3"
-stale_after: 2028-12-26
+  - by: human:noelmcloughlin
+    at: "2026-12-30T03:07:02Z"
+    revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
+stale_after: 2028-12-30
 ---
 
 # Overview
@@ -119,7 +121,3 @@ A domain vocabulary may bind a slot to an external code list, such as SNOMED CT.
 [^domain-vocabulary-root-file]: skills/ktl-librarian/references/domain-vocabulary.md, step 4 of *The recipe*
 [^domain-vocabularies-m365-reserve]: skills/ktl-curator/references/domain-vocabularies.md, *A shape held in reserve: Microsoft 365 provenance*
 [^domain-vocabularies-m365-shape]: skills/ktl-curator/references/domain-vocabularies.md, *A shape held in reserve: Microsoft 365 provenance*
-
-## Open questions
-
-- 2026-12-30, human:noelmcloughlin: sent back. Refresh this concept from its sources. Check three parts against them and make the concept say the same: where the vocabulary lives (`.lokf/schema/`), the Microsoft 365 shape, and how it works ("Every class is closed", "`type` names the class exactly"). Quote the correct skill reference for each, from ktl-curator, ktl-librarian or both.

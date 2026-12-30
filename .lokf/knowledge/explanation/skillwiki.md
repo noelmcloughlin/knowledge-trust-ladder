@@ -129,4 +129,4 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 
 ## Open questions
 
-- 2026-12-30, human:noelmcloughlin: sent back. Say what the `confidence` number is attached to, and refresh this concept from its sources.
+- 2026-12-30, human:noelmcloughlin: sent back. The three things that carry `confidence` are only those in SkillWiki's `models/` folder. Say so, and say that other classes in its code carry one too.

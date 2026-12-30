@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+* **Curation**: human:noelmcloughlin confirmed 1 concept, `explanation/domain-vocabularies.md`, and sent 1 back, `explanation/skillwiki.md`. The same claim in `explanation/skillwiki.md` came back a second time: it gave a list as complete after a look at one folder of the source.
 * **Changed**: the domain vocabularies page quotes the skill reference behind each of three parts: `ktl-librarian`'s for where the files live and how the check works, and `ktl-curator`'s for the Microsoft 365 shape. It says where a domain schema lives in any host, and that the team chooses which one to adapt. It loses a sentence on the linkml-author skill that no source of the page states. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the SkillWiki page says what the `confidence` number is attached to: a proposal for a new skill, a relation between two skills and a proposal to maintain a skill. It quotes the code for each, and the paper for the eight states. *Degraded* now means a fallen success rate, as the code says. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the page on the four roles opens with the reason for the split: the agent that derives a claim cannot vouch for it, and the person who vouches does not derive, as `docs/three-lines.md` says. It then says why the sidecar, the docent and the registrar stand apart. Edited since a person confirmed it; the label says so until the curator looks again.
