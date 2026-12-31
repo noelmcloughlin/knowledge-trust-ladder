@@ -70,7 +70,9 @@ RESOURCE_LINE = re.compile(r"([ \t]*(?:- )?)resource:")
 # The lists those line readers read entry by entry, which must stay in block
 # form. A flow form hides each `resource:` from them, so a source that is
 # gone fails no rule 5 and never moves, and coverage counts nothing for it.
-BLOCK_LISTS = {"sources", "exclusions"}
+# A `reason` under `refuted` is free text, and in a flow form a comma or a
+# quote in it can read as the end of the value.
+BLOCK_LISTS = {"sources", "exclusions", "refuted"}
 # What a parser ends a line at and a line reader does not.
 UNSEEN_BREAK = re.compile("[\x85\u2028\u2029]")
 # Rule 2's one shape for a time: UTC to the second, as `date -u

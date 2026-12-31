@@ -53,8 +53,8 @@
 #      form or between events. Under `verified`, `generated`, `revised` and
 #      `refuted` a value stays on one line and an event is a mapping.
 #      `generated` and `revised` hold one. `resource` keeps the same
-#      spellings, though a comment may follow it, and `sources` and
-#      `exclusions` have no flow form. The block has no tag, anchor, alias,
+#      spellings, though a comment may follow it. `sources`, `exclusions`
+#      and `refuted` have no flow form. The block has no tag, anchor, alias,
 #      merge key or tab, and is not indented whole or one flow mapping. Its
 #      only line break is the line feed.
 #  11. No `at:` is later than the commit that first recorded it, or, before it

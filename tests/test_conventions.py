@@ -1225,6 +1225,9 @@ EVENT_SHAPES = [
     ("a reason that runs over two lines", f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: "It is\n      wrong."\n', "a value spanning lines inside refuted at line 11"),
     ("a reason in a literal block", f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: |\n      It is wrong.\n', "a value spanning lines inside refuted at line 11"),
     ("a refuted that is one text", f'{STAMP}refuted: "wrong"\n', "a plain value where refuted should hold an event at line 8"),
+    ("a refuted in a flow list", f'{STAMP}refuted: [{{ by: process:acme-checker, at: "2026-09-03T00:00:00Z", reason: wrong }}]\n', "a flow form inside refuted at line 8"),
+    ("a refuted item in flow form", f'{STAMP}refuted:\n  - {{ by: human:grace, at: "2026-09-03T00:00:00Z", reason: wrong }}\n', "a flow form inside refuted at line 9"),
+    ("a refuted that is one flow mapping", f"{STAMP}refuted: {{ by: human:grace, reason: wrong }}\n", "a flow form inside refuted at line 8"),
 ]
 
 
@@ -1244,7 +1247,6 @@ def test_rule_10_passes_an_event_with_an_empty_value_or_a_key_of_its_own(tmp_pat
         f'{STAMP}revised:\n  by: process:ktl-librarian\n  at: "2026-09-02T00:00:00Z"\n',
         f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: The source says otherwise.\n',
         f"{STAMP}refuted:\n  by: process:acme-checker\n  reason: A single mapping, with no time.\n",
-        f'{STAMP}refuted: [{{ by: process:acme-checker, at: "2026-09-03T00:00:00Z", reason: wrong }}]\n',
     )
     for n, spelling in enumerate(values):
         k = bundle_of(tmp_path / str(n), {"a.md": f"{OPENING}{spelling}---\n"})
