@@ -4,6 +4,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- **The curator's queries page gives an optional query that writes a bundle in SKOS terms, for a catalogue that imports SKOS concepts.**
+
+### Changed
+
+- **The curator's queries page says that `lokf query` runs each query on the bundle folder, with no endpoint, and that the rung query gives each label as a column.**
+
 ### Fixed
 
 - **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**

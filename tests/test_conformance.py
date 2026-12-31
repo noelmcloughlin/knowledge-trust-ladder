@@ -181,6 +181,78 @@ def test_labels_rq_gives_each_concept_the_labels_the_report_gives(tmp_path, expe
     assert found == {path: [k for k in keys if k != "disputed"] for path, keys in expected["labels"].items() if path not in expected["not_concepts"]}
 
 
+# The curator's SKOS query, run over the bundle by `lokf query`: the path of
+# each skos:Concept it writes, its label, and each source address.
+SKOS_QUERY = """
+import json, pathlib, re, subprocess, sys
+import pyoxigraph as ox
+page, knowledge, base = sys.argv[1:4]
+query = re.search(r"PREFIX schema:[^`]*?CONSTRUCT.*?(?=\\n```)", pathlib.Path(page).read_text(encoding="utf-8"), re.S).group(0)
+turtle = subprocess.run(["lokf", "query", knowledge, query, "--format", "ttl"], check=True, capture_output=True).stdout
+store = ox.Store()
+store.load(turtle, format=ox.RdfFormat.TURTLE)
+skos = "http://www.w3.org/2004/02/skos/core#"
+rows = store.query(f"SELECT ?c ?label WHERE {{ ?c a <{skos}Concept> ; <{skos}prefLabel> ?label }}")
+sources = store.query("SELECT ?s WHERE { ?c <http://purl.org/dc/terms/source> ?s }")
+other = store.query(f"SELECT ?p WHERE {{ ?c ?p ?o FILTER(!STRSTARTS(STR(?p), '{skos}') && !STRSTARTS(STR(?p), 'http://purl.org/dc/terms/') && ?p != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>) }}")
+term = base + "glossary/service-level"
+print(json.dumps({"concepts": {r["c"].value[len(base):] + ".md": r["label"].value for r in rows},
+                  "sources": sorted({r["s"].value for r in sources}), "other": sorted({r["p"].value for r in other}),
+                  "term": sorted([q.predicate.value[len(skos):], q.object.value] for q in store.quads_for_pattern(ox.NamedNode(term), None, None, None)
+                                 if q.predicate.value.startswith(skos))}))
+"""
+
+# A glossary term with an abbreviation, a relation, and a source of each kind:
+# a repository path, a path that starts with a dot, and a web address.
+SKOS_TERM = """---
+type: GlossaryTerm
+title: Service level
+description: The share of requests a service answers in time.
+abbreviation: SL
+relatedTo:
+  - {base}services/orders-api
+sources:
+  - resource: docs/service-levels.md
+  - resource: .github/workflows/probe.yaml
+  - resource: https://example.test/handbook/service-levels
+generated:
+  by: process:ktl-librarian
+  at: "2026-01-01T05:00:00Z"
+---
+
+# Service level
+
+The share of requests a service answers in time.
+"""
+
+
+def test_the_curators_skos_query_writes_each_concept_that_is_not_deprecated(tmp_path):
+    """`lokf query` runs the page's CONSTRUCT query on the bundle folder: one skos:Concept for each concept that is not deprecated, in SKOS and Dublin Core terms only, and each source as a web address."""
+    root = tmp_path / "reader"
+    shutil.copytree(READER / ".lokf", root / ".lokf")
+    knowledge = root / ".lokf" / "knowledge"
+    base = re.search(r"^base_iri: *(\S+)", (knowledge / "index.md").read_text(), re.M).group(1).strip('"')
+    (knowledge / "glossary").mkdir(exist_ok=True)
+    (knowledge / "glossary" / "service-level.md").write_text(SKOS_TERM.format(base=base), encoding="utf-8")
+    r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-I", "-c", SKOS_QUERY, REPO / "skills" / "ktl-curator" / "references" / "queries.md", knowledge, base],
+            cwd=tmp_path, stdout_only=True)
+    assert r.rc == 0, r.out
+    found = json.loads(r.out)
+    concepts = {}
+    for path in sorted(knowledge.rglob("*.md")):
+        head = path.read_text(encoding="utf-8").split("\n---\n")[0]
+        title = re.search(r"^title: *(.+)$", head, re.M)
+        if path.name in ("index.md", "log.md") or not title or re.search(r"^status: *deprecated *$", head, re.M):
+            continue
+        concepts[path.relative_to(knowledge).as_posix()] = title.group(1).strip().strip("\"'")
+    assert found["concepts"] == concepts
+    assert found["other"] == []
+    address = "https://example.org/repository/blob/main/"
+    assert found["sources"] == [address + ".github/workflows/probe.yaml", address + "docs/service-levels.md", "https://example.test/handbook/service-levels"]
+    assert found["term"] == [["altLabel", "SL"], ["definition", "The share of requests a service answers in time."], ["prefLabel", "Service level"],
+                             ["related", base + "services/orders-api"]]
+
+
 # The curator's review-date query, run over one concept for each review date
 # given, with the engine `lokf serve` answers a query with: the names it lists.
 REVIEW_DATE_QUERY = """

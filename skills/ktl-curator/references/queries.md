@@ -1,6 +1,11 @@
 # The same labels as SPARQL (optional)
 
-This page is for people who run `just lokf-serve`. That serves a SPARQL endpoint at `http://127.0.0.1:8000/sparql` with the LOKF prefixes preset. Nothing in the **curator** skill requires these queries: the report is computed from frontmatter. They are here because the questions are natural graph questions once the bundle is projected.
+This page is for people and programs that ask the bundle a question in SPARQL. Nothing in the **curator** skill requires these queries: the report is computed from frontmatter. They are here because the questions are natural graph questions once the bundle is projected.
+
+Two commands run a query, each from `.lokf/` and each with the LOKF prefixes preset:
+
+- `uv run lokf query knowledge "$(cat rung.rq)" --format tsv` runs the query saved as `rung.rq` on the bundle folder and prints a tab-separated table. It needs no endpoint.
+- `just lokf-serve` serves a SPARQL endpoint at `http://127.0.0.1:8000/sparql`.
 
 > Written from the LOKF schema's declared slot URIs (`verified` ->
 > `lokf:verified`, its `by`/`at` -> `prov:wasAssociatedWith` /
@@ -64,6 +69,8 @@ ORDER BY ?rung ?title
 
 A reopened draft is one a person has confirmed. The open questions themselves are body text, not frontmatter, so the graph does not hold them; `knowledge-report.sh questions` lists each with its day and asker.
 
+A program that needs each concept's label as data reads the `?rung` and `?draft` columns of this query's table. `knowledge-report.sh labels` prints the same labels as one line of prose for each concept.
+
 ## Past its review date
 
 A review date that does not read as a date is never fresh, so the query lists it too. One that reads is past from its instant, as the report reads it, whatever offset it is written with. A bare date is that day at 00:00 in UTC.
@@ -103,3 +110,61 @@ ORDER BY DESC(?reliedOnBy)
 ```
 
 Each citing concept counts once, and a concept never counts for itself, as `knowledge-report.sh` counts. Join this with "nobody has checked this yet" to get the report's highest-leverage unchecked concepts.
+
+## The bundle in SKOS terms
+
+A catalogue or a glossary tool that imports SKOS concepts reads a bundle through this query. It writes each concept that is not deprecated as a `skos:Concept`, with these statements:
+
+- the title as `skos:prefLabel` and the description as `skos:definition`;
+- the body as `dcterms:description`;
+- each abbreviation of a glossary term as `skos:altLabel`;
+- each relation to another concept as `skos:related`;
+- each source as `dcterms:source`.
+
+A source that is a repository path needs a web address before its link opens the file. Set `?base` to the address of the repository's files, with a slash at the end.
+
+```sparql
+PREFIX schema:  <http://schema.org/>
+PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+CONSTRUCT {
+  ?concept a skos:Concept ;
+      skos:prefLabel ?title ;
+      skos:definition ?description ;
+      dcterms:description ?body ;
+      skos:altLabel ?alias ;
+      skos:related ?other ;
+      dcterms:source ?source .
+}
+WHERE {
+  ?concept schema:name ?title ; schema:text ?body .
+  FILTER(isIRI(?concept))
+  FILTER NOT EXISTS { ?concept schema:creativeWorkStatus "deprecated" }
+  {
+    ?concept schema:description ?description .
+  } UNION {
+    ?concept schema:alternateName ?alias .
+  } UNION {
+    ?concept ?relation ?other .
+    ?other schema:text ?otherBody .
+    FILTER(isIRI(?other) && ?other != ?concept)
+  } UNION {
+    VALUES ?base { "https://example.org/repository/blob/main/" }
+    ?concept schema:isBasedOn ?basis .
+    ?basis schema:url ?url .
+    # The toolkit writes a repository path in one of two forms: resolved against
+    # the concept's own folder, or as it stands when it starts with a dot.
+    BIND(REPLACE(STR(?concept), "[^/]*$", "") AS ?folder)
+    BIND(IF(STRSTARTS(STR(?url), ?folder), STRAFTER(STR(?url), ?folder), STR(?url)) AS ?address)
+    BIND(IRI(IF(REGEX(?address, "^https?://"), ?address, CONCAT(?base, ?address))) AS ?source)
+  }
+}
+```
+
+With the query saved as `skos.rq`, this command writes the result as Turtle:
+
+```bash
+uv run lokf query knowledge "$(cat skos.rq)" --format ttl > concepts-skos.ttl
+```
+
+The result does not keep the kind of a relation: `dependsOn`, `isPartOf` and each other kind become `skos:related`. It does not keep the `generated` record or the `verified` events either. Where the reader of the result needs the trust label, join the table of [the rung query](#the-rung-of-each-concept) on the concept's IRI.
