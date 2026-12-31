@@ -898,7 +898,7 @@ def test_an_event_counts_only_when_its_by_is_an_actor(tmp_path, by, label):
 
 
 def test_a_markdown_file_with_no_type_is_no_concept(tmp_path):
-    """OKF 0.3 section 3.2: a Markdown file with no frontmatter, or with no `type` in it, is no concept, and a bundle may hold one, such as a README.md. lokf skips it, so no label and no count includes it, and the report names it once."""
+    """OKF 0.3 section 3.2: a Markdown file with no frontmatter, or with no `type` in it, is no concept, and a bundle may hold one, such as a README.md. lokf skips it, so no label and no count includes it, and the report names it once. A file cut to nothing is one of them."""
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
     write(kk / "x" / "one.md", "---\ntype: Service\ntitle: One\n---\n")
@@ -908,9 +908,10 @@ def test_a_markdown_file_with_no_type_is_no_concept(tmp_path):
     write(kk / "x" / "null.md", "---\ntype: null  # not yet\ntitle: Null\n---\n")
     write(kk / "x" / "listed.md", "---\ntype: [Service]\ntitle: Listed\n---\n")
     write(kk / "x" / "spaces.md", '---\ntype: "  "\ntitle: Spaces\n---\n')
+    write(kk / "x" / "cut.md", "")
     whole = report(tmp_path).out
-    start = whole.splitlines().index("Markdown files with no type, which are not concepts: 6")
-    assert whole.splitlines()[start + 1 : start + 7] == ["- README.md", "- x/absent.md", "- x/empty.md", "- x/listed.md", "- x/null.md", "- x/spaces.md"], whole
+    start = whole.splitlines().index("Markdown files with no type, which are not concepts: 7")
+    assert whole.splitlines()[start + 1 : start + 8] == ["- README.md", "- x/absent.md", "- x/cut.md", "- x/empty.md", "- x/listed.md", "- x/null.md", "- x/spaces.md"], whole
     assert report(tmp_path, "labels").out.splitlines() == ["- One (x/one.md) - nobody has checked this yet"]
     assert "Confirmed by a person: 0 of 1 ·" in report(tmp_path, "health").out and "Retired: 0" in report(tmp_path, "health").out
     assert has_line(report(tmp_path, "labels", "x/absent.md").out, "- x/absent.md - no such concept in this bundle")

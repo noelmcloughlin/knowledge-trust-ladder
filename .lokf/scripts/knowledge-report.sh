@@ -472,6 +472,8 @@ function mention(f, l,  n, items, i, w) { sub(/^[ \t]*(-[ \t]+)*/, "", l)
   if (l ~ /^[A-Za-z_][A-Za-z0-9_-]*:[ \t]/) sub(/^[^:]*:[ \t]*/, "", l)
   if (l ~ /^\[/) { sub(/^\[/, "", l); sub(/\][^]]*$/, "", l); n = split(l, items, ",") } else { n = 1; items[1] = l }
   for (i = 1; i <= n; i++) { w = unq(items[i]); if (w ~ /^[A-Za-z][A-Za-z0-9+.-]*:[^ \t]+$/) link(f, w) } }
+# The path in the bundle of a file KR_LIST names.
+function inbundle(f) { if (substr(f, 1, length(prefix)) == prefix) f = substr(f, length(prefix) + 1); sub(/^\//, "", f); return f }
 # Every value one concept leaves behind, cleared before the next file.
 function reset() {
   title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; typeraw = ""; topres = ""; firstres = ""
@@ -489,15 +491,21 @@ BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs re
   # that cannot be opened, such as a link that points nowhere, is left out,
   # since awk would stop at it. So is a name that holds a tab, which would
   # move the cells of its rows, and a line that is no path of the bundle,
-  # which a line break in a name leaves behind.
+  # which a line break in a name leaves behind. An empty file has no line
+  # that awk could come to, so it is named here as no concept.
   if (ENVIRON["KR_LIST"] != "") { many = 1; prefix = ENVIRON["KR_BUNDLE"] "/"
-    while ((getline l < ENVIRON["KR_LIST"]) > 0) { if (substr(l, 1, length(prefix)) == prefix && !index(l, "\t") && (getline x < l) >= 0) ARGV[ARGC++] = l; close(l) }
+    while ((getline l < ENVIRON["KR_LIST"]) > 0) {
+      if (substr(l, 1, length(prefix)) != prefix || index(l, "\t")) continue
+      got = (getline x < l); close(l)
+      if (got > 0) ARGV[ARGC++] = l
+      else if (got == 0 && notype != "") print inbundle(l) > notype
+    }
     close(ENVIRON["KR_LIST"]) }
 }
 FNR == 1 {
   if (NR > 1) finish()
   reset()
-  if (many) { path = FILENAME; if (substr(path, 1, length(prefix)) == prefix) path = substr(path, length(prefix) + 1); sub(/^\//, "", path) }
+  if (many) path = inbundle(FILENAME)
 }
 # A tab parts the cells of every row this program prints, so a tab inside a
 # value, a quoted title for one, would move the cells after it, and a concept
@@ -2790,8 +2798,8 @@ vocabulary_fit() {
 # labels it, so a concept that lost its `type` shows here and nowhere else.
 not_concepts() {
   [ -s "$tmp/notype" ] || return 0
-  awk -v dir="$bundle/" '{ p = $0; if (substr(p, 1, length(dir)) == dir) p = substr(p, length(dir) + 1); sub(/^\//, "", p); n++; body = body "- " p "\n" }
-    END { print "Markdown files with no type, which are not concepts: " n; printf "%s", body }' "$tmp/notype"
+  LC_ALL=C sort "$tmp/notype" | awk '{ n++; body = body "- " $0 "\n" }
+    END { print "Markdown files with no type, which are not concepts: " n; printf "%s", body }'
 }
 
 # ---- the commands ------------------------------------------------------------
