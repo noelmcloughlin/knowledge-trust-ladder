@@ -10,12 +10,13 @@ Two commands run a query, each from `.lokf/` and each with the LOKF prefixes pre
 > Written from the LOKF schema's declared slot URIs (`verified` ->
 > `lokf:verified`, its `by`/`at` -> `prov:wasAssociatedWith` /
 > `prov:endedAtTime`; `refuted` -> `lokf:refuted`, with the same `by`/`at`;
-> `generated` -> `prov:wasGeneratedBy`; `status` ->
+> `generated` -> `prov:wasGeneratedBy`; `timestamp` ->
+> `schema:dateModified`; `status` ->
 > `schema:creativeWorkStatus`; `stale_after` -> `schema:expires`; `title` ->
 > `schema:name`). Check them against your own `just lokf-convert` output
 > once.
 
-Only a current event sets the rung: one not earlier than the last edit, the later of `generated` and `revised`. A time counts only when it reads as OKF section 5 writes one, a date or a date and time with an offset, so each query casts it to `xsd:dateTime`, which fails for a day the calendar lacks. When the time of an edit does not read, no event is current.
+Only a current event sets the rung: one not earlier than the last edit, the later of `generated` and `revised`. With no `generated`, the older `timestamp` takes its place. A time counts only when it reads as OKF section 5 writes one, a date or a date and time with an offset, so each query casts it to `xsd:dateTime`, which fails for a day the calendar lacks. When the time of an edit does not read, no event is current.
 
 A `refuted` event does not set the rung, and counts whatever its actor. It is current unless its time reads and is earlier than the last edit, so one with no time is current, and each one is current when the time of an edit does not read.
 
@@ -29,12 +30,13 @@ WHERE {
   ?c schema:name ?title . FILTER(isIRI(?c))
   OPTIONAL { ?c schema:creativeWorkStatus ?status }
   OPTIONAL { SELECT ?c (MAX(?t) AS ?edited) (MAX(?bad) AS ?untimed)
-             WHERE { { ?c prov:wasGeneratedBy ?e } UNION { ?c lokf:revised ?e }
-                     OPTIONAL { ?e prov:endedAtTime ?at }
+             WHERE { { ?c prov:wasGeneratedBy|lokf:revised ?e OPTIONAL { ?e prov:endedAtTime ?at } }
+                     UNION { ?c schema:dateModified ?at FILTER NOT EXISTS { ?c prov:wasGeneratedBy ?made } }
                      BIND(UCASE(STR(?at)) AS ?s)
                      BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
                           IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                              xsd:dateTime(?s), ?none)) AS ?t)
+                     FILTER(BOUND(?e) || BOUND(?t))
                      BIND(IF(BOUND(?t), 0, 1) AS ?bad) }
              GROUP BY ?c }
   OPTIONAL { SELECT ?c (MAX(?t) AS ?lastConfirmed)
@@ -60,12 +62,13 @@ WHERE {
                           IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                              xsd:dateTime(?s), ?none)) AS ?t)
                      OPTIONAL { SELECT ?c (MAX(?t) AS ?last) (MAX(?bad) AS ?undated)
-                                WHERE { { ?c prov:wasGeneratedBy ?e } UNION { ?c lokf:revised ?e }
-                                        OPTIONAL { ?e prov:endedAtTime ?at }
+                                WHERE { { ?c prov:wasGeneratedBy|lokf:revised ?e OPTIONAL { ?e prov:endedAtTime ?at } }
+                                        UNION { ?c schema:dateModified ?at FILTER NOT EXISTS { ?c prov:wasGeneratedBy ?made } }
                                         BIND(UCASE(STR(?at)) AS ?s)
                                         BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
                                              IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                                                 xsd:dateTime(?s), ?none)) AS ?t)
+                                        FILTER(BOUND(?e) || BOUND(?t))
                                         BIND(IF(BOUND(?t), 0, 1) AS ?bad) }
                                 GROUP BY ?c }
                      FILTER(!BOUND(?t) || !BOUND(?last) || COALESCE(?undated = 1, false) || ?t >= ?last)

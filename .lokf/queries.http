@@ -30,18 +30,21 @@ ORDER BY ?title
 
 ### 3. Not confirmed by a person as it stands (no human verification at or after its last change)
 ### A time counts only when it reads as OKF section 5 writes one, and a change
-### whose time does not read leaves no verification current.
+### whose time does not read leaves no verification current. With no `generated`
+### record, the older `timestamp` is the time of the change.
 POST {{base}}/sparql
 Content-Type: application/sparql-query
 
 SELECT ?title
 WHERE { ?s schema:name ?title . FILTER(isIRI(?s))
         OPTIONAL { SELECT ?s (MAX(?t) AS ?changed) (MAX(?bad) AS ?untimed)
-                   WHERE { { ?s prov:wasGeneratedBy ?e } UNION { ?s lokf:revised ?e } OPTIONAL { ?e prov:endedAtTime ?at }
+                   WHERE { { ?s prov:wasGeneratedBy|lokf:revised ?e OPTIONAL { ?e prov:endedAtTime ?at } }
+                           UNION { ?s schema:dateModified ?at FILTER NOT EXISTS { ?s prov:wasGeneratedBy ?made } }
                            BIND(UCASE(STR(?at)) AS ?u)
                            BIND(IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?u, "T00:00:00Z")),
                                 IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                                    xsd:dateTime(?u), ?none)) AS ?t)
+                           FILTER(BOUND(?e) || BOUND(?t))
                            BIND(IF(BOUND(?t), 0, 1) AS ?bad) } GROUP BY ?s }
         OPTIONAL { SELECT ?s (MAX(?t) AS ?confirmed)
                    WHERE { ?s lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at .
@@ -84,11 +87,13 @@ WHERE { ?s schema:name ?title ; lokf:refuted ?r . FILTER(isIRI(?s))
              IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                 xsd:dateTime(?u), ?none)) AS ?t)
         OPTIONAL { SELECT ?s (MAX(?t) AS ?changed) (MAX(?bad) AS ?untimed)
-                   WHERE { { ?s prov:wasGeneratedBy ?e } UNION { ?s lokf:revised ?e } OPTIONAL { ?e prov:endedAtTime ?at }
+                   WHERE { { ?s prov:wasGeneratedBy|lokf:revised ?e OPTIONAL { ?e prov:endedAtTime ?at } }
+                           UNION { ?s schema:dateModified ?at FILTER NOT EXISTS { ?s prov:wasGeneratedBy ?made } }
                            BIND(UCASE(STR(?at)) AS ?u)
                            BIND(IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?u, "T00:00:00Z")),
                                 IF(REGEX(?u, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                                    xsd:dateTime(?u), ?none)) AS ?t)
+                           FILTER(BOUND(?e) || BOUND(?t))
                            BIND(IF(BOUND(?t), 0, 1) AS ?bad) } GROUP BY ?s }
         FILTER(!BOUND(?t) || !BOUND(?changed) || COALESCE(?untimed = 1, false) || ?t >= ?changed) }
 ORDER BY ?title ?at

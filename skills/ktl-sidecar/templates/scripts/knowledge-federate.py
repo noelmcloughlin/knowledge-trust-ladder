@@ -1865,7 +1865,9 @@ QUERIES = {
     "labels.rq": """# Each concept's trust label, with the bundle that asserted it (GRAPH ?g binds its base_iri).
 # The same rules as knowledge-report.sh, against the clock at the moment of the query.
 # Only an event at or after the last change counts, the later of generated and revised,
-# as OKF 0.3 section 5.3 says. An event counts when its actor has the shape OKF section 7
+# as OKF 0.3 section 5.3 says. With no generated record, the older timestamp takes its
+# place, and one that does not read counts as none.
+# An event counts when its actor has the shape OKF section 7
 # gives one, and is a person's when that actor is human: and an id. A time counts only when it reads as OKF section 5 writes
 # one. When the time of a change does not read, no event is current. The latest
 # confirmation by a person counts, a retired concept reads as retired, and a draft says
@@ -1894,8 +1896,10 @@ SELECT ?g ?c ?title ?label WHERE {
     TIME_OF_AT
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?edited) (MAX(?bad) AS ?untimed) WHERE {
-    GRAPH ?g { { ?c prov:wasGeneratedBy ?e . } UNION { ?c lokf:revised ?e . } OPTIONAL { ?e prov:endedAtTime ?at . } }
+    GRAPH ?g { { ?c prov:wasGeneratedBy|lokf:revised ?e . OPTIONAL { ?e prov:endedAtTime ?at . } }
+               UNION { ?c schema:dateModified ?at . FILTER NOT EXISTS { ?c prov:wasGeneratedBy ?made . } } }
     TIME_OF_AT
+    FILTER(BOUND(?e) || BOUND(?t))
     BIND(IF(BOUND(?t), 0, 1) AS ?bad)
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?checkedAt) WHERE {
@@ -1906,8 +1910,10 @@ SELECT ?g ?c ?title ?label WHERE {
     GRAPH ?g { ?c lokf:refuted ?r . OPTIONAL { ?r prov:wasAssociatedWith ?rby . } OPTIONAL { ?r prov:endedAtTime ?at . } }
     TIME_OF_AT
     OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?last) (MAX(?bad) AS ?undated) WHERE {
-      GRAPH ?g { { ?c prov:wasGeneratedBy ?e . } UNION { ?c lokf:revised ?e . } OPTIONAL { ?e prov:endedAtTime ?at . } }
+      GRAPH ?g { { ?c prov:wasGeneratedBy|lokf:revised ?e . OPTIONAL { ?e prov:endedAtTime ?at . } }
+                 UNION { ?c schema:dateModified ?at . FILTER NOT EXISTS { ?c prov:wasGeneratedBy ?made . } } }
       TIME_OF_AT
+      FILTER(BOUND(?e) || BOUND(?t))
       BIND(IF(BOUND(?t), 0, 1) AS ?bad)
     } GROUP BY ?g ?c }
     FILTER(!BOUND(?t) || !BOUND(?last) || COALESCE(?undated = 1, false) || ?t >= ?last)
@@ -1952,7 +1958,8 @@ ORDER BY ?g ?c
 """,
     "moved.rq": """# Members whose concept in the domain bundle was edited after a person last confirmed it:
 # the members that moved since the domain was confirmed. The edit is the later of generated and
-# revised. A member is known by its type name, which the graph holds as a class when the domain
+# revised, or of the older timestamp and revised with no generated record.
+# A member is known by its type name, which the graph holds as a class when the domain
 # vocabulary was read and as schema:additionalType when not. HAVING counts the events itself,
 # since the names ?edited and ?lastConfirmed are not bound until the rows are chosen. An edit
 # with no time counts as one since the confirmation, since nothing says the confirmation follows it.
@@ -1964,8 +1971,8 @@ SELECT ?member ?title (MAX(?e) AS ?edited) (MAX(?at) AS ?lastConfirmed) WHERE {
   GRAPH ?g {
     ?member rdf:type|schema:additionalType ?t ; schema:name ?title .
     FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberCatalogue") || STRENDS(STR(?t), "MemberDomain"))
-    { ?member prov:wasGeneratedBy ?gen . } UNION { ?member lokf:revised ?gen . }
-    OPTIONAL { ?gen prov:endedAtTime ?e . }
+    { ?member prov:wasGeneratedBy|lokf:revised ?gen . OPTIONAL { ?gen prov:endedAtTime ?e . } }
+    UNION { ?member schema:dateModified ?e . FILTER NOT EXISTS { ?member prov:wasGeneratedBy ?made . } }
     OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
   }
 }

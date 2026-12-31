@@ -1531,12 +1531,13 @@ def test_the_domain_vocabulary_clears_public_or_internal_alone(tmp_path):
 
 
 def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
-    """moved.rq lists a member edited after a person last confirmed it, and no other, the edit being the later of generated and revised. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
+    """moved.rq lists a member edited after a person last confirmed it, and no other, the edit being the later of generated and revised, or the older timestamp on a member with no generated. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
     d_iri = "https://d.example/federation/"
     members = {}
     for slug, edited, by in (("still", "2026-01-01T00:00:00Z", "human:noel"), ("moved", "2026-01-03T00:00:00Z", "human:noel"),
                              ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b"),
-                             ("revised", "2026-01-01T00:00:00Z", "human:noel"), ("untimed", "2026-01-01T00:00:00Z", "human:noel")):
+                             ("revised", "2026-01-01T00:00:00Z", "human:noel"), ("untimed", "2026-01-01T00:00:00Z", "human:noel"),
+                             ("older", "2026-01-03T00:00:00Z", "human:noel"), ("older-still", "2026-01-01T00:00:00Z", "human:noel"), ("beside", "2026-01-01T00:00:00Z", "human:noel")):
         iri = f"https://{slug}.example/knowledge/"
         k = make_bundle(tmp_path / slug, iri, slug, {"glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/t"}})
         zip_path = tmp_path / f"{slug}.zip"
@@ -1545,14 +1546,17 @@ def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
     members["revised"]["revised"] = {"by": "process:librarian", "at": "2026-01-04T00:00:00Z"}
     # An edit with no time: nothing says the confirmation follows it, so the report reads the member as unchecked, and the query lists it.
     members["untimed"]["revised"] = {"by": "process:librarian"}
+    for slug in ("older", "older-still"):
+        members[slug]["timestamp"] = members[slug].pop("generated")["at"]
+    members["beside"]["timestamp"] = "2026-01-05T00:00:00Z"
     host = make_domain(tmp_path / "host", d_iri, members)
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0, r.out
     r = federate(host, "query", "moved.rq")
     assert r.rc == 0, r.out
     rows = {line.split("\t")[0].rsplit("/", 1)[-1].rstrip(">"): line.split("\t")[3:] for line in r.out.splitlines() if "/members/" in line}
-    assert set(rows) == {"moved", "no-id", "spaced", "revised", "untimed"}, r.out
-    assert rows["moved"] == rows["revised"] == rows["untimed"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
+    assert set(rows) == {"moved", "no-id", "spaced", "revised", "untimed", "older"}, r.out
+    assert rows["moved"] == rows["revised"] == rows["untimed"] == rows["older"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
 
 
 def test_a_domain_and_a_member_domain_keep_lokfs_shapes(tmp_path):

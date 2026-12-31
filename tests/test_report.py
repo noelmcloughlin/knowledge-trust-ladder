@@ -1015,12 +1015,15 @@ AS_LOKF = [
     ("the year 0000", 'generated:\n  by: process:kt\n  at: "0000-01-01T00:00:00Z"\n' + BY_ADA, "nobody has checked this yet"),
     ("a year before 1 in UTC", 'generated:\n  by: process:kt\n  at: "0001-01-01T00:00:00+01:00"\n' + BY_ADA, "nobody has checked this yet"),
     ("a year past 9999 in UTC", 'generated:\n  by: process:kt\n  at: "9999-12-31T23:59:59-01:00"\n' + BY_ADA, "nobody has checked this yet"),
+    ("the older timestamp with no generated", 'timestamp: "2026-06-01T00:00:00Z"\n' + BY_ADA, "edited since a person last confirmed it (confirmed 2026-01-02, edited 2026-06-01)"),
+    ("an older timestamp that does not read", "timestamp: soon\n" + BY_ADA, "confirmed by a person, 2026-01-02"),
+    ("the older timestamp beside a generated with no time", 'generated:\n  by: process:kt\ntimestamp: "2026-06-01T00:00:00Z"\nverified:\n  - by: process:kt\n    at: "2026-01-02T00:00:00Z"\n', "nobody has checked this yet"),
 ]
 
 
 @pytest.mark.parametrize(("what", "events", "label"), AS_LOKF, ids=[w for w, _, _ in AS_LOKF])
 def test_the_report_reads_an_odd_event_as_lokf_reads_it(tmp_path, what, events, label):
-    """Each spelling is one lokf 0.12.0 reads this way and the report once read toward more trust: `''` is a quote inside a single-quoted value, a value may follow the colon of a quoted key, `by:human:ada` is one word, the lines after a flow item that does not close are part of it, a flow form may start on the line below its key, a `#` after a space starts a comment in a flow form, a `revised` that holds no time of its own is a change of unknown time, and a time outside the years 1 to 9999 does not read."""
+    """Each spelling is one lokf 0.12.0 reads this way and the report once read toward more trust: `''` is a quote inside a single-quoted value, a value may follow the colon of a quoted key, `by:human:ada` is one word, the lines after a flow item that does not close are part of it, a flow form may start on the line below its key, a `#` after a space starts a comment in a flow form, a `revised` that holds no time of its own is a change of unknown time, the older `timestamp` is read only with no `generated`, and a time outside the years 1 to 9999 does not read."""
     kk = tmp_path / ".lokf" / "knowledge"
     write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
     write(kk / "x" / "odd.md", f"---\ntype: Service\ntitle: Odd\n{events}---\n")
@@ -4694,6 +4697,16 @@ def test_a_later_revised_time_counts_as_the_last_edit_and_evidence_keeps_generat
     evidence = bash(REPORT, "evidence", cwd=tmp_path, stdout_only=True).out
     assert "x/later.md\tService\t\t\t\tgenerated\tprocess:ktl-librarian\t2026-01-01T00:00:00Z" in evidence, evidence
     assert "other-tool" not in evidence, evidence
+
+
+def test_the_evidence_of_generated_is_not_given_the_older_timestamp(tmp_path):
+    """The row says what the `generated` record holds, a time that does not read as it is written and no time as none."""
+    kk = tmp_path / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n")
+    for slug, at in (("none", ""), ("soon", "  at: soon\n")):
+        write(kk / "x" / f"{slug}.md", f'---\ntype: Service\ntitle: One\ngenerated:\n  by: process:kt\n{at}timestamp: "2026-06-01T00:00:00Z"\n---\n')
+    rows = bash(REPORT, "evidence", cwd=tmp_path, stdout_only=True).out.splitlines()[1:]
+    assert rows == ["x/none.md\tService\t\t\t\tgenerated\tprocess:kt\t\t\t", "x/soon.md\tService\t\t\t\tgenerated\tprocess:kt\tsoon\t\t"]
 
 
 def test_a_confirmation_with_no_readable_time_is_not_listed_as_derived_from_an_edit(tmp_path):

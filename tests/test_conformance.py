@@ -123,7 +123,7 @@ def test_the_work_list_names_each_refuted_concept_in_the_words_of_its_label(tmp_
     listed = dict(line.split(": ", 1) for line in section(result.out, "Concepts with a current refutation"))
     assert listed == expected["refuted"]
     reasons = [line.split("reason: ", 1)[1].strip() for path in sorted((root / ".lokf" / "knowledge").rglob("refuted-*.md")) for line in path.read_text().splitlines() if "reason: " in line]
-    assert len(reasons) == 8 and not [reason for reason in reasons if reason in result.out], result.out
+    assert len(reasons) == 9 and not [reason for reason in reasons if reason in result.out], result.out
 
 
 def test_a_markdown_file_with_no_type_is_no_concept(whole, expected):
@@ -179,7 +179,7 @@ def test_the_queue_of_the_bundle_without_its_refuted_concepts(tmp_path, expected
     root = tmp_path / "reader"
     shutil.copytree(READER / ".lokf", root / ".lokf")
     gone = sorted((root / ".lokf" / "knowledge").rglob("refuted-*.md"))
-    assert len(gone) == 7
+    assert len(gone) == 8
     for path in gone:
         path.unlink()
     result = bash(REPORT, cwd=root)
@@ -273,7 +273,28 @@ def test_the_curators_rung_query_names_each_refutation_the_report_names(tmp_path
     assert sorted(row["c"][len(base):] + ".md" for row in listed) == sorted(expected["refuted"])
 
 
-@pytest.mark.parametrize("page", [REPO / "skills" / "ktl-sidecar" / "templates" / "queries.http", REPO / ".lokf" / "queries.http"], ids=["the template", "this repository"])
+def test_the_curators_rung_query_gives_each_concept_the_rung_the_report_gives(tmp_path, expected):
+    """The `?rung` and `?draft` columns say what the label says of the rung, a draft and a status that OKF does not define. The time of an edit is the older `timestamp` on a concept with no `generated`."""
+    base = "https://example.test/knowledge/"
+    page = REPO / "skills" / "ktl-curator" / "references" / "queries.md"
+    keys = dict(PHRASES) | {"reopened": "reopened", "status archived": "other-status"}
+    said = {row["c"][len(base):] + ".md": [keys[text] for text in (row["rung"], row["draft"]) if text] for row in rows_of(tmp_path, page, "## The rung of each concept")}
+    beside = {"past-review", "disputed", "refuted"}
+    assert said == {path: [k for k in labels if k not in beside] for path, labels in expected["labels"].items() if path not in expected["not_concepts"]}
+
+
+QUERIES_HTTP = pytest.mark.parametrize("page", [REPO / "skills" / "ktl-sidecar" / "templates" / "queries.http", REPO / ".lokf" / "queries.http"], ids=["the template", "this repository"])
+
+
+@QUERIES_HTTP
+def test_the_query_of_unconfirmed_concepts_lists_each_whose_text_no_person_confirmed(tmp_path, expected, page):
+    """Query 3 of queries.http lists the concepts the report does not label as confirmed, and a retired one that no person confirmed too."""
+    titles = {path: re.search(r"^title: *(.+)$", (READER / ".lokf" / "knowledge" / path).read_text(), re.M).group(1) for path in expected["labels"]}
+    listed = sorted(row["title"] for row in rows_of(tmp_path, page, "### 3[.] Not confirmed by a person"))
+    assert listed == sorted(titles[path] for path, labels in expected["labels"].items() if "confirmed" not in labels and path != "services/legacy-sync.md")
+
+
+@QUERIES_HTTP
 def test_the_refuted_query_lists_each_event_that_stands_with_its_reason(tmp_path, page):
     """Query 5 of queries.http gives one row for each current `refuted` event of a concept that is not retired, an event with no time and one by no actor among them, and leaves out one that an edit ended."""
     rows = rows_of(tmp_path, page, "### 5[.] Refuted as it stands")

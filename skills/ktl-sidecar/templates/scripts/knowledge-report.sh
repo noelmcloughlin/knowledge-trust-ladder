@@ -618,7 +618,7 @@ function finish() {
   if (!started || ctype !~ /[^ \t]/ || blank(typeraw) || typeraw ~ /^[ \t]*[\[{]/ || (typeraw ~ /^[ \t]*[^ \t"\047]/ && notext(ctype))) { if (notype != "") print path > notype; return }
   relend()
   emit()
-  if (gen_at == "" && tstamp != "") { gen_at = norm(tstamp); gen_raw = tstamp }
+  if (!hasgen && tstamp != "") { gen_at = norm(tstamp); gen_raw = tstamp }
   # LOKF lets a producer record a later edit as `revised` and leave
   # `generated` alone. The last change is the later of the two times, and
   # the evidence row keeps what `generated` itself says.
