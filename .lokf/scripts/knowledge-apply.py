@@ -582,6 +582,11 @@ def record_findings(path: str, was: Counter, now: Counter) -> list:
                 findings.append(f"{path}: this patch would remove a note a person left ({name}); only ktl-curator clears one, on that person's word, and a rewrite carries the {OPEN_Q} section over only when its own body has none")
             else:
                 findings.append(f"{path}: this patch would add a note in a person's name ({name}); only ktl-curator records one, on that person's word")
+        elif entry[0] == "refuted" and what == "remove":
+            # A `delete` of the concept is what takes one out, since `unset`
+            # refuses the key. An event that a patch would change comes here
+            # too, as one removed and one added.
+            findings.append(f"{path}: this patch would remove a person's refuted event ({entry[1]}, {entry[2] or 'no time'}); the pen does not remove one: an edit ends a refutation and the event stays in the file, and the curator retires a concept whose source is gone")
         else:
             findings.append(f"{path}: this patch would {what} a person's {entry[0]} event ({entry[1]}, {entry[2] or 'no time'}); only ktl-curator writes one, in a live session")
     return findings

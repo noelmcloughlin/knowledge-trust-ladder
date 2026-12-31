@@ -11,6 +11,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit.
 - **A concept's label shows a current `refuted` event after the rung, as *a person refuted this* or *automation refuted this* with the day.** The health line counts such concepts as `Refuted`, the curator's queue lists them in its first group, and the evidence table has a row for each event.
 - **`labels.rq`, the curator's rung query and a query in `queries.http` report a current refutation.**
+- **The curator's *Wrong - send back* records the person's `refuted` event when the note says what is wrong, and the librarian's fix ends it.** A concept sent back this way keeps its place in the queue's second group.
+- **The librarian's work list names each concept with a current refutation, and `quiet` counts one recorded since the concept's last stamp.**
 - **The specification states the ingest's six outcomes, what the mirror's copy holds after each, and that an exported bundle carries neither the copy nor the lock (section 4.1).**
 
 ### Changed
@@ -18,6 +20,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The curator's queue puts last in its first group a confirmed concept whose moved sources each still hold the passage it quotes, and its line says so.** The flag stays until a person confirms the concept again.
 - **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
 - **Conventions 10 and 13 read `refuted`: its values stay on one line, and a change that records one on a confirmed concept is not an edit.**
+- **The pen says why it does not remove a person's `refuted` event.**
 - **The curator's queries page says that `lokf query` runs each query on the bundle folder, with no endpoint, and that the rung query gives each label as a column.**
 
 ### Fixed

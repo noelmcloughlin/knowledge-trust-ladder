@@ -2737,3 +2737,25 @@ def test_the_pen_keeps_a_person_s_refutation_and_its_edit_ends_it(ka):
     assert REFUTED_BY_GRACE in read(path) and "The new text." in read(path), read(path)
     label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/draft.md", cwd=ka).out
     assert "refuted" not in label and "nobody has checked this yet" in label, label
+
+
+def test_the_pen_says_why_it_does_not_remove_a_person_s_refutation(ka):
+    """Nobody removes a refutation to answer it: an edit ends one, and the event stays. The refusal says so, and does not send the librarian to the curator for an event that the curator does not remove either."""
+    path = kb_of(ka) / "playbooks" / "draft.md"
+    write(path, read(path).replace("status: draft\n", REFUTED_BY_GRACE + "status: draft\n"))
+    write(patch_file(ka), lines("ops:", "  - {op: delete, path: playbooks/draft.md, log: gone}"))
+    result = apply(ka, patch_file(ka))
+    said = "playbooks/draft.md: this patch would remove a person's refuted event (human:grace, 2026-03-01T00:00:00Z); the pen does not remove one: an edit ends a refutation and the event stays in the file, and the curator retires a concept whose source is gone"
+    assert result.rc == 1 and has_line(result.out, said) and "only ktl-curator writes one" not in result.out, result.out
+    assert REFUTED_BY_GRACE in read(path), read(path)
+
+
+def test_a_recheck_and_a_question_leave_a_refutation_standing(ka):
+    """Where the source bears a refuted concept out, the librarian rechecks it and asks the curator. Neither is an edit, so the refutation stands and the event stays as the person wrote it."""
+    path = kb_of(ka) / "playbooks" / "draft.md"
+    write(path, read(path).replace("status: draft\n", REFUTED_BY_GRACE + "status: draft\n"))
+    applies(ka, lines("ops:", "  - {op: recheck, path: playbooks/draft.md}", '  - {op: question, path: playbooks/draft.md, text: "The source bears this out; a person refuted it."}'))
+    text = read(path)
+    assert REFUTED_BY_GRACE in text and "  - by: process:ktl-librarian" in text and 'at: "2026-01-01T00:00:00Z"' in text, text
+    label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/draft.md", cwd=ka).out
+    assert "checked by automation only, a person refuted this on 2026-03-01, still a draft" in label, label

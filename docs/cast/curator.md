@@ -27,7 +27,7 @@ The skill prints a one-screen report first: the health line, what is worth ten m
 | Verb | What it records |
 | --- | --- |
 | **Confirm** | a confirmation in your name, and a review date you accept |
-| **Wrong - send back** | a draft status and your note, for the librarian's next run |
+| **Wrong - send back** | a draft status and your note, for the librarian's next run, and a refutation in your name when the note says what is wrong |
 | **Wrong - correct now** | your correction, as your own edit and your confirmation |
 | **Retire** | the concept as retired, and what replaced it |
 | **Later** | nothing but a draft status or a review date |

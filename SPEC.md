@@ -127,7 +127,7 @@ The docent, an agent that answers readers, does not write anything in the bundle
 
 A person may also edit a concept by hand. Conventions 13 and 14 then hold the edit to what the pen does for an agent: an edit to a confirmed concept moves `generated.at`.
 
-The verdicts of 5.3 do not write a `refuted` event, and the pen refuses one from an agent (5.2). A person, or a program other than these, writes one in the concept directly, and section 7 holds a person's to that person.
+Of the verdicts of 5.3, only *Wrong, send back* writes a `refuted` event, and the pen refuses one from an agent (5.2). A person, or a program other than these, may also write one in the concept directly. Section 7 holds a person's to that person.
 
 ### 5.1 Actors
 
@@ -193,15 +193,17 @@ The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl
 
 ### 5.3 The curator's verdicts
 
-A verdict is written only in a session that a person attends. *Confirm* and *Correct now* record that person's `human:<id>`, so they need an identity that the session can authenticate. The other three do not record a person's name.
+A verdict is written only in a session that a person attends. *Confirm* and *Correct now* record that person's `human:<id>` in an event, so they need an identity that the session can authenticate. The `refuted` event of *Wrong, send back* records it too, so a session writes that event only with such an identity. *Retire* and *Later* do not write an event.
 
 | Verdict | What it writes |
 | --- | --- |
 | Confirm | Appends a `human:<id>` event to `verified`, with `at` and, where the source's state is known, `revision`. Removes `status: draft`. Sets `stale_after` when the person accepts a date |
-| Wrong, send back | Sets `status: draft` and adds the person's note under `## Open questions`, under `human:<id>`, or under `process:ktl-curator` with no authenticated login. The content stays as it was. When the person wrote the text and releases it, `generated.by` becomes `process:ktl-curator` and the time stays |
+| Wrong, send back | Sets `status: draft` and adds the person's note under `## Open questions`, under `human:<id>`, or under `process:ktl-curator` with no authenticated login. Where the note says what is wrong with the concept, appends a `human:<id>` event to `refuted`, with `at`, the time of the verdict, and `reason`, one line in the person's own words. A note that names nothing wrong does not add an event, and neither does a session with no authenticated login. The content stays as it was. When the person wrote the text and releases it, `generated.by` becomes `process:ktl-curator` and the time stays |
 | Wrong, correct now | Makes the smallest edit that states the person's fact. Replaces `generated` with that person and the time, appends a `verified` event with the same time, and removes `status: draft` |
 | Retire | Sets `status: deprecated`, and `superseded_by` to the successor's path from the bundle's root when the person names one, in place of any `isReplacedBy`. Does not change anything else in the concept |
 | Later | Keeps or sets `status: draft`, and sets `stale_after` when the person names a date |
+
+A `refuted` event that a send-back writes is current until an edit (section 8). The librarian's fix stamps `generated`, which ends the refutation, and the event stays in the file. *Correct now* replaces `generated`, so it ends a refutation the same way. *Confirm*, *Later* and the clearing of a note do not end one, and a retired concept does not carry the label. A verdict does not change or remove a `refuted` event.
 
 A person's note is cleared only on that person's word. A session that changed something writes one `**Curation**` line in the root `log.md`, and one `**Deprecation**` line for each retirement, which links the successor when the person names one:
 
@@ -375,7 +377,7 @@ The last edit of a concept is the later of `generated.at` and `revised.at`. The 
 
 A `refuted` event counts whatever its `by` holds, as LOKF's toolkit reads it: a program does not drop a refutation for an actor that it cannot read. The event is a person's when its `by` is a `human:` actor. LOKF says of one: "A refutation is active while it is not older than the last meaningful change (`generated.at` or `revised.at`); it never changes the trust tier, which OKF derives from `verified` alone, and a consumer surfaces it beside the tier." So a `refuted` event is current unless its `at` reads as a time earlier than the last edit, and a current one never changes the rung. LOKF does not require an `at` on a refutation. An event with no time, or with a time that does not read, is therefore current. Every `refuted` event is current when the time of a recorded edit does not read: a program does not read what it cannot date as settled.
 
-A `verified` event does not end a refutation, whichever is later. A concept can therefore read *confirmed by a person* and *a person refuted this* together, until an edit answers the refutation. LOKF does not say which of several refutations a consumer shows. KTL names a person's before automation's, and gives the day of the latest current event of the kind it names. A label does not carry the `reason`, which is text that a program did not write.
+A `verified` event does not end a refutation, whichever is later. A concept can therefore read *confirmed by a person* and *a person refuted this* together, until an edit answers the refutation. A concept that a person sent back with a refutation (5.3) is also a draft. Its label gives the refutation after the rung, and *reopened* or *still a draft* after that: *confirmed by a person, 2026-01-06, a person refuted this on 2026-01-20, reopened 2026-01-20 by ada: 1 question waits*. LOKF does not say which of several refutations a consumer shows. KTL names a person's before automation's, and gives the day of the latest current event of the kind it names. A label does not carry the `reason`, which is text that a program did not write.
 
 The parsing notes in [trust-fields.md](skills/ktl-curator/references/trust-fields.md#parsing-notes) decide each edge case, and are part of this section. They say how a relation target is resolved, which fields are relation fields and which classes the vocabulary holds.
 
@@ -403,6 +405,8 @@ A report lists at most five concepts for a person to check next, in this order. 
 3. Nobody has checked this yet, or edited since automation last checked it.
 
 4. Reopened or still a draft without open questions; checked by automation only.
+
+A concept that a person refuted and sent back (5.3) is a draft with an open question, and it waits for the librarian. The refutation alone does not put it in the first group: it is in the second, unless it is in the first for another reason. Its line gives the refutation and then the reopening: *a person refuted this on 2026-01-20; reopened 2026-01-20 by ada: 1 question waits*.
 
 A program that can run LOKF's excerpt check, `lokf validate --check-excerpts`, reads it for each concept of the first group that is confirmed by a person, has a source that moved, and carries an `excerpt` for each of its moved sources. The concept's line in the queue adds *the quoted passage holds*, or *each quoted passage holds* for several, when each file holds its passage, and *the quoted passage is gone*, or *a quoted passage is gone*, when one does not.
 

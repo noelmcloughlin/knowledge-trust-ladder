@@ -114,6 +114,18 @@ def test_a_refutation_shows_after_the_rung_with_who_refuted_and_the_day(whole, e
     assert labels["services/refuted-then-confirmed.md"] == "confirmed by a person, 2026-01-06, automation refuted this on 2026-01-04"
 
 
+def test_the_work_list_names_each_refuted_concept_in_the_words_of_its_label(tmp_path, expected):
+    """The librarian's work list names each concept that the report labels as refuted, in the same words, and does not print a reason."""
+    root = tmp_path / "reader"
+    shutil.copytree(READER / ".lokf", root / ".lokf")
+    result = bash(REPORT, "worklist", cwd=root)
+    assert result.rc == 0, result.out
+    listed = dict(line.split(": ", 1) for line in section(result.out, "Concepts with a current refutation"))
+    assert listed == expected["refuted"]
+    reasons = [line.split("reason: ", 1)[1].strip() for path in sorted((root / ".lokf" / "knowledge").rglob("refuted-*.md")) for line in path.read_text().splitlines() if "reason: " in line]
+    assert len(reasons) == 8 and not [reason for reason in reasons if reason in result.out], result.out
+
+
 def test_a_markdown_file_with_no_type_is_no_concept(whole, expected):
     assert section(whole, "Markdown files with no type, which are not concepts") == expected["not_concepts"]
 

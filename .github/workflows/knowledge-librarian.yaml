@@ -441,9 +441,10 @@ jobs:
 
       # A scheduled run skips the agent when knowledge-report.sh finds nothing
       # waiting for it: no source moved since its concept's stamp, no note a
-      # person left since the librarian last looked, no concept without a
-      # stamp, no reader feedback. A run a person starts never skips. In a
-      # month's first seven days a scheduled run goes ahead regardless, since
+      # person left and no refutation recorded since the librarian last
+      # looked, no concept without a stamp, no reader feedback. A run a
+      # person starts never skips. In a month's first seven days a
+      # scheduled run goes ahead regardless, since
       # the work list never fetches a source given as a URL and names no file
       # the source map leaves out; so the librarian reads both monthly. On a
       # domain host, which carries knowledge-federation.yaml, every scheduled

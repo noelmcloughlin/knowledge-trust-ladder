@@ -131,10 +131,16 @@
 # retired concept is left out, and so is one that a person declined, until
 # it changes. A long body does not fail a check or make a run busy.
 #
+# The work list also names each concept that carries a current `refuted`
+# event, in the words of its label: the path, whether a person or automation
+# refuted it, and the day. It does not print the reason, which is text that
+# a program did not write. A retired concept is left out.
+#
 # `quiet`, for the scheduled wrapper, exits 1 when work waits:
 #   - a source or the body of a concept moved after its stamp;
 #   - a person left a note after the librarian last wrote or checked that
 #     concept;
+#   - a current `refuted` event was recorded after that stamp;
 #   - reader feedback waits;
 #   - a concept carries no stamp (`generated`, `timestamp` or `verified`).
 # A bundle that git holds no full history of is never quiet, and a source
@@ -159,6 +165,7 @@
 #   - a source of a touched concept last committed at or before its base
 #     commit;
 #   - a note that a person left there no later;
+#   - a refutation recorded there no later;
 #   - a touched concept that has no stamp or that no relation joins;
 #   - a feedback entry it handled.
 # The work list names what was left and what it added.
@@ -284,6 +291,7 @@ trap 'rm -rf "$tmp"' EXIT
 #   F  path  resource            one per `sources` entry that carries an `id`, a footnote's label, and no `excerpt`
 #   Q  path  date  actor  text   one per bullet under ## Open questions
 #   H  path  at                  one per `verified` event by a human: actor, its time as written
+#   U  path  at                  one per current `refuted` event that gives an `at`, its time as written
 #   V  path  type  status  stale_after  resource  event  by  at  revision  check
 #                                one per row of `evidence`, and only when `rows` is set
 # Times are normalised to one UTC shape, as conventions rule 11 does, so they
@@ -632,6 +640,7 @@ function finish() {
   # refutation is not ended by a time that nobody can read. One by a person
   # comes before any other, and the time kept is the latest of its kind.
   for (i = 1; i <= rn; i++) if (nochange || gen_at == "" || rat[i] == "" || rat[i] >= gen_at) {
+    if (rraw[i] != "") print "U\t" path "\t" rraw[i]
     k = (isperson(rby[i]) ? "person" : "automation")
     if (ref == "" || (k == "person" && ref != k)) { ref = k; ref_at = rat[i] }
     else if (k == ref && rat[i] > ref_at) ref_at = rat[i]
@@ -1038,15 +1047,15 @@ sources_load() {
 # commit that touched each concept, and `ZY path` each concept that carries a
 # change not yet committed. `ZF path commit text` gives the commit that first
 # added a line holding each stamp time, each time a person confirmed the
-# concept and each open question it carries. A merge counts as touching a
-# concept it changed from every parent, as `git log -- <path>` shows one, and
-# adds no line of its own.
+# concept, the time of each current `refuted` event and each open question
+# it carries. A merge counts as touching a concept it changed from every
+# parent, as `git log -- <path>` shows one, and adds no line of its own.
 history_load() {
   {
     printf '%s\n' "$all" | awk -F'\t' -v pfx="$kpfx" '
       $1 == "C" { print "W\t" pfx $2 "\t" $2 "\t" $14; if ($13 != "") print "W\t" pfx $2 "\t" $2 "\t" $13 }
       $1 == "Q" { print "W\t" pfx $2 "\t" $2 "\t- " $3 ", " $4 ": " $5 }
-      $1 == "H" { print "W\t" pfx $2 "\t" $2 "\t" $3 }'
+      $1 == "H" || $1 == "U" { print "W\t" pfx $2 "\t" $2 "\t" $3 }'
     sed 's/^/X	/' "$tmp/status"
     TZ=UTC git -C "$kdir" -c core.quotePath=false log -p -c --no-renames --unified=0 --no-color --no-ext-diff \
       --format='%x01%H %cd' --date=format-local:%Y-%m-%d -- . 2>/dev/null
@@ -1276,7 +1285,8 @@ bodies_run() {
 #       concept quotes from a source; ZG one its file no longer holds
 # Out come the M and D lines. The notes of a person that `quiet` counts go
 # to notefile: `new` for each one the librarian has not read since its
-# stamp, or a D line when a closed pull request had it before it. What it
+# stamp, or a D line when a closed pull request had it before it. A concept
+# refuted since its stamp comes out as `M r`, by the same rule. What it
 # cannot tell yet goes to needfile, as `A first second`, `T first second
 # resource` or `B commit path other`, and counts as no for this round.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
@@ -1393,6 +1403,7 @@ $1 == "I" { MAIN[$2] = $5; next }
 $1 == "R" { if (!(($2, $3) in hasr)) { hasr[$2, $3] = 1; rs[$2, ++nr[$2]] = $3 } next }
 $1 == "Q" { k = ++nq[$2]; qd[$2, k] = $3; qa[$2, k] = $4; qt[$2, k] = $5; next }
 $1 == "E" { EXCERPT[$2, $4] = 1; next }
+$1 == "U" { k = ++nf[$2]; fa[$2, k] = $3; next }
 $1 == "ZW" { STATE[$2] = $3; HASH[$2] = ($4 == "-" ? "" : $4); DAY[$2] = $5; next }
 $1 == "ZH" { LAST[$2] = $3; LDAY[$2] = $4; next }
 $1 == "ZF" { FIRST[$2, $4] = $3; next }
@@ -1533,6 +1544,19 @@ END {
         else print "new" > notefile
       }
     }
+    # A refutation that stands, by the same rule: its concept counts while
+    # the commit that first held the time of the event comes after the one
+    # that recorded the stamp, or is still to come. An event with no `at`
+    # has no line of its own to find in history, so it does not count, and
+    # the work list still names its concept.
+    late = 0; had = 0
+    for (i = 1; i <= nf[p]; i++) {
+      c = first(p, fa[p, i])
+      if (c == "") late = 1
+      else if (rec != "" && c != rec && anc(rec, c)) { if (dec != "" && upto(c, dd[1])) had = 1; else late = 1 }
+    }
+    if (late) print "M\tr\t" p
+    else if (had) print "D\trefuted\t" p ": " ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " substr($21, 1, 10) : "") "\t" dd[2] "\t" dd[3] "\t1"
   }
   close(notefile)
 }'
@@ -1841,7 +1865,8 @@ unconfirmed_successors() {
 lists() {  # mode
   { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v git="$tracked" '
   function day(t) { return substr(t, 1, 10) }
-  $1 == "C" { order[++nc] = $2; status[$2] = $4; human[$2] = $8; if ($4 != "deprecated" && $7 == "" && $11 == "") bare_stamp[$2] = 1 }
+  $1 == "C" { order[++nc] = $2; status[$2] = $4; human[$2] = $8; if ($4 != "deprecated" && $7 == "" && $11 == "") bare_stamp[$2] = 1
+    if ($4 != "deprecated" && $20 != "") { nref++; refd = refd "- " $2 ": " ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " day($21) : "") "\n" } }
   $1 == "D" && $2 == "stamp" { k = $3; sub(/: no stamp yet$/, "", k); left_stamp[k] = 1 }
   $1 == "M" { moved[$2, $3] = $4 }
   $1 == "E" { quoting = 1 }
@@ -1895,6 +1920,9 @@ lists() {  # mode
       section("Concepts with no stamp, neither derived by the pen nor checked", ns, sbody)
       for (i = 1; i <= nbare; i++) fbody = fbody "- " barepaths[i] ": " bare[barepaths[i]] "\n"
       section("Footnoted sources that carry no excerpt", nf, fbody)
+      # Who refuted each concept and on which day, as its label says it, and
+      # never the reason, which is text that a program did not write.
+      section("Concepts with a current refutation", nref, refd)
       section("Notes a person left that still wait", nw, w)
       section("Your own open questions", no, o)
       section("Open questions older than a person'"'"'s later confirmation", na, a)
@@ -2033,9 +2061,14 @@ ranked() {  # queue | queue-quotes | lists | isolated | isolated-worklist | isol
     for (i = 1; i <= nc; i++) {
       p = order[i]; if (!(p in live)) continue; $0 = row[p]
       why = refuted(); g = 0
-      if (due()) why = also(why, "past its review date (" review() ")")
-      if (edited()) why = also(why, "edited since a person last confirmed it")
+      # A draft with an open question that a person refuted is a concept
+      # that person sent back. The next step belongs to the librarian, so the
+      # refutation alone does not put it in the first group.
+      front = (why != "" && !($20 == "person" && $4 == "draft" && $12 > 0))
+      if (due()) { why = also(why, "past its review date (" review() ")"); front = 1 }
+      if (edited()) { why = also(why, "edited since a person last confirmed it"); front = 1 }
       else if (p in cmoved) {
+        front = 1
         # A concept whose only reason is a moved source, each of which still
         # holds the passage quoted from it, is last in the first group.
         said = passages(p)
@@ -2044,8 +2077,8 @@ ranked() {  # queue | queue-quotes | lists | isolated | isolated-worklist | isol
         else if (said == "gone") said = (nquoted[p] == 1 ? ", the quoted passage is gone" : ", a quoted passage is gone")
         why = also(why, "confirmed by a person, and a source moved since" said)
       }
-      if (why != "") g = 1
-      else if ($4 == "draft" && $12 > 0) { g = 2; why = ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft, with an open question") }
+      if (front) g = 1
+      else if ($4 == "draft" && $12 > 0) { g = 2; why = also(why, ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft, with an open question")) }
       else if ($10 == 0) { g = 3; why = unchecked() ($4 == "draft" ? ", still a draft" : "") }
       else if ($4 == "draft") { g = 4; why = ($9 > 0 ? "reopened" : "still a draft") }
       else if ($9 == 0) { g = 4; why = "checked by automation only" }
@@ -2161,7 +2194,7 @@ quiet() {
     echo "Work may wait: git holds no full history of this bundle (no git, a shallow clone, or a gitignored .lokf/), so nothing says what moved"
     return 1
   fi
-  local unstamped moved_n notes feedback scan asked_n left_n with="" norec=""
+  local unstamped moved_n notes refuted_n feedback scan asked_n left_n with="" norec=""
   scan="$(note_scan; declined_rest)"
   # A clone whose settings do not fetch the run records can miss a source
   # that changed while the pull request of a run waited; the work list says how.
@@ -2170,21 +2203,22 @@ quiet() {
   unstamped=$((unstamped - $(printf '%s\n' "$scan" | awk -F'\t' '$1 == "D" && $2 == "stamp" { n++ } END { print n + 0 }')))
   moved_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "w" { n++ } END { print n + 0 }')"
   notes="$(printf '%s\n' "$scan" | grep -c '^new$' || true)"
+  refuted_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "r" { n++ } END { print n + 0 }')"
   feedback=$(($(waiting_feedback) - $(printf '%s\n' "$scan" | awk -F'\t' '$1 == "D" && $2 == "feedback" { n += $6 } END { print n + 0 }')))
   # What is set aside, and why, so that a quiet week says what it left.
   asked_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "a" { n++ } END { print n + 0 }')"
   left_n="$({ printf '%s\n' "$times"; printf '%s\n' "$scan"; } | awk -F'\t' '$1 == "D" && $2 != "added" { n += $6 } END { print n + 0 }')"
   [ "$asked_n" -eq 0 ] || with="concepts whose moved source the librarian's own question covers: $asked_n"
   [ "$left_n" -eq 0 ] || with="${with}${with:+ · }left from a pull request a person closed without merging: $left_n"
-  if [ "$unstamped" -eq 0 ] && [ "$moved_n" -eq 0 ] && [ "$notes" -eq 0 ] && [ "$feedback" -eq 0 ]; then
+  if [ "$unstamped" -eq 0 ] && [ "$moved_n" -eq 0 ] && [ "$notes" -eq 0 ] && [ "$refuted_n" -eq 0 ] && [ "$feedback" -eq 0 ]; then
     if [ -z "$with" ]; then
-      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, every concept carries a stamp, and no reader feedback waits${norec}"
+      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, no concept was refuted since, every concept carries a stamp, and no reader feedback waits${norec}"
     else
       echo "Quiet: nothing new waits for the librarian. Already with a person: $with${norec}"
     fi
     return 0
   fi
-  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback${with:+ · already with a person: $with}${norec}"
+  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback · concepts refuted since the librarian last looked: $refuted_n${with:+ · already with a person: $with}${norec}"
   return 1
 }
 

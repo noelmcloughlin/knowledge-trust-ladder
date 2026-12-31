@@ -203,7 +203,7 @@ $ bash .lokf/scripts/knowledge-provenance.sh origin/main
 OK - 4 concept(s) hold a person's record new, changed or removed in origin/main..HEAD, each signed by the key on file for its curator
 ```
 
-*The four are the concepts confirmed or corrected. A send-back and a retirement add no event, so the provenance script does not count them.*
+*The four are the concepts confirmed or corrected. A retirement does not add an event, and a send-back did not add one as the skill stood on that day, so the provenance script did not count them. A send-back whose note says what is wrong records a `refuted` event in the person's name, which the script counts.*
 
 ## Notes
 
