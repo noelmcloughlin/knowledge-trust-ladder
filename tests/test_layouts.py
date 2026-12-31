@@ -1820,7 +1820,7 @@ PROVENANCE_CASES = [
     ("deleted-unbacked", "remove", "", "-", 1, "confirmation by human:ada"),
     ("corrected-by-another", "correct", "bob", "-", 0, "ok: human:bob approved this pull request"),
     ("restamped-by-process", "restamp", "", "-", 1, "confirmation by human:ada"),
-    ("body-only", "bodyonly", "", "-", 0, "No human confirmation is added, changed or removed"),
+    ("body-only", "bodyonly", "", "-", 0, "No human confirmation or refutation is added, changed or removed"),
     ("confirmed-approved", "confirm", "bob", "-", 0, "ok: human:bob approved this pull request"),
 ]
 
