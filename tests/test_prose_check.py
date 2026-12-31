@@ -805,7 +805,7 @@ def test_no_band_means_no_vocabulary_note(tmp_path):
 
 def test_the_word_book_credits_its_source():
     text = (PROSE.parent.parent / "assets" / "voa-word-book.txt").read_text(encoding="ascii")
-    assert "learningenglish.voanews.com" in text and "public domain" in text, "voa-word-book.txt lost its credit lines"
+    assert "# Credit: VOA Learning English, learningenglish.voanews.com." in text and "public domain" in text, "voa-word-book.txt lost its credit lines"
 
 
 # --derived-from: a retelling may say less than the text it retells, and

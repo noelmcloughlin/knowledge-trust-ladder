@@ -726,6 +726,7 @@ def test_a_pinned_git_stops_at_a_redirect_that_git_would_otherwise_follow(tmp_pa
     monkeypatch.setenv("GIT_SSL_CAINFO", str(cert))  # passed through to git, as a company's certificate is
     elsewhere, reached = recording_listener()
     asked = []
+    first = "/acme/wiki.git/info/refs?service=git-upload-pack"  # what git asks of a repository first
 
     class Redirect(http.server.BaseHTTPRequestHandler):
         def log_message(self, *args):  # noqa: D102 - quiet
@@ -734,12 +735,14 @@ def test_a_pinned_git_stops_at_a_redirect_that_git_would_otherwise_follow(tmp_pa
         def do_GET(self):  # noqa: N802 - the handler's name
             asked.append(self.path)
             self.send_response(302)
-            self.send_header("Location", f"https://127.0.0.1:{elsewhere.getsockname()[1]}{self.path}")
+            # The redirect names the path git asks, at the other address. No text of the request goes into the header.
+            self.send_header("Location", f"https://127.0.0.1:{elsewhere.getsockname()[1]}{first}")
             self.send_header("Content-Length", "0")
             self.end_headers()
 
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(cert, key)
     httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -755,7 +758,7 @@ def test_a_pinned_git_stops_at_a_redirect_that_git_would_otherwise_follow(tmp_pa
             checks.ok(False, "the redirect stops the fetch")
         except m.FetchFailed as e:
             checks.ok("302" in str(e), "git stops at the 302", str(e))
-        checks.ok(asked == ["/acme/wiki.git/info/refs?service=git-upload-pack"] and not reached,
+        checks.ok(asked == [first] and not reached,
                   "git asked once, over the pinned TLS connection, and went nowhere else", f"{asked} {reached}")
         # The same pin without followRedirects=false: git follows the redirect, so the setting is what stops it.
         control = tmp_path / "control"
