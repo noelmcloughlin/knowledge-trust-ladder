@@ -28,7 +28,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/domain-vocabularies
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-31T03:47:19Z"
+    at: "2026-12-31T21:01:37Z"
 ---
 
 # Overview

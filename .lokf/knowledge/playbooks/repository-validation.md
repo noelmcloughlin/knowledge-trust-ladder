@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:19Z"
+  at: "2026-12-31T21:01:37Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -54,7 +54,7 @@ sources:
     excerpt: retried here; validate.yml checks the links a second time instead.
   - resource: tests/test_conformance.py
     id: test_conformance.py
-    excerpt: def test_the_curators_rung_query_names_each_refutation_the_report_names
+    excerpt: def test_the_curators_rung_query_names_each_refutation_the_report_names ... def test_the_curators_rung_query_gives_each_concept_the_rung_the_report_gives
   - resource: scripts/validate-repository.sh
     id: validate-repository-shellcheck-severity
     excerpt: if shellcheck "$s"; then
@@ -138,12 +138,12 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
 - `test_apply.py`: the pen, `knowledge-apply.sh` (check 19).
 - `test_changelog_release.py`: `changelog-release.mjs`, each of its commands in a throwaway repository, skipped without node (check 14).
-- `test_conformance.py`: `knowledge-report.sh` on the bundle in `tests/conformance/reader/`, which has one concept for each trust label a program can compute from the files alone. The test copies the bundle out of the repository, so git does not hold a history of it, and checks that the report gives what `expected.json` holds. Those values were worked out by hand from section 8 of `SPEC.md`. It checks that the work list names each refuted concept in the words of its label, that `labels.rq` gives each concept the labels the report gives, and that the curator's rung query names each refutation the report names.[^test_conformance.py] It checks that query 5 of `queries.http` lists each `refuted` event that stands, with its reason, and that the curator's SKOS query writes each concept that is not deprecated.
+- `test_conformance.py`: `knowledge-report.sh` on the bundle in `tests/conformance/reader/`, which has one concept for each trust label a program can compute from the files alone. The test copies the bundle out of the repository, so git does not hold a history of it, and checks that the report gives what `expected.json` holds. Those values were worked out by hand from section 8 of `SPEC.md`. It checks that the work list names each refuted concept in the words of its label, and that `labels.rq` gives each concept the labels the report gives. It checks that the curator's rung query gives each concept the rung the report gives, and names each refutation the report names.[^test_conformance.py] It checks that query 3 of `queries.http` lists each concept whose text no person confirmed, and that query 5 lists each `refuted` event that stands, with its reason. It also checks that the curator's SKOS query writes each concept that is not deprecated.
 - `test_conventions.py`: `knowledge-conventions.sh` on a bundle that breaks each rule, and on a bundle that keeps every rule with CRLF line endings, through a link and without uv (check 11's synthetic bundle, and check 11c).
 - `test_docent_holdout.py`: the docent holdout in `tests/docent-holdout.yaml`, with no model call.[^changelog-docent-holdout] It checks that each concept the holdout expects is still a file in the bundle, and that `evals/` has one case per question, each asking the same question. The holdout sits outside `.lokf/`, so the docent never reads a question beside its answer.[^test_docent_holdout.py]
 - `test_federation.py`: `knowledge-federate.py` on two fixture bundles and a domain that names them. It checks the lock, one named graph per bundle, and the same bytes from two builds. It checks that a member's root `diataxis.md` with no `type` is no node of its export, and that one in a folder stays a concept. It also covers the checks that stop a build and keep the previous snapshot, and the gate on a target that no member owns. It covers a member that is itself a domain, the diamond rule, the depth a build follows, a schema released beside a member's zip, the `mcp` server, `--verify-only` and `members`.
 
-  It also covers which members join: a member is built as a person last confirmed it, a member that no person confirmed waits outside the workspace, and a retired member or `Catalogue` concept is left out. The build runs lokf in its own process, and a test checks that a failing lokf command fails there as a separate process would and that the build's working directory is put back.
+  It also covers which members join. A member is built as a person last confirmed it, and an edit that only the older `timestamp` dates counts as an edit. A member that no person confirmed waits outside the workspace, and a retired member or `Catalogue` concept is left out. The build runs lokf in its own process, and a test checks that a failing lokf command fails there as a separate process would and that the build's working directory is put back.
 
   It also checks that a build reaches a member at a local path only with `--allow-local`, and at a private address only as a person confirmed on the Catalogue concept. A zip holding a `.git` folder or any file but Markdown and images stops the build. So does a distribution name that is not one plain file name or does not end as its file does, and so does a member's schema that imports anything but `lokf` and `linkml:` names. The report on a member does not read git configuration from it.
 
@@ -209,6 +209,6 @@ The schedule runs weekly because otherwise link rot, an upstream `gh skill` chan
 
 [^validate-yml-cron]: .github/workflows/validate.yml, the `schedule` trigger
 [^validate-yml-links-503]: .github/workflows/validate.yml, the *Fail on a broken link* step
-[^test_conformance.py]: tests/test_conformance.py, the test of the curator's rung query
+[^test_conformance.py]: tests/test_conformance.py, the two tests of the curator's rung query
 [^test-ingest-answer-not-the-page]: tests/test_ingest.py, the test of an answer that is not the page
 [^test_website_preflight.py]: tests/test_website_preflight.py, the module's docstring

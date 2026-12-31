@@ -28,7 +28,7 @@ references:
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-31T20:18:06Z"
+    at: "2026-12-31T21:01:37Z"
 ---
 
 # Overview

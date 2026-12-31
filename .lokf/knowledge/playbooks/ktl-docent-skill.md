@@ -20,7 +20,7 @@ references:
   - https://w3id.org/ktl/knowledge/policies/threat-model
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-31T20:18:06Z"
+    at: "2026-12-31T21:01:37Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:17:30Z"
 sources:

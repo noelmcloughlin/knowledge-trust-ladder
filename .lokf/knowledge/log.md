@@ -2,6 +2,9 @@
 
 ## 2026-12-31
 
+* **Changed**: the trust label entry says that the older `timestamp` is the time of the edit on a concept with no `generated`. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl-librarian skill entry says how the quiet check counts a send-back that a squash merge put in one commit with the stamp. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the repository validation page names the tests of the rung query and of query 3 of `queries.http`.
 * **Changed**: the pen entry says that the pen names each concept whose refutation a patch ends, as `patch.md` states.
 * **Changed**: the ktl-librarian skill entry says that any edit ends a refutation and that the pen names each one a patch ends, that a scheduled run takes the size limit from a repository variable, and when the work list does not check excerpts. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the threat model entry says which two forms of the report script run the `lokf` toolkit, and that the script does not run one that git tracks. Edited since a person confirmed it; the label says so until the curator looks again.

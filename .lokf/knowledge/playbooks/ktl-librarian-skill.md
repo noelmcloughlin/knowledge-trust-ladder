@@ -41,6 +41,8 @@ sources:
   - resource: skills/ktl-librarian/references/retellings.md
   - resource: skills/ktl-librarian/references/portability.md
   - resource: skills/ktl-sidecar/references/automation.md
+    id: automation-squashed-send-back
+    excerpt: A squash merge can put a stamp and the send-back that followed it in one commit. There, a refutation counts unless its time is earlier than the stamp's, and a note, which gives a day and no time, counts from the day of the stamp on.
   - resource: .github/workflows/knowledge-librarian.yaml
   - resource: .lokf/scripts/knowledge-librarian.sh
   - resource: .lokf/scripts/knowledge-apply.sh
@@ -54,7 +56,7 @@ sources:
     excerpt: --check-refs --check-excerpts --check-ids
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T20:18:06Z"
+  at: "2026-12-31T21:01:37Z"
   revision: "sha256:f1c4dca49f7f9db40cf5facdcc309d4e19a3273950874fd6ff61adb1994182ae"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
@@ -136,7 +138,11 @@ The `apply` job validates with `just lokf-check-refs`, which runs `lokf validate
 
 A read-only `record` job, which runs no agent, writes a run record into `.lokf/runs/` once the other jobs have ended: which skill, model and harness ran, on which commit, which checks ran and how the run ended. If the first job, `earlier`, succeeded, it runs however the other jobs ended. It checks the record against `.lokf/schema/run-record.yaml`. A privileged `keep` job commits that record to the branch `knowledge-run-records`, where the records gather with no pull request. The skill writes no record itself, and nothing a patch carries reaches one.
 
-A scheduled week with nothing waiting runs no agent. `knowledge-report.sh quiet` finds no moved source, no note a person left and no refutation recorded since the librarian's last stamp, no concept without a stamp and no reader feedback. A moved source does not count once an open question of the librarian's that names it was committed no earlier than the source's last change. A scheduled run's question does not cover what somebody else changed while its pull request waited. A scheduled run in a month's first seven days, every scheduled run on a domain host, and a run a person starts always go ahead. The one exception is a scheduled run while a pull request the workflow opened is still open: it stops before the agent.
+A scheduled week with nothing waiting runs no agent. `knowledge-report.sh quiet` finds no moved source, no note a person left and no refutation recorded since the librarian's last stamp, no concept without a stamp and no reader feedback.
+
+A squash merge can put a stamp and the send-back that followed it in one commit. The quiet check then goes by the times: a refutation counts unless its time is earlier than the stamp's, and a note counts from the day of the stamp on[^automation-squashed-send-back].
+
+A moved source does not count once an open question of the librarian's that names it was committed no earlier than the source's last change. A scheduled run's question does not cover what somebody else changed while its pull request waited. A scheduled run in a month's first seven days, every scheduled run on a domain host, and a run a person starts always go ahead. The one exception is a scheduled run while a pull request the workflow opened is still open: it stops before the agent.
 
 On a scheduled run, the quiet check counts none of what a person declined by closing one of those pull requests without merging, and the librarian proposes none of it again until it changes.
 
@@ -189,3 +195,4 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 [^golden-rules-size-variable]: skills/ktl-librarian/references/golden-rules.md, *The size of a body*
 [^excerpts-not-checked]: skills/ktl-librarian/references/excerpts.md, *A source that moved and still holds its passage*
 [^patch-md-refutations-it-ends]: skills/ktl-librarian/references/patch.md, *Refutations it ends* under What the script does for you
+[^automation-squashed-send-back]: skills/ktl-sidecar/references/automation.md, the `quiet` form of the report script

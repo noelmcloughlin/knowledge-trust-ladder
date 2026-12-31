@@ -8,8 +8,8 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:12Z"
-  revision: "sha256:e3d0afa09068b8f03c2ccb7a662d6eb48744bb2774f37fc728babcb3ff541e84"
+  at: "2026-12-31T21:01:37Z"
+  revision: "sha256:bb0702babcbae8e3bec44cbc36be72d9ee062e4f57dbb56a1fe6c8e352f14f48"
 definedBy: []
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -29,6 +29,9 @@ references:
   - https://w3id.org/ktl/knowledge/references/okf-specification
 sources:
   - resource: skills/ktl-curator/references/trust-fields.md
+    id: trust-fields-older-timestamp
+    excerpt: fall back to the v0.1 `timestamp` for the time of the edit. One that does not read counts as absent, and one beside a `generated` is not read.
+  - resource: skills/ktl-curator/references/trust-fields.md
     id: trust-fields-review-instant
     excerpt: A review date is past from its instant. Compare a bare date with today's date in UTC, as strings. Compare a value that carries a time with the time now, both in UTC.
   - resource: skills/ktl-curator/references/trust-fields.md
@@ -41,7 +44,7 @@ sources:
 
 # Overview
 
-The labels restate OKF 0.3 section 5's trust fields in words a non-specialist can act on. `knowledge-report.sh` computes them each time from `verified`, `refuted`, `status`, `generated.at`, `revised.at` and `stale_after`. The last edit of a concept is the later of `generated.at` and `revised.at`, because LOKF lets a producer record a later edit as `revised.at` and leave `generated.at` alone. It also uses the relation fields for reliance. It computes each one from frontmatter and git history, *doesn't fit the known vocabulary* and *not tied to a signed commit* among them.
+The labels restate OKF 0.3 section 5's trust fields in words a non-specialist can act on. `knowledge-report.sh` computes them each time from `verified`, `refuted`, `status`, `generated.at`, `revised.at` and `stale_after`. The last edit of a concept is the later of `generated.at` and `revised.at`, because LOKF lets a producer record a later edit as `revised.at` and leave `generated.at` alone. On a concept with no `generated`, the older `timestamp` takes its place, and one that does not read counts as absent[^trust-fields-older-timestamp]. It also uses the relation fields for reliance. It computes each one from frontmatter and git history, *doesn't fit the known vocabulary* and *not tied to a signed commit* among them.
 
 - Any `verified` actor prefixed `human:` means confirmed by a person.
 - Events by non-human actors alone mean checked by automation.
@@ -63,6 +66,7 @@ A question asked after a confirmation reopens a concept and flags what waits. It
 A concept is past its review date from the instant that `stale_after` names, whatever offset it is written with.[^trust-fields-review-instant] A bare date is that day at 00:00 in UTC. A value that does not read as a date is past too, and the label shows it as written.
 
 [^trust-fields-review-instant]: skills/ktl-curator/references/trust-fields.md, the note on datetimes
+[^trust-fields-older-timestamp]: skills/ktl-curator/references/trust-fields.md, the parsing note on a missing `generated`
 
 [^trust-fields-refuted-label]: skills/ktl-curator/references/trust-fields.md, the *Refuted* row of the table of labels
 [^trust-fields-retired-successor]: skills/ktl-curator/references/trust-fields.md, the parsing note on retired concepts
