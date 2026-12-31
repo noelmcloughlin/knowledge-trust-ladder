@@ -6,7 +6,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
-- **Conventions rule 5 fails a `resource` that is an absolute path, that leaves the repository root or that names a `.git` folder, since a `resource` is a path from that root to a file of the repository.**
+- **Conventions rule 5 fails a `resource` that is an absolute path, or that leads into a `.git` folder or out of the repository, by `..` or through a link.** A sidecar in a subfolder may still name a file elsewhere in its repository with `..`.
 
 ## [0.80.1] - 2026-12-30
 

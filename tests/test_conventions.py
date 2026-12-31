@@ -1299,6 +1299,105 @@ def test_rule_5_passes_a_path_that_stays_inside_the_repository(tmp_path, resourc
     assert result, f"rule 5 failed a file of the repository: {result.out}"
 
 
+LINKS = {  # each link in the repository of `inside`, and where it leads
+    "docs/out.md": "../../a.md",
+    "docs/chain.md": "out.md",
+    "docs/deep": "../../elsewhere/deep",
+    "outside": "..",
+    "data": ".git",
+    "docs/head": "../.git/HEAD",
+    "docs/alias.md": "../pinned.md",
+    "docs/alias-chain.md": "alias.md",
+    "handbook": "docs",
+    "docs/gone.md": "nowhere.md",
+}
+
+
+def with_links(tmp_path, resource):
+    k = inside(tmp_path, resource)
+    write(tmp_path / "elsewhere" / "deep" / "c.md", "text\n")
+    write(tmp_path / "elsewhere" / "b.md", "text\n")
+    for place, target in LINKS.items():
+        os.symlink(target, tmp_path / "repo" / place)
+    return k
+
+
+@pytest.mark.parametrize(
+    ("resource", "why"),
+    [
+        ("docs/out.md", "leaves the repository through a link"),
+        ("docs/chain.md", "leaves the repository through a link"),
+        ("outside", "leaves the repository through a link"),
+        ("outside/a.md", "leaves the repository through a link"),
+        ("docs/deep/c.md", "leaves the repository through a link"),
+        ("docs/deep/..", "leaves the repository through a link"),
+        ("docs/deep/../b.md", "leaves the repository through a link"),
+        ("data", "leads into a .git folder through a link"),
+        ("data/HEAD", "leads into a .git folder through a link"),
+        ("docs/head", "leads into a .git folder through a link"),
+    ],
+)
+def test_rule_5_follows_a_link_out_of_the_repository(tmp_path, resource, why):
+    """Each of these names a file that exists, by a path that stays inside the repository until its link is followed."""
+    result = bash(CONVENTIONS, with_links(tmp_path, resource))
+    assert result.rc == 1 and f"a.md: resource {why}: {resource} - a resource is a path from the repository root" in result.out, result.out
+
+
+@pytest.mark.parametrize("resource", ["docs/alias.md", "docs/alias-chain.md", "handbook", "handbook/b.md", "handbook/alias.md", "handbook/../pinned.md"])
+def test_rule_5_passes_a_link_that_stays_inside_the_repository(tmp_path, resource):
+    k = with_links(tmp_path, resource)
+    assert bash(CONVENTIONS, k), f"rule 5 failed a link to a file of the repository: {bash(CONVENTIONS, k).out}"
+    os.symlink("repo", tmp_path / "checkout")
+    result = bash(CONVENTIONS, tmp_path / "checkout" / "k")
+    assert result, f"rule 5 failed it in a repository that is itself opened through a link: {result.out}"
+
+
+def test_rule_5_says_that_a_link_to_nothing_is_not_found(tmp_path):
+    result = bash(CONVENTIONS, with_links(tmp_path, "docs/gone.md"))
+    assert result.rc == 1 and "a.md: resource not found: docs/gone.md" in result.out, result.out
+
+
+def in_a_subfolder(tmp_path, resource, tracked=True):
+    """The same files, with the sidecar in the folder `team` of the repository."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    if tracked:
+        Git(repo).init()
+    for place in (tmp_path / "a.md", repo / "docs" / "b.md", repo / "team" / "c.md", repo / "vendor" / ".git" / "HEAD"):
+        write(place, "text\n")
+    os.symlink("../docs/b.md", repo / "team" / "alias.md")
+    os.symlink("../../a.md", repo / "team" / "out.md")
+    return bundle_of(repo / "team" / ".lokf", {"a.md": f'---\ntype: Service\nid: https://example.invalid/k/x/a\nresource: "{resource}"\n{STAMP}---\n'})
+
+
+@pytest.mark.parametrize("resource", ["c.md", "../docs/b.md", "../team/c.md", "..", "alias.md"])
+def test_rule_5_lets_a_sidecar_in_a_subfolder_name_a_file_elsewhere_in_the_repository(tmp_path, resource):
+    """A `resource` is read from the folder that holds `.lokf/`, and the repository is the whole work tree, as knowledge-report.sh reads both."""
+    result = bash(CONVENTIONS, in_a_subfolder(tmp_path, resource))
+    assert result, f"rule 5 failed a file of the repository: {result.out}"
+
+
+@pytest.mark.parametrize(
+    ("resource", "why"),
+    [
+        ("../../a.md", "leaves the repository"),
+        ("../docs/../../a.md", "leaves the repository"),
+        ("out.md", "leaves the repository through a link"),
+        ("../vendor/.git/HEAD", "names a .git folder"),
+    ],
+)
+def test_rule_5_holds_a_sidecar_in_a_subfolder_to_the_repository(tmp_path, resource, why):
+    result = bash(CONVENTIONS, in_a_subfolder(tmp_path, resource))
+    assert result.rc == 1 and f"a.md: resource {why}: {resource} - a resource is a path from the repository root" in result.out, result.out
+
+
+@pytest.mark.parametrize(("resource", "why"), [("../docs/b.md", "leaves the repository"), ("alias.md", "leaves the repository through a link")])
+def test_rule_5_holds_a_resource_to_the_folder_of_the_sidecar_where_there_is_no_git(tmp_path, resource, why):
+    """With no work tree, the folder that holds `.lokf/` is all the script can tell of the repository."""
+    result = bash(CONVENTIONS, in_a_subfolder(tmp_path, resource, tracked=False))
+    assert result.rc == 1 and f"a.md: resource {why}: {resource} - a resource is a path from the repository root" in result.out, result.out
+
+
 def test_a_concept_that_is_a_dangling_link_is_reported_and_stops_no_other_rule(tmp_path):
     k = bundle_of(tmp_path, {"a.md": f"---\ntype: Service\nid: https://example.invalid/k/x/a\nresource: https://example.invalid/a\n{STAMP}---\n"})
     os.symlink("nowhere.md", k / "x" / "dangling.md")
