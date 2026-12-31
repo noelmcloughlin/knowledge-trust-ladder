@@ -47,7 +47,10 @@ jobs:
     env:
       # A subject that releases by its type: feat, fix, perf or security
       # (and FEAT or FIX, as the analyzer reads them), or any type with `!`.
-      RELEASING_SUBJECT: '^((feat|FEAT|fix|FIX|perf|security)(\(.*\))?!?|[A-Za-z0-9_]*(\(.*\))?!): '
+      # Before a `!`, the preset takes as a type any characters but a space,
+      # a colon, a bracket and `!`. So `some-type!:` and `build.deps(x)!:`
+      # release.
+      RELEASING_SUBJECT: '^((feat|FEAT|fix|FIX|perf|security)(\(.*\))?!?|[^[:space:]:()!]*(\(.*\))?!): '
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1

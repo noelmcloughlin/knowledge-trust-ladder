@@ -16,6 +16,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **A breaking subject whose type holds a hyphen or a dot, such as `build.deps(x)!:`, counts as releasing in the `plan` job**, as the pinned commit-analyzer counts it.
 - **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**
 - **The architecture page quotes OKF's fourth goal as OKF writes it.**
 
