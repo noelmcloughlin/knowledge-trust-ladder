@@ -63,6 +63,8 @@ Say which of these holds, in plain words:
 
 The excerpt is the librarian's choice of passage, so it is where the reading starts. Show the lines around it, and open the whole source when the person asks. A passage can be in the file and still not carry the claim: a condition left out, or a number from another row. That judgement is the person's, and a passed check is never an answer to "does the source still say this?".
 
+The queue runs the same check on a confirmed concept whose source moved. Its line says *the quoted passage holds* when each moved source still holds what the concept quotes, and such a concept comes last in its group. Those words do not clear *a source moved since*: only the person's new confirmation does.
+
 When the person wants a quote the concept lacks, send it back with a note that names the claim, such as "quote the passage for the retention period". The librarian adds the excerpt on its next run. An excerpt is part of what a confirmation covers: a later change to one makes the concept read *edited since a person last confirmed it*.
 
 ### A refuted concept

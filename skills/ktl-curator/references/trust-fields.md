@@ -62,6 +62,10 @@ The human-facing labels in SKILL.md map onto OKF §5 / LOKF Golden Rule 6 fields
 3. Nobody has checked this yet, or edited since automation last checked it.
 4. Reopened or still a draft without open questions; checked by automation only.
 
+A program that can run LOKF's excerpt check, `lokf validate --check-excerpts`, reads it for each concept of the first group that is confirmed by a person, has a source that moved, and carries an `excerpt` for each of its moved sources. The concept's line in the queue adds *the quoted passage holds*, or *each quoted passage holds* for several, when each file holds its passage, and *the quoted passage is gone*, or *a quoted passage is gone*, when one does not.
+
+A concept whose passages all hold comes after the others of the first group when the moved source is its only reason to be in that group. Those that come after keep the order of a group among themselves. Every other concept keeps its place: one with a passage that is gone, one with a moved source that does not carry an `excerpt`, and one whose own body moved. So does one that is in the group for another reason as well. A program that cannot run the check leaves every concept in its place, and its lines do not speak of a passage. The order does not clear a flag: the concept reads *a source moved since* until a person confirms it again.
+
 Never rank by class alone: a glossary term twelve concepts rely on outranks an unreferenced service.
 
 ## Report template

@@ -31,7 +31,9 @@ The whole report also ranks the curator's queue (check 20a):
   typed relation, each citing concept once and never a concept for itself;
 - a review date due within 30 days;
 - a confirmed concept derived from one edited after that confirmation;
-- the five concepts worth ten minutes today, in trust-fields.md's order.
+- the five concepts worth ten minutes today, in trust-fields.md's order;
+- last in the first group, a confirmed concept whose moved sources each still
+  hold the passage it quotes, by the toolkit's check of excerpts.
 
 A concept's own body counts as a source: one that differs from the body its
 stamp's commit held has been checked against nothing since, unless only its
@@ -3205,7 +3207,7 @@ def test_the_toolkit_checks_excerpts_with_the_domain_vocabulary_the_justfile_nam
 
 
 def test_a_bundle_that_quotes_nothing_never_runs_the_toolkit(moved):
-    """Only the work list runs it, and only when a concept carries an excerpt."""
+    """The work list runs it only when a concept carries an excerpt."""
     calls = toolkit(moved, HOLDS, 0)
     out = report(moved, "worklist").out
     assert not calls.exists() and "Excerpts" not in out and has_line(out, "Footnoted sources that carry no excerpt: none"), (
@@ -3214,10 +3216,140 @@ def test_a_bundle_that_quotes_nothing_never_runs_the_toolkit(moved):
 
 
 def test_no_other_form_runs_the_toolkit(quoting):
+    """The whole report runs it for its queue alone, and a person has not confirmed any concept of this bundle."""
     calls = toolkit(quoting, HOLDS, 0)
     for form in ([], ["health"], ["labels"], ["quiet"], ["evidence"]):
         report(quoting, *form)
     assert not calls.exists(), f"a form other than the work list ran the toolkit: {read(calls)}"
+
+
+# ---- the queue, by what the excerpts say ---------------------------------------
+QUOTE = "The limit is 600 requests a minute."
+
+
+def queue_quoting(root):
+    """Five concepts that ann confirmed, each with a source that moved since, and two concepts that rely on one of them.
+
+    holds.md, gone.md and due.md quote their one source, both.md quotes its two,
+    and bare.md quotes nothing. due.md is past its review date as well.
+    """
+    kk = root / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    write(kk / "log.md", "# Change Log\n")
+    for name in ("holds", "gone", "bare", "due"):
+        write(root / "docs" / f"{name}.md", f"# {name}\n\n{QUOTE}\n")
+    confirmed = f'{STAMP}verified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n---\n\nBody.\n'
+
+    def concept(name, title, sources, more=""):
+        entries = "".join(f"  - resource: docs/{source}.md\n" + (f'    excerpt: "{QUOTE}"\n' if quoted else "") for source, quoted in sources)
+        write(kk / "x" / f"{name}.md", f"---\ntype: Service\nid: https://acme.example/knowledge/x/{name}\ntitle: {title}\nsources:\n{entries}{more}{confirmed}")
+
+    concept("holds", "Holds", [("holds", True)])
+    concept("gone", "Gone", [("gone", True)])
+    concept("bare", "Bare", [("bare", False)])
+    concept("due", "Due", [("due", True)], "stale_after: 2020-01-01\n")
+    concept("both", "Both", [("holds", True), ("due", True)])
+    for name in ("a", "b"):
+        write(
+            kk / "x" / f"user-{name}.md",
+            f'---\ntype: Service\ntitle: User {name}\ndependsOn: https://acme.example/knowledge/x/holds\nverified:\n  - by: process:ktl-librarian\n    at: "2026-02-01T00:00:00Z"\n---\n',
+        )
+    git = Git(root)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "concepts that ann confirmed, and their sources")
+    for name in ("holds", "bare", "due"):
+        append(root / "docs" / f"{name}.md", "\nA new section.\n")
+    write(root / "docs" / "gone.md", "# gone\n\nThe limit is 100 requests a minute.\n")
+    git("commit", "-q", "-am", "every source moves, and one loses its passage")
+    return root
+
+
+ONE_GONE = "echo \"[ERROR] https://acme.example/knowledge/x/gone: \\`sources[0].excerpt\\` ('The limit is 600') is not in 'docs/gone.md'\" >&2"
+MOVED = "confirmed by a person, and a source moved since"
+
+
+def queued(out):
+    """The numbered lines under *Worth ten minutes today*."""
+    return [line for line in out.splitlines() if re.match(r"[1-5]\. ", line)]
+
+
+def test_the_queue_puts_last_in_its_first_group_a_concept_whose_moved_sources_hold_each_passage_it_quotes(tmp_path):
+    """Section 8.2 of SPEC.md. A file that changes often flags its concept after each change, and most changes leave the quoted passage alone.
+
+    A passage that is gone, a moved source with no excerpt and a second reason
+    each keep a concept in its place. Among those that come last, the one most
+    relied on is first. The order does not clear a flag: the line of the concept and
+    the list of moved sources say what they said.
+    """
+    root = queue_quoting(tmp_path / "host")
+    calls = toolkit(root, ONE_GONE, 1)
+    found = awks(tmp_path)
+    for name, env in found:
+        out = report(root, env=env).out
+        assert queued(out) == [
+            f"1. Bare (Service) - {MOVED} - docs/bare.md",
+            f"2. Due (Service) - past its review date (2020-01-01); {MOVED}, the quoted passage holds - docs/due.md",
+            f"3. Gone (Service) - {MOVED}, the quoted passage is gone - docs/gone.md",
+            f"4. Holds (Service) - {MOVED}, the quoted passage holds; 2 other concepts rely on this - docs/holds.md",
+            f"5. Both (Service) - {MOVED}, each quoted passage holds - docs/holds.md",
+        ], f"{name}: {out}"
+        assert has_line(out, "Worth ten minutes today: 5 of 7 waiting") and has_line(out, f"{LISTED}: 5"), f"{name}: {out}"
+        assert has_line(out, "- Holds (x/holds.md) - confirmed by a person, 2026-02-01, a source moved since (docs/holds.md)"), f"{name}: the flag left the line of the concept: {out}"
+        assert moved_after(out) == ["x/bare.md", "x/both.md", "x/due.md", "x/gone.md", "x/holds.md"], f"{name}: {out}"
+    assert read(calls).count("validate") == len(found), f"a report ran the toolkit more than once: {read(calls)}"
+
+
+def test_the_queue_says_a_passage_is_gone_of_a_concept_that_quotes_several(tmp_path):
+    root = queue_quoting(tmp_path)
+    toolkit(root, ONE_GONE.replace("x/gone", "x/both").replace("sources[0]", "sources[1]").replace("docs/gone.md", "docs/due.md"), 1)
+    out = report(root).out
+    assert f"Both (Service) - {MOVED}, a quoted passage is gone - docs/holds.md" in out and queued(out)[4].startswith("5. Gone "), out
+
+
+@pytest.mark.parametrize(
+    "say, rc",
+    [(None, 0), ("echo '[ERROR] x/holds.md: type is required' >&2", 1)],
+    ids=["no toolkit", "a bundle the schema rejects"],
+)
+def test_without_a_verdict_on_the_excerpts_the_queue_keeps_each_concept_in_its_place(tmp_path, say, rc):
+    """Nothing is said to hold unless the toolkit said so of the excerpts, so the concept most relied on stays first."""
+    root = queue_quoting(tmp_path)
+    if say is not None:
+        toolkit(root, say, rc)
+    out = report(root).out
+    assert queued(out) == [
+        f"1. Holds (Service) - {MOVED}; 2 other concepts rely on this - docs/holds.md",
+        f"2. Bare (Service) - {MOVED} - docs/bare.md",
+        f"3. Both (Service) - {MOVED} - docs/holds.md",
+        f"4. Due (Service) - past its review date (2020-01-01); {MOVED} - docs/due.md",
+        f"5. Gone (Service) - {MOVED} - docs/gone.md",
+    ], out
+
+
+def test_the_whole_report_runs_the_toolkit_only_when_a_line_of_the_queue_depends_on_it(tmp_path):
+    """The toolkit reads the whole bundle, so the report runs it only when one of the five concepts quotes each of its moved sources."""
+    root = queue_quoting(tmp_path)
+    kk = root / ".lokf" / "knowledge" / "x"
+    edited = 'generated:\n  by: process:ktl-librarian\n  at: "2026-03-01T00:00:00Z"\nverified:\n  - by: human:ann\n    at: "2026-02-01T00:00:00Z"\n---\n'
+    for n in range(1, 6):
+        write(kk / f"e{n}.md", f"---\ntype: Service\nid: https://acme.example/knowledge/x/e{n}\ntitle: E{n}\n{edited}")
+    targets = "".join(f"  - https://acme.example/knowledge/x/e{n}\n" for n in range(1, 6))
+    for n in range(1, 4):
+        write(kk / f"fan-{n}.md", f"---\ntype: Service\ntitle: Fan {n}\ndependsOn:\n{targets}status: draft\n---\n")
+    git = Git(root)
+    git("add", "-A")
+    git("commit", "-q", "-m", "five concepts edited since ann confirmed them, each relied on by three")
+    calls = toolkit(root, ONE_GONE, 1)
+    out = report(root).out
+    assert [line.split(" ")[1] for line in queued(out)] == ["E1", "E2", "E3", "E4", "E5"] and not calls.exists(), (
+        f"the report ran the toolkit for a queue that quotes nothing, or the queue changed: {out}"
+    )
+    # Without E5, the fifth by reliance is Holds, which quotes its moved source: the toolkit decides, and Holds gives way to Bare.
+    write(kk / "e5.md", f"---\ntype: Service\nid: https://acme.example/knowledge/x/e5\ntitle: E5\n{STAMP}---\n")
+    git("commit", "-q", "-am", "one of the five leaves the first group")
+    out = report(root).out
+    assert queued(out)[4] == f"5. Bare (Service) - {MOVED} - docs/bare.md" and read(calls).count("validate") == 1, f"the toolkit did not decide the fifth line: {out}"
 
 
 # ---- what it costs, as the bundle grows --------------------------------------

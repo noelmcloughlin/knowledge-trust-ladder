@@ -104,9 +104,18 @@
 # The work list also marks each moved source that a concept quotes in a
 # `sources[].excerpt` by whether its file still holds the passage. It lists
 # first each excerpt that its file no longer holds, and counts the footnoted
-# sources with no excerpt. Only the work list runs the lokf toolkit in
+# sources with no excerpt. The work list runs the lokf toolkit in
 # .lokf/.venv for that check, and otherwise says the excerpts were not
 # checked.
+#
+# The queue uses the same check. A concept that a person confirmed, and that
+# is in the first group only because a source moved, comes last in that group
+# when it quotes each of its moved sources and each file still holds the
+# passage. Its line says that each passage holds, or that one is gone. The
+# flag stays until a person confirms the concept again. The whole report runs
+# the toolkit only when one of the five lines of the queue depends on it.
+# Where the toolkit does not give a verdict, each such concept keeps its
+# place.
 #
 # `isolated` lists the concepts that no relation joins to another, and the
 # small groups joined only to each other, as the knowledge graph page draws
@@ -841,6 +850,11 @@ quotes_load() {
 # For the line of a concept, `M l path count first` counts the entries of
 # its `M c` line and names the first source among them.
 #
+# For the queue of the curator, `M q path resource...` names the entries of
+# the `M c` line of a concept when each is a source that the concept quotes
+# in an `excerpt`. A concept with one moved source that it does not quote, or
+# whose own body moved, has no such line.
+#
 # A source that `sources_load` leaves out, since it is not a file of the
 # repository, is in `M n path list` for the work list, and in `M k path
 # list` when a person confirmed the concept and no edit followed.
@@ -1315,7 +1329,7 @@ function own(r) { return r ~ /^(\.\/)?(\.lokf(\/(knowledge(\/.*)?|(feedback|ques
 function body(c, p, d) { if ((c, p, d) in BODY) return BODY[c, p, d]; need("B\t" c "\t" p "\t" d); return "same" }
 # One more source that moved after the confirmation of a person: the line of
 # the concept, which a reader sees, counts them and names the first.
-function took(r) { if (which == "c") { cn++; if (cfirst == "") cfirst = r } }
+function took(r) { if (which == "c") { cn++; if (cfirst == "") cfirst = r; if ((p, r) in EXCERPT) cq = cq "\t" r; else cbare++ } }
 function first(p, s) { return ((p, s) in FIRST) ? FIRST[p, s] : "" }
 function add(s, e) { return s (s == "" ? "" : ", ") e }
 function quoted(p, r) {
@@ -1378,6 +1392,7 @@ $1 == "C" { order[++nc] = $2; C[$2] = $0; next }
 $1 == "I" { MAIN[$2] = $5; next }
 $1 == "R" { if (!(($2, $3) in hasr)) { hasr[$2, $3] = 1; rs[$2, ++nr[$2]] = $3 } next }
 $1 == "Q" { k = ++nq[$2]; qd[$2, k] = $3; qa[$2, k] = $4; qt[$2, k] = $5; next }
+$1 == "E" { EXCERPT[$2, $4] = 1; next }
 $1 == "ZW" { STATE[$2] = $3; HASH[$2] = ($4 == "-" ? "" : $4); DAY[$2] = $5; next }
 $1 == "ZH" { LAST[$2] = $3; LDAY[$2] = $4; next }
 $1 == "ZF" { FIRST[$2, $4] = $3; next }
@@ -1441,7 +1456,7 @@ END {
       # A digest that the `revision` gives, of the resource of the concept
       # only: the file moved when HEAD holds other bytes.
       dg = (rv ~ /^sha256:[0-9a-f]+$/) ? substr(rv, 8) : ""
-      out = ""; asked = ""; aside = ""; nohist = ""; never = ""; cn = 0; cfirst = ""
+      out = ""; asked = ""; aside = ""; nohist = ""; never = ""; cn = 0; cfirst = ""; cq = ""; cbare = 0
       for (i = 1; i <= m; i++) {
         r = srt[i]; if (!(r in STATE)) { if (r != "") never = add(never, r); continue }
         st = STATE[r]; h = HASH[r]; entry = ""
@@ -1492,6 +1507,7 @@ END {
       }
       if (out != "") print "M\t" which "\t" p "\t" out
       if (cn > 0) print "M\tl\t" p "\t" cn "\t" cfirst
+      if (cn > 0 && cbare == 0) print "M\tq\t" p cq
       if (asked != "") print "M\ta\t" p "\t" asked
       if (aside != "") print "D\tsource\t" p ": " aside "\t" dd[2] "\t" dd[3] "\t1"
       if (nohist != "") print "M\tu\t" p "\t" nohist
@@ -1908,13 +1924,15 @@ repeats() {  # concepts the ledger names more than once: readers keep asking abo
 # Each concept that names another counts once for it, never for itself, and
 # every list here leaves retired concepts out. `queue` prints Worth ten
 # minutes today, in the order that ktl-curator/references/trust-fields.md
-# gives, and `lists` prints the rest.
+# gives, and `lists` prints the rest. `queue-quotes` prints nothing: it exits
+# 0 when one of the five concepts of the queue quotes each of its moved
+# sources, which is when the toolkit can change a line, and else 1.
 #
 # The `isolated` forms ignore direction and relations to another bundle, and
 # leave out an Organization or a Person, which only `author` and `publisher`
 # reach, and the sources map. They print the whole list, ten of each for the
 # work list, moving on by ten each month, or the counts for the report.
-ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
+ranked() {  # queue | queue-quotes | lists | isolated | isolated-worklist | isolated-count
   local base
   base="$(bundle_base)"
   { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v now="$now" -v base="$base" "$label_fn$resolve_fn"'
@@ -1925,15 +1943,27 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
   function relies(n) { return n == 1 ? "1 other concept relies on this" : n " other concepts rely on this" }
   function before(a, b) {  # a ranks ahead of b in the queue
     if (grp[a] != grp[b]) return grp[a] < grp[b]
+    if (kept[a] + 0 != kept[b] + 0) return kept[a] + 0 < kept[b] + 0
     if (relied[a] != relied[b]) return relied[a] > relied[b]
     if (gat[a] != gat[b]) return gat[a] > gat[b]
     return a < b
   }
   function section(title, n, body) { print title ": " (n ? n : "none"); if (n) printf "%s", body }
+  # What the toolkit found for a concept that quotes each of its moved
+  # sources: `gone` when a file does not hold its passage, `holds` when each
+  # file does, and nothing when the toolkit did not give a verdict.
+  function passages(p,  i) {
+    if (quotes != "checked" || !(p in nquoted)) return ""
+    for (i = 1; i <= nquoted[p]; i++) if ((p, quoted[p, i]) in qgone) return "gone"
+    return "holds"
+  }
   $1 == "C" { nc++; order[nc] = $2; row[$2] = $0 }
   $1 == "I" { cid[$2] = $3; ctype[$2] = $4; csrc[$2] = $5 }
   $1 == "L" { nl++; lp[nl] = $2; lf[nl] = $3; lt[nl] = $4 }
   $1 == "M" && $2 == "c" { cmoved[$3] = 1 }
+  $1 == "M" && $2 == "q" { nquoted[$3] = NF - 3; for (k = 4; k <= NF; k++) quoted[$3, k - 3] = $k }
+  $1 == "N" { quotes = $2 }
+  $1 == "G" { qgone[$2, $3] = 1 }
   $1 == "K" { held_back[$2] = 1 }
   END {
     ids()
@@ -2005,7 +2035,15 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
       why = refuted(); g = 0
       if (due()) why = also(why, "past its review date (" review() ")")
       if (edited()) why = also(why, "edited since a person last confirmed it")
-      else if (p in cmoved) why = also(why, "confirmed by a person, and a source moved since")
+      else if (p in cmoved) {
+        # A concept whose only reason is a moved source, each of which still
+        # holds the passage quoted from it, is last in the first group.
+        said = passages(p)
+        if (said == "holds" && why == "") kept[p] = 1
+        if (said == "holds") said = (nquoted[p] == 1 ? ", the quoted passage holds" : ", each quoted passage holds")
+        else if (said == "gone") said = (nquoted[p] == 1 ? ", the quoted passage is gone" : ", a quoted passage is gone")
+        why = also(why, "confirmed by a person, and a source moved since" said)
+      }
       if (why != "") g = 1
       else if ($4 == "draft" && $12 > 0) { g = 2; why = ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft, with an open question") }
       else if ($10 == 0) { g = 3; why = unchecked() ($4 == "draft" ? ", still a draft" : "") }
@@ -2016,6 +2054,7 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
       m++; lst[m] = p; grp[p] = g; qwhy[p] = why; ttl[p] = $3
     }
     for (i = 2; i <= m; i++) { p = lst[i]; j = i - 1; while (j > 0 && before(p, lst[j])) { lst[j + 1] = lst[j]; j-- } lst[j + 1] = p }
+    if (mode == "queue-quotes") { for (i = 1; i <= m && i <= 5; i++) if (lst[i] in nquoted) exit 0; exit 1 }
     print "Worth ten minutes today: " (m ? (m < 5 ? m : 5) " of " m " waiting" : "none")
     for (i = 1; i <= m && i <= 5; i++) {
       p = lst[i]
@@ -2733,6 +2772,14 @@ case "$cmd" in
   report)
     [ $# -eq 0 ] || usage
     times="$(moved)"
+    # The toolkit runs only when what it says can change a line of the queue:
+    # one of the five is a concept that quotes each of its moved sources.
+    case "$times" in *$'M\tq\t'*)
+      if ranked queue-quotes; then
+        quotes_load
+        [ -z "$quote_state" ] || times="$times"$'\n'"$(printf 'N\t%s\n' "$quote_state"; awk -F'\t' '{ print "G\t" $1 "\t" $2 }' "$tmp/quote_gone")"
+      fi ;;
+    esac
     unsigned=""; unsigned_ok=0; unsigned_load || unsigned_ok=1
     [ "$unsigned_ok" != 0 ] || unsigned="$(awk 'END { print NR }' "$tmp/unsigned")"
     echo "Knowledge bundle report - $today (computed by knowledge-report.sh; nothing here is stored)"
