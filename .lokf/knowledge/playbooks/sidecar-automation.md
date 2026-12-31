@@ -11,6 +11,9 @@ sources:
     id: automation.md
     excerpt: Keep them beside the switch all the same, so that every switch sits in one place.
   - resource: skills/ktl-sidecar/references/automation.md
+    id: automation-concept-bytes-variable
+    excerpt: The size in bytes past which the work list asks for a split and the pen names the concept, a whole number above 0. ... So must `KNOWLEDGE_CONCEPT_BYTES`, since `apply`, the job whose pen writes the pull request's change, does not run in one either.
+  - resource: skills/ktl-sidecar/references/automation.md
     id: automation-schema-merge
     excerpt: It stops the release on a name that two files define differently, whether an element, a prefix or a setting, and on an element a merged file shares with LOKF core.
   - resource: skills/ktl-sidecar/references/gate.md
@@ -37,7 +40,8 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:17Z"
+  at: "2026-12-31T20:18:06Z"
+  revision: "sha256:5cfdb5be3a28ae524240c8c65766a63ffde603ec00adcc1ed5f429709cb61c67"
 status: draft
 ---
 
@@ -61,7 +65,9 @@ GitHub holds the `pull_request` runs of a pull request opened with the default `
 
 For Claude Code, `AGENT_API_KEY_ENV` is `ANTHROPIC_API_KEY` with a Console key, billed per use, or `CLAUDE_CODE_OAUTH_TOKEN` with a subscription token. That is the long-lived token that `claude setup-token` prints on the person's own machine, and its runs count against that subscription's usage limits. `AGENT_USE_JOB_TOKEN` stays unset, since Claude Code cannot use the job's GitHub token. For Copilot CLI the job token serves, or a fine-grained personal token with *Copilot Requests* in `AGENT_API_KEY`.
 
-Each of these variables goes under Repository variables. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because the librarian workflow's own `earlier` job reads it in its own `if:`, and so must `KNOWLEDGE_LIBRARIAN_DAY`, which that `if:` reads too. A job's `if:` reads only repository and organization variables. The librarian workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. They stay beside the switch all the same, so that every switch sits in one place.[^automation.md] The secrets go in the `knowledge-librarian` Environment, limited to the default branch. A table on that page lists every switch and secret, and `ktl gh`, from the `ktl` package, sets them from the catalogue beside it. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset, or not `true`, every job of the workflow is skipped.
+Each of these variables goes under Repository variables. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because the librarian workflow's own `earlier` job reads it in its own `if:`, and so must `KNOWLEDGE_LIBRARIAN_DAY`, which that `if:` reads too. A job's `if:` reads only repository and organization variables. `KNOWLEDGE_CONCEPT_BYTES` must be one too, since the `apply` job reads it and does not run in an Environment[^automation-concept-bytes-variable]. It holds the size in bytes past which the work list asks for a split and the pen names the concept. The librarian workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. They stay beside the switch all the same, so that every switch sits in one place.[^automation.md]
+
+The secrets go in the `knowledge-librarian` Environment, limited to the default branch. A table on that page lists every switch and secret, and `ktl gh`, from the `ktl` package, sets them from the catalogue beside it. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset, or not `true`, every job of the workflow is skipped.
 
 The prompt follows `-p` unless the optional `AGENT_PROMPT_FLAG` names another flag, or `arg` for an agent that takes the prompt as its last argument, such as Codex CLI. The page states the five conditions any other agent must meet. The wrapper's prompt tells the agent to write `.lokf/patch.yaml` with its own file-writing tool, never with a shell redirect, a heredoc or a script, since an unattended run may deny a shell write. The Claude Code command confines the agent's file tool with `Edit(/.lokf/patch.yaml)`, anchored at the checkout's root: Claude Code reads a bare `Edit(.lokf/patch.yaml)` against the shell's current directory, and denies the write once the agent has run `cd .lokf`. An `Edit` rule covers every file-writing tool, the Write tool included, and Claude Code ignores a `Write(<path>)` rule. The list does not confine the shell, so the wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY` for the agent, and the pen then only checks the patch file and leaves it for the wrapper to apply.
 
@@ -85,6 +91,7 @@ The librarian workflow template installs a pinned `ktl-librarian` into `.agents/
 [^gate-source-id-in-concept]: skills/ktl-sidecar/references/gate.md, convention 16
 [^changelog-exclusions]: CHANGELOG.md, 0.59.0, Added
 [^automation.md]: skills/ktl-sidecar/references/automation.md, the librarian's *Setting it up*, the paragraph after its table of variables
+[^automation-concept-bytes-variable]: skills/ktl-sidecar/references/automation.md, the librarian's *Setting it up*, its table of variables and the paragraph after it
 
 [^automation-schema-merge]: skills/ktl-sidecar/references/automation.md, *The domain vocabulary beside it*
 [^gate-forge-free-what-is-checked]: skills/ktl-sidecar/references/gate.md, *The forge-free gate*, What is checked

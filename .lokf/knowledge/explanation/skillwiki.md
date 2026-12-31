@@ -77,7 +77,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
   - by: process:ktl-librarian
-    at: "2026-12-31T03:47:14Z"
+    at: "2026-12-31T20:18:06Z"
   - by: human:noelmcloughlin
     at: "2026-10-19T12:28:10Z"
   - by: human:noelmcloughlin

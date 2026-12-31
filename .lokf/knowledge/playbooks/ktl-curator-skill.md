@@ -41,7 +41,7 @@ sources:
     excerpt: runs the query saved as `rung.rq` on the bundle folder and prints a tab-separated table. It needs no endpoint.
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T20:18:06Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:13:17Z"
   - by: human:noelmcloughlin

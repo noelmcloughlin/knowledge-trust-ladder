@@ -7,8 +7,8 @@ genre: reference
 resource: docs/threat-model.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:14Z"
-  revision: "sha256:83eab6d3a8153749cda554ee2a3bf989ae0ed8de24dbc89fb8cc6716d3c8544e"
+  at: "2026-12-31T20:18:06Z"
+  revision: "sha256:876bae5c8246922228d88cf4fde9e42fa748c7d63098bb6d697873ddb1274200"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -25,6 +25,9 @@ sources:
   - resource: docs/threat-model.md
     id: docs-threat-model.md
     excerpt: Every one of them has a `SECURITY.md`, which says how to report a vulnerability, what that repository owns, and which measures on this page it carries. ... What a repository runs beyond these is its own, and its `SECURITY.md` or its own threat model covers it.
+  - resource: docs/threat-model.md
+    id: threat-model-report-toolkit
+    excerpt: The script does not run a toolkit that git tracks, since a commit brought it. In a folder where git does not answer, such as an unpacked archive, the script cannot tell, and runs the one it finds.
   - resource: skills/ktl-sidecar/references/automation.md
   - resource: skills/ktl-sidecar/references/gate.md
   - resource: skills/ktl-sidecar/references/gate.md
@@ -65,6 +68,8 @@ The skills ktl-curator, ktl-librarian, ktl-prose, ktl-sidecar and ktl-website al
 
 ktl-docent runs none of them. It runs its own copies of `knowledge-report.sh` and `knowledge-feedback.sh`, which a check in `knowledge-trust-ladder` holds byte-identical to their templates, so a question runs no code the repository supplies. That holds only where the skill comes from a source the reader trusts, since a repository that holds its own copy of a skill supplies the instructions and the scripts.
 
+Two forms of `knowledge-report.sh` run a program from the repository, the `lokf` toolkit that `uv sync` installs in `.lokf/.venv`: the work list, and the whole report when its queue depends on a quoted passage. The docent uses neither. The script does not run a toolkit that git tracks, since a commit brought it. In a folder where git does not answer, such as an unpacked archive, the script cannot tell, and runs the toolkit it finds.[^threat-model-report-toolkit]
+
 **Human attribution**: a `verified` event whose actor starts with `human:`, or a `generated` record written that way, is a claim, not a credential. It is a string in Markdown that any writer can type. The realistic threat is not an outside attacker but **another agent** driving `ktl-curator` and recording confirmations nobody gave.
 
 `knowledge-registrar.yaml`'s `provenance` job is the authority. It requires evidence GitHub holds, rather than evidence the bundle asserts: an approving review from the named account that is its last word and covers each concept carrying its name as the head holds it, or that account's verified signature, as committer, on each commit that introduced the event. The author of a commit is a name anyone may type, so it is never read as the signer, except on a commit GitHub signed in its web editor. That job reads the events themselves: whole, from the frontmatter, against every parent of a commit, and keyed by the concept's `id` and its place. An event is a `verified` entry, a `refuted` entry, or the `generated` record that the curator's Correct writes.[^gate-events] So a re-dated event counts, and so does one moved or copied into another concept, while a rename, a merge and an example in a body code fence do not. Conventions rule 10 keeps those fields to spellings a line reader and a parser agree on.
@@ -104,6 +109,7 @@ The lines travel inside the patch file, and the pen in `apply` takes them out of
 **A skills repository.** A skills repository is the case where the content the librarian scrapes is all instructions, since every `SKILL.md` is written for an agent to follow. The same guards hold there. The librarian reads each source as data, writes only `patch.yaml` through the pen, and holds `contents: read` in a scheduled run. An instruction in a source can still shape what a concept says. Only the person reviewing the pull request catches that, since the pen checks a patch's form and never its truth.
 
 [^docs-threat-model.md]: docs/threat-model.md, the opening
+[^threat-model-report-toolkit]: docs/threat-model.md, *Interactive use: scope is advisory, not enforced*, the paragraph on the two forms of `knowledge-report.sh`
 
 [^gate-events]: skills/ktl-sidecar/references/gate.md, *The `provenance` job*, the paragraph on which events it collects
 [^gate-removed-event]: skills/ktl-sidecar/references/gate.md, *The `provenance` job*, the paragraph on a removal

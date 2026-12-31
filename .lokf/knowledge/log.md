@@ -2,6 +2,10 @@
 
 ## 2026-12-31
 
+* **Changed**: the pen entry says that the pen names each concept whose refutation a patch ends, as `patch.md` states.
+* **Changed**: the ktl-librarian skill entry says that any edit ends a refutation and that the pen names each one a patch ends, that a scheduled run takes the size limit from a repository variable, and when the work list does not check excerpts. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the threat model entry says which two forms of the report script run the `lokf` toolkit, and that the script does not run one that git tracks. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: Sidecar automation says that `KNOWLEDGE_CONCEPT_BYTES` must be a repository variable, since the `apply` job reads it and does not run in an Environment.
 * **Changed**: the ktl-website skill entry says that the preflight reads `source`, `linkml` and `schema` from `site.toml` and warns of a path the repository does not have, as the prerequisites page does.
 * **Changed**: the website page lists the exhibit among what each page comes from, a row of the site's README that it left out. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Changed**: the page on knowledge outside the repository says what the lock records, what each status means and which answers keep the copy, as the ingest reference gives them.

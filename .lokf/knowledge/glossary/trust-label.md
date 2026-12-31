@@ -15,7 +15,7 @@ about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-26T02:26:42Z"
+    at: "2026-12-31T20:18:06Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:06:43Z"
   - by: human:noelmcloughlin

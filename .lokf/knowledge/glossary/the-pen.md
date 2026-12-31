@@ -26,6 +26,9 @@ sources:
   - resource: skills/ktl-librarian/references/patch.md
     id: patch-md-long-body
     excerpt: After an apply, or a dry run, the script names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, with its size. It does not refuse the operation.
+  - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-refutations-it-ends
+    excerpt: After an apply, or a dry run, the script names each concept whose refutation the patch ends, with who refuted it and the day. Any edit ends a refutation, so check that yours answers its `reason`.
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 relatedTo:
@@ -33,7 +36,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:12Z"
+  at: "2026-12-31T20:18:06Z"
   revision: "accedfcde60fc494b7cb97388d2e8ca1539ccf2f"
 status: draft
 verified:
@@ -53,6 +56,7 @@ The pen:
 - removes a frontmatter key with `unset`, and gives a concept another class with `retype`, keeping its id, its body and its index bullets;
 - writes another `revision` on the librarian's own records with `repin`, once a rebase, an amend or a squash has replaced the commit, or a first one where those records have none, and changes no day, no text and no person's event;
 - runs `lokf validate` on every concept a patch would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit;
+- names each concept that the patch edits and a current `refuted` event records as wrong, with who refuted it and the day, since any edit ends a refutation;[^patch-md-refutations-it-ends]
 - names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, with its size, and does not refuse the operation;[^patch-md-long-body]
 - moves a feedback entry the librarian handled into `.lokf/questions.md`, ten to a patch at most.[^patch-md-feedback-ten-per-patch]
 
@@ -76,3 +80,4 @@ The pen is the librarian's only way to write the bundle, and the bundle has thre
 [^patch-md-retired-successor-keys]: skills/ktl-librarian/references/patch.md, the refusal on a concept a person retired
 
 [^patch-md-long-body]: skills/ktl-librarian/references/patch.md, *A long body* under What the script does for you
+[^patch-md-refutations-it-ends]: skills/ktl-librarian/references/patch.md, *Refutations it ends* under What the script does for you

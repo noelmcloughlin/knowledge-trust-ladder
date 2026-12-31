@@ -66,7 +66,7 @@ sources:
     excerpt: one row for each concept's `generated` record and one for each `verified` or `refuted` event. Its `check` column marks a person's `verified` event as `first`, `same-person` or `second-person`.
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T20:18:06Z"
 ---
 
 # Overview
