@@ -2726,11 +2726,13 @@ def when(value) -> dt.datetime | None:
 
 
 def last_change(data: dict) -> tuple[dt.datetime | None, bool]:
-    """A concept's last change, the later of `generated.at` and `revised.at`, or None when it records neither; and whether a change it records has a time that does not read."""
+    """A concept's last change, the later of `generated.at` and `revised.at`, or None when it records neither; and whether a change it records has a time that does not read. With no `generated`, the older `timestamp` takes its place, and one that does not read counts as none, by the rule of knowledge-report.sh."""
     times = []
     for key in ("generated", "revised"):
         record = data.get(key)
         if record is None or record == "" or record == []:
+            older = when(data.get("timestamp")) if key == "generated" else None
+            times += [older] if older else []
             continue
         changed = when(record.get("at")) if isinstance(record, dict) else None
         if changed is None:

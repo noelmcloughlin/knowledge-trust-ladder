@@ -1266,8 +1266,9 @@ def test_a_member_no_person_confirmed_waits_outside_the_workspace(federation):
     assert "## Waiting for a person" in index and "members/a>: v1.0.0 waits; left out." in index, index
 
 
-def test_a_moved_member_is_built_at_the_release_a_person_confirmed(federation, tmp_path):
-    """The members librarian's move, merged, waits for a person; git history holds the release they confirmed."""
+@pytest.mark.parametrize("edit", [{"generated": {"by": "process:knowledge-federate", "at": "2026-02-01T00:00:00Z"}}, {"timestamp": "2026-02-01T00:00:00Z"}], ids=["generated", "the older timestamp"])
+def test_a_moved_member_is_built_at_the_release_a_person_confirmed(federation, tmp_path, edit):
+    """The members librarian's move, merged, waits for a person; git history holds the release they confirmed. A move that carries the `timestamp` of OKF 0.1 and no `generated` waits too, as its label says."""
     host = federation["host"]
     git = Git(host)
     git.init()
@@ -1277,7 +1278,7 @@ def test_a_moved_member_is_built_at_the_release_a_person_confirmed(federation, t
     b2_zip = tmp_path / "b2.zip"
     b2_sha = zip_bundle(b2, b2_zip)
     moved = member("b", federation["b_iri"], b2_zip, b2_sha, federation["d_iri"] + "domains/federation", version="v2.0.0")
-    moved["generated"] = {"by": "process:knowledge-federate", "at": "2026-02-01T00:00:00Z"}
+    moved |= edit
     concept = host / ".lokf" / "knowledge" / "members" / "b.md"
     write(concept, frontmatter(**moved) + "\n# Overview\n\nb at v2.0.0.\n")
     git("commit", "-qam", "move b to v2.0.0")
