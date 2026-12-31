@@ -135,7 +135,7 @@ Leave the content untouched. Set `status: draft` (add it if absent) and add the 
 
 With no authenticated login, the actor is the session: `- 2026-09-08, process:ktl-curator: ...`, with any note about the missing login after the colon. `human:<id>` and `process:<name>` are the only actor shapes conventions rule 4 accepts. A typed name or a description of the session there fails the gate.
 
-Then, when the note says what is wrong with the concept, append one `refuted` event for this person, and keep every event the list already holds. `at` is the time of the verdict, and `reason` is what the person found wrong, in their own words, on one line and in double quotes, with a double quote inside it written `\"`:
+Then, when the note says what is wrong with the concept, append one `refuted` event for this person, and keep every event the list already holds. `at` is the time of the verdict, and `reason` is what the person found wrong, in their own words, on one line and in double quotes. Write a double quote inside it as `\"` and a backslash as `\\`:
 
 ```yaml
 refuted:
