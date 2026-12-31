@@ -105,8 +105,8 @@
 # `sources[].excerpt` by whether its file still holds the passage. It lists
 # first each excerpt that its file no longer holds, and counts the footnoted
 # sources with no excerpt. The work list runs the lokf toolkit in
-# .lokf/.venv for that check, and otherwise says the excerpts were not
-# checked.
+# .lokf/.venv for that check. Without one, or where git tracks that folder,
+# it says the excerpts were not checked.
 #
 # The queue uses the same check. A concept that a person confirmed, and that
 # is in the first group only because a source moved, comes last in that group
@@ -787,7 +787,19 @@ left() {  # <kind> <what was left> <"base number day"> [<count>] -> one D line f
 # schema rejects, leaves `quote_state` saying
 # the excerpts were not checked. A file left unchecked for its size counts
 # as holding its passage.
+#
+# The toolkit is a program that this script starts from the repository it
+# reports on. `uv sync` writes it to a folder that git ignores, so one that
+# git tracks came with a commit, and is not started.
 quote_state=""
+# Whether git tracks .lokf/.venv, in small or capital letters since a file
+# system may not tell them apart, or a file in the folder that a link leads
+# to. In a hook git sets GIT_DIR, which would name another work tree there.
+tracked_toolkit() {
+  [ "$have_git" = 1 ] || return 1
+  [ -n "$(git -C "$root" ls-files -- ':(icase).lokf/.venv' 2>/dev/null | sed -n 1p)" ] ||
+    [ -n "$(unset GIT_DIR GIT_WORK_TREE; git -C "$root/.lokf/.venv" ls-files 2>/dev/null | sed -n 1p)" ]
+}
 quotes_load() {
   local exe schema="" dir out
   printf '%s\n' "$all" | awk -F'\t' '$1 == "E" { print $2 "\t" $3 "\t" $4 }' > "$tmp/quoted"
@@ -795,6 +807,7 @@ quotes_load() {
   [ -s "$tmp/quoted" ] || return 0
   exe="$root/.lokf/.venv/bin/lokf"; [ -x "$exe" ] || exe="$root/.lokf/.venv/Scripts/lokf.exe"
   if [ ! -x "$exe" ]; then quote_state="not checked here, since .lokf/.venv holds no lokf toolkit: run uv sync in .lokf/, then just lokf-check-refs"; return 0; fi
+  if tracked_toolkit; then quote_state="not checked here, since git tracks .lokf/.venv, and a toolkit that a commit brings is not run: take that folder out of git, then run uv sync in .lokf/"; return 0; fi
   [ ! -f "$root/.lokf/justfile" ] || IFS= read -r schema < <(sed -n 's/^schema := "\(.*\)"$/\1/p' "$root/.lokf/justfile") || true
   if [ -n "$schema" ] && dir="$(cd "$root/.lokf" 2>/dev/null && cd "$(dirname "$schema")" 2>/dev/null && pwd)"; then
     out="$(cd "$dir" && "$exe" validate --schema "$(basename "$schema")" --check-excerpts "$bundle" 2>&1 || true)"

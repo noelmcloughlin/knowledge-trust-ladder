@@ -34,6 +34,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**
 - **The architecture page quotes OKF's fourth goal as OKF writes it.**
 
+### Security
+
+- **The report does not run a `lokf` toolkit that git tracks in `.lokf/.venv`, so the whole report and the work list do not run a program that a commit brought.**
+
 ## [0.80.1] - 2026-12-30
 
 ### Changed

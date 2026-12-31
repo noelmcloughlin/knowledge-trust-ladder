@@ -117,4 +117,4 @@ The pen refuses to edit a concept a person wrote. Ask a `question` there that na
 
 The work list marks each moved source that a concept quotes: *the quoted passage holds*, or *the quoted passage is gone*. Where it holds, the footnoted claim still has its ground. Read what else changed in the file since the concept was derived (`git diff <generated.revision> -- <path>` when the concept records one), and re-check the claims that have no footnote. Record the `recheck` as usual.
 
-The marks come from the toolkit in `.lokf/.venv`. Without it the work list says the excerpts were not checked.
+The marks come from the toolkit in `.lokf/.venv`. Without it, or where git tracks that folder, the work list says the excerpts were not checked.

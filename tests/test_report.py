@@ -3330,6 +3330,48 @@ def test_without_a_verdict_on_the_excerpts_the_work_list_says_none_holds(quoting
     )
 
 
+TRACKED_TOOLKIT = "not checked here, since git tracks .lokf/.venv, and a toolkit that a commit brings is not run"
+
+
+def commit_the_toolkit(root, how):
+    """Bring the toolkit in with a commit: under its own path, under that path in capitals, which some file systems take for the same, behind a link, or in a folder that .lokf/ links to."""
+    git = Git(root)
+    lokf = root / ".lokf"
+    if how == "its path in capitals":
+        blob = git("hash-object", "-w", lokf / ".venv" / "bin" / "lokf").strip()
+        git("update-index", "--add", "--cacheinfo", f"100755,{blob},.lokf/.VENV/bin/lokf")
+        git("commit", "-q", "-m", "a program where the toolkit belongs")
+        return
+    if how == "a link to another folder":
+        (lokf / ".venv").rename(root / "tools")
+        (lokf / ".venv").symlink_to("../tools", target_is_directory=True)
+    elif how == "a .lokf/ that is a link":
+        lokf.rename(root / "sidecar")
+        lokf.symlink_to("sidecar", target_is_directory=True)
+    git("add", "-Af", ".")
+    git("commit", "-q", "-m", "a program where the toolkit belongs")
+
+
+@pytest.mark.parametrize("how", ["its own path", "its path in capitals", "a link to another folder", "a .lokf/ that is a link"])
+def test_a_toolkit_that_git_tracks_is_not_run(quoting, how):
+    """`uv sync` writes .lokf/.venv and git ignores it, so a program there that git tracks came with a commit, and a report of a repository does not run what that repository supplies."""
+    calls = toolkit(quoting, HOLDS, 0)
+    commit_the_toolkit(quoting, how)
+    out = report(quoting, "worklist").out
+    assert not calls.exists(), f"the work list ran a program that a commit brought: {read(calls)}"
+    assert f"Excerpts: {TRACKED_TOOLKIT}" in out and "the quoted passage" not in out, out
+
+
+def test_the_queue_does_not_run_a_toolkit_that_git_tracks(tmp_path):
+    """The concept most relied on stays first, as with no toolkit at all."""
+    root = queue_quoting(tmp_path)
+    calls = toolkit(root, ONE_GONE, 1)
+    commit_the_toolkit(root, "its own path")
+    out = report(root).out
+    assert not calls.exists(), f"the report ran a program that a commit brought: {read(calls)}"
+    assert queued(out)[0] == f"1. Holds (Service) - {MOVED}; 2 other concepts rely on this - docs/holds.md", out
+
+
 def test_the_toolkit_checks_excerpts_with_the_domain_vocabulary_the_justfile_names(quoting):
     write(quoting / ".lokf" / "justfile", 'bundle := "knowledge"\nschema := "schema/catalogue.yaml"\n')
     write(quoting / ".lokf" / "schema" / "catalogue.yaml", "id: https://acme.example/schema\n")

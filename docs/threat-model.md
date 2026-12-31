@@ -74,6 +74,8 @@ A skill's `Scope:` line ("owns only `.lokf/`") is prose, not a checked permissio
 
 `ktl-docent` runs none of them, because a question about the repository is enough to start it. That repository is often one you have not reviewed, such as a fresh clone of someone else's project or a pull request's branch. The docent runs its own copies of `knowledge-report.sh` and `knowledge-feedback.sh`, from its `scripts/` folder. A check in `knowledge-trust-ladder` holds each byte-identical to its template, and both read the repository as data. So a question does not run code that the repository supplies. That holds only where the skill comes from a source you trust. A repository that holds its own copy of a skill, under `.claude/skills/` for example, supplies the instructions and the scripts, and only your harness decides whether to load them.
 
+Two forms of `knowledge-report.sh` run a program from the repository, and the docent uses neither. The work list, and the whole report when its queue depends on a quoted passage, run the `lokf` toolkit that `uv sync` installs in `.lokf/.venv`. The script does not run a toolkit that git tracks, since a commit brought it. In a folder where git does not answer, such as an unpacked archive, the script cannot tell, and runs the one it finds.
+
 ### The sync workflow
 
 `knowledge-sync.yaml` keeps a host's sidecar copies and skills pin at the newest release of `knowledge-trust-ladder`. It does not run an LLM, an AI agent or an AI tool, so a finding about third-party content reaching a model, such as Snyk's W011, has no prompt to reach. A scanner, a person or a model reading the workflow may still raise four findings. Each is real, and the workflow's shape answers it.
