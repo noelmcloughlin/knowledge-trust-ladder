@@ -300,28 +300,35 @@ store = ox.Store()
 store.load(turtle, format=ox.RdfFormat.TURTLE)
 skos = "http://www.w3.org/2004/02/skos/core#"
 rows = store.query(f"SELECT ?c ?label WHERE {{ ?c a <{skos}Concept> ; <{skos}prefLabel> ?label }}")
-sources = store.query("SELECT ?s WHERE { ?c <http://purl.org/dc/terms/source> ?s }")
+sources = store.query("SELECT ?c ?s WHERE { ?c <http://purl.org/dc/terms/source> ?s }")
 other = store.query(f"SELECT ?p WHERE {{ ?c ?p ?o FILTER(!STRSTARTS(STR(?p), '{skos}') && !STRSTARTS(STR(?p), 'http://purl.org/dc/terms/') && ?p != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>) }}")
 term = base + "glossary/service-level"
 print(json.dumps({"concepts": {r["c"].value[len(base):] + ".md": r["label"].value for r in rows},
-                  "sources": sorted({r["s"].value for r in sources}), "other": sorted({r["p"].value for r in other}),
+                  "sources": sorted([r["c"].value[len(base):] + ".md", r["s"].value] for r in sources), "other": sorted({r["p"].value for r in other}),
                   "term": sorted([q.predicate.value[len(skos):], q.object.value] for q in store.quads_for_pattern(ox.NamedNode(term), None, None, None)
                                  if q.predicate.value.startswith(skos))}))
 """
 
-# A glossary term with an abbreviation, a relation, and a source of each kind:
-# a repository path, a path that starts with a dot, and a web address.
+# A glossary term with an abbreviation, a relation to a concept and one to a
+# retired concept, a `resource`, and a source of each kind: a repository path,
+# a path that starts with a dot, one that holds a space, a web address, and an
+# address of another scheme.
 SKOS_TERM = """---
 type: GlossaryTerm
 title: Service level
 description: The share of requests a service answers in time.
 abbreviation: SL
+resource: docs/terms of service.md
 relatedTo:
   - {base}services/orders-api
+  - {base}{retired}
 sources:
   - resource: docs/service-levels.md
   - resource: .github/workflows/probe.yaml
+  - resource: docs/error budgets.md
   - resource: https://example.test/handbook/service-levels
+  - resource: doi:10.1000/182
+  - resource: urn:isbn:9780000000002
 generated:
   by: process:ktl-librarian
   at: "2026-01-01T05:00:00Z"
@@ -334,28 +341,35 @@ The share of requests a service answers in time.
 
 
 def test_the_curators_skos_query_writes_each_concept_that_is_not_deprecated(tmp_path):
-    """`lokf query` runs the page's CONSTRUCT query on the bundle folder: one skos:Concept for each concept that is not deprecated, in SKOS and Dublin Core terms only, and each source as a web address."""
+    """`lokf query` runs the page's CONSTRUCT query on the bundle folder: one skos:Concept for each concept that is not deprecated, in SKOS and Dublin Core terms only, related to such concepts alone, and the `resource` and each source as an address."""
     root = tmp_path / "reader"
     shutil.copytree(READER / ".lokf", root / ".lokf")
     knowledge = root / ".lokf" / "knowledge"
     base = re.search(r"^base_iri: *(\S+)", (knowledge / "index.md").read_text(), re.M).group(1).strip('"')
     (knowledge / "glossary").mkdir(exist_ok=True)
-    (knowledge / "glossary" / "service-level.md").write_text(SKOS_TERM.format(base=base), encoding="utf-8")
+    retired = sorted(p.relative_to(knowledge).with_suffix("").as_posix() for p in knowledge.rglob("*.md") if re.search(r"^status: *deprecated *$", p.read_text(encoding="utf-8").split("\n---\n")[0], re.M))[0]
+    (knowledge / "glossary" / "service-level.md").write_text(SKOS_TERM.format(base=base, retired=retired), encoding="utf-8")
     r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-I", "-c", SKOS_QUERY, REPO / "skills" / "ktl-curator" / "references" / "queries.md", knowledge, base],
             cwd=tmp_path, stdout_only=True)
     assert r.rc == 0, r.out
     found = json.loads(r.out)
-    concepts = {}
+    concepts, sourced = {}, set()
     for path in sorted(knowledge.rglob("*.md")):
         head = path.read_text(encoding="utf-8").split("\n---\n")[0]
         title = re.search(r"^title: *(.+)$", head, re.M)
         if path.name in ("index.md", "log.md") or not title or re.search(r"^status: *deprecated *$", head, re.M):
             continue
-        concepts[path.relative_to(knowledge).as_posix()] = title.group(1).strip().strip("\"'")
+        name = path.relative_to(knowledge).as_posix()
+        concepts[name] = title.group(1).strip().strip("\"'")
+        if re.search(r"^ *(- )?resource: *\S", head, re.M):
+            sourced.add(name)
     assert found["concepts"] == concepts
     assert found["other"] == []
+    assert {concept for concept, _ in found["sources"]} == sourced, "a concept that names a file has no source"
     address = "https://example.org/repository/blob/main/"
-    assert found["sources"] == [address + ".github/workflows/probe.yaml", address + "docs/service-levels.md", "https://example.test/handbook/service-levels"]
+    assert sorted(source for concept, source in found["sources"] if concept == "glossary/service-level.md") == sorted([
+        address + ".github/workflows/probe.yaml", address + "docs/error%20budgets.md", address + "docs/service-levels.md", address + "docs/terms%20of%20service.md",
+        "doi:10.1000/182", "https://example.test/handbook/service-levels", "urn:isbn:9780000000002"])
     assert found["term"] == [["altLabel", "SL"], ["definition", "The share of requests a service answers in time."], ["prefLabel", "Service level"],
                              ["related", base + "services/orders-api"]]
 

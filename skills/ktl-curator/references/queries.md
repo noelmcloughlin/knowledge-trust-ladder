@@ -145,8 +145,8 @@ A catalogue or a glossary tool that imports SKOS concepts reads a bundle through
 - the title as `skos:prefLabel` and the description as `skos:definition`;
 - the body as `dcterms:description`;
 - each abbreviation of a glossary term as `skos:altLabel`;
-- each relation to another concept as `skos:related`;
-- each source as `dcterms:source`.
+- each relation to another concept that is not deprecated as `skos:related`;
+- the concept's `resource` and each of its sources as `dcterms:source`.
 
 A source that is a repository path needs a web address before its link opens the file. Set `?base` to the address of the repository's files, with a slash at the end.
 
@@ -175,15 +175,16 @@ WHERE {
     ?concept ?relation ?other .
     ?other schema:text ?otherBody .
     FILTER(isIRI(?other) && ?other != ?concept)
+    FILTER NOT EXISTS { ?other schema:creativeWorkStatus "deprecated" }
   } UNION {
     VALUES ?base { "https://example.org/repository/blob/main/" }
-    ?concept schema:isBasedOn ?basis .
-    ?basis schema:url ?url .
+    ?concept schema:isBasedOn?/schema:url ?url .
     # The toolkit writes a repository path in one of two forms: resolved against
-    # the concept's own folder, or as it stands when it starts with a dot.
+    # the concept's own folder, or as it stands when it starts with a dot or
+    # holds a space.
     BIND(REPLACE(STR(?concept), "[^/]*$", "") AS ?folder)
     BIND(IF(STRSTARTS(STR(?url), ?folder), STRAFTER(STR(?url), ?folder), STR(?url)) AS ?address)
-    BIND(IRI(IF(REGEX(?address, "^https?://"), ?address, CONCAT(?base, ?address))) AS ?source)
+    BIND(IRI(IF(REGEX(?address, "^[A-Za-z][A-Za-z0-9+.-]*:"), ?address, CONCAT(?base, REPLACE(?address, " ", "%20")))) AS ?source)
   }
 }
 ```
