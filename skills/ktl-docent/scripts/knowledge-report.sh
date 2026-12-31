@@ -291,7 +291,7 @@ trap 'rm -rf "$tmp"' EXIT
 #   F  path  resource            one per `sources` entry that carries an `id`, a footnote's label, and no `excerpt`
 #   Q  path  date  actor  text   one per bullet under ## Open questions
 #   H  path  at                  one per `verified` event by a human: actor, its time as written
-#   U  path  at                  one per current `refuted` event that gives an `at`, its time as written
+#   U  path  at  time            one per current `refuted` event that gives an `at`, its time as written, then the same normalised
 #   V  path  type  status  stale_after  resource  event  by  at  revision  check
 #                                one per row of `evidence`, and only when `rows` is set
 # Times are normalised to one UTC shape, as conventions rule 11 does, so they
@@ -640,7 +640,7 @@ function finish() {
   # refutation is not ended by a time that nobody can read. One by a person
   # comes before any other, and the time kept is the latest of its kind.
   for (i = 1; i <= rn; i++) if (nochange || gen_at == "" || rat[i] == "" || rat[i] >= gen_at) {
-    if (rraw[i] != "") print "U\t" path "\t" rraw[i]
+    if (rraw[i] != "") print "U\t" path "\t" rraw[i] "\t" rat[i]
     k = (isperson(rby[i]) ? "person" : "automation")
     if (ref == "" || (k == "person" && ref != k)) { ref = k; ref_at = rat[i] }
     else if (k == ref && rat[i] > ref_at) ref_at = rat[i]
@@ -1416,7 +1416,7 @@ $1 == "I" { MAIN[$2] = $5; next }
 $1 == "R" { if (!(($2, $3) in hasr)) { hasr[$2, $3] = 1; rs[$2, ++nr[$2]] = $3 } next }
 $1 == "Q" { k = ++nq[$2]; qd[$2, k] = $3; qa[$2, k] = $4; qt[$2, k] = $5; next }
 $1 == "E" { EXCERPT[$2, $4] = 1; next }
-$1 == "U" { k = ++nf[$2]; fa[$2, k] = $3; next }
+$1 == "U" { k = ++nf[$2]; fa[$2, k] = $3; ft[$2, k] = $4; next }
 $1 == "ZW" { STATE[$2] = $3; HASH[$2] = ($4 == "-" ? "" : $4); DAY[$2] = $5; next }
 $1 == "ZH" { LAST[$2] = $3; LDAY[$2] = $4; next }
 $1 == "ZF" { FIRST[$2, $4] = $3; next }
@@ -1541,32 +1541,36 @@ END {
   # The notes a person left, not answered by a later confirmation, whose
   # commit comes after the one that recorded the stamp, or, for a stamp of
   # the scheduled librarian, after the one its run read: the ones the
-  # librarian has not read since.
+  # librarian has not read since. A squash merge can put a stamp and the
+  # answer of a person to it in one commit, `both`, where the times decide.
+  # A note gives a day and no time, so there it counts from the day of the
+  # stamp on. The next stamp is in a later commit, which ends the work.
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]
     if ($4 == "deprecated") continue
     dec = (p in DEC) ? DEC[p] : ""; split(dec, dd, " ")
-    rec = RD[p]
+    rec = RD[p]; both = (rec == first(p, $14) ? rec : "")
     for (i = 1; i <= nq[p]; i++) {
       if (!person(qa[p, i])) continue
       if ($4 != "draft" && $8 != "" && qd[p, i] <= substr($8, 1, 10)) continue
       note = first(p, "- " qd[p, i] ", " qa[p, i] ": " qt[p, i])
       if (note == "") print "new" > notefile
-      else if (rec != "" && note != rec && anc(rec, note)) {
+      else if (note == both ? qd[p, i] >= substr($19, 1, 10) : (rec != "" && note != rec && anc(rec, note))) {
         if (dec != "" && upto(note, dd[1])) print "D\tnote\t" p ": a person" SQ "s note of " qd[p, i] "\t" dd[2] "\t" dd[3] "\t1" > notefile
         else print "new" > notefile
       }
     }
     # A refutation that stands, by the same rule: its concept counts while
     # the commit that first held the time of the event comes after the one
-    # that recorded the stamp, or is still to come. An event with no `at`
-    # has no line of its own to find in history, so it does not count, and
-    # the work list still names its concept.
+    # that recorded the stamp, or is still to come. In the commit of the
+    # stamp, it counts unless its time reads and is earlier than the stamp.
+    # An event with no `at` has no line of its own to find in history, so it
+    # does not count, and the work list still names its concept.
     late = 0; had = 0
     for (i = 1; i <= nf[p]; i++) {
       c = first(p, fa[p, i])
       if (c == "") late = 1
-      else if (rec != "" && c != rec && anc(rec, c)) { if (dec != "" && upto(c, dd[1])) had = 1; else late = 1 }
+      else if (c == both ? (ft[p, i] == "" || ft[p, i] >= $19) : (rec != "" && c != rec && anc(rec, c))) { if (dec != "" && upto(c, dd[1])) had = 1; else late = 1 }
     }
     if (late) print "M\tr\t" p
     else if (had) print "D\trefuted\t" p ": " ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " substr($21, 1, 10) : "") "\t" dd[2] "\t" dd[3] "\t1"

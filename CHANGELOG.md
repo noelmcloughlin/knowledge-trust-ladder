@@ -27,6 +27,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **`quiet` counts a send-back that a squash merge put in one commit with the text it answers**: a refutation unless its time is earlier than the stamp's, and a note from the day of the stamp on.
 - **The pages that say what a signature or an approval backs name a person's refutation beside a confirmation.**
 - **The curator skill's scope names `superseded_by`, which *Retire* writes, and its count of unsigned commits is said to read `verified` events.**
 - **The excerpts page says that an excerpt cannot hold the text of a Markdown link, which the toolkit's check reads as a note.**

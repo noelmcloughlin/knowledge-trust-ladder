@@ -1826,14 +1826,40 @@ def test_a_refutation_makes_a_scheduled_run_busy_until_a_stamp_follows_it(stampe
     assert report(stamped, "quiet"), "the fix ends the refutation, so nothing waits"
 
 
-def test_a_refutation_recorded_with_the_stamp_or_with_no_time_does_not_make_a_run_busy(stamped):
-    """A stamp in the same commit saw the refutation. One with no `at` has no line of its own to find in history, and nothing but its removal ends it, so it is listed and does not start a run each week."""
-    commit_concept(stamped, concept_text(head=BY_A_CHECKER, stamp=STAMP.replace("2026-01-01", "2026-01-02")), "stamped and refuted in one commit")
-    assert report(stamped, "quiet"), "a refutation in the commit of the stamp made work"
+def test_a_refutation_with_no_time_does_not_make_a_run_busy(stamped):
+    """It has no line of its own to find in history, and nothing but its removal ends it, so it is listed and does not start a run each week."""
     undated = "refuted:\n  - by: process:acme-checker\n    reason: Undated.\n"
     commit_concept(stamped, concept_text(head=undated), "refuted with no time")
     assert report(stamped, "quiet"), "a refutation with no time made work"
     assert refuted_listed(report(stamped, "worklist").out) == ["- x/one.md: automation refuted this"]
+
+
+@pytest.mark.parametrize(
+    ("at", "waits"),
+    [("2026-02-28T23:59:59Z", 0), ("2026-03-01T00:30:00+01:00", 0), ("2026-03-01T00:00:00Z", 1), ("2026-02-28T23:30:00-01:00", 1), ("2026-03-02", 1), ("soon", 1)],
+    ids=["before the stamp", "before it, with an offset", "at its instant", "after it, with an offset", "a later day", "a time that does not read"],
+)
+def test_a_refutation_in_the_commit_of_the_stamp_waits_unless_its_time_is_earlier(stamped, at, waits):
+    """A squash merge puts the text of a pull request and the send-back of the person who reviewed it in one commit, and the order of commits then says nothing."""
+    refuted = f'refuted:\n  - by: human:ada\n    at: "{at}"\n    reason: The feature is off by default.\n'
+    commit_concept(stamped, concept_text(head=LIBRARIAN_CHECKED + refuted), "the pull request, squash-merged")
+    for name, env in awks(stamped):
+        quiet = report(stamped, "quiet", env=env)
+        assert (quiet.rc, f"{REFUTED_SINCE}: 1" in quiet.out) == (waits, bool(waits)), f"{name}: {quiet.out}"
+    commit_concept(stamped, concept_text(head=LIBRARIAN_CHECKED.replace("2026-03-01", "2026-03-10") + refuted), "the librarian rechecks it")
+    assert report(stamped, "quiet"), "the next stamp is in a later commit, so the work ends there"
+
+
+@pytest.mark.parametrize(("day", "waits"), [("2026-02-28", 0), ("2026-03-01", 1), ("2026-03-02", 1)], ids=["the day before", "the day of the stamp", "the day after"])
+def test_a_note_in_the_commit_of_the_stamp_waits_from_the_day_of_the_stamp_on(stamped, day, waits):
+    """A note gives a day and no time, so one of the day of the stamp can be later than it."""
+    note = f"# One\n\nThe feature is enabled by default for each run.\n\n## Open questions\n\n- {day}, human:ada: is this still right?\n"
+    commit_concept(stamped, concept_text(body=note, head=LIBRARIAN_CHECKED + "status: draft\n"), "the pull request, squash-merged")
+    for name, env in awks(stamped):
+        quiet = report(stamped, "quiet", env=env)
+        assert (quiet.rc, "notes a person left since the librarian last looked: 1" in quiet.out) == (waits, bool(waits)), f"{name}: {quiet.out}"
+    commit_concept(stamped, concept_text(body=note, head=LIBRARIAN_CHECKED.replace("2026-03-01", "2026-03-10") + "status: draft\n"), "the librarian rechecks it")
+    assert report(stamped, "quiet"), "the next stamp is in a later commit, so the work ends there"
 
 
 def test_a_refutation_a_closed_pull_request_had_before_it_is_set_aside_until_another_follows(stamped):
@@ -4119,12 +4145,27 @@ def test_the_next_run_reads_what_changed_and_the_work_ends(tmp_path, waiting, no
     assert report(tmp_path, "quiet"), report(tmp_path, "quiet").out
 
 
-def test_a_note_a_person_left_while_the_pull_request_waited_is_new_to_the_librarian(tmp_path):
-    git = scheduled(tmp_path, waiting="", notes="\n## Open questions\n\n- 2026-11-03, human:ada: docs/a.md says more than this\n")
+@pytest.mark.parametrize(("day", "alone"), [("2026-11-01", 0), ("2026-11-03", 1)], ids=["dated before the stamp", "dated after it"])
+def test_a_note_a_person_left_while_the_pull_request_waited_is_new_to_the_librarian(tmp_path, day, alone):
+    """The run record says that the run read an earlier commit. With no record, the days of the note and the stamp decide."""
+    git = scheduled(tmp_path, waiting="", notes=f"\n## Open questions\n\n- {day}, human:ada: docs/a.md says more than this\n")
     quiet = report(tmp_path, "quiet")
     assert quiet.rc == 1 and "notes a person left since the librarian last looked: 1" in quiet.out, quiet.out
     git("branch", "-q", "-D", "knowledge-run-records")
-    assert report(tmp_path, "quiet"), "with no record, a note in the recording commit is one the librarian has read"
+    assert report(tmp_path, "quiet").rc == alone, report(tmp_path, "quiet").out
+
+
+def test_a_note_in_the_commit_a_run_read_is_not_new_on_the_day_of_the_run(tmp_path):
+    """The run read that commit, so a note in it is no later than the stamp, whatever its day."""
+    git = scheduled(tmp_path, waiting="")
+    append(tmp_path / CONCEPT, "\n## Open questions\n\n- 2026-11-09, human:ada: docs/a.md says more than this\n")
+    git("commit", "-q", "-am", "a person leaves a note")
+    assert report(tmp_path, "quiet").rc == 1
+    read_at = git("rev-parse", "HEAD").strip()
+    replace_in(tmp_path / CONCEPT, "2026-11-02T05:29:00Z", "2026-11-09T05:29:00Z")
+    git("commit", "-q", "-am", "the next pull request of the librarian, squash-merged")
+    keep_record(git, read_at, ran=("2026-11-09T05:17:00Z", "2026-11-09T05:31:00Z"), run_id="102-1")
+    assert report(tmp_path, "quiet"), report(tmp_path, "quiet").out
 
 
 def branched(tmp_path, revision="none", sources="  - resource: docs/b.md\n", change="docs/a.md"):
