@@ -2739,6 +2739,31 @@ def test_the_pen_keeps_a_person_s_refutation_and_its_edit_ends_it(ka):
     assert "refuted" not in label and "nobody has checked this yet" in label, label
 
 
+@pytest.mark.parametrize(
+    "reason",
+    [
+        '"The endpoint moved to `/v2/orders` in July; this still shows the old path."',
+        '"It says \\"10\\", the source says \\"20\\"."',
+        "'The limit is wrong.'",
+        '"Wrong: it says 10."',
+        "The limit is wrong.",
+    ],
+    ids=["the curator skill's example", "quotes within quotes", "single quotes", "quotes that YAML needs", "no quotes"],
+)
+def test_the_gate_passes_the_pen_s_edit_of_a_refuted_concept(ka, reason):
+    """The librarian's scheduled run ends with this check, so a refusal here holds back every edit of the run."""
+    path = kb_of(ka) / "playbooks" / "draft.md"
+    write(path, read(path).replace("status: draft\n", REFUTED_BY_GRACE.replace("The old text is wrong.", reason) + "status: draft\n"))
+    git = Git(ka)
+    git("init", "-q", "-b", "main", ".")
+    git("add", "-A")
+    git("commit", "-q", "-m", "grace sends the concept back")
+    applies(ka, DRAFT_EDIT)
+    assert "The new text." in read(path), read(path)
+    result = bash(PROVENANCE, "--unattended", cwd=ka)
+    assert result.rc == 0, result.out
+
+
 def test_the_pen_says_why_it_does_not_remove_a_person_s_refutation(ka):
     """Nobody removes a refutation to answer it: an edit ends one, and the event stays. The refusal says so, and does not send the librarian to the curator for an event that the curator does not remove either."""
     path = kb_of(ka) / "playbooks" / "draft.md"

@@ -209,19 +209,23 @@ human_events() {  # path -> events, reading the concept on stdin
   # is a spelling this reader cannot follow. Such an event, and one with an
   # actor the schema does not allow, gets the actor (unreadable), which is no
   # login, so each gate refuses it.
-  function kv(l,  k) { k = l; sub(/:.*/, "", k); sub(/^[[:space:]]+/, "", k); strange = 0
+  function kv(l,  k) { k = l; sub(/:.*/, "", k); sub(/^[[:space:]]+/, "", k); strange = (l !~ /^[^:]*:([[:space:]]|$)/)
     if (k == "by") by = val(l); else if (k == "at") at = val(l); else if (k == "revision") rev = val(l); else if (k == "reason" && kind == "refuted") why = said(l); else odd = 1
     if (strange) odd = 1 }
-  # The `reason` of a `refuted` event, as written, quotes included: the words
-  # are part of what the person recorded, so a change to them is a change to
-  # the event. A control byte in it is one space, so the row keeps its cells.
-  # The value must end on its line. A block scalar, and a quoted value that
-  # does not close on the line, run on into the lines below, which this
-  # reader would take for keys of the event, so each is strange.
-  function said(s,  q, n) { sub(/^[^:]*:[[:space:]]*/, "", s); sub(/[[:space:]]+$/, "", s); q = substr(s, 1, 1); n = length(s)
-    if (q == "\"" || q == "'"'"'") { if (n < 2 || substr(s, n) != q) strange = 1 }
-    else if (s ~ /^[|>]/) strange = 1
-    gsub(/[\001-\037\177]/, " ", s); return s }
+  # The `reason` of a `refuted` event: its words, as a parser reads them.
+  # The pen writes the same words back in other quotes, or in none, and that
+  # does not change what the person said. A control byte is one space, so the
+  # row keeps its cells. The value must end on its line. A block scalar, a
+  # quoted value that does not close on the line, and an escape other than
+  # `\"`, `\\`, `\/` and `\t` are strange, as is text after the closing quote.
+  function said(s,  q, n, i, c, out) { sub(/^[^:]*:[[:space:]]*/, "", s); sub(/[[:space:]]+$/, "", s); q = substr(s, 1, 1); n = length(s); out = ""
+    if (q != "\"" && q != "'"'"'") { sub(/[[:space:]]+#.*$/, "", s); if (s ~ /^[!&*|>@`%#]/) strange = 1; gsub(/[\001-\037\177]/, " ", s); return s }
+    for (i = 2; i <= n; i++) { c = substr(s, i, 1)
+      if (c == q && q == "'"'"'" && substr(s, i + 1, 1) == q) i++
+      else if (c == q) { if (substr(s, i + 1) !~ /^([[:space:]]+#.*)?$/) strange = 1; gsub(/[\001-\037\177]/, " ", out); return out }
+      else if (c == "\\" && q == "\"") { c = substr(s, ++i, 1); if (c == "t") c = " "; else if (c !~ /^["\\\/]$/) strange = 1 }
+      out = out c }
+    strange = 1; return out }
   function actor(a) { return a !~ /\\/ && (a ~ /^[^[:space:]:\/]+:[^[:space:]]+$/ || a ~ "^[^[:space:]/]+/[^[:space:]/]+$") }
   # Any edit a parser could read must change the output, so an unreadable
   # file gives one line that holds everything up to the closing delimiter,
@@ -229,9 +233,9 @@ human_events() {  # path -> events, reading the concept on stdin
   function unread() { bad = 1 }
   function emit() { if (inev && (odd || !actor(by))) { bad = 1; by = "" }
     if (inev && by ~ /^human:/) { sub(/^human:/, "", by); out = out (cid ? cid : path) "\t" by "\t" at "\t" rev "\t" kind (kind == "refuted" ? "\t" why : "") "\n" }
-    inev = 0; odd = 0; by = ""; at = ""; rev = ""; why = "" }
-  function flow(s,  n, parts, i) { emit(); inev = 1; gsub(/[{}]/, "", s); n = split(s, parts, ",")
-    for (i = 1; i <= n; i++) if (parts[i] !~ /^[[:space:]]*$/) kv(parts[i]); emit() }
+    inev = 0; odd = 0; kcol = 0; by = ""; at = ""; rev = ""; why = "" }
+  function flow(s,  n, parts, i, t) { emit(); inev = 1; t = s; gsub(/"[^"\\,{}]*"/, "", t); gsub(/'"'"'[^'"'"',{}]*'"'"'/, "", t); gsub(/[{}]/, "", s); n = split(s, parts, ",")
+    for (i = 1; i <= n; i++) if (parts[i] !~ /^[[:space:]]*$/) kv(parts[i]); if (t ~ /["'"'"']/) odd = 1; emit() }
   # A flow `verified`, `generated` or `refuted` may span lines, so collect it up to its
   # closing bracket, or a forged confirmation would pass. The block is
   # unreadable when a quoted value holds a bracket or a quote, which would
@@ -282,8 +286,8 @@ human_events() {  # path -> events, reading the concept on stdin
   inv && /^[^[:space:]-]/ { emit(); inv = 0 }
   inv && /^[[:space:]]*-[[:space:]]*(#.*)?$/ { emit(); inev = 1; next }
   inv && /^[[:space:]]*-[[:space:]]*\{/ { rest = $0; sub(/^[[:space:]]*-[[:space:]]*/, "", rest); flow(rest); next }
-  inv && /^[[:space:]]*-[[:space:]]+/ { emit(); inev = 1; rest = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", rest); kv(rest); next }
-  inv && /^[[:space:]]+[a-z_]+:/ { inev = 1; kv($0); next }
+  inv && /^[[:space:]]*-[[:space:]]+/ { emit(); inev = 1; match($0, /^[[:space:]]*-[[:space:]]+/); kcol = RLENGTH; rest = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", rest); kv(rest); next }
+  inv && /^[[:space:]]+[a-z_]+:/ { inev = 1; match($0, /^[[:space:]]+/); if (!kcol) kcol = RLENGTH; else if (RLENGTH != kcol) odd = 1; kv($0); next }
   inv && /^[[:space:]]+[^[:space:]#]/ { inev = 1; odd = 1; next }
   END { if (plain && dashes >= 2 && path !~ /(^|\/)log\.md$/) unread(); emit(); printf "%s", out; if (bad) { printf "%s\t(unreadable)\t\t", cid ? cid : path; for (i = 1; i <= NR; i++) if (i in raw) printf "%s\001", raw[i]; printf "\tverified\n" } }'
 }
