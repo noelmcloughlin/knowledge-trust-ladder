@@ -8,7 +8,7 @@
 #   knowledge-report.sh health             the one health line
 #   knowledge-report.sh labels [<path>..]  one line per concept, in the shape of ktl-docent's footer
 #   knowledge-report.sh questions          every open question, with its day, who asked, and its text
-#   knowledge-report.sh worklist           where ktl-librarian starts: paths and dates only
+#   knowledge-report.sh worklist           where ktl-librarian starts: paths, dates and sizes only
 #   knowledge-report.sh quiet              exit 0 when nothing waits for the librarian, 1 when work does
 #   knowledge-report.sh changes            what the working tree does to the record, against HEAD
 #   knowledge-report.sh retrieval --prompt the index-only question an agent is asked
@@ -100,6 +100,15 @@
 # small groups joined only to each other, as the knowledge graph page draws
 # them. It fails no check and makes no run busy. In the work list it shows
 # ten of each, in turns by month, and how many more wait.
+#
+# The work list also names each concept whose body holds more than 32768
+# bytes, the largest first, for the librarian to split. A catalogue that
+# stores a concept as one record can refuse a longer body, and an agent that
+# reads a concept loads it whole. The body is every byte of the file after
+# the line that closes the frontmatter. KNOWLEDGE_CONCEPT_BYTES sets another
+# limit, a whole number above 0, and the pen reads the same variable. A
+# retired concept is left out, and so is one that a person declined, until
+# it changes. A long body does not fail a check or make a run busy.
 #
 # `quiet`, for the scheduled wrapper, exits 1 when work waits:
 #   - a source or the body of a concept moved after its stamp;
@@ -1973,6 +1982,56 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
   }'
 }
 
+# ---- the size of a body ---------------------------------------------------------
+# The limit in bytes: 32768, or the whole number above 0 that
+# KNOWLEDGE_CONCEPT_BYTES holds. Any other value leaves the limit at 32768,
+# and a line on standard error says so.
+size_limit() {
+  local n="${KNOWLEDGE_CONCEPT_BYTES:-}"
+  case "$n" in
+    "") n=32768 ;;
+    *[!0-9]*) n=0 ;;
+    *) n="$(as_number "$n")" ;;
+  esac
+  if [ "$n" = 0 ]; then
+    echo "${0##*/}: KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit is 32768 bytes" >&2
+    n=32768
+  fi
+  printf '%s\n' "$n"
+}
+
+# The section of concepts whose body is over the limit, the largest first.
+# One awk reads every concept that is not retired and that no closed pull
+# request holds back (a K line of `declined_held`), and counts the bytes
+# after the line that closes the frontmatter, as `extract` finds that line.
+# LC_ALL=C makes the length of a line its bytes, so a character of UTF-8
+# counts as the bytes that encode it, and a CRLF line ending as two. Awk
+# counts a line break after the last line, which a file may lack, so the
+# shell takes that byte off again.
+oversized() {
+  local limit bytes path last
+  limit="$(size_limit)"
+  { printf '%s\n' "$times"; printf '%s\n' "$all"; } \
+    | awk -F'\t' '$1 == "K" { held[$2] = 1 } $1 == "C" && $4 != "deprecated" && !($2 in held) { print $2 }' > "$tmp/sized"
+  KR_LIST="$tmp/sized" KR_BUNDLE="$bundle" awk -v limit="$limit" '
+    function out() { if (n > limit + 0) print n "\t" substr(file, length(dir) + 1) }
+    BEGIN { dir = ENVIRON["KR_BUNDLE"] "/"; BOM = sprintf("%c%c%c", 239, 187, 191)
+      while ((getline p < ENVIRON["KR_LIST"]) > 0) { f = dir p; if ((getline x < f) >= 0) ARGV[ARGC++] = f; close(f) }
+      close(ENVIRON["KR_LIST"]) }
+    FNR == 1 { if (NR > 1) out(); file = FILENAME; n = 0; body = 0; l = $0; sub(/\r$/, "", l); if (substr(l, 1, 3) == BOM) l = substr(l, 4); fm = (l == "---"); next }
+    body { n += length($0) + 1; next }
+    fm { l = $0; sub(/\r$/, "", l); if (l == "---") { fm = 0; body = 1 } }
+    END { if (NR > 0) out() }' < /dev/null \
+    | while IFS=$'\t' read -r bytes path; do
+        last="$(tail -c 1 "$bundle/$path" 2>/dev/null | wc -l)"
+        [ "$((last))" -eq 1 ] || bytes=$((bytes - 1))
+        printf '%s\t%s\n' "$bytes" "$path"
+      done | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 \
+    | awk -F'\t' -v limit="$limit" '
+        $1 + 0 > limit + 0 { n++; body = body "- " $2 ": " $1 " bytes\n" }
+        END { print "Concepts with a body over " limit " bytes" (n ? "; split each by its own headings into concepts that each answer one question: " n : ": none"); if (n) printf "%s", body }'
+}
+
 # ---- quiet -------------------------------------------------------------------
 # The notes of a person that the librarian has not read since the stamp of
 # their concept, which `moved_fn` found. Each is `new`, or a `D` line when a
@@ -2614,13 +2673,14 @@ case "$cmd" in
     if [ -s "$tmp/touched" ] || [ -s "$tmp/added" ] || [ -s "$tmp/handled" ]; then
       times="$times"$'\n'"$(note_scan | grep -v '^new$' || true; declined_rest)"
     fi
-    echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths and dates only)"
+    echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths, dates and sizes only)"
     lists worklist
     [ ! -s "$tmp/norecords" ] || echo "Run records of the scheduled librarian: this clone does not fetch the branch that holds them, so this list can miss a source that changed while a run's pull request waited. If that librarian runs in this repository, run this once, then ask for the list again: git remote set-branches --add origin 'knowledge-run-records*' && git fetch origin"
     echo "Reader feedback waiting: $(waiting_feedback)"
     repeats
     times="$times"$'\n'"$(declined_held)"
     ranked isolated-worklist
+    oversized
     ;;
   quiet)
     [ $# -eq 0 ] || usage

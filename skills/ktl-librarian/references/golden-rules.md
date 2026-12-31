@@ -107,3 +107,21 @@ In the body, write `[^id]` after the claim, and one definition line `[^id]: <res
 ## Rule 7: stay permissive
 
 Missing optional fields, an unknown `type`, unknown keys and broken cross-links MUST NOT cause rejection. That rule binds consumers: readers, converters, `lokf serve`. `lokf validate` checks against the declared vocabulary, so a bundle that extends it declares its classes and keys in a domain vocabulary and validates with `--schema`: [domain-vocabulary.md](domain-vocabulary.md).
+
+## The size of a body
+
+Keep the body of a concept, the Markdown after the frontmatter, within 32 KiB: 32768 bytes of UTF-8, in which a character outside ASCII takes two bytes or more. A catalogue that stores a concept as one record can refuse a longer body, and a reader's agent loads a concept whole.
+
+The work list names each concept over the limit, with its size, the largest first. It leaves out a retired concept, and one that a person declined by closing the workflow's pull request, until that concept changes. The pen does not refuse a long body: after a `create`, a `patch` or a `rewrite` it prints one line that names the concept and its size. A long body does not fail a check or start a scheduled run. Where a host's catalogue takes another size, the environment variable `KNOWLEDGE_CONCEPT_BYTES` holds that number of bytes, and the work list and the pen both read it.
+
+Split a concept that the work list names, in one patch, since the pen refuses a relation to a concept that neither the bundle nor the patch holds:
+
+1. **Split along the concept's own headings**, into concepts that each answer one question. Where one section is over the limit, split it along the headings under it.
+2. **`rewrite` the first concept to hold the overview**, with one line for each part, and `set` its `hasPart` to name each part. Leave `## Open questions` and the `<!-- lokf:related -->` block out of the new body, since the pen carries both over.
+3. **`create` each part**, and name the first concept in its `isPartOf`. Give the part a `description` of its own, specific enough that a reader of `index.md` alone can choose between the parts.
+4. **Move each footnote with its claim.** A part takes each `sources` entry that its text cites, with the `id` and the `excerpt` as they stand, and the definition line of each footnote. `set` the `sources` of the first concept without each entry whose footnote moved, since conventions rule 16 fails an `id` that no footnote cites.
+5. **Move the text as it stands.** Do not drop a sentence, and do not add a fact: the parts together state what the concept stated.
+
+The pen creates each part as a draft with no `verified` event, so a person's confirmation of the long concept does not cover its parts. A concept that a person confirmed reads as *edited since a person last confirmed it* once the pen rewrites it. Say both in the hand-off, and name the concept and its parts.
+
+The pen refuses a `rewrite` of text a person wrote, where `generated.by` starts with `human:`. Name that concept and its size in the hand-off, and leave the split to that person. Do not add a `question` for size alone, since a question marks the concept a draft.

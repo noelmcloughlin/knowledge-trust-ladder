@@ -38,7 +38,9 @@ This was check 19 in scripts/validate-repository.sh:
   the gate asks of a pin, and changes no day, no text and no person's event;
 - a key spelt like a reserved one passes only in the letters the domain
   vocabulary declares, on the concept's class, with a value that names no
-  person.
+  person;
+- a body over the limit is written and named with its size in bytes, which
+  is the size the work list of knowledge-report.sh gives it.
 
 That `--format` prints the block ktl-librarian's references/patch.md shows
 stays in the contract script: it is a fact about this repository's own pages.
@@ -2631,3 +2633,90 @@ def test_a_key_spelt_like_a_reserved_one_passes_only_as_the_domain_vocabulary_de
     assert "Status:" not in read(kb / "playbooks" / "w.md")
     applies(ka, lines("ops:", "  - op: retype", "    path: playbooks/draft.md", "    type: Weakness", "    set: {Status: Draft}"))
     assert has_line(read(kb / "playbooks" / "draft.md"), "Status: Draft"), "a retype reads set against the new class"
+
+
+# A long body: the pen writes it and names it, and the work list of
+# knowledge-report.sh asks for the split. Both count every byte after the
+# line that closes the frontmatter.
+BODY_LIMIT = 32768
+BAD_BODY_LIMIT = f"knowledge-apply.py: KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit is {BODY_LIMIT} bytes"
+
+
+def long_body(path, size, limit=BODY_LIMIT):
+    return f"{path}: the body is {size} bytes, over the limit of {limit}; the pen does not refuse it, and the work list will ask for a split"
+
+
+def create_with_body(name, text):
+    """A create whose body the pen writes as a blank line, the text and a line break: two bytes more than the text holds."""
+    return f'  - {{op: create, path: playbooks/{name}.md, frontmatter: {{type: Playbook, title: {name.title()}, description: d.}}, body: "{text}"}}'
+
+
+def body_bytes(file):
+    """The bytes after the line that closes the frontmatter."""
+    return len(file.read_bytes().split(b"\n---\n", 1)[1])
+
+
+def test_a_body_one_byte_over_the_limit_is_written_and_named_and_one_at_it_is_not(applied):
+    kb = kb_of(applied)
+    write(patch_file(applied), lines("ops:", create_with_body("at", "a" * (BODY_LIMIT - 2)), create_with_body("over", "a" * (BODY_LIMIT - 1))))
+    checked = apply(applied, "--dry-run", patch_file(applied))
+    assert checked and has_line(checked.out, long_body("playbooks/over.md", BODY_LIMIT + 1)) and "OK (dry run)" in checked.out, checked.out
+    assert "playbooks/at.md: the body" not in checked.out and not (kb / "playbooks" / "over.md").exists(), checked.out
+    done = apply(applied, patch_file(applied))
+    assert done and has_line(done.out, long_body("playbooks/over.md", BODY_LIMIT + 1)) and "playbooks/at.md: the body" not in done.out, done.out
+    assert body_bytes(kb / "playbooks" / "at.md") == BODY_LIMIT and body_bytes(kb / "playbooks" / "over.md") == BODY_LIMIT + 1
+    worklist = bash(SCRIPTS / "knowledge-report.sh", "worklist", cwd=applied).out
+    assert has_line(worklist, f"- playbooks/over.md: {BODY_LIMIT + 1} bytes") and "playbooks/at.md: 3" not in worklist, f"the pen and the work list count a body differently: {worklist}"
+
+
+def test_the_pen_counts_a_character_of_utf_8_as_its_bytes(applied):
+    e_acute = bytes([0xC3, 0xA9]).decode("utf-8")
+    env = {"KNOWLEDGE_CONCEPT_BYTES": "20"}
+    write(patch_file(applied), lines("ops:", create_with_body("at", e_acute * 9), create_with_body("over", e_acute * 9 + "a")))
+    done = bash(APPLY, "--root", applied, patch_file(applied), env=env)
+    assert done and has_line(done.out, long_body("playbooks/over.md", 21, 20)) and "playbooks/at.md: the body" not in done.out, done.out
+    worklist = bash(SCRIPTS / "knowledge-report.sh", "worklist", cwd=applied, env=env).out
+    assert has_line(worklist, "- playbooks/over.md: 21 bytes") and "playbooks/at.md: 20 bytes" not in worklist, worklist
+
+
+def test_a_patch_or_a_rewrite_that_leaves_a_long_body_is_named_and_a_question_is_not(applied):
+    kb = kb_of(applied)
+    env = {"KNOWLEDGE_CONCEPT_BYTES": "100"}
+    grow = lines(
+        "ops:",
+        "  - op: patch",
+        "    path: playbooks/draft.md",
+        "    edits:",
+        f'      - append: {{content: "{"x" * 120}"}}',
+        "    log: it grew",
+        "  - op: rewrite",
+        "    path: playbooks/new.md",
+        f'    body: "{"y" * 120}"',
+        "    log: it grew too",
+    )
+    write(patch_file(applied), grow)
+    done = bash(APPLY, "--root", applied, patch_file(applied), env=env)
+    assert done, done.out
+    for name in ("draft", "new"):
+        size = body_bytes(kb / "playbooks" / f"{name}.md")
+        assert size > 100 and has_line(done.out, long_body(f"playbooks/{name}.md", size, 100)), done.out
+    write(patch_file(applied), lines("ops:", "  - {op: question, path: playbooks/draft.md, text: is this one too long}", "  - {op: reindex, path: playbooks/new.md}"))
+    asked = bash(APPLY, "--root", applied, patch_file(applied), env=env)
+    assert asked and "the body is" not in asked.out, f"an operation that writes no text of the body was measured: {asked.out}"
+    write(patch_file(applied), lines("ops:", "  - {op: patch, path: playbooks/draft.md, set: {description: still long.}, log: a new description}"))
+    again = bash(APPLY, "--root", applied, patch_file(applied), env=env)
+    assert again and has_line(again.out, long_body("playbooks/draft.md", body_bytes(kb / "playbooks" / "draft.md"), 100)), again.out
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "1.5", "32k", "ten", " 100"])
+def test_a_pen_limit_that_is_no_whole_number_above_0_leaves_the_default(applied, value):
+    write(patch_file(applied), lines("ops:", create_with_body("small", "a" * 200), create_with_body("over", "a" * (BODY_LIMIT - 1))))
+    done = bash(APPLY, "--root", applied, patch_file(applied), env={"KNOWLEDGE_CONCEPT_BYTES": value})
+    assert done and has_line(done.out, BAD_BODY_LIMIT), done.out
+    assert has_line(done.out, long_body("playbooks/over.md", BODY_LIMIT + 1)) and "playbooks/small.md: the body" not in done.out, done.out
+
+
+def test_an_empty_pen_limit_is_the_default_and_says_nothing(applied):
+    write(patch_file(applied), lines("ops:", create_with_body("over", "a" * (BODY_LIMIT - 1))))
+    done = bash(APPLY, "--root", applied, patch_file(applied), env={"KNOWLEDGE_CONCEPT_BYTES": ""})
+    assert done and has_line(done.out, long_body("playbooks/over.md", BODY_LIMIT + 1)) and BAD_BODY_LIMIT not in done.out, done.out

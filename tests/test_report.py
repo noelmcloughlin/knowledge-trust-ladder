@@ -40,6 +40,12 @@ layout, its notes or the plugin's block changed.
 `isolated` names what no relation joins to the rest of the bundle. The work
 list shows ten of them, taking turns by month with nothing stamped.
 
+The work list names each concept whose body holds more bytes than the limit,
+the largest first. The body is every byte after the line that closes the
+frontmatter, so a character of UTF-8 counts as its bytes. A retired concept,
+an index and a log are left out, and a long body does not make a run busy.
+KNOWLEDGE_CONCEPT_BYTES sets another limit, a whole number above 0.
+
 A retired concept's label names its successor from its superseded_by, or
 else its isReplacedBy, never from log.md, and only one the bundle holds. A waiting Disagreement that
 names its concept right after the kind marks that concept, from its newest
@@ -2041,6 +2047,190 @@ def test_the_whole_report_counts_what_stands_apart_and_names_none_of_it(tmp_path
     write(kk / "x" / "b.md", "---\ntype: Service\ntitle: B\n---\n")
     out = isolated(tmp_path, "report")
     assert has_line(out, "Concepts no relation joins to another: 2; groups joined only to each other: none; the librarian takes these from its work list"), out
+
+
+# ---- the size of a body --------------------------------------------------------
+LIMIT = 32768
+SPLIT = "; split each by its own headings into concepts that each answer one question"
+NONE_OVER = f"Concepts with a body over {LIMIT} bytes: none"
+BAD_LIMIT = f"knowledge-report.sh: KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit is {LIMIT} bytes"
+
+
+def over(count, limit=LIMIT):
+    return f"Concepts with a body over {limit} bytes{SPLIT}: {count}"
+
+
+def long_bodies(out):
+    """The paths the section names, in its order."""
+    return re.findall(r"^- (\S+): \d+ bytes$", out, re.M)
+
+
+def filled(size, char="a"):
+    """A body of exactly `size` bytes, in lines of 80 bytes that each end in a line break."""
+    full, rest = divmod(size, 80)
+    return (char * 79 + "\n") * full + (char * (rest - 1) + "\n" if rest else "")
+
+
+def sized(kk, path, size, front="type: Service\ntitle: T\n"):
+    return write(kk / path, f"---\n{front}---\n{filled(size)}")
+
+
+def test_the_work_list_names_a_body_one_byte_over_the_limit_and_not_one_at_it(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/at.md", LIMIT)
+    sized(kk, "x/over.md", LIMIT + 1)
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, over(1)) and has_line(out, f"- x/over.md: {LIMIT + 1} bytes"), out
+    assert long_bodies(out) == ["x/over.md"], out
+
+
+def test_the_work_list_names_the_largest_body_first(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/a.md", LIMIT + 1)
+    sized(kk, "x/b.md", LIMIT + 500)
+    sized(kk, "x/c.md", LIMIT + 20)
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, over(3)), out
+    assert long_bodies(out) == ["x/b.md", "x/c.md", "x/a.md"], out
+
+
+def test_the_work_list_names_no_body_within_the_limit(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/a.md", 100)
+    write(kk / "x" / "bare.md", "---\ntype: Service\ntitle: Bare\n---\n")
+    assert has_line(report(tmp_path, "worklist").out, NONE_OVER)
+
+
+def test_a_character_of_utf_8_counts_as_its_bytes(tmp_path):
+    """Half the limit in two-byte characters is the limit in bytes, on one line and under any awk."""
+    kk = isolated_host(tmp_path)
+    e_acute = bytes([0xC3, 0xA9]).decode("utf-8")
+    write(kk / "x" / "at.md", f"---\ntype: Service\ntitle: At\n---\n{e_acute * (LIMIT // 2 - 1)}a\n")
+    write(kk / "x" / "over.md", f"---\ntype: Service\ntitle: Over\n---\n{e_acute * (LIMIT // 2)}\n")
+    for env in (None, mawk_path(tmp_path)):
+        out = report(tmp_path, "worklist", env=env).out
+        assert has_line(out, over(1)) and has_line(out, f"- x/over.md: {LIMIT + 1} bytes"), out
+    assert has_line(report(tmp_path, "worklist", env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"}).out, f"- x/over.md: {LIMIT + 1} bytes"), "a UTF-8 locale changed the count"
+
+
+def test_the_frontmatter_is_not_part_of_the_body(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/a.md", 100, front=f"type: Service\ntitle: T\ndescription: {'d' * (LIMIT + 100)}\n")
+    assert has_line(report(tmp_path, "worklist").out, NONE_OVER)
+
+
+def test_a_body_with_no_line_break_at_its_end_is_counted_to_the_byte(tmp_path):
+    kk = isolated_host(tmp_path)
+    write(kk / "x" / "at.md", "---\ntype: Service\ntitle: At\n---\n" + filled(LIMIT + 1)[:-1])
+    write(kk / "x" / "over.md", "---\ntype: Service\ntitle: Over\n---\n" + filled(LIMIT + 2)[:-1])
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, over(1)) and has_line(out, f"- x/over.md: {LIMIT + 1} bytes"), out
+
+
+def test_a_crlf_line_ending_counts_as_two_bytes_and_still_closes_the_frontmatter(tmp_path):
+    kk = isolated_host(tmp_path)
+    body = "a" * (LIMIT - 1) + "\r\n"
+    write(kk / "x" / "over.md", f"---\r\ntype: Service\r\ntitle: Over\r\n---\r\n{body}")
+    write(kk / "x" / "at.md", BOM + f"---\ntype: Service\ntitle: At\n---\n{filled(LIMIT)}".encode())
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, over(1)) and has_line(out, f"- x/over.md: {LIMIT + 1} bytes"), out
+
+
+def test_the_work_list_names_no_retired_concept_index_or_log_for_its_size(tmp_path):
+    kk = isolated_host(tmp_path)
+    long = filled(LIMIT + 100)
+    write(kk / "index.md", f"---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n\n{long}")
+    write(kk / "log.md", f"# Change Log\n\n{long}")
+    write(kk / "diataxis.md", f"---\ntype: Reference\ntitle: Map\n---\n{long}")
+    write(kk / "x" / "index.md", f"---\ntype: Service\ntitle: Folder\n---\n{long}")
+    write(kk / "x" / "log.md", f"---\ntype: Service\ntitle: Folder log\n---\n{long}")
+    write(kk / "x" / "old.md", f"---\ntype: Service\ntitle: Old\nstatus: deprecated\n---\n{long}")
+    write(kk / "x" / "notes.md", f"# Notes with no frontmatter\n\n{long}")
+    write(kk / "x" / "untyped.md", f"---\ntitle: No type\n---\n{long}")
+    write(kk / "x" / "live.md", "---\ntype: Service\ntitle: Live\n---\n\n# Live\n")
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, NONE_OVER), out
+    write(kk / "x" / "live.md", f"---\ntype: Service\ntitle: Live\n---\n{long}")
+    out = report(tmp_path, "worklist").out
+    assert has_line(out, over(1)) and has_line(out, f"- x/live.md: {LIMIT + 100} bytes"), out
+
+
+@pytest.mark.parametrize("value", ["100", "0100"])
+def test_knowledge_concept_bytes_sets_another_limit(tmp_path, value):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/at.md", 100)
+    sized(kk, "x/over.md", 101)
+    out = report(tmp_path, "worklist", env={"KNOWLEDGE_CONCEPT_BYTES": value}).out
+    assert has_line(out, over(1, 100)) and has_line(out, "- x/over.md: 101 bytes"), out
+    assert long_bodies(out) == ["x/over.md"] and BAD_LIMIT not in out, out
+
+
+def test_a_limit_above_every_body_lists_none(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/a.md", LIMIT + 1)
+    out = report(tmp_path, "worklist", env={"KNOWLEDGE_CONCEPT_BYTES": "99999999999999999999"}).out
+    assert has_line(out, "Concepts with a body over 99999999999999999999 bytes: none"), out
+
+
+@pytest.mark.parametrize("value", ["0", "000", "-5", "1.5", "32k", "ten", " 100", "100 ", "1e3", "+7"])
+def test_a_limit_that_is_no_whole_number_above_0_leaves_the_default(tmp_path, value):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/at.md", LIMIT)
+    sized(kk, "x/over.md", LIMIT + 1)
+    env = {"KNOWLEDGE_CONCEPT_BYTES": value}
+    result = report(tmp_path, "worklist", env=env)
+    assert result and has_line(result.out, BAD_LIMIT), result.out
+    assert has_line(result.out, over(1)) and has_line(result.out, f"- x/over.md: {LIMIT + 1} bytes"), result.out
+    assert BAD_LIMIT not in bash(REPORT, "worklist", cwd=tmp_path, env=env, stdout_only=True).out, "the message belongs on standard error"
+
+
+def test_an_empty_limit_is_the_default_and_says_nothing(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/over.md", LIMIT + 1)
+    out = report(tmp_path, "worklist", env={"KNOWLEDGE_CONCEPT_BYTES": ""}).out
+    assert has_line(out, over(1)) and BAD_LIMIT not in out, out
+
+
+def test_a_long_body_makes_no_scheduled_run_busy(tmp_path):
+    """A scheduled run that woke an agent for size alone would wake one every week until a person merged the split."""
+    kk = isolated_host(tmp_path)
+    stamp = "generated:\n  by: process:ktl-librarian\n  at: 2026-01-01T00:00:00Z\n"
+    sized(kk, "x/long.md", LIMIT + 1, front=f"type: Service\ntitle: Long\n{stamp}")
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "start")
+    assert has_line(report(tmp_path, "worklist").out, f"- x/long.md: {LIMIT + 1} bytes")
+    quiet = report(tmp_path, "quiet")
+    assert quiet and quiet.out.startswith("Quiet:"), quiet.out
+
+
+def test_only_the_work_list_names_a_long_body(tmp_path):
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/long.md", LIMIT + 1)
+    for form in ((), ("health",), ("labels",), ("isolated",)):
+        assert "body over" not in report(tmp_path, *form).out, form
+
+
+def test_the_work_list_leaves_out_a_long_body_a_person_declined_until_it_changes(tmp_path):
+    """A person closed the pull request that touched the concept, so the same split is not proposed again."""
+    kk = isolated_host(tmp_path)
+    sized(kk, "x/long.md", LIMIT + 1)
+    sized(kk, "x/other.md", LIMIT + 2)
+    git = Git(tmp_path)
+    git.init()
+    git("add", "-A")
+    git("commit", "-q", "-m", "start")
+    base = git("rev-parse", "HEAD").strip()
+    declined = tmp_path / "declined.txt"
+    write(declined, f"declined 7 2026-01-01 {base}\ntouched x/long.md\n")
+    env = {"KNOWLEDGE_DECLINED": str(declined)}
+    out = report(tmp_path, "worklist", env=env).out
+    assert has_line(out, over(1)) and has_line(out, f"- x/other.md: {LIMIT + 2} bytes") and long_bodies(out) == ["x/other.md"], out
+    sized(kk, "x/long.md", LIMIT + 3)
+    git("add", "-A")
+    git("commit", "-q", "-m", "it changes")
+    assert has_line(report(tmp_path, "worklist", env=env).out, f"- x/long.md: {LIMIT + 3} bytes"), "a change should bring the concept back"
 
 
 # ---- coverage ----------------------------------------------------------------

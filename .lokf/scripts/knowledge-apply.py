@@ -27,7 +27,12 @@
 #     does not hold;
 #   - refuses an excerpt that is empty or longer than 500 characters, and a
 #     sources id the patch gives another resource or excerpt than another
-#     concept gives it, since the id is one node in the graph.
+#     concept gives it, since the id is one node in the graph;
+#   - writes a body of more than 32768 bytes that a `create`, a `patch` or a
+#     `rewrite` leaves, and prints one line that names the concept and its
+#     size: the work list of knowledge-report.sh asks for a split.
+#     KNOWLEDGE_CONCEPT_BYTES sets another limit, a whole number above 0, for
+#     both scripts.
 #
 # Every concept it writes keeps a person's record as it was: each `human:`
 # event and each note in a person's name, as knowledge-provenance.sh
@@ -150,6 +155,8 @@ OPEN_Q = "## Open questions"
 # limit, so a page copied whole would pass its check, break on every edit to
 # the file, and reproduce the source inside a bundle that may be published.
 EXCERPT_MAX = 500
+BODY_BYTES = 32768  # the body size past which the work list of knowledge-report.sh asks for a split; KNOWLEDGE_CONCEPT_BYTES sets another
+SIZED = {"create", "patch", "rewrite"}  # the operations whose body the pen measures against it
 BULLET_RE = re.compile(r"^- \d{4}-\d{2}-\d{2}, (\S+?): ")  # an open question's actor, in the shape the curator writes
 # A web address that is not already an autolink, a link's target or a link's
 # text: no `<`, `](` or `[` before it. A pair of parentheses inside it stays
@@ -692,6 +699,10 @@ class Concept:
         if getattr(self, "fm_text", None) is not None and self.fm == self.fm_read:
             return "---\n" + self.fm_text + "\n---\n" + self.body.rstrip("\n") + "\n"
         return dump(self.fm, self.body)
+
+    def body_bytes(self) -> int:
+        """The size of the body as `text` writes it: every byte after the line that closes the frontmatter, as knowledge-report.sh counts it for the work list."""
+        return len((self.body.rstrip("\n") + "\n").encode("utf-8"))
 
     def events(self) -> list:
         v = self.fm.get("verified")
@@ -1620,6 +1631,20 @@ def log_line(text, what: str, label: str = "Changed") -> str:
     return text if text.startswith("**") else f"**{label}**: {text}"
 
 
+def body_limit() -> int:
+    """The limit in bytes: BODY_BYTES, or the whole number above 0 that KNOWLEDGE_CONCEPT_BYTES holds. Any other value leaves the limit at BODY_BYTES, and a line on standard error says so, as knowledge-report.sh does."""
+    raw = os.environ.get("KNOWLEDGE_CONCEPT_BYTES", "")
+    if not raw:
+        return BODY_BYTES
+    try:
+        if re.fullmatch(r"[0-9]+", raw) and int(raw) > 0:
+            return int(raw)
+    except ValueError:  # more digits than Python reads as one number
+        pass
+    print(f"knowledge-apply.py: KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit is {BODY_BYTES} bytes", file=sys.stderr)
+    return BODY_BYTES
+
+
 def print_diff(file: Path, rel: Path, text: str | None) -> None:
     """The change to one file as a unified diff, the way git shows it, so a reviewer reads it before it is written."""
     try:
@@ -2014,6 +2039,16 @@ def main(argv: list[str]) -> int:
             print(f"  {line}")
     for line in bundle.uncompared:
         print(line)
+    # A long body is written all the same, since a refusal would stop a run
+    # that only added a sentence to a concept already over the limit. A
+    # retired concept is not measured: the work list leaves it out.
+    sized = sorted({op["path"] for op in doc["ops"] if op["op"] in SIZED})
+    sized = [(path, bundle.concepts[path]) for path in sized if not bundle.concepts[path].deleted and not bundle.concepts[path].retired()]
+    if sized:
+        limit = body_limit()
+        for path, c in sized:
+            if c.body_bytes() > limit:
+                print(f"{path}: the body is {c.body_bytes()} bytes, over the limit of {limit}; the pen does not refuse it, and the work list will ask for a split")
     if bundle.demoted:
         print(f"confirmed by a person, and edited {'by this patch' if a.dry_run else 'here'}: {', '.join(bundle.demoted)}; each reads as edited since that confirmation until the curator looks again")
     if not a.dry_run:

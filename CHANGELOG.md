@@ -7,6 +7,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 ### Added
 
 - **The curator's queries page gives an optional query that writes a bundle in SKOS terms, for a catalogue that imports SKOS concepts.**
+- **The librarian's work list names each concept whose body is over 32 KiB, the largest first, and the golden rules say how to split one**, since a catalogue that stores a concept as one record can refuse a longer body.
+- **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit.
 
 ### Changed
 
