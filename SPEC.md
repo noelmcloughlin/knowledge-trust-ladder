@@ -85,9 +85,32 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `.lokf/questions.md` | one line for each feedback entry that the librarian handled. It only grows |
 | `.lokf/curators/` | one public key per curator id, `<id>.asc` for GPG or `<id>.pub` for SSH |
 | `.lokf/justfile` | a line `schema := "<file>"` names the bundle's domain vocabulary, a path under `.lokf/` |
-| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and where each came from. A concept derived from a copy names the copy as its `resource`. A `Reference` concept names the origin instead, and so does a concept of a confidential entry, whose copy is not committed |
+| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and the lock, which records where each came from and how its last fetch ended (4.1). A concept derived from a copy names the copy as its `resource`. A `Reference` concept names the origin instead, and so does a concept of a confidential entry, whose copy is not committed |
 
 The `knowledge_bundle` link at the repository's root names `.lokf/knowledge/` for programs that hide a dot-folder. The rules do not depend on it.
+
+### 4.1 The mirror and the ingest's lock
+
+The ingest, `knowledge-ingest.py`, fetches the sources that `.lokf/ingest.yaml` names. It keeps one Markdown copy of each page, document or file, an *item*, under `.lokf/mirror/<entry id>/`. The lock maps each entry's id to a record under `entries`, and that record maps each item's id to the item's record under `items`. An item's `status` says how the last run that reached the item ended:
+
+| Status | Recorded when | The copy in the mirror |
+| --- | --- | --- |
+| `ok` | the source gave the item, or said that it had not changed | what the source gave. A run writes the copy only when its text or its header changed |
+| `gone` | the item's own address answered 404 or 410 | the last one fetched, left as it was. `since` is the time of the first run that recorded the item as `gone` or `unlisted` |
+| `unlisted` | the entry's selection does not return an item that an earlier run recorded, or returns it as a binary file | the last one fetched, left as it was, with `since` |
+| `failed` | a request did not complete, or its answer was neither the item nor a 404 or 410, as a bot challenge is. `reason` says which | the last one fetched, left as it was |
+| `refused` | the ingest did not fetch or write the item: for example its body is over `max_item_bytes`, its address is private, or its page does not hold text. `reason` says which | the last one fetched, left as it was |
+| `skipped` | the selection of a `git` entry returns a binary file that no run mirrored | none: the ingest does not write one |
+
+An item that no run fetched has no copy. An entry's record has a `status` of its own. It is `ok`, or it is `failed` or `refused` with a `reason` when the run stopped before the entry's items, as when the listing failed or returned more than `max_items`. The items then keep their records and their copies. A listing that answers 404 is `failed`, and not `gone`.
+
+Beside its `status`, the record of an item with a copy holds `path`, `origin`, `title`, `version`, `sha256` of the bytes fetched, `bytes`, `retrieved_at`, and `mirror_sha256`, the digest of the copy as written. It may hold more, such as the `etag` that the ingest sends the source on its next run. A copy opens with a header in YAML: `origin`, `title`, `ingest` (the entry's id), `kind`, `version`, `sha256`, `retrieved_at` and `converted_by`, and where they apply `redirected_to`, `last_modified`, `author`, `command_unchecked` and `license`. `retrieved_at` is the time of the run that fetched the bytes that the copy holds, and a later run that finds the same bytes does not move it. The header does not hold the status, and the lock does not record when a run last reached an item.
+
+A reader of a copy may conclude that the source held those bytes at `retrieved_at`. Only the lock says more: an `ok` copy is what the last run that reached the item found, and a `gone`, `unlisted`, `failed` or `refused` copy is the last one fetched before that outcome. The ingest removes a copy, and its record, in two cases. `--prune` removes the copy of a `gone` or `unlisted` item that no concept cites, once an earlier run recorded that status. An entry that leaves the manifest loses every copy.
+
+A concept cites a copy by its path from the repository's root, as its `resource` or among its `sources`. A program that computes *a source moved since the confirmation* (section 8) compares the copy as it compares any other file of the repository, by what git holds for it, and does not read the lock. A copy that the ingest left as it was has therefore not moved, whatever its status, and one that the ingest wrote again or removed has.
+
+The mirror and the lock sit in the sidecar, beside the bundle, and are not part of it. A bundle that is exported or copied out of its repository carries the path of a copy, as a `resource`. It does not carry the copy, its header or the lock, so its reader cannot tell a source that is gone from one whose fetch failed or from one that is current. The committed lock holds only the `status` and the `reason` of a confidential entry, whose copies and item records stay out of git, unless the entry sets `lock_details: true`.
 
 ## 5. Who writes what
 
@@ -423,6 +446,7 @@ KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` packag
 
 | Section | Applied by | Copies of the text |
 | --- | --- | --- |
+| 4.1 | `knowledge-ingest.py`, the ingest | [ingest-reference.md](docs/ingest-reference.md), and [ingest.md](skills/ktl-librarian/references/ingest.md) |
 | 5.2 | `knowledge-apply.sh`, the pen | [patch.md](skills/ktl-librarian/references/patch.md) |
 | 5.3 | `ktl-curator`, and the KTL Curator plugin | [review-session.md](skills/ktl-curator/references/review-session.md) |
 | 5.4 | `knowledge-feedback.sh`, and the pen | [feedback.md](skills/ktl-docent/references/feedback.md) |
@@ -430,4 +454,4 @@ KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` packag
 | 7 | the `provenance` job of `knowledge-registrar.yaml`, and `knowledge-provenance.sh` | [gate.md](skills/ktl-sidecar/references/gate.md) |
 | 8 | `knowledge-report.sh`, and the KTL Curator plugin | [trust-fields.md](skills/ktl-curator/references/trust-fields.md) |
 
-Contract check 24, in `scripts/validate-repository.sh`, holds four copies to this page word for word: the conventions in the script's header, the operations and the refusals in patch.md, and the label table and the queue's order in trust-fields.md. `tests/test_conformance.py` holds `knowledge-report.sh` to the expected values of section 10.
+Contract check 24, in `scripts/validate-repository.sh`, holds four copies to this page word for word: the conventions in the script's header, the operations and the refusals in patch.md, and the label table and the queue's order in trust-fields.md. `tests/test_conformance.py` holds `knowledge-report.sh` to the expected values of section 10. Check 24 does not read the two pages of section 4.1.

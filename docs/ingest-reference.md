@@ -91,16 +91,18 @@ The mirror is tracked, and stays so: the work list, the gate and coverage all re
 
 ## The lock
 
-The lock, `.lokf/ingest.lock.yaml`, records the same per item, with one of these statuses:
+The lock, `.lokf/ingest.lock.yaml`, records each item's origin, title, version, digest and retrieval time, the path and size of its copy, and one of these statuses:
 
 - `ok` for a current copy;
-- `gone` after a 404 or 410;
+- `gone` after a 404 or 410 from the item's own address;
 - `unlisted` when the selector no longer returns it, or returns a file that is binary now;
 - `failed` when a request did not complete, or its answer was not the page;
 - `refused`, with the reason;
 - `skipped` for a binary file that a `git` entry's include matches.
 
-Only an answer of 200 carries a page. Any other status is `failed`, and so is an answer that a header marks as a bot challenge: `x-amzn-waf-action` with `challenge` or `captcha` from AWS WAF, and `cf-mitigated: challenge` from Cloudflare. An `http` page with no text is `refused`. In each case the copy in the mirror stays as it was. A block page under 200 with ordinary headers reads as any other page, so it is written, and the summary names each `http` page fetched with under half the text of its last copy.
+An entry's record has a status too: `failed` or `refused`, with the reason, when the run stopped before the entry's items, as when its listing answered 404. Its items then keep their records and their copies.
+
+Only an answer of 200 carries a page. A 304 says that the copy is current, and a 404 or 410 that the page is gone. Any other status is `failed`, and so is an answer of any status that a header marks as a bot challenge: `x-amzn-waf-action` with `challenge` or `captcha` from AWS WAF, and `cf-mitigated: challenge` from Cloudflare. An `http` page with no text is `refused`. In each case the copy in the mirror stays as it was. A block page under 200 with ordinary headers reads as any other page, so it is written, and the summary names each `http` page fetched with under half the text of its last copy.
 
 The mirror and the lock change only when content changes, or when the entry's `authors`, `license` or `convert` changes, or the version of a converter, which each header names as `converted_by`. The entry's record keeps a digest of those, and when it differs the next run fetches and converts every item again. It writes a file only when the text or a header line then differs. A file whose source holds the same bytes and whose Markdown is the same stays as it is: `retrieved_at` says when those bytes were first fetched, and `converted_by` names the converter that wrote the file. The same holds for a page that answers again after a failed run. A file it cannot fetch, such as one whose page left the selection, gets only its header written again.
 
