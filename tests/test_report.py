@@ -189,7 +189,7 @@ def moved(kr):
     return kr
 
 
-HEALTH = "Confirmed by a person: 3 of 8 · Checked by automation only: 1 · Nobody has checked: 2 · Drafts: 1 · Reopened: 1 · Past review date: 1 · Edited since confirmed: 1 · Retired: 1"
+HEALTH = "Confirmed by a person: 3 of 8 · Checked by automation only: 1 · Nobody has checked: 2 · Drafts: 1 · Reopened: 1 · Past review date: 1 · Refuted: 0 · Edited since confirmed: 1 · Retired: 1"
 
 
 def test_the_health_line_counts_each_label_an_edited_concept_under_its_own_and_a_retired_one_once(moved):
@@ -4319,3 +4319,117 @@ def test_a_retired_concept_is_not_listed_as_disputed(tmp_path):
     out = report(tmp_path).out
     assert has_line(out, "Disputed by a reader, waiting for the librarian: 1") and has_line(out, "- x/live.md (2026-02-12)"), out
     assert not has_line(out, "- x/old.md (2026-02-12)"), out
+
+
+def refuted_bundle(root):
+    """One concept for each way a `refuted` event stands, ends or does not count."""
+    kk = root / ".lokf" / "knowledge"
+    write(kk / "index.md", "---\nbase_iri: https://acme.example/knowledge/\n---\n\n# Acme\n")
+    made = 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-01T00:00:00Z"\n'
+    ada = 'verified:\n  - by: human:ada\n    at: "2026-01-02T00:00:00Z"\n'
+
+    def concept(name, title, rest):
+        write(kk / "x" / f"{name}.md", f"---\ntype: Service\ntitle: {title}\n{rest}---\n")
+
+    concept("both", "Both", made + ada + 'refuted:\n  - by: human:grace\n    at: "2026-01-05T00:00:00Z"\n    reason: The secret reason of Grace.\n'
+            '  - by: process:acme-checker\n    at: "2026-01-07T00:00:00Z"\n    reason: A later reason.\n')
+    concept("people", "People", made + 'refuted:\n  - by: human:grace\n    at: "2026-01-06T00:00:00Z"\n    reason: One.\n  - by: human:ada\n    at: "2026-01-05T23:30:00-02:00"\n    reason: Two.\n')
+    concept("flow", "Flow", made + 'refuted: [{ by: process:acme-checker, at: "2026-01-04T00:00:00Z", reason: wrong }]\n')
+    concept("bare", "Bare", made + "refuted:\n  by: process:acme-checker\n  reason: No time is given.\n")
+    concept("ended", "Ended", 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-03T00:00:00Z"\n' + 'refuted:\n  - by: human:grace\n    at: "2026-01-02T00:00:00Z"\n    reason: An edit followed.\n')
+    concept("revised", "Revised", made + 'refuted:\n  - by: human:grace\n    at: "2026-01-02T00:00:00Z"\n    reason: A revision followed.\nrevised:\n  by: other-tool/1.0\n  at: "2026-01-03T00:00:00Z"\n')
+    concept("instant", "Instant", made + 'refuted:\n  - by: process:acme-checker\n    at: "2026-01-01T00:00:00Z"\n    reason: At the instant of the edit.\n')
+    concept("nobody", "Nobody", made + 'refuted:\n  - by: grace\n    at: "2026-01-05T00:00:00Z"\n    reason: The actor is a bare name.\n')
+    concept("nameless", "Nameless", made + 'refuted:\n  - at: "2026-01-08T00:00:00Z"\n    reason: No actor is given.\n')
+    concept("undated-edit", "Undated edit", 'generated:\n  by: process:ktl-librarian\n  at: soon\nrefuted:\n  - by: human:grace\n    at: "2020-01-01T00:00:00Z"\n    reason: The edit has no time that reads.\n')
+    concept("odd-time", "Odd time", made + "refuted:\n  - by: process:acme-checker\n    at: soon\n    reason: The time does not read.\n")
+    concept("retired", "Retired", made + 'refuted:\n  - by: human:grace\n    at: "2026-01-05T00:00:00Z"\n    reason: Retired since.\nstatus: deprecated\n')
+    concept("draft", "Draft", made + 'refuted:\n  - by: process:acme-checker\n    at: "2026-01-05T00:00:00Z"\n    reason: A draft.\nstatus: draft\nstale_after: 2026-02-01\n')
+    return root
+
+
+REFUTED_LABELS = [
+    "- Bare (x/bare.md) - nobody has checked this yet, automation refuted this",
+    "- Both (x/both.md) - confirmed by a person, 2026-01-02, a person refuted this on 2026-01-05",
+    "- Draft (x/draft.md) - nobody has checked this yet, automation refuted this on 2026-01-05, still a draft, past its review date (2026-02-01)",
+    "- Ended (x/ended.md) - nobody has checked this yet",
+    "- Flow (x/flow.md) - nobody has checked this yet, automation refuted this on 2026-01-04",
+    "- Instant (x/instant.md) - nobody has checked this yet, automation refuted this on 2026-01-01",
+    "- Nameless (x/nameless.md) - nobody has checked this yet, automation refuted this on 2026-01-08",
+    "- Nobody (x/nobody.md) - nobody has checked this yet, automation refuted this on 2026-01-05",
+    "- Odd time (x/odd-time.md) - nobody has checked this yet, automation refuted this",
+    "- People (x/people.md) - nobody has checked this yet, a person refuted this on 2026-01-06",
+    "- Retired (x/retired.md) - retired",
+    "- Revised (x/revised.md) - nobody has checked this yet",
+    "- Undated edit (x/undated-edit.md) - nobody has checked this yet, a person refuted this on 2020-01-01",
+]
+
+
+def awks(tmp_path):
+    """The awk on PATH, then mawk and BusyBox awk where each is installed."""
+    found = [("awk", None)]
+    mawk = mawk_path(tmp_path)
+    if mawk:
+        found.append(("mawk", mawk))
+    busybox = shutil.which("busybox")
+    if busybox:
+        link = tmp_path / "busyboxbin" / "awk"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(busybox)
+        found.append(("busybox awk", {"PATH": f"{link.parent}{os.pathsep}{os.environ['PATH']}"}))
+    return found
+
+
+def test_a_current_refuted_event_shows_after_the_rung_and_never_moves_it(tmp_path):
+    """LOKF: a refutation is active while it is not older than the last meaningful change, never changes the trust tier, and a consumer shows it beside the tier.
+
+    A person's event is named before automation's, with the day of the latest
+    in UTC. An event with no time that reads is current, and so is every event
+    when the time of the edit does not read. An edit, as `generated` or as
+    `revised`, ends one. An event counts whatever its `by` holds, as lokf
+    reads it, and is a person's only by a `human:` actor. A retired concept
+    carries no other label.
+    """
+    root = refuted_bundle(tmp_path / "host")
+    for name, env in awks(tmp_path):
+        out = report(root, "labels", env=env).out
+        assert out.splitlines() == REFUTED_LABELS, f"{name}: {out}"
+        health = report(root, "health", env=env).out
+        assert " · Past review date: 1 · Refuted: 10 · Edited since confirmed: 0 · Retired: 1" in health and health.startswith("Confirmed by a person: 1 of 13 "), f"{name}: {health}"
+
+
+def test_a_refuted_concept_is_in_the_first_group_of_the_queue_and_its_reason_is_not_printed(tmp_path):
+    """Section 8.2 of SPEC.md: a refuted concept waits in the first group, and its line starts with who refuted it. The reason is text that no program wrote, so no form prints it."""
+    root = refuted_bundle(tmp_path / "host")
+    write(root / ".lokf" / "knowledge" / "x" / "plain.md", '---\ntype: Service\ntitle: Plain\ngenerated:\n  by: process:ktl-librarian\n  at: "2026-06-01T00:00:00Z"\n---\n')
+    out = report(root).out
+    assert [line for line in out.splitlines() if re.match(r"[1-5]\. ", line)] == [
+        "1. Bare (Service) - automation refuted this - no source recorded",
+        "2. Both (Service) - a person refuted this on 2026-01-05 - no source recorded",
+        "3. Draft (Service) - automation refuted this on 2026-01-05; past its review date (2026-02-01) - no source recorded",
+        "4. Flow (Service) - automation refuted this on 2026-01-04 - no source recorded",
+        "5. Instant (Service) - automation refuted this on 2026-01-01 - no source recorded",
+    ], f"a concept nobody has checked, edited last, came before a refuted one: {out}"
+    assert has_line(out, "Worth ten minutes today: 5 of 13 waiting"), out
+    evidence = bash(REPORT, "evidence", cwd=root, stdout_only=True).out
+    for text in (out, evidence, report(root, "worklist").out):
+        assert "reason" not in text.lower() and "Grace." not in text, text
+
+
+def test_the_evidence_table_has_a_row_for_each_refuted_event_after_the_verified_rows(tmp_path):
+    root = refuted_bundle(tmp_path / "host")
+    for name, env in awks(tmp_path):
+        result = bash(REPORT, "evidence", cwd=root, stdout_only=True, env=env)
+        assert result.rc == 0, f"{name}: {result.out}"
+        rows = result.out.split("\n")
+        assert all(len(row.split("\t")) == 10 for row in rows if row), f"{name}: {rows}"
+        assert [row.split("\t")[5:] for row in rows if row.startswith("x/both.md\t")] == [
+            ["generated", "process:ktl-librarian", "2026-01-01T00:00:00Z", "", ""],
+            ["verified", "human:ada", "2026-01-02T00:00:00Z", "", "first"],
+            ["refuted", "human:grace", "2026-01-05T00:00:00Z", "", ""],
+            ["refuted", "process:acme-checker", "2026-01-07T00:00:00Z", "", ""],
+        ], f"{name}: {rows}"
+        assert [row.split("\t")[5:8] for row in rows if row.startswith("x/bare.md\t")] == [
+            ["generated", "process:ktl-librarian", "2026-01-01T00:00:00Z"], ["refuted", "process:acme-checker", ""]], f"{name}: {rows}"
+        assert [row.split("\t")[5:8] for row in rows if row.startswith("x/people.md\t")][1:] == [
+            ["refuted", "human:grace", "2026-01-06T00:00:00Z"], ["refuted", "human:ada", "2026-01-06T01:30:00Z"]], f"{name}: the rows go by the time each shows: {rows}"

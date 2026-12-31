@@ -18,7 +18,7 @@
 #   knowledge-report.sh coverage --why <path>..  which concept names each path, or a folder above it
 #   knowledge-report.sh sample [--seed <text>] [--independent <n>] [--automation <n>]
 #                                          the concepts a second person looks at, picked by a digest
-#   knowledge-report.sh evidence           every `generated` record and `verified` event, as a tab-separated table
+#   knowledge-report.sh evidence           every `generated` record, `verified` event and `refuted` event, as a tab-separated table
 #
 # Every form takes `--root <dir>` first: the repository root, by default the
 # nearest ancestor of the current directory holding .lokf/. A <path> is a
@@ -57,6 +57,18 @@
 #                                at 00:00 in UTC
 #   a reader disputed this       a reader's Disagreement that names the
 #                                concept waits in .lokf/feedback.md
+#   a person refuted this, or    a current `refuted` event, by a human: actor
+#     automation refuted this    or else by any other. A `refuted` event
+#                                counts whatever its `by` holds, as lokf reads
+#                                it. It is current unless its time reads and
+#                                is earlier than the last change, so one with
+#                                no time is current, and so is each one when
+#                                the time of a change does not read. The label
+#                                follows the rung and gives the day of the
+#                                latest such event. The rung stays, as LOKF
+#                                derives the tier from `verified` alone, and a
+#                                later confirmation does not end the
+#                                refutation: only a change does
 #   a source moved since         on a concept confirmed by a person, a source
 #                                of it, or its own body, moved after that
 #                                confirmation (`moved` says how). The line
@@ -174,14 +186,16 @@
 #
 # `evidence` prints the record behind every label as a table, for an
 # auditor's spreadsheet: a header row, then one row for a concept's
-# `generated` record and one for each `verified` event. A concept with
-# neither has one row, with no event. Tabs part the columns, which are path,
-# type, status, stale_after, resource, event, by, at, revision and check.
-# `check` is first, same-person or second-person for a `verified` event by a
-# person, by the rule in `finish`. Times are in UTC and a review date is its
-# day, a value the script cannot read is given as written, and nothing is
-# quoted. Rows are ordered by path, then `generated` before `verified`, then
-# `at`. It reads only frontmatter, so one bundle always gives the same bytes.
+# `generated` record, one for each `verified` event and one for each
+# `refuted` event. A concept with none of them has one row, with no event.
+# Tabs part the columns, which are path, type, status, stale_after, resource,
+# event, by, at, revision and check. `check` is first, same-person or
+# second-person for a `verified` event by a person, by the rule in `finish`.
+# Times are in UTC and a review date is its day, a value the script cannot
+# read is given as written, and nothing is quoted. The reason of a `refuted`
+# event is not printed. Rows are ordered by path, then `generated`,
+# `verified` and `refuted`, then `at`. It reads only frontmatter, so one
+# bundle always gives the same bytes.
 #
 # Bash 3.2, POSIX awk and git only, so it runs wherever the other sidecar
 # scripts do, and in a workflow job that installs nothing.
@@ -252,6 +266,7 @@ trap 'rm -rf "$tmp"' EXIT
 #      the revision that human event carries, a commit hash cut to seven characters and a digest to seven after `sha256:`
 #      the revision of the event the work list compares with, and that of the human event, whole
 #      the actor of the event the work list compares with, and its time
+#      who refuted the concept as it stands, `person` or `automation`, or nothing, and the latest time of such an event
 #   I  path  id  type  resource  one per concept: its `id`, its `type`, and its top `resource`, else its first source
 #   R  path  resource            one per `resource:` line, the concept's own and each source's
 #   X  path  resource            one per exclusion's `resource:` line, which no R line repeats
@@ -350,6 +365,7 @@ function emit(  n) {
     n = norm(at)
     if (kind == "generated") { gen_by = by; gen_at = n; gen_raw = at; gen_rev = rev; hasgen = 1; if (n == "") nochange = 1 }
     else if (kind == "revised") { if (n == "") nochange = 1; else if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev; rvd_by = by } }
+    else if (kind == "refuted") { rn++; rby[rn] = by; rat[rn] = n; rraw[rn] = at; rrev[rn] = rev }
     else { vn++; eby[vn] = by; eat[vn] = n; eraw[vn] = at; erev[vn] = rev
            if (isactor(by) && n > check_at) { check_at = n; check_raw = at; check_rev = rev; check_by = by }
            if (isperson(by) && n > human_at) { human_at = n; human_raw = at; human_rev = rev } }
@@ -444,10 +460,11 @@ function reset() {
   title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; typeraw = ""; topres = ""; firstres = ""
   fm = 0; body = 0; started = 0; skip = 0; top = ""; inv = 0; inev = 0; kind = ""; by = ""; at = ""; rev = ""
   gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""; rvd_by = ""
-  check_at = ""; check_raw = ""; check_rev = ""; check_by = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
+  check_at = ""; check_raw = ""; check_rev = ""; check_by = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""; rn = 0; ref = ""; ref_at = ""
   inflow = 0; flowbuf = ""; flowseq = 0; sidx = -1; kcol = 0; sres = ""; shas = 0; sid = 0; skey = 0
   rel = ""; rp = ""; rt = ""; inrels = 0; fence = 0; inq = 0; qn = 0
   split("", eby); split("", eat); split("", eraw); split("", erev); split("", ord); split("", shown); split("", hum); split("", chk)
+  split("", rby); split("", rat); split("", rraw); split("", rrev); split("", rord)
 }
 BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs relatedTo definedBy source measures memberOf holder isReplacedBy superseded_by", relnames, " "); split("id type title description resource sources exclusions distribution endpoint documentation license author publisher generated verified status base_iri context stale_after timestamp genre definition version", notlink, " "); for (j in notlink) NOTLINK[notlink[j]] = 1; for (j in relnames) RELF[relnames[j]] = 1; BOM = sprintf("%c%c%c", 239, 187, 191)
   # Many files at once: the list KR_LIST names, one path to a line, each
@@ -492,8 +509,8 @@ fm {
     if (r != "" && top == "exclusions" && $0 !~ /^resource:/) print "X\t" path "\t" r
     else if (r != "") { print "R\t" path "\t" r; if ($0 ~ /^resource:/) topres = r; else if (firstres == "") firstres = r }
   }
-  if ($0 ~ /^(verified|generated|revised):/) {
-    relend(); emit(); inv = 1; eform = ""; dcol = -1; ecol = -1; kind = $0; sub(/:.*/, "", kind); rest = $0; sub(/^(verified|generated|revised):[ \t]*/, "", rest)
+  if ($0 ~ /^(verified|generated|revised|refuted):/) {
+    relend(); emit(); inv = 1; eform = ""; dcol = -1; ecol = -1; kind = $0; sub(/:.*/, "", kind); rest = $0; sub(/^(verified|generated|revised|refuted):[ \t]*/, "", rest)
     # A `revised` that is a list, one plain value or a mapping with no time
     # of its own records a change whose time is not known, as lokf reads it,
     # so no event is current. lokf drops such a `generated` and reads on.
@@ -598,6 +615,18 @@ function finish() {
     if (gen_at == "" || eat[i] >= gen_at) cn++
   }
   if (nochange) { hn = 0; cn = 0 }
+  # A `refuted` event counts whatever its `by` holds, as lokf reads it: a
+  # refutation is not dropped for an actor that does not read. LOKF keeps one
+  # active while it is not older than the last change, so it is current
+  # unless its time reads and is earlier than that change. One with no time
+  # is current, and each one is when the time of a change does not read: a
+  # refutation is not ended by a time that nobody can read. One by a person
+  # comes before any other, and the time kept is the latest of its kind.
+  for (i = 1; i <= rn; i++) if (nochange || gen_at == "" || rat[i] == "" || rat[i] >= gen_at) {
+    k = (isperson(rby[i]) ? "person" : "automation")
+    if (ref == "" || (k == "person" && ref != k)) { ref = k; ref_at = rat[i] }
+    else if (k == ref && rat[i] > ref_at) ref_at = rat[i]
+  }
   # A review date is an instant in UTC, as OKF 0.3 (5.5) and lokf read it,
   # and a concept is stale from that instant on. A date with no time is that
   # day at 00:00, and stays a day here. A value that does not read as
@@ -614,7 +643,7 @@ function finish() {
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
-  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full, (gen_at > check_at ? last_by : check_by), (gen_at > check_at ? gen_at : check_at)
+  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full, (gen_at > check_at ? last_by : check_by), (gen_at > check_at ? gen_at : check_at), ref, ref_at
   printf "I\t%s\t%s\t%s\t%s\n", path, cid, ctype, (topres != "" ? topres : firstres)
   for (i = 1; i <= vn; i++) if (isperson(eby[i]) && eraw[i] != "") print "H\t" path "\t" eraw[i]
   if (!rows) return
@@ -622,7 +651,8 @@ function finish() {
   # be read go in the order of that time, then of the file. The earliest is
   # `first`, and each later one is `same-person` when its id is that of the
   # first, else `second-person`. The `verified` rows come out in the order of
-  # the time each one shows.
+  # the time each one shows, and the `refuted` rows after them in the same
+  # order, with no check.
   for (i = 1; i <= vn; i++) { ord[i] = i; shown[i] = (eat[i] != "" ? eat[i] : eraw[i]) ""; if (isperson(eby[i]) && eat[i] != "") hum[++hm] = i }
   for (i = 2; i <= hm; i++) { k = hum[i]; j = i - 1; while (j > 0 && eat[hum[j]] > eat[k]) { hum[j + 1] = hum[j]; j-- } hum[j + 1] = k }
   for (i = 1; i <= hm; i++) chk[hum[i]] = (i == 1 ? "first" : (eby[hum[i]] == eby[hum[1]] ? "same-person" : "second-person"))
@@ -630,7 +660,10 @@ function finish() {
   head = "V\t" cell(path) "\t" cell(ctype) "\t" cell(status) "\t" cell(st != "" ? rfc3339(st) : stale) "\t" cell(topres != "" ? topres : firstres) "\t"
   if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? rfc3339(made_at) : made_raw) "\t" cell(made_rev) "\t"
   for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(eat[k] != "" ? rfc3339(eat[k]) : eraw[k]) "\t" cell(erev[k]) "\t" chk[k] }
-  if (!hasgen && vn == 0) print head "\t\t\t\t"
+  for (i = 1; i <= rn; i++) { rord[i] = i; shown[i] = (rat[i] != "" ? rat[i] : rraw[i]) "" }
+  for (i = 2; i <= rn; i++) { k = rord[i]; j = i - 1; while (j > 0 && shown[rord[j]] > shown[k]) { rord[j + 1] = rord[j]; j-- } rord[j + 1] = k }
+  for (i = 1; i <= rn; i++) { k = rord[i]; print head "refuted\t" cell(rby[k]) "\t" cell(rat[k] != "" ? rfc3339(rat[k]) : rraw[k]) "\t" cell(rrev[k]) "\t" }
+  if (!hasgen && vn == 0 && rn == 0) print head "\t\t\t\t"
 }'
 
 # Whether a link to a Markdown file ends at a file inside the bundle, under
@@ -1556,6 +1589,13 @@ function movedsince(n, first,  s) {
   if (first == "" || !nameable(first)) return s
   return s " (" first (n > 1 ? " and " (n - 1) " more" : "") ")"
 }
+# The refutation that stands on a concept, in the words of its label, or
+# nothing: who refuted the text as it stands, and the day of the latest such
+# event when its time reads. It does not move the rung.
+function refuted() {
+  if ($20 == "") return ""
+  return ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " day($21) : "")
+}
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.
@@ -1568,6 +1608,7 @@ function label(  s, r, o) {
   else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
   else s = unchecked()
+  if ((o = refuted()) != "") s = s ", " o
   if ($4 == "draft") s = s ", " ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft")
   else if ((o = otherstatus()) != "") s = s ", " o
   if (due()) s = s ", past its review date (" review() ")"
@@ -1581,8 +1622,9 @@ health() {  # [<the count of concepts not tied to a signed commit>]
   r == "retired" { retired++; next }
   { if (r == "edited") was++; else if (r == "person") confirmed++; else if (r == "automation") auto++; else none++
     if ($4 == "draft") { if ($9 > 0) reop++; else drafts++ }
-    if (due()) past++ }
-  END { printf "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Edited since confirmed: %d · Retired: %d%s\n", confirmed, n, auto, none, drafts, reop, past, was, retired, (unsigned != "" ? " · Not tied to a signed commit: " unsigned : "") }'
+    if (due()) past++
+    if ($20 != "") refd++ }
+  END { printf "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Refuted: %d · Edited since confirmed: %d · Retired: %d%s\n", confirmed, n, auto, none, drafts, reop, past, refd, was, retired, (unsigned != "" ? " · Not tied to a signed commit: " unsigned : "") }'
 }
 
 # What `labels` needs of `moved`: the `M l` line of each concept that stands
@@ -1960,7 +2002,7 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
     m = 0
     for (i = 1; i <= nc; i++) {
       p = order[i]; if (!(p in live)) continue; $0 = row[p]
-      why = ""; g = 0
+      why = refuted(); g = 0
       if (due()) why = also(why, "past its review date (" review() ")")
       if (edited()) why = also(why, "edited since a person last confirmed it")
       else if (p in cmoved) why = also(why, "confirmed by a person, and a source moved since")

@@ -36,7 +36,7 @@ $ bash .lokf/scripts/knowledge-preflight.sh | tail -1
 Preflight: 0 missing, 1 warning(s).
 
 $ bash .lokf/scripts/knowledge-report.sh health
-Confirmed by a person: 0 of 2 · Checked by automation only: 0 · Nobody has checked: 2 · Drafts: 0 · Reopened: 0 · Past review date: 0 · Edited since confirmed: 0 · Retired: 0
+Confirmed by a person: 0 of 2 · Checked by automation only: 0 · Nobody has checked: 2 · Drafts: 0 · Reopened: 0 · Past review date: 0 · Refuted: 0 · Edited since confirmed: 0 · Retired: 0
 ```
 
 *The two concepts are the sidecar's dummies. The one warning left is commit signing, which matters only once a person confirms a concept.*
@@ -81,7 +81,7 @@ The **curator** skill's report starts from `knowledge-report.sh`:
 
 ```text
 Knowledge bundle report - 2026-11-12 (computed by knowledge-report.sh; nothing here is stored)
-Confirmed by a person: 0 of 6 · Checked by automation only: 0 · Nobody has checked: 6 · Drafts: 6 · Reopened: 0 · Past review date: 0 · Edited since confirmed: 0 · Retired: 0
+Confirmed by a person: 0 of 6 · Checked by automation only: 0 · Nobody has checked: 6 · Drafts: 6 · Reopened: 0 · Past review date: 0 · Refuted: 0 · Edited since confirmed: 0 · Retired: 0
 
 Worth ten minutes today: 5 of 6 waiting
 1. Club Library command-line tool (Service) - still a draft, with an open question; 1 other concept relies on this - src/lend.py

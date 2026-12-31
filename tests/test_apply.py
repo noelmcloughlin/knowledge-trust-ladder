@@ -2720,3 +2720,20 @@ def test_an_empty_pen_limit_is_the_default_and_says_nothing(applied):
     write(patch_file(applied), lines("ops:", create_with_body("over", "a" * (BODY_LIMIT - 1))))
     done = bash(APPLY, "--root", applied, patch_file(applied), env={"KNOWLEDGE_CONCEPT_BYTES": ""})
     assert done and has_line(done.out, long_body("playbooks/over.md", BODY_LIMIT + 1)) and BAD_BODY_LIMIT not in done.out, done.out
+
+
+REFUTED_BY_GRACE = lines("refuted:", "  - by: human:grace", '    at: "2026-03-01T00:00:00Z"', "    reason: The old text is wrong.")
+
+
+def test_the_pen_keeps_a_person_s_refutation_and_its_edit_ends_it(ka):
+    """A person's `refuted` event is a person's record, so the pen writes around it and does not remove it. The pen's edit moves `generated.at`, which ends the refutation, and the event stays in the file."""
+    path = kb_of(ka) / "playbooks" / "draft.md"
+    write(path, read(path).replace("status: draft\n", REFUTED_BY_GRACE + "status: draft\n"))
+    label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/draft.md", cwd=ka).out
+    assert "a person refuted this on 2026-03-01" in label, label
+    refuses(ka, lines("ops:", "  - {op: delete, path: playbooks/draft.md, log: gone}"), "a delete of a concept a person refuted", "this patch would remove a person's refuted event (human:grace")
+    refuses(ka, lines("ops:", "  - {op: patch, path: playbooks/draft.md, unset: [refuted], log: x}"), "an unset of refuted", "unset may not touch refuted")
+    applies(ka, DRAFT_EDIT)
+    assert REFUTED_BY_GRACE in read(path) and "The new text." in read(path), read(path)
+    label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/draft.md", cwd=ka).out
+    assert "refuted" not in label and "nobody has checked this yet" in label, label

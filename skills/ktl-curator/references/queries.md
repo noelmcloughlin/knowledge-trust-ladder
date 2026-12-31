@@ -9,19 +9,22 @@ Two commands run a query, each from `.lokf/` and each with the LOKF prefixes pre
 
 > Written from the LOKF schema's declared slot URIs (`verified` ->
 > `lokf:verified`, its `by`/`at` -> `prov:wasAssociatedWith` /
-> `prov:endedAtTime`; `generated` -> `prov:wasGeneratedBy`; `status` ->
+> `prov:endedAtTime`; `refuted` -> `lokf:refuted`, with the same `by`/`at`;
+> `generated` -> `prov:wasGeneratedBy`; `status` ->
 > `schema:creativeWorkStatus`; `stale_after` -> `schema:expires`; `title` ->
 > `schema:name`). Check them against your own `just lokf-convert` output
 > once.
 
 Only a current event sets the rung: one not earlier than the last edit, the later of `generated` and `revised`. A time counts only when it reads as OKF section 5 writes one, a date or a date and time with an offset, so each query casts it to `xsd:dateTime`, which fails for a day the calendar lacks. When the time of an edit does not read, no event is current.
 
+A `refuted` event does not set the rung, and counts whatever its actor. It is current unless its time reads and is earlier than the last edit, so one with no time is current, and each one is current when the time of an edit does not read.
+
 ## The rung of each concept
 
-One query gives every concept's rung and draft state, by the rules of the report, with the times they rest on. Where a `status` is none of `draft`, `stable` and `deprecated`, the `?draft` column names it as the label does, as *status archived* for a value of one word. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
+One query gives every concept's rung, refutation and draft state, by the rules of the report, with the times they rest on. The `?refuted` column reads *a person refuted this* or *automation refuted this* for a concept that is not retired and holds a current `refuted` event, and `?lastRefuted` gives the latest time of such an event. Where a `status` is none of `draft`, `stable` and `deprecated`, the `?draft` column names it as the label does, as *status archived* for a value of one word. Uncomment a `FILTER` line at its end to list one rung, such as *nobody has checked this yet*, the refuted concepts, or the reopened drafts. The report counts a concept *edited since automation last checked it* under *nobody has checked this yet*.
 
 ```sparql
-SELECT ?c ?title ?rung ?draft ?lastConfirmed ?lastChecked ?edited
+SELECT ?c ?title ?rung ?refuted ?draft ?lastConfirmed ?lastChecked ?lastRefuted ?edited
 WHERE {
   ?c schema:name ?title . FILTER(isIRI(?c))
   OPTIONAL { ?c schema:creativeWorkStatus ?status }
@@ -50,6 +53,26 @@ WHERE {
                           IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
                              xsd:dateTime(?s), ?none)) AS ?t) }
              GROUP BY ?c }
+  OPTIONAL { SELECT ?c (MAX(?mine) AS ?refuter) (MAX(?tp) AS ?byPerson) (MAX(?ta) AS ?byAutomation)
+             WHERE { ?c lokf:refuted ?r . OPTIONAL { ?r prov:wasAssociatedWith ?by } OPTIONAL { ?r prov:endedAtTime ?at }
+                     BIND(UCASE(STR(?at)) AS ?s)
+                     BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
+                          IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                             xsd:dateTime(?s), ?none)) AS ?t)
+                     OPTIONAL { SELECT ?c (MAX(?t) AS ?last) (MAX(?bad) AS ?undated)
+                                WHERE { { ?c prov:wasGeneratedBy ?e } UNION { ?c lokf:revised ?e }
+                                        OPTIONAL { ?e prov:endedAtTime ?at }
+                                        BIND(UCASE(STR(?at)) AS ?s)
+                                        BIND(IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), xsd:dateTime(CONCAT(?s, "T00:00:00Z")),
+                                             IF(REGEX(?s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]([.][0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"),
+                                                xsd:dateTime(?s), ?none)) AS ?t)
+                                        BIND(IF(BOUND(?t), 0, 1) AS ?bad) }
+                                GROUP BY ?c }
+                     FILTER(!BOUND(?t) || !BOUND(?last) || COALESCE(?undated = 1, false) || ?t >= ?last)
+                     BIND(COALESCE(IF(REGEX(STR(?by), "^human:\\S+$"), 1, 0), 0) AS ?mine)
+                     BIND(COALESCE(IF(?mine = 1, ?t, ?none), "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?tp)
+                     BIND(COALESCE(IF(?mine = 0, ?t, ?none), "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?ta) }
+             GROUP BY ?c }
   BIND(COALESCE(?untimed = 1, false) AS ?unknown)
   BIND(BOUND(?lastConfirmed) && !?unknown AS ?person)
   BIND(IF(COALESCE(STR(?status), "") = "deprecated", "retired",
@@ -58,10 +81,14 @@ WHERE {
        IF(!?unknown && BOUND(?lastChecked) && COALESCE(!BOUND(?edited) || ?lastChecked >= ?edited, false), "checked by automation only",
        IF(!?unknown && BOUND(?lastChecked), "edited since automation last checked it",
           "nobody has checked this yet"))))) AS ?rung)
+  BIND(IF(!BOUND(?refuter) || ?rung = "retired", "", IF(?refuter = 1, "a person refuted this", "automation refuted this")) AS ?refuted)
+  BIND(IF(?refuter = 1, ?byPerson, ?byAutomation) AS ?refutedLast)
+  BIND(IF(?refuted != "" && ?refutedLast > "0001-01-01T00:00:00Z"^^xsd:dateTime, ?refutedLast, ?none) AS ?lastRefuted)
   BIND(IF(COALESCE(STR(?status), "") = "draft", IF(?person, "reopened", "still a draft"),
        IF(COALESCE(STR(?status), "stable") IN ("stable", "deprecated", ""), "",
           CONCAT("status ", IF(STRLEN(STR(?status)) <= 40 && !REGEX(STR(?status), "[^A-Za-z0-9._-]"), STR(?status), "that does not read")))) AS ?draft)
   # FILTER(?rung = "nobody has checked this yet" || ?rung = "edited since automation last checked it")
+  # FILTER(?refuted != "")
   # FILTER(?draft = "reopened")
 }
 ORDER BY ?rung ?title
@@ -69,7 +96,7 @@ ORDER BY ?rung ?title
 
 A reopened draft is one a person has confirmed. The open questions themselves are body text, not frontmatter, so the graph does not hold them; `knowledge-report.sh questions` lists each with its day and asker.
 
-A program that needs each concept's label as data reads the `?rung` and `?draft` columns of this query's table. `knowledge-report.sh labels` prints the same labels as one line of prose for each concept.
+A program that needs each concept's label as data reads the `?rung`, `?refuted` and `?draft` columns of this query's table. `knowledge-report.sh labels` prints the same labels as one line of prose for each concept.
 
 ## Past its review date
 

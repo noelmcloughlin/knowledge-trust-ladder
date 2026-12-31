@@ -57,7 +57,7 @@ INDEX_BULLET = re.compile(r"^\* \[([^\]]*)\]\(([^)]+)\) - (.*)$")
 # and exclusion's, and cut a comment beside it.
 GATE_FIELDS = {"id", "by", "at", "revision", "resource"}
 # The keys those gates and knowledge-report.sh find an event under.
-EVENT_KEYS = {"verified", "generated", "revised"}
+EVENT_KEYS = {"verified", "generated", "revised", "refuted"}
 # The fields of a label that knowledge-report.sh reads from one line at the
 # top of the block: a retirement or a draft, the review date, and whether the
 # file is a concept at all.
@@ -81,10 +81,12 @@ UNSEEN_BREAK = re.compile("[\x85\u2028\u2029]")
 UTC_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 # What a person's confirmation does not cover, for rule 13. In the
 # frontmatter these are the trust, lifecycle and usage fields, which record
-# who checked what and when rather than what the concept claims. In the body
+# who checked what and when rather than what the concept claims. A `refuted`
+# event is one of them: recording one on a confirmed concept does not count
+# as an edit, so the confirmation stays and the label shows both. In the body
 # they are the open questions and the block KTL Registrar derives from the
 # frontmatter.
-NOT_CLAIMS = {"generated", "verified", "status", "stale_after", "timestamp", "usage_window"}
+NOT_CLAIMS = {"generated", "verified", "refuted", "status", "stale_after", "timestamp", "usage_window"}
 RELATED_START, RELATED_END = "<!-- lokf:related -->", "<!-- /lokf:related -->"
 # A base commit as `--since` may name it: no leading dash, so git never reads
 # it as an option.

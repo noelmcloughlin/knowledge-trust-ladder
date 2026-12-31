@@ -10,7 +10,7 @@ The agent ran `knowledge-preflight.sh` and `knowledge-report.sh`, worked out the
 
 ```text
 Knowledge bundle - Knowledge Trust Ladder - 2026-11-12
-Confirmed by a person: 4 of 65 · Checked by automation only: 42 · Nobody has checked: 2 · Drafts: 43 · Reopened: 14 · Past review date: 0 · Edited since confirmed: 17 · Retired: 0 · Not tied to a signed commit: 8
+Confirmed by a person: 4 of 65 · Checked by automation only: 42 · Nobody has checked: 2 · Drafts: 43 · Reopened: 14 · Past review date: 0 · Refuted: 0 · Edited since confirmed: 17 · Retired: 0 · Not tied to a signed commit: 8
 
 Worth ten minutes today
 1. Knowledge bundle (GlossaryTerm) - edited since a person last confirmed it; 27 other concepts rely on this - skills/ktl-sidecar/templates/README.md

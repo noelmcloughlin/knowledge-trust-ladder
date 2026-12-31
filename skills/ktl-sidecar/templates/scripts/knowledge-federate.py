@@ -1878,6 +1878,11 @@ QUERIES = {
 # knowledge-report.sh shows them. One row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
+#
+# A refuted event counts whatever its actor, as lokf reads it. It is current
+# unless its time reads and is earlier than the last change, and each one is
+# current when the time of a change does not read. The label names it after the
+# rung, a person's before any other, with the day of the latest.
 PREFIX lokf: <https://w3id.org/lokf/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX schema: <http://schema.org/>
@@ -1897,6 +1902,19 @@ SELECT ?g ?c ?title ?label WHERE {
     GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . FILTER(REGEX(STR(?vby), "^([^\\\\s:/]+:\\\\S+|[^\\\\s/]+/[^\\\\s/]+)$")) }
     TIME_OF_AT
   } GROUP BY ?g ?c }
+  OPTIONAL { SELECT ?g ?c (MAX(?mine) AS ?refuter) (MAX(?tp) AS ?refutedByPerson) (MAX(?ta) AS ?refutedByAutomation) WHERE {
+    GRAPH ?g { ?c lokf:refuted ?r . OPTIONAL { ?r prov:wasAssociatedWith ?rby . } OPTIONAL { ?r prov:endedAtTime ?at . } }
+    TIME_OF_AT
+    OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?last) (MAX(?bad) AS ?undated) WHERE {
+      GRAPH ?g { { ?c prov:wasGeneratedBy ?e . } UNION { ?c lokf:revised ?e . } OPTIONAL { ?e prov:endedAtTime ?at . } }
+      TIME_OF_AT
+      BIND(IF(BOUND(?t), 0, 1) AS ?bad)
+    } GROUP BY ?g ?c }
+    FILTER(!BOUND(?t) || !BOUND(?last) || COALESCE(?undated = 1, false) || ?t >= ?last)
+    BIND(COALESCE(IF(REGEX(STR(?rby), "^human:\\\\S+$"), 1, 0), 0) AS ?mine)
+    BIND(COALESCE(IF(?mine = 1, ?t, ?none), "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?tp)
+    BIND(COALESCE(IF(?mine = 0, ?t, ?none), "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?ta)
+  } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MIN(?due) AS ?at) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
   TIME_OF_AT
   BIND(BOUND(?t) AS ?dated)
@@ -1911,6 +1929,8 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(BOUND(?confirmed) && !?unknown AS ?person)
   BIND(COALESCE(?person && BOUND(?edited) && ?edited > ?confirmed, false) AS ?changed)
   BIND(COALESCE(!?unknown && BOUND(?checkedAt) && (!BOUND(?edited) || ?checkedAt >= ?edited), false) AS ?checked)
+  BIND(IF(?refuter = 1, ?refutedByPerson, ?refutedByAutomation) AS ?refutedLast)
+  BIND(IF(?refutedLast > "0001-01-01T00:00:00Z"^^xsd:dateTime, ?refutedLast, ?none) AS ?refutedAt)
   BIND(COALESCE(?status, "") AS ?state)
   BIND(IF(STRLEN(?state) <= 40 && !REGEX(?state, "[^A-Za-z0-9._-]"), ?state, "that does not read") AS ?named)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
@@ -1923,6 +1943,7 @@ SELECT ?g ?c ?title ?label WHERE {
                          CONCAT("edited since automation last checked it (checked ", ?checkedText, ", edited ", ?editedAt, ")"),
                          CONCAT("edited since automation last checked it (checked ", SUBSTR(?checkedText, 1, 10), ", edited ", SUBSTR(?editedAt, 1, 10), ")")),
          "nobody has checked this yet")))),
+         IF(BOUND(?refuter), CONCAT(IF(?refuter = 1, ", a person refuted this", ", automation refuted this"), COALESCE(CONCAT(" on ", SUBSTR(STR(?refutedAt), 1, 10)), "")), ""),
          IF(?state = "draft", IF(?person, ", reopened", ", still a draft"),
          IF(?state = "" || ?state = "stable", "", CONCAT(", status ", ?named))),
          IF(BOUND(?at) && (!?dated || ?due), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)

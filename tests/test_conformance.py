@@ -29,6 +29,7 @@ PHRASES = [
     ("checked by automation only", "automation-only"),
     ("nobody has checked this yet", "unchecked"),
     ("edited since automation last checked it", "unchecked"),
+    ("refuted this", "refuted"),
     ("still a draft", "draft"),
     ("reopened ", "reopened"),
     (", status ", "other-status"),
@@ -45,6 +46,7 @@ HEALTH = {
     "drafts": r"Drafts: (\d+)",
     "reopened": r"Reopened: (\d+)",
     "past_review": r"Past review date: (\d+)",
+    "refuted": r"Refuted: (\d+)",
     "edited_since": r"Edited since confirmed: (\d+)",
     "retired": r"Retired: (\d+)",
 }
@@ -100,6 +102,18 @@ def test_each_concept_carries_its_labels_and_no_other(whole, expected):
     assert found == expected["labels"]
 
 
+REFUTED = re.compile(r"(?:a person|automation) refuted this(?: on \d{4}-\d{2}-\d{2})?")
+
+
+def test_a_refutation_shows_after_the_rung_with_who_refuted_and_the_day(whole, expected):
+    """A current `refuted` event shows on a concept that is not retired: a person's before automation's, with the day of the latest, and no day for an event with no time. An event counts whatever its `by` holds. An edit ends one, and a later confirmation does not."""
+    found = {path: REFUTED.search(text).group(0) for path, (_, text) in concepts(whole).items() if REFUTED.search(text)}
+    assert found == expected["refuted"]
+    labels = {path: text for path, (_, text) in concepts(whole).items()}
+    assert labels["services/refuted-by-person.md"] == "confirmed by a person, 2026-01-06, a person refuted this on 2026-01-20"
+    assert labels["services/refuted-then-confirmed.md"] == "confirmed by a person, 2026-01-06, automation refuted this on 2026-01-04"
+
+
 def test_a_markdown_file_with_no_type_is_no_concept(whole, expected):
     assert section(whole, "Markdown files with no type, which are not concepts") == expected["not_concepts"]
 
@@ -130,9 +144,10 @@ def test_the_lists_beside_the_labels(whole, expected):
     assert questions == expected["open_questions"]
 
 
-def test_the_queue_is_in_the_order_section_8_2_gives(whole, expected):
-    by_title = {title: path for path, (title, _) in concepts(whole).items()}
-    lines = whole.splitlines()
+def queue_of(report):
+    """The paths of the concepts under *Worth ten minutes today*, in the order the report lists them."""
+    by_title = {title: path for path, (title, _) in concepts(report).items()}
+    lines = report.splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith("Worth ten minutes today"))
     queue = []
     for line in lines[start + 1:]:
@@ -140,7 +155,24 @@ def test_the_queue_is_in_the_order_section_8_2_gives(whole, expected):
         if not match:
             break
         queue.append(by_title[match.group(1)])
-    assert queue == expected["queue"]
+    return queue
+
+
+def test_the_queue_is_in_the_order_section_8_2_gives(whole, expected):
+    assert queue_of(whole) == expected["queue"]
+
+
+def test_the_queue_of_the_bundle_without_its_refuted_concepts(tmp_path, expected):
+    """A refuted concept is in the first group, and the fixture's fill the five places. Without them the queue reaches the later groups."""
+    root = tmp_path / "reader"
+    shutil.copytree(READER / ".lokf", root / ".lokf")
+    gone = sorted((root / ".lokf" / "knowledge").rglob("refuted-*.md"))
+    assert len(gone) == 7
+    for path in gone:
+        path.unlink()
+    result = bash(REPORT, cwd=root)
+    assert result.rc == 0, result.out
+    assert queue_of(result.out) == expected["queue_without_refuted"]
 
 
 def test_every_file_of_the_bundle_is_expected(expected):
@@ -179,6 +211,69 @@ def test_labels_rq_gives_each_concept_the_labels_the_report_gives(tmp_path, expe
     assert r.rc == 0, r.out
     found = {path: [key for phrase, key in PHRASES if phrase in text + " "] for path, text in json.loads(r.out).items()}
     assert found == {path: [k for k in keys if k != "disputed"] for path, keys in expected["labels"].items() if path not in expected["not_concepts"]}
+    assert {path: REFUTED.search(text).group(0) for path, text in json.loads(r.out).items() if REFUTED.search(text)} == expected["refuted"]
+    # lokf's own flag, in the graph it exports, marks the same concepts, and a retired one too.
+    nodes = [node["data"] for node in json.loads((tmp_path / "out" / "graph.json").read_text())["nodes"]]
+    flagged = sorted(node["concept_id"] + ".md" for node in nodes if node.get("refuted") and node.get("status") != "deprecated")
+    assert flagged == sorted(expected["refuted"])
+    assert [node["concept_id"] for node in nodes if node.get("refuted") and node.get("status") == "deprecated"] == ["services/refuted-retired"]
+
+
+# The query of a page, run over the bundle by `lokf query`: each row as the
+# plain text of its cells, with a time cut to its day.
+ROWS_OF = """
+import json, pathlib, re, subprocess, sys
+page, start, knowledge = sys.argv[1:4]
+query = re.search(start + r".*?\\n(SELECT .*?)\\n(?:```|\\n###)", pathlib.Path(page).read_text(encoding="utf-8"), re.S).group(1)
+for old, new in zip(sys.argv[4::2], sys.argv[5::2]):
+    assert old in query, old
+    query = query.replace(old, new)
+out = subprocess.run(["lokf", "query", knowledge, query, "--format", "tsv"], check=True, capture_output=True, text=True).stdout
+def cell(text):
+    text = re.sub(r"\\^\\^<[^>]*>$", "", text)
+    text = text[1:-1] if text[:1] in '"<' else text
+    return text[:10] if re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T", text) else text
+head, *rows = [line.split("\\t") for line in out.splitlines()]
+print(json.dumps([dict(zip([h.lstrip("?") for h in head], [cell(c) for c in row])) for row in rows]))
+"""
+
+
+def rows_of(tmp_path, page, start, *swaps):
+    root = tmp_path / "reader"
+    shutil.copytree(READER / ".lokf", root / ".lokf")
+    r = run(["uv", "run", "--project", REPO / ".lokf", "python", "-I", "-c", ROWS_OF, page, start, root / ".lokf" / "knowledge", *swaps], cwd=tmp_path, stdout_only=True)
+    assert r.rc == 0, r.out
+    return json.loads(r.out)
+
+
+def test_the_curators_rung_query_names_each_refutation_the_report_names(tmp_path, expected):
+    """The `?refuted` and `?lastRefuted` columns of the curator's rung query say what the label says, and the query's own filter lists the refuted concepts alone."""
+    base = "https://example.test/knowledge/"
+    page = REPO / "skills" / "ktl-curator" / "references" / "queries.md"
+    said = {}
+    for row in rows_of(tmp_path / "all", page, "## The rung of each concept"):
+        if row["refuted"]:
+            said[row["c"][len(base):] + ".md"] = row["refuted"] + (" on " + row["lastRefuted"] if row["lastRefuted"] else "")
+        else:
+            assert not row["lastRefuted"], row
+    assert said == expected["refuted"]
+    listed = rows_of(tmp_path / "some", page, "## The rung of each concept", '  # FILTER(?refuted != "")', '  FILTER(?refuted != "")')
+    assert sorted(row["c"][len(base):] + ".md" for row in listed) == sorted(expected["refuted"])
+
+
+@pytest.mark.parametrize("page", [REPO / "skills" / "ktl-sidecar" / "templates" / "queries.http", REPO / ".lokf" / "queries.http"], ids=["the template", "this repository"])
+def test_the_refuted_query_lists_each_event_that_stands_with_its_reason(tmp_path, page):
+    """Query 5 of queries.http gives one row for each current `refuted` event of a concept that is not retired, an event with no time and one by no actor among them, and leaves out one that an edit ended."""
+    rows = rows_of(tmp_path, page, "### 5[.] Refuted as it stands")
+    assert [(row["title"], row["by"], row["at"]) for row in rows] == [
+        ("Coupon Service", "process:acme-checker", ""),
+        ("Invoice Worker", "process:acme-checker", "2026-01-09"),
+        ("Label Printer", "grace", "2026-01-09"),
+        ("Pricing Service", "process:acme-checker", "2026-01-04"),
+        ("Returns Service", "human:grace", "2026-01-20"),
+        ("Returns Service", "process:acme-checker", "2026-01-22"),
+    ]
+    assert rows[4]["reason"] == "The source gives a return 30 days, and this concept says 14."
 
 
 # The curator's SKOS query, run over the bundle by `lokf query`: the path of

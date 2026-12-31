@@ -1222,12 +1222,15 @@ EVENT_SHAPES = [
     ("a revised that is a time", f'{STAMP}revised: "2026-09-05T00:00:00Z"\n', "a plain value where revised should hold an event at line 8"),
     ("a revised that is a list", f'{STAMP}revised:\n  - by: process:ktl-librarian\n    at: "2026-09-05T00:00:00Z"\n', "a list where revised should be one mapping at line 9"),
     ("a generated that is a list", '{STAMP}generated:\n  - by: process:ktl-librarian\n    at: "2026-09-05T00:00:00Z"\n'.replace("{STAMP}", ""), "a list where generated should be one mapping at line 6"),
+    ("a reason that runs over two lines", f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: "It is\n      wrong."\n', "a value spanning lines inside refuted at line 11"),
+    ("a reason in a literal block", f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: |\n      It is wrong.\n', "a value spanning lines inside refuted at line 11"),
+    ("a refuted that is one text", f'{STAMP}refuted: "wrong"\n', "a plain value where refuted should hold an event at line 8"),
 ]
 
 
 @pytest.mark.parametrize(("what", "spelling", "finding"), EVENT_SHAPES, ids=[w for w, _, _ in EVENT_SHAPES])
 def test_rule_10_refuses_an_event_a_line_reader_and_a_parser_read_apart(tmp_path, what, spelling, finding):
-    """The report script reads each line under `verified`, `generated` and `revised` as a key or an item of an event. A parser reads a line inside a quoted value as text, and `by:human:ada` as one word, so each shape here gave a concept a better label than lokf reads."""
+    """The report script reads each line under `verified`, `generated`, `revised` and `refuted` as a key or an item of an event. A parser reads a line inside a quoted value as text, and `by:human:ada` as one word, so each shape here gave a concept a better label than lokf reads."""
     k = bundle_of(tmp_path, {"a.md": f"{OPENING}{spelling}---\n"})
     result = bash(CONVENTIONS, k)
     assert result.rc == 1 and finding in result.out, result.out
@@ -1239,6 +1242,9 @@ def test_rule_10_passes_an_event_with_an_empty_value_or_a_key_of_its_own(tmp_pat
         f"{STAMP}verified: null\nrevised: ~\n",
         f'{STAMP}verified:\n  - by: process:ktl-librarian\n    at: "2026-09-02T00:00:00Z"\n    x-acme-run: r-17\n    x-acme-cost:\n      tokens: 1200\n',
         f'{STAMP}revised:\n  by: process:ktl-librarian\n  at: "2026-09-02T00:00:00Z"\n',
+        f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: The source says otherwise.\n',
+        f"{STAMP}refuted:\n  by: process:acme-checker\n  reason: A single mapping, with no time.\n",
+        f'{STAMP}refuted: [{{ by: process:acme-checker, at: "2026-09-03T00:00:00Z", reason: wrong }}]\n',
     )
     for n, spelling in enumerate(values):
         k = bundle_of(tmp_path / str(n), {"a.md": f"{OPENING}{spelling}---\n"})
@@ -1416,6 +1422,20 @@ def test_rule_13_still_passes_the_text_the_person_saw(confirmed_repo):
     git("commit", "-q", "-m", "another concept", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
     result = bash(CONVENTIONS, k, "--since", base)
     assert result, result.out
+
+
+def test_rule_13_does_not_read_a_refutation_as_an_edit(confirmed_repo):
+    """A `refuted` event records a finding about the concept and is no claim of it. Recording one leaves the confirmation in place, and the label shows both."""
+    k, git, base = confirmed_repo
+    refuted = 'refuted:\n  - by: process:acme-checker\n    at: "2026-09-18T00:00:00Z"\n    reason: The source moved.\n'
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=refuted))
+    git("commit", "-q", "-am", "a refutation", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result, f"a refutation ended a confirmation: {result.out}"
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What nobody read.", more=refuted))
+    git("commit", "-q", "-am", "an edit beside it", env={"GIT_COMMITTER_DATE": "2026-09-19T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result.rc == 1 and "a.md: changed since human:ada confirmed it" in result.out, result.out
 
 
 def test_rule_13_leaves_out_the_usage_signals_and_keeps_the_date_of_a_source(tmp_path):
