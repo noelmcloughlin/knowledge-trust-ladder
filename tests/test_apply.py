@@ -2723,6 +2723,7 @@ def test_an_empty_pen_limit_is_the_default_and_says_nothing(applied):
 
 
 REFUTED_BY_GRACE = lines("refuted:", "  - by: human:grace", '    at: "2026-03-01T00:00:00Z"', "    reason: The old text is wrong.")
+ENDED_BY_GRACE = "playbooks/draft.md: a person refuted this on 2026-03-01, and this patch ends that refutation; check that the edit answers its reason"
 
 
 def test_the_pen_keeps_a_person_s_refutation_and_its_edit_ends_it(ka):
@@ -2733,10 +2734,44 @@ def test_the_pen_keeps_a_person_s_refutation_and_its_edit_ends_it(ka):
     assert "a person refuted this on 2026-03-01" in label, label
     refuses(ka, lines("ops:", "  - {op: delete, path: playbooks/draft.md, log: gone}"), "a delete of a concept a person refuted", "this patch would remove a person's refuted event (human:grace")
     refuses(ka, lines("ops:", "  - {op: patch, path: playbooks/draft.md, unset: [refuted], log: x}"), "an unset of refuted", "unset may not touch refuted")
-    applies(ka, DRAFT_EDIT)
+    write(patch_file(ka), DRAFT_EDIT)
+    for result in (apply(ka, "--dry-run", patch_file(ka)), apply(ka, patch_file(ka))):
+        assert result and has_line(result.out, ENDED_BY_GRACE) and "The old text is wrong." not in result.out, result.out
     assert REFUTED_BY_GRACE in read(path) and "The new text." in read(path), read(path)
     label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/draft.md", cwd=ka).out
     assert "refuted" not in label and "nobody has checked this yet" in label, label
+
+
+BY_A_CHECKER = lines("  - by: process:checker", '    at: "2026-03-02T00:00:00Z"', "    reason: Another reason.")
+UNDATED = lines("  - by: process:checker", "    reason: No day.")
+
+
+@pytest.mark.parametrize(
+    ("held", "said"),
+    [
+        ("refuted:\n" + BY_A_CHECKER + "status: draft\n", "automation refuted this on 2026-03-02"),
+        (REFUTED_BY_GRACE + BY_A_CHECKER + "status: draft\n", "a person refuted this on 2026-03-01"),
+        (REFUTED_BY_GRACE + UNDATED + "status: draft\n", "a person refuted this on 2026-03-01"),
+        ("refuted:\n" + UNDATED + "status: draft\n", None),
+        (REFUTED_BY_GRACE.replace("2026-03-01", "2025-03-01") + "status: draft\n", None),
+        (REFUTED_BY_GRACE + "revised:\n  by: human:ada\nstatus: draft\n", None),
+        (REFUTED_BY_GRACE + "status: deprecated\n", None),
+    ],
+    ids=["automation's", "a person's before automation's", "a person's beside one with no day", "one with no day stands", "ended before", "an earlier change with no day", "retired"],
+)
+def test_the_pen_and_the_report_name_the_same_refutations_that_a_patch_ends(ka, held, said):
+    """An event with no time that reads stands whatever the edit, and so does each event when a change has no time that reads."""
+    path = kb_of(ka) / "playbooks" / "draft.md"
+    write(path, read(path).replace("status: draft\n", held))
+    git = Git(ka)
+    git("init", "-q", "-b", "main", ".")
+    git("add", "-A")
+    git("commit", "-q", "-m", "refuted")
+    pen = applies(ka, DRAFT_EDIT).out
+    report = bash(SCRIPTS / "knowledge-report.sh", "changes", cwd=ka).out
+    assert [row for row in pen.splitlines() if "refuted this" in row] == ([ENDED_BY_GRACE.replace("a person refuted this on 2026-03-01", said)] if said else []), pen
+    assert [row for row in report.splitlines() if "refuted this" in row] == ([f"- playbooks/draft.md: {said}"] if said else []), report
+    assert ("Refutations that this change ends: 1" in report) == bool(said), report
 
 
 @pytest.mark.parametrize(
@@ -2779,7 +2814,8 @@ def test_a_recheck_and_a_question_leave_a_refutation_standing(ka):
     """Where the source bears a refuted concept out, the librarian rechecks it and asks the curator. Neither is an edit, so the refutation stands and the event stays as the person wrote it."""
     path = kb_of(ka) / "playbooks" / "draft.md"
     write(path, read(path).replace("status: draft\n", REFUTED_BY_GRACE + "status: draft\n"))
-    applies(ka, lines("ops:", "  - {op: recheck, path: playbooks/draft.md}", '  - {op: question, path: playbooks/draft.md, text: "The source bears this out; a person refuted it."}'))
+    result = applies(ka, lines("ops:", "  - {op: recheck, path: playbooks/draft.md}", '  - {op: question, path: playbooks/draft.md, text: "The source bears this out; a person refuted it."}'))
+    assert "ends that refutation" not in result.out, result.out
     text = read(path)
     assert REFUTED_BY_GRACE in text and "  - by: process:ktl-librarian" in text and 'at: "2026-01-01T00:00:00Z"' in text, text
     label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/draft.md", cwd=ka).out

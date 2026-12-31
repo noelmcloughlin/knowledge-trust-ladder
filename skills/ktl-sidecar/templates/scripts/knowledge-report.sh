@@ -2241,15 +2241,25 @@ quiet() {
 # request with this, from a clean checkout, never from what the agent
 # reported. A path is printed only when it is made of the characters a
 # concept path may hold. Each confirmed concept that the change touches is
-# named with what the change does to its label.
+# named with what the change does to its label. So is each concept whose
+# refutation the change ends. Any edit ends a refutation, and an edit made
+# for another reason leaves the refuted claim as it was.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 standing_fn='$1 == "C" { if ($9 == 0) print "none"; else if (edited()) print "edited"; else print "confirmed" }'
+# The concept as HEAD holds it is on the first line, and as the change leaves
+# it on the second, which is empty when the change removes it. A refutation
+# that a person made has ended when no person refutes the concept any more.
+# A retired concept is left out, as in every other list.
+# shellcheck disable=SC2016
+ended_fn='NR == 1 && $4 != "deprecated" { was = $20; words = refuted() }
+NR == 2 { is = $20 }
+END { if (was != "" && (is == "" || (was == "person" && is != was))) print words }'
 changes() {
   if [ "$have_git" != 1 ] || ! git -C "$root" rev-parse -q --verify HEAD >/dev/null 2>&1; then
     echo "Changes: not compared here, since this folder has no git history"
     return 0
   fi
-  local line st path rel top pfx added=0 changed=0 removed=0 demoted="" ndemoted=0 hidden=0 was is wasrow nowrow does fb_was led_now led_was
+  local line st path rel top pfx added=0 changed=0 removed=0 demoted="" ndemoted=0 hidden=0 was is wasrow nowrow does fb_was led_now led_was ended="" nended=0 unnamed=0
   # Git names each changed path from the top of the work tree, which is above
   # $root when the sidecar sits in a subfolder of a larger repository.
   top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" || top="$root"
@@ -2271,6 +2281,12 @@ changes() {
     case "$st" in A*) ;; *) wasrow="$(git -C "$root" show "HEAD:$path" 2>/dev/null | awk -v path="$rel" -v SQ="'" "$extract" | awk -F'\t' '$1 == "C"')" ;; esac
     case "$st" in D*) ;; *) nowrow="$(awk -v path="$rel" -v SQ="'" "$extract" "$top/$path" 2>/dev/null | awk -F'\t' '$1 == "C"')" ;; esac
     case "${wasrow:+w}${nowrow:+n}" in "") continue ;; n) added=$((added + 1)); continue ;; w) removed=$((removed + 1)) ;; *) changed=$((changed + 1)) ;; esac
+    does="$(printf '%s\n' "$wasrow" "$nowrow" | awk -F'\t' "$label_fn$ended_fn")"
+    if [ -n "$does" ]; then
+      nended=$((nended + 1))
+      [ -n "$nowrow" ] || does="$does, and the concept is removed"
+      case "$rel" in *[!a-z0-9._/-]*) unnamed=$((unnamed + 1)) ;; *) ended="${ended}- ${rel}: ${does}"$'\n' ;; esac
+    fi
     was="$(printf '%s\n' "$wasrow" | awk -F'\t' "$label_fn$standing_fn")"
     case "$was" in ""|none) continue ;; esac
     ndemoted=$((ndemoted + 1))
@@ -2297,6 +2313,11 @@ changes() {
   echo "Confirmed by a person, and changed or removed here: $ndemoted"
   printf '%s' "$demoted"
   [ "$hidden" -eq 0 ] || echo "- and $hidden more, whose paths hold characters this report does not print"
+  if [ "$nended" -gt 0 ]; then
+    echo "Refutations that this change ends: $nended"
+    printf '%s' "$ended"
+    [ "$unnamed" -eq 0 ] || echo "- and $unnamed more, whose paths hold characters this report does not print"
+  fi
   fb_was="$(git -C "$root" show "HEAD:${pfx}.lokf/feedback.md" 2>/dev/null | grep -c '^- \*\*' || true)"
   led_now="$(grep -c '^- ' "$root/.lokf/questions.md" 2>/dev/null || true)"
   led_was="$(git -C "$root" show "HEAD:${pfx}.lokf/questions.md" 2>/dev/null | grep -c '^- ' || true)"

@@ -104,6 +104,8 @@ In the body, write `[^id]` after the claim, and one definition line `[^id]: <res
 - **The source bears the concept out.** `recheck` it, and add a `question` that says so and names the source. The refutation stands, because only an edit ends one, and the curator decides. Never edit a concept only to end a refutation, and ask once: where a question of yours about it already waits, add none.
 - **The pen refuses the fix**, as on text a person wrote. Add the `question`, and `recheck` the concept when the source bears it out.
 
+Any edit ends the refutation, one made for another reason too, so answer the `reason` in the same patch. The pen prints one line for each refutation that a patch ends.
+
 Never write, change or remove a `refuted` event. The pen refuses `refuted` in a `create`, a `set` and an `unset`, and refuses a patch that would remove a person's. The quiet check counts a refuted concept as waiting for you until a stamp follows the event, as it counts a note. An event with no `at` is current whatever the edit, so it stays on the work list, and it does not start a scheduled run.
 
 **`generated` comes from the pen.** It stamps `{ by, at }` from the clock on every concept an operation creates or changes, and never on an untouched one. A concept a person confirmed reads as *edited since a person last confirmed it* once the pen changes it; conventions rule 13 asks the same restamp of every other writer.

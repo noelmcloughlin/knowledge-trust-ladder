@@ -1699,6 +1699,64 @@ def test_a_body_changed_after_a_confirmation_is_on_the_curators_list(stamped):
     assert report(stamped, "labels").out == "- One (x/one.md) - confirmed by a person, 2026-02-01, a source moved since (its own body)"
 
 
+# ---- a refutation that a change ends ------------------------------------------
+ENDS = "Refutations that this change ends"
+
+
+def ended(out):
+    """The lines under that heading, or none when the heading is absent."""
+    rows = out.splitlines()
+    start = next((i for i, row in enumerate(rows) if row.startswith(ENDS + ": ")), None)
+    if start is None:
+        return []
+    count = int(rows[start].rsplit(" ", 1)[1])
+    listed = rows[start + 1 : start + 1 + count]
+    assert all(row.startswith("- ") for row in listed), out
+    return listed
+
+
+def test_changes_names_each_refutation_that_the_change_ends(stamped):
+    """Any edit ends a refutation, one that leaves the refuted claim as it was too, so a reviewer is told of each. The reason is text that a program did not write, and is not printed."""
+    kk = stamped / ".lokf" / "knowledge" / "x"
+    edited = STAMP.replace("2026-01-01", "2026-03-06")
+    both = BY_A_CHECKER + BY_ADA_REFUTED.replace("refuted:\n", "")
+    undated = "refuted:\n  - by: process:acme-checker\n    reason: Undated.\n"
+    write(kk / "auto.md", concept_text(head=BY_A_CHECKER))
+    write(kk / "gone.md", concept_text(head=both))
+    write(kk / "mixed.md", concept_text(head=undated + BY_ADA_REFUTED.replace("refuted:\n", "")))
+    write(kk / "stays.md", concept_text(head=undated))
+    write(kk / "tagged.md", concept_text(head=BY_ADA_REFUTED))
+    write(kk / "ended.md", concept_text(head=BY_ADA_REFUTED, stamp=edited))
+    write(kk / "retired.md", concept_text(head=BY_ADA_REFUTED + "status: deprecated\n"))
+    write(kk / "Odd.md", concept_text(head=BY_ADA_REFUTED))
+    commit_concept(stamped, concept_text(head=BY_ADA_REFUTED), "refuted in several ways")
+    assert ended(report(stamped, "changes").out) == [], "nothing changed"
+    write(kk / "one.md", concept_text(body="# One\n\nThe feature is off.\n", head=BY_ADA_REFUTED, stamp=edited))
+    write(kk / "auto.md", concept_text(head=BY_A_CHECKER, stamp=edited))
+    (kk / "gone.md").unlink()
+    (kk / "Odd.md").unlink()
+    (kk / "retired.md").unlink()
+    write(kk / "mixed.md", concept_text(head=undated + BY_ADA_REFUTED.replace("refuted:\n", ""), stamp=edited))
+    write(kk / "stays.md", concept_text(head=undated, stamp=edited))
+    write(kk / "ended.md", concept_text(head=BY_ADA_REFUTED + "tags: [flags]\n", stamp=STAMP.replace("2026-01-01", "2026-03-07")))
+    # A note, a check and a `status` are no edit, so the refutation stands.
+    write(kk / "tagged.md", concept_text(head=LIBRARIAN_CHECKED + BY_ADA_REFUTED + "status: draft\n"))
+    for name, env in awks(stamped):
+        out = report(stamped, "changes", env=env).out
+        assert ended(out) == [
+            "- x/auto.md: automation refuted this on 2026-02-03",
+            "- x/gone.md: a person refuted this on 2026-02-01, and the concept is removed",
+            "- x/mixed.md: a person refuted this on 2026-02-01",
+            "- x/one.md: a person refuted this on 2026-02-01",
+            "- and 1 more, whose paths hold characters this report does not print",
+        ], f"{name}: {out}"
+        assert not re.search(r"off by default|ignore every|dead", out), f"{name}: the reason of a refutation was printed: {out}"
+
+
+def test_changes_says_nothing_of_refutations_when_it_ends_none(changed):
+    assert ENDS not in report(changed, "changes").out
+
+
 # ---- a refuted concept, for the librarian ----------------------------------------
 CURRENTLY_REFUTED = "Concepts with a current refutation"
 REFUTED_SINCE = "concepts refuted since the librarian last looked"

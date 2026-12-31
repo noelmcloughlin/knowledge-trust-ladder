@@ -32,7 +32,10 @@
 #     `rewrite` leaves, and prints one line that names the concept and its
 #     size: the work list of knowledge-report.sh asks for a split.
 #     KNOWLEDGE_CONCEPT_BYTES sets another limit, a whole number above 0, for
-#     both scripts.
+#     both scripts;
+#   - prints one line for each concept whose refutation the patch ends. Any
+#     edit ends a refutation, so the line asks for a check that this one
+#     answers its reason.
 #
 # Every concept it writes keeps a person's record as it was: each `human:`
 # event and each note in a person's name, as knowledge-provenance.sh
@@ -171,6 +174,10 @@ HANDOFF_LINES, HANDOFF_CHARS = 10, 300
 # What a new file's mode loses, read once: os.umask can only be read by setting it.
 UMASK = os.umask(0)
 os.umask(UMASK)
+# A time as OKF 0.3 section 5 writes one and knowledge-report.sh reads it: a
+# date, or a date and a time to the second with Z or an offset.
+TIME_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(T([01][0-9]|2[0-3])(:[0-5][0-9]){2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?")
+NO_TIME = dt.datetime.min.replace(tzinfo=dt.timezone.utc)  # before every time a concept can hold
 FEEDBACK_ENTRIES = 10  # the reader entries one patch may handle; the rest wait for the next run
 DELETIONS = 10  # the concepts one patch may delete; the rest wait for the next run
 # The characters Unicode calls default ignorable, which a renderer draws as
@@ -499,6 +506,43 @@ def human_events(value, slot: str):
             yield from human_events(inner, slot)
 
 
+def instant(value) -> dt.datetime | None:
+    """A time in UTC, where a date is its first instant, or None for a value that does not read as one."""
+    text = str(value).upper()
+    if not TIME_RE.fullmatch(text):
+        return None
+    try:
+        t = dt.datetime.fromisoformat(text)
+        return t.astimezone(dt.timezone.utc) if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+    except (ValueError, OverflowError):
+        return None
+
+
+def last_change(fm: dict) -> dt.datetime | None:
+    """When the text of a concept last changed, or None when that does not read: the later of `generated.at`, or the older `timestamp` with no `generated`, and `revised.at`."""
+    made, revised = fm.get("generated"), fm.get("revised")
+    if isinstance(revised, Plain) and revised.lower() in ("", "~", "null"):
+        revised = None
+    times = [instant(made.get("at")) if isinstance(made, dict) else instant(fm.get("timestamp")) or NO_TIME]
+    if revised:
+        times.append(instant(revised.get("at")) if isinstance(revised, dict) else None)
+    return None if None in times else max(times)
+
+
+def refutation(fm: dict) -> tuple | None:
+    """Who refutes the concept as it stands, and the time of the latest such event, by the rule of knowledge-report.sh. An event stands unless its time reads and is earlier than the last change, and each one stands when that change has no time that reads. A person's comes before automation's."""
+    events, changed = fm.get("refuted"), last_change(fm)
+    if not isinstance(events, list):
+        events = [events] if isinstance(events, dict) else []
+    standing = []
+    for event in events:
+        event = event if isinstance(event, dict) else {}
+        at = instant(event.get("at"))
+        if at is None or changed is None or at >= changed:
+            standing.append((re.fullmatch(r"human:\S+", str(event.get("by"))) is not None, at or NO_TIME))
+    return max(standing, default=None)
+
+
 def seen_notes(body: str) -> list:
     """The notes in a person's name that knowledge-report.sh lists, read as it reads a body. A line of three backticks or tildes opens or closes a fence, a heading starts or ends the open questions, and a note counts under that heading outside a fence."""
     notes, fence, inq = [], False, False
@@ -679,6 +723,7 @@ class Concept:
         self.touched = False
         self.record = person_record(text)  # what the file holds in a person's name, before any operation
         self.targets_before: set = set()
+        self.refuted: tuple | None = None  # who refuted the text the file holds, and when
         if text is None:
             self.fm, self.body = {}, ""
             return
@@ -698,6 +743,7 @@ class Concept:
         # this text back, so a comment or a folded line a person wrote stays.
         self.fm_text, self.fm_read = fm_text, copy.deepcopy(fm)
         self.targets_before = relation_targets(fm)
+        self.refuted = refutation(fm)
 
     def text(self) -> str:
         """The concept as it would be written: the frontmatter re-dumped only when an operation changed it."""
@@ -2054,6 +2100,13 @@ def main(argv: list[str]) -> int:
         for path, c in sized:
             if c.body_bytes() > limit:
                 print(f"{path}: the body is {c.body_bytes()} bytes, over the limit of {limit}; the pen does not refuse it, and the work list will ask for a split")
+    for path, c in bundle.concepts.items():
+        if c.refuted is None or not c.touched or c.deleted or c.retired():
+            continue
+        person, at = c.refuted
+        still = refutation(c.fm)
+        if still is None or (person and not still[0]):
+            print(f"{path}: {'a person' if person else 'automation'} refuted this on {at.date()}, and this patch ends that refutation; check that the edit answers its reason")
     if bundle.demoted:
         print(f"confirmed by a person, and edited {'by this patch' if a.dry_run else 'here'}: {', '.join(bundle.demoted)}; each reads as edited since that confirmation until the curator looks again")
     if not a.dry_run:
