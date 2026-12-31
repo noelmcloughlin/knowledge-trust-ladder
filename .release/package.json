@@ -1,11 +1,14 @@
 {
   "name": "knowledge-trust-ladder-release-tools",
   "private": true,
-  "description": "The release tools the semantic-release workflow installs with npm ci, each package and every dependency pinned by this folder's lockfile.",
+  "description": "The release tools the semantic-release workflow installs with npm ci, each package and every dependency pinned by this folder's lockfile. The override leaves out semantic-release's npm plugin, which .releaserc.json does not use: the npm it brings carries its own copies of tar and other packages, which no override can update.",
   "dependencies": {
     "@semantic-release/commit-analyzer": "14.0.0",
     "@semantic-release/exec": "8.0.1",
     "conventional-changelog-conventionalcommits": "10.4.3",
     "semantic-release": "26.0.3"
+  },
+  "overrides": {
+    "@semantic-release/npm": "npm:@semantic-release/error@4.0.0"
   }
 }
