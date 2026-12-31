@@ -4,6 +4,11 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**
+- **The architecture page quotes OKF's fourth goal as OKF writes it.**
+
 ## [0.80.1] - 2026-12-30
 
 ### Changed
