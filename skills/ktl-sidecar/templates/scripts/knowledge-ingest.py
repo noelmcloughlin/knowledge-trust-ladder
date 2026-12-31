@@ -6,14 +6,15 @@
 # The ingest reads .lokf/ingest.yaml, fetches each source it names, converts
 # it to Markdown and writes it under .lokf/mirror/<entry id>/, one file per
 # page or document, with a header: origin, title, version, digest, retrieval
-# time, converter. The lock, .lokf/ingest.lock.yaml, records the same per
-# item and a status: ok, gone, unlisted, failed, refused or skipped. A mirror
-# file is repository content the librarian reads as any tracked file, and
-# not knowledge yet.
+# time, converter. The lock, .lokf/ingest.lock.yaml, records for each item
+# its origin, version, digests and retrieval time, and a status: ok, gone,
+# unlisted, failed, refused or skipped. A mirror file is repository content
+# the librarian reads as any tracked file, and not knowledge yet.
 #
-# Only an answer of 200 carries a page. Any other status, and an answer
-# that a header marks as a bot challenge, is recorded as failed, and the copy
-# the mirror holds stays as it was. An `http` page fetched with under half
+# Only an answer of 200 carries a page. A 304 leaves the record as it was, and
+# a 404 or 410 from the item's own address is recorded as gone. Any other
+# status, and an answer that a header marks as a bot challenge, is recorded as
+# failed. In each of these cases the copy the mirror holds stays as it was. An `http` page fetched with under half
 # the text of its last copy is written, and the summary names it, since a
 # block page under 200 reads as any other page.
 #
