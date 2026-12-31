@@ -18,10 +18,11 @@ A knowledge bundle is only as useful as the trust people can place in it. The **
 > down an answer. The risk here is overreach, not capability: the
 > guardrails *are* the job.
 
-> Scope: this skill writes five frontmatter keys and one body heading:
+> Scope: this skill writes six frontmatter keys and one body heading:
 > `verified` and `refuted` (a person's events), `status`, `stale_after`,
-> `generated` (on *Correct now*, and on a send-back where the person
-> releases text they wrote), and `## Open questions`. Everything else
+> `superseded_by` (on *Retire*), `generated` (on *Correct now*, and on a
+> send-back where the person releases their text), and
+> `## Open questions`. Everything else
 > under `.lokf/` belongs to ktl-librarian (content, relations, `index.md`)
 > or ktl-sidecar (tooling).
 
@@ -114,4 +115,4 @@ Two of these write a concept (the curation policy, and a gap placeholder), as a 
 - **Curation policy**: create or refresh `policies/knowledge-curation.md` (review cadence per kind of concept, who curates, and the four optional switches `Independent re-check:`, `Automation re-check:`, `Evidence first:` and `Younger readers:`). The template is in [references/review-session.md](references/review-session.md).
 - **Something missing**: record a `draft` placeholder (type, title, one open question) for the librarian to fill, from the same reference. (Gaps that *readers* hit arrive separately, via ktl-docent in `.lokf/feedback.md`; the librarian handles those.)
 - **Vocabulary drifting** into a deep or safety-critical domain: [references/domain-vocabularies.md](references/domain-vocabularies.md).
-- **Graph-savvy users**: the same labels as SPARQL for `lokf serve`: [references/queries.md](references/queries.md).
+- **Graph-savvy users**: the same labels as SPARQL for `lokf query`: [references/queries.md](references/queries.md).

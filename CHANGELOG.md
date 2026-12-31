@@ -21,10 +21,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
 - **Conventions 10 and 13 read `refuted`: its values stay on one line, and a change that records one on a confirmed concept is not an edit.**
 - **The pen says why it does not remove a person's `refuted` event.**
+- **The trust ladder figure lists the two refutation labels among the labels that flag a concept.**
 - **The curator's queries page says that `lokf query` runs each query on the bundle folder, with no endpoint, and that the rung query gives each label as a column.**
 
 ### Fixed
 
+- **The pages that say what a signature or an approval backs name a person's refutation beside a confirmation.**
+- **The curator skill's scope names `superseded_by`, which *Retire* writes, and its count of unsigned commits is said to read `verified` events.**
+- **The excerpts page says that an excerpt cannot hold the text of a Markdown link, which the toolkit's check reads as a note.**
 - **The ingest reference says what the lock records for an item, that a 404 or 410 is `gone` and a 304 leaves the copy, and that an entry has a status of its own.**
 - **A breaking subject whose type holds a hyphen or a dot, such as `build.deps(x)!:`, counts as releasing in the `plan` job**, as the pinned commit-analyzer counts it.
 - **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**
