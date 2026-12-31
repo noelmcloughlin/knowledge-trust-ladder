@@ -1,5 +1,16 @@
 # Change Log
 
+## 2026-12-31
+
+* **Changed**: the ktl-sidecar skill entry keeps the seven steps, what is installed whatever the host, and the five reference files, and names its three new parts. Its body was over the limit of 32768 bytes, and no fact changes. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Added**: Sidecar automation: the gate, the scheduled librarian and the release, a part of the ktl-sidecar skill entry that takes those paragraphs as they stood.
+* **Added**: Sidecar files for a domain host and for knowledge outside the repository, a part of the ktl-sidecar skill entry that takes those paragraphs as they stood.
+* **Added**: Sidecar upkeep: the sync, package mirrors, old Pythons and preflight warnings, a part of the ktl-sidecar skill entry that takes those paragraphs as they stood.
+* **Changed**: the threat model entry keeps its scope, interactive use, human attribution, the prompt-injection guards and what the model does not cover, and names its two new parts. Its body was over the limit of 32768 bytes, and no fact changes. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Added**: Threat model: repository hardening, schema builds and releases, a part of the threat model entry that takes those paragraphs as they stood.
+* **Added**: Threat model: the sync, website, ingest and docent eval workflows, a part of the threat model entry that takes those paragraphs as they stood.
+* **Changed**: the source map names the two parts of the threat model entry beside it, and points the Scorecard and CodeQL row at the part that now names those two workflows. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-30
 
 * **Curation**: human:noelmcloughlin confirmed 1 concept, `explanation/why-four-roles.md`, and sent none back.
