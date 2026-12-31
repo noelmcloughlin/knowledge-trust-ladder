@@ -923,6 +923,14 @@ def test_the_librarian_template_still_holds(what, needles):
     assert not missing, f"knowledge-librarian.yaml no longer contains: {missing} ({what})"
 
 
+def test_every_job_reads_the_size_limit_from_the_repository_variable():
+    """The agent reads the work list in one job and the pen runs in another, so one value at the top of the workflow reaches both, and no job or step sets a second one."""
+    workflow = yaml.safe_load(read(LIBRARIAN_YAML))
+    assert workflow.get("env") == {"KNOWLEDGE_CONCEPT_BYTES": "${{ vars.KNOWLEDGE_CONCEPT_BYTES }}"}
+    again = [name for name, job in workflow["jobs"].items() for part in (job, *job["steps"]) if "KNOWLEDGE_CONCEPT_BYTES" in part.get("env", {})]
+    assert not again, f"set a second time in: {again}"
+
+
 def test_a_domain_host_s_scheduled_run_goes_ahead_in_a_quiet_week(tmp_path):
     """A domain host's members name release URLs, which the quiet check does not read, so its members script runs on each of the host's own days, and the federation workflow does not start the librarian on a day of its own."""
     body = step_body(LIBRARIAN_YAML, "Decide whether the agent runs, and digest its work list", r"^$")

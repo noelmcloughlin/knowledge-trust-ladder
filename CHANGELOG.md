@@ -8,7 +8,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The curator's queries page gives an optional query that writes a bundle in SKOS terms, for a catalogue that imports SKOS concepts.**
 - **The librarian's work list names each concept whose body is over 32 KiB, the largest first, and the golden rules say how to split one**, since a catalogue that stores a concept as one record can refuse a longer body.
-- **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit.
+- **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit, as a repository variable for the scheduled librarian.
 - **A concept's label shows a current `refuted` event after the rung, as *a person refuted this* or *automation refuted this* with the day.** The health line counts such concepts as `Refuted`, the curator's queue lists them in its first group, and the evidence table has a row for each event.
 - **`labels.rq`, the curator's rung query and a query in `queries.http` report a current refutation.**
 - **The curator's *Wrong - send back* records the person's `refuted` event when the note says what is wrong, and the librarian's fix ends it.** A concept sent back this way keeps its place in the queue's second group.

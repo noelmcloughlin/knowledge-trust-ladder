@@ -56,6 +56,12 @@ on:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
 
+# The size in bytes past which the librarian is asked to split a concept's
+# body. The agent's work list reads it in `refresh`, and the pen reads it in
+# `apply` too, so it is set for every job. Unset, it is 32768.
+env:
+  KNOWLEDGE_CONCEPT_BYTES: ${{ vars.KNOWLEDGE_CONCEPT_BYTES }}
+
 concurrency:
   group: knowledge-librarian
   cancel-in-progress: false

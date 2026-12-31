@@ -196,6 +196,15 @@
     },
     {
       "kind": "variable",
+      "name": "KNOWLEDGE_CONCEPT_BYTES",
+      "workflows": ["knowledge-librarian.yaml"],
+      "level": "optional",
+      "pattern": "0*[1-9][0-9]*",
+      "why": "The size in bytes past which the librarian is asked to split a concept's body. Unset, it is 32768.",
+      "docs": "automation.md#knowledge-reportsh-what-a-program-can-say-about-the-bundle"
+    },
+    {
+      "kind": "variable",
       "name": "KNOWLEDGE_RELEASE_ENABLED",
       "workflows": ["knowledge-release.yaml"],
       "level": "optional",
