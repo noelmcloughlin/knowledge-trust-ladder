@@ -48,7 +48,7 @@ npx skills add ./knowledge-trust-ladder --skill ktl-sidecar
 - Copy a change under a skill's `templates/` over each of this repository's copies, ktl-docent's included, in the same pull request. Checks 11, 11a and 11w name the pairs and hold each byte-identical.
 - When the commits would release, the pull request title must too (`feat:`, `fix:`, `perf:`, `security:` or `Revert`): a squash merge takes its subject from the title, and the `plan` job refuses a mismatch.
 - Dependabot bumps the pinned action SHAs in `.github/workflows/` only; copy each bump into the workflow templates. CI fails an action that is not pinned to a commit.
-- Sign a pull request that records a `human:` confirmation, with GPG or SSH ([signing your commits](docs/signing-commits.md)). A repository running the forge-free gate also carries your public key under `.lokf/curators/`, added first in a pull request of its own.
+- Sign a pull request that records a `human:` confirmation or refutation, with GPG or SSH ([signing your commits](docs/signing-commits.md)). A repository running the forge-free gate also carries your public key under `.lokf/curators/`, added first in a pull request of its own.
 - The pull request template's checklist is the short form of this list.
 
 ## Editing scope

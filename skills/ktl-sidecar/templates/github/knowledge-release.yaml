@@ -11,10 +11,11 @@ name: Knowledge Release
 # schema-<tag>-<name>.yaml with its own .sha256, so a federation that admits
 # this bundle can validate it on its own terms. An evidence table goes beside
 # the bundle as well, as evidence-<tag>-<name>.tsv with its own .sha256: one
-# row for each concept's `generated` record and each `verified` event, for an
-# auditor's spreadsheet. On a public repository the files' signed build
-# provenance goes beside them, as provenance-<tag>-<name>.intoto.jsonl. It
-# runs no LLM or agent, and it never commits or pushes.
+# row for each concept's `generated` record and each `verified` or `refuted`
+# event, for an auditor's spreadsheet. On a public repository the files'
+# signed build provenance goes beside them, as
+# provenance-<tag>-<name>.intoto.jsonl. It runs no LLM or agent, and it
+# never commits or pushes.
 #
 # Two ways to start it:
 #
@@ -516,7 +517,8 @@ jobs:
 
       # The record behind every trust label, as one table for an auditor's
       # spreadsheet: a row for each concept's `generated` record and one for
-      # each `verified` event, which says whether a second person made it.
+      # each `verified` or `refuted` event. A `verified` row says whether a
+      # second person made it.
       # The host's own knowledge-report.sh prints the table from frontmatter
       # alone, with no git and no clock, so the same bundle always gives the
       # same bytes. A sidecar whose script predates the `evidence` form prints

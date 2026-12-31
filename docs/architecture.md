@@ -52,7 +52,7 @@ On a fresh repository they run in order: **sidecar**, then **librarian** filling
 
 ### The fifth role, which is not a skill
 
-The **registrar** keeps the records in order: each accession (an item added to the collection) documented, its provenance filed, nothing entered in a form the catalogue can't read. No human has to do this: the `lokf` toolkit checks every change, and CI's [`knowledge-registrar.yaml`](../.github/workflows/knowledge-registrar.yaml) checks every pull request that touches the bundle. It also ties each confirmation that is added or removed to the confirming person's approval or signed commit.
+The **registrar** keeps the records in order: each accession (an item added to the collection) documented, its provenance filed, nothing entered in a form the catalogue can't read. No human has to do this: the `lokf` toolkit checks every change, and CI's [`knowledge-registrar.yaml`](../.github/workflows/knowledge-registrar.yaml) checks every pull request that touches the bundle. It also ties each confirmation or refutation by a person that is added or removed to that person's approval or signed commit.
 
 [The registrar's page](cast/registrar.md) lists its parts: `knowledge-apply.sh`, *the pen*, at the librarian's [desk](../.lokf/knowledge/glossary/desk.md), `knowledge-report.sh` at the reader's desk and the curator's, and the gate on each pull request. These are the deterministic tools of the summary at the top of this page: a check gives the same answer every time, which neither the librarian nor the curator can promise.
 

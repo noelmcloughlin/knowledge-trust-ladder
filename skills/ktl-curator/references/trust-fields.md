@@ -138,7 +138,7 @@ On a sidecar whose script predates `sample`, sort the paths by the `sha256sum` (
 
 A `human:<id>` event is a **claim typed by whoever wrote it**, not a credential. Any writer can produce a perfectly well-formed one: an agent steered by another agent, a script, a bad merge. `lokf validate` will pass it. The only evidence that binds such a claim to a person lives outside the bundle, in git: a signature, and (in CI) a pull-request approval.
 
-The whole report runs the local half of that check and prints the *Not tied to a signed commit* count and the concepts behind it. It takes each concept that is not retired and carries a `human:` event, finds the commit that first wrote that event's time in the concept, and asks whether that commit carries a signature. The recipe below is the same check by hand, for a sidecar whose script predates it. For each concept carrying a `human:<id>` event, find the commit that introduced it, then ask whether that commit is signed:
+The whole report runs the local half of that check and prints the *Not tied to a signed commit* count and the concepts behind it. It takes each concept that is not retired and carries a `human:` event under `verified`, finds the commit that first wrote that event's time in the concept, and asks whether that commit carries a signature. The recipe below is the same check by hand, for a sidecar whose script predates it. For each concept carrying a `human:<id>` event under `verified`, find the commit that introduced it, then ask whether that commit is signed:
 
 ```sh
 sha="$(git log --format='%H' --pickaxe-regex -S "by:.*human:<id>" -- <path to concept> | tail -1)"
