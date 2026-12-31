@@ -9,18 +9,20 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The curator's queries page gives an optional query that writes a bundle in SKOS terms, for a catalogue that imports SKOS concepts.**
 - **The librarian's work list names each concept whose body is over 32 KiB, the largest first, and the golden rules say how to split one**, since a catalogue that stores a concept as one record can refuse a longer body.
 - **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit.
-
 - **A concept's label shows a current `refuted` event after the rung, as *a person refuted this* or *automation refuted this* with the day.** The health line counts such concepts as `Refuted`, the curator's queue lists them in its first group, and the evidence table has a row for each event.
 - **`labels.rq`, the curator's rung query and a query in `queries.http` report a current refutation.**
+- **The specification states the ingest's six outcomes, what the mirror's copy holds after each, and that an exported bundle carries neither the copy nor the lock (section 4.1).**
 
 ### Changed
 
+- **The curator's queue puts last in its first group a confirmed concept whose moved sources each still hold the passage it quotes, and its line says so.** The flag stays until a person confirms the concept again.
 - **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
 - **Conventions 10 and 13 read `refuted`: its values stay on one line, and a change that records one on a confirmed concept is not an edit.**
 - **The curator's queries page says that `lokf query` runs each query on the bundle folder, with no endpoint, and that the rung query gives each label as a column.**
 
 ### Fixed
 
+- **The ingest reference says what the lock records for an item, that a 404 or 410 is `gone` and a 304 leaves the copy, and that an entry has a status of its own.**
 - **A breaking subject whose type holds a hyphen or a dot, such as `build.deps(x)!:`, counts as releasing in the `plan` job**, as the pinned commit-analyzer counts it.
 - **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**
 - **The architecture page quotes OKF's fourth goal as OKF writes it.**
