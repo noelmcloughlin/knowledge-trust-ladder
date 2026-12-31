@@ -16,6 +16,8 @@ sources:
   - resource: docs/how-it-works.md
   - resource: docs/obsidian.md
   - resource: skills/ktl-curator/SKILL.md
+    id: ktl-curator-skill.md
+    excerpt: where the note says what is wrong, their `refuted` event *(needs an authenticated id)*; content untouched; the librarian's next run fixes it, which ends the refutation.
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 relatedTo:
@@ -25,8 +27,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/health-line
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "98ec24d0a38840bdb944c624f91bca7df7227abb"
+  at: "2026-12-31T03:47:09Z"
+  revision: "sha256:3036fee39165cfa040c35b6d7cc3cedc89456d58229ed23ce0ab3e2accd30b71"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -39,8 +41,10 @@ The architecture page names a role after the museum profession: the **curator** 
 
 The curator is always a person. The `ktl-curator` skill is that person's assistant. It prints a one-screen report first, and a review session follows only when the person says yes. The session takes one concept at a time, shows the source before the claim, and records one verb: confirm, send back, correct now, retire or later.[^cast-curator.md] It records judgements a person made, never facts it derived, and it runs a little, regularly ([ktl-curator skill](../playbooks/ktl-curator-skill.md)). In Obsidian, the KTL Curator plugin is the same assistant. The skill and the plugin that carry the name reach no verdict of their own.
 
-A verdict is a `verified` event in that person's name, or a change of `status` or review date, with one line in `log.md`. On a send-back of text that person wrote, `ktl-curator` asks whether to release it to the librarian. On a yes it sets `generated.by` to `process:ktl-curator`, which needs an authenticated id. A concept a person checked against its source reads *confirmed by a person*, the top [trust label](trust-label.md), and the [health line](health-line.md) counts how many do.
+A verdict is a `verified` or `refuted` event in that person's name, or a change of `status` or review date, with one line in `log.md`. A send-back records the `refuted` event where the person's note says what is wrong, which needs an authenticated id. The librarian's next run fixes the concept, which ends the refutation.[^ktl-curator-skill.md] On a send-back of text that person wrote, `ktl-curator` asks whether to release it to the librarian. On a yes it sets `generated.by` to `process:ktl-curator`, which needs an authenticated id. A concept a person checked against its source reads *confirmed by a person*, the top [trust label](trust-label.md), and the [health line](health-line.md) counts how many do.
 
 [^cast-curator.md]: docs/cast/curator.md, *What a session looks like*
 
 [^architecture-roles-table-curator]: docs/architecture.md, the Curator row of the table of roles
+
+[^ktl-curator-skill.md]: skills/ktl-curator/SKILL.md, the *Wrong - send back* row of the table of verbs in Step 2

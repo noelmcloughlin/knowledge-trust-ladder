@@ -2,6 +2,37 @@
 
 ## 2026-12-31
 
+* **Changed**: the ktl-website skill entry says that the preflight reads `source`, `linkml` and `schema` from `site.toml` and warns of a path the repository does not have, as the prerequisites page does.
+* **Changed**: the website page lists the exhibit among what each page comes from, a row of the site's README that it left out. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the page on knowledge outside the repository says what the lock records, what each status means and which answers keep the copy, as the ingest reference gives them.
+* **Changed**: the repository validation page gives the weekly run's time and the link check's 503 warning as `validate.yml` has them, adds check 11d, and names what the tests cover for refutations, the ingest's answers and `site.toml`'s paths.
+* **Changed**: the source map names the website skill's five placeholders, the sidecar's run record script and its schema, the toolkit's two extras and section 4.1 of `SPEC.md`, as the sources have them. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl command entry says which workflow `plan` leaves to the person, the Scorecard one.
+* **Changed**: the ktl-curator skill entry gains the `refuted` event that a send-back records, the queue's order for a refuted concept and for one whose quoted passages hold, and `lokf query` with the SKOS query, as the skill's pages state them. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl-docent skill entry lists the label of a refuted concept and says that the docent checks the source first, as its answering page states. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl-librarian skill entry says what the work list, the quiet check and the pen do with a refuted concept and with a body over 32768 bytes, and that the work list ends with the long bodies. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl-sidecar skill entry counts six reference pages, with the one on `ktl gh`, and lists as sources the reference pages it describes. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: Sidecar automation says that the gate holds a person's `refuted` event to that person and that the run record names when the pen stamped, and each of its footnotes quotes a passage of its own.
+* **Changed**: Sidecar files for a domain host and for knowledge outside the repository quotes, for two of its footnotes, the passage that its own claim rests on.
+* **Changed**: Sidecar upkeep says what the preflight's `toolkit` line reports, where it named a floor of 0.9.0 that the preflight does not check, and that the `scripts` line reads `missing`.
+* **Changed**: the gate ties a person's refutation to that person as it ties a confirmation, as `docs/architecture.md` says. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: signing is required for a pull request that adds or removes a person's refutation too, as `docs/signing-commits.md` says.
+* **Changed**: the three lines of defence page says that the evidence table holds each `refuted` event beside each `verified` one, as `docs/three-lines.md` states. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the WikiSkill page no longer lists an orphan sweep in KTL's answer to pruning. The librarian's sweep looks for files that no concept names, and no source calls it by that name.
+* **Changed**: the threat model entry says that the gate holds a person's `refuted` event as it holds a confirmation, and that convention 13 does not count one as an edit. It loses a list of examples that the page does not give. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the repository hardening part follows the page on what `AGENT_CLI` runs, on the federation's `attach` and `deploy` jobs, on where CodeQL runs and on `PYPI_RELEASE_ENABLED`. Each footnote quotes its own passage.
+* **Changed**: the workflows part names the exhibit, the one case in which the site serves pages whose scripts run, as the page says. Each footnote quotes its own passage.
+* **Changed**: the releasing playbook says that the evidence table has a row for each `refuted` event, that the `plan` job counts a breaking subject whose type holds a hyphen or a dot, and that the release tools leave out the npm plugin.
+* **Changed**: the registrar entry says that the gate holds a person's `refuted` event to that person, as `docs/how-it-works.md` states.
+* **Changed**: the pen entry says that the pen names a concept it leaves with a body over 32768 bytes and does not refuse it, as `patch.md` states.
+* **Changed**: the trust label entry gives the *refuted* label and its rule, and names `superseded_by` before `isReplacedBy` for a retired concept's successor, as `trust-fields.md` states both. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the trust ladder entry quotes OKF's fourth goal in the words `docs/architecture.md` quotes, and says that a refutation shows beside the rung and does not move it.
+* **Changed**: the work list entry gives the rule for a moved source as step 1 of the librarian's skill page states it, by what two commits hold, and says that the list names concepts as refuted and each body over 32 KiB.
+* **Changed**: the retelling of the pen leaves out a clause the adult entry no longer holds, and two sentences over its band's limit are split.
+* **Changed**: the KTL specification entry covers section 4.1 on the mirror and the lock, the `refuted` event in sections 5, 7 and 8, the queue's order for a passage that holds, and the `resource` convention, and its link for the gate page names the sidecar automation concept.
+* **Changed**: a verdict may also be a `refuted` event, which a send-back records where the person's note says what is wrong.
+* **Changed**: the health line counts nine labels, `Refuted` among them, as `knowledge-report.sh` prints it, and the entry says what `Refuted` counts.
+* **Changed**: a bundle enters Unity Ontology's prototype through its SKOS reading, as the technology page says, and on-demand traversal is the MCP server's alone, as the federation page says.
 * **Changed**: the ktl-sidecar skill entry keeps the seven steps, what is installed whatever the host, and the five reference files, and names its three new parts. Its body was over the limit of 32768 bytes, and no fact changes. Edited since a person confirmed it; the label says so until the curator looks again.
 * **Added**: Sidecar automation: the gate, the scheduled librarian and the release, a part of the ktl-sidecar skill entry that takes those paragraphs as they stood.
 * **Added**: Sidecar files for a domain host and for knowledge outside the repository, a part of the ktl-sidecar skill entry that takes those paragraphs as they stood.

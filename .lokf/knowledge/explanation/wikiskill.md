@@ -46,7 +46,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/skillwiki
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T01:08:53Z"
+  at: "2026-12-31T03:47:14Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -78,7 +78,7 @@ Reading the paper changed the skills in seven places, and `CHANGELOG.md` lists e
 - **The maintainer's run is bounded.** The paper caps what its maintainer reads in each iteration. The librarian starts from a work list `knowledge-report.sh` computes from history, never from a clock, and handles at most ten feedback entries a run, oldest first.[^librarian-feedback-ten-oldest-first] In a scheduled week in which nothing waits, no agent runs, except in a month's first seven days, when the run goes ahead for the sources no program compares.[^automation-monthly-first-seven-days]
 - **A measured outcome beside the gate.** The paper keeps a skill change only if a validation score rises. A scheduled refresh can carry a retrieval score beside KTL's gate: the agent chooses concepts from `index.md` alone for each question in the ledger, and a program scores the reply.[^automation-retrieval-score] The pull request shows `n of m`, and a person merges as before, whatever the score.
 
-The paper's results also support two things KTL already did. Its ablation finds the persistent wiki worth fifteen points on average,[^wikiskill-paper-wiki-fifteen-points] and the pen refuses to delete a concept a person confirmed. The paper lists pruning as unsolved, and KTL has `stale_after`, `status: deprecated` and the librarian's orphan sweep.
+The paper's results also support two things KTL already did. Its ablation finds the persistent wiki worth fifteen points on average,[^wikiskill-paper-wiki-fifteen-points] and the pen refuses to delete a concept a person confirmed. The paper lists pruning as unsolved, and KTL has `stale_after` and `status: deprecated`.
 
 # What the paper leaves open
 

@@ -8,10 +8,10 @@ resource: skills/ktl-sidecar/references/automation.md
 sources:
   - resource: skills/ktl-sidecar/references/automation.md
     id: automation.md
-    excerpt: a fine-grained personal access token (Settings, Developer settings, Personal access tokens, Fine-grained tokens) for this repository alone, with the repository permissions Contents, Pull requests and Workflows set to read and write, and an expiry you will renew.
+    excerpt: It does not start work after 25 minutes, inside the job's 30, and leaves what it did not reach to the next run.
   - resource: skills/ktl-sidecar/references/prerequisites.md
     id: ktl-sidecar-prerequisites.md
-    excerpt: A `lokf` command given no `--schema` reads the first, and so does a recipe when the line is empty. The release, the website and the librarian read only the second.
+    excerpt: Every `git` entry needs git 2.31 or later, and one that names a host, not an IP address, 2.37 or later unless the manifest allows private addresses or a proxy resolves the name. With an older git the run refuses it.
   - resource: CHANGELOG.md
     id: changelog-ingest-git
     excerpt: such an entry needs git 2.37 or later ... The ingest refuses a `git` entry when git is older than 2.31
@@ -25,7 +25,7 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T02:25:51Z"
+  at: "2026-12-31T03:47:17Z"
 status: draft
 ---
 
@@ -55,6 +55,6 @@ status: draft
 The ingest checks the address each connection opens, so a name that answers a public address to the check and a private one to the connection reaches nothing unless the manifest allows private addresses (`CHANGELOG.md`). Every `git` entry needs git 2.31 or later, and one that names a host, not an IP address, needs 2.37 or later unless the manifest allows private addresses or a proxy resolves the name.[^changelog-ingest-git] With an older git the run refuses the entry, and the preflight's `ingest` line warns before a run.[^ktl-sidecar-prerequisites.md] The script starts no work after 25 minutes, inside the job's 30, and leaves what it did not reach to the next run.[^automation.md]
 
 [^changelog-ingest-git]: CHANGELOG.md, 0.57.0, Security
-[^automation.md]: skills/ktl-sidecar/references/automation.md, the librarian's variables, the domain vocabulary beside the release, the `ingest` job, and the sync's Setting it up (quoted) and Workflow changes wait for a person
+[^automation.md]: skills/ktl-sidecar/references/automation.md, the `ingest` job of `knowledge-ingest.yaml`
 [^knowledge-federation.yaml]: skills/ktl-sidecar/templates/github/knowledge-federation.yaml, the `build` line of its header
-[^ktl-sidecar-prerequisites.md]: skills/ktl-sidecar/references/prerequisites.md, the `ingest`, `toolkit` and `schema` rows
+[^ktl-sidecar-prerequisites.md]: skills/ktl-sidecar/references/prerequisites.md, the `ingest` row

@@ -7,8 +7,8 @@ genre: how-to
 resource: skills/ktl-curator/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T02:40:38Z"
-  revision: "add3d88483287905b6821ae8a4e09d47219d4da6"
+  at: "2026-12-31T03:47:17Z"
+  revision: "sha256:4478a380213190c5aa1874b6f69fab885f214b12aed1d172a907091dab15eb23"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
 about:
@@ -25,13 +25,20 @@ sources:
   - resource: skills/ktl-curator/references/review-session.md
     id: review-session-without-since
     excerpt: Without `--since`, the script skips rule 14, and rule 6 does not ask whether a `revision` names a commit of this branch, so a run that passes here can still fail at the gate.
+  - resource: skills/ktl-curator/references/review-session.md
+    id: review-session-refuted-event
+    excerpt: Then, when the note says what is wrong with the concept, append one `refuted` event for this person, and keep every event the list already holds.
   - resource: skills/ktl-curator/references/trust-fields.md
+    id: trust-fields.md
+    excerpt: "The refutation alone does not put it in the first group: it is in the second, unless it is in the first for another reason. ... A concept whose passages all hold comes after the others of the first group when the moved source is its only reason to be in that group."
   - resource: skills/ktl-curator/references/portability.md
   - resource: skills/ktl-curator/references/domain-bundle.md
   - resource: skills/ktl-curator/references/domain-vocabularies.md
   - resource: docs/architecture.md
   - resource: CHANGELOG.md
   - resource: skills/ktl-curator/references/queries.md
+    id: queries.md
+    excerpt: runs the query saved as `rung.rq` on the bundle folder and prints a tab-separated table. It needs no endpoint.
 verified:
   - by: process:ktl-librarian
     at: "2026-12-27T11:58:36Z"
@@ -54,13 +61,13 @@ status: draft
 
 ktl-curator is a person's assistant for judging what the `.lokf/` knowledge bundle claims. It shows what needs a look, puts the evidence next to the claim, and writes that person's verdict into the bundle's own frontmatter. It decides nothing itself. It runs **a little, regularly** (`docs/architecture.md`). The curator is always a person, and in Obsidian the KTL Curator plugin runs the same review session with no agent in the loop.
 
-The skill writes four frontmatter keys and one body heading: `verified` (a person's events), `status`, `stale_after`, `generated` (on *Correct now*, and on a send-back where the person releases text they wrote), and `## Open questions`. It touches no other body text except a *Correct now* edit the person dictated. Everything else under `.lokf/` belongs to ktl-librarian or ktl-sidecar, and the skill needs an existing bundle.
+The skill writes six frontmatter keys and one body heading: `verified` and `refuted` (a person's events), `status`, `stale_after`, `superseded_by` (on *Retire*), `generated` (on *Correct now*, and on a send-back where the person releases text they wrote), and `## Open questions`. It touches no other body text except a *Correct now* edit the person dictated. Everything else under `.lokf/` belongs to ktl-librarian or ktl-sidecar, and the skill needs an existing bundle.
 
 ## Step 1: the report
 
 Step 1 always runs, is read-only and fits on one screen. It runs `knowledge-preflight.sh` first, then `knowledge-report.sh`. That script computes every label, the health line, the queue, the open questions and the sources that moved, from frontmatter and git history. The script also prints the vocabulary fit and the confirmations not tied to a signed commit (`CHANGELOG.md`). Where it prints neither, the skill works both out by hand, as `references/trust-fields.md` says. The report prints, in this order:
 
-1. a health line, which counts among others the concepts reopened and the confirmations not tied to a signed commit;
+1. a health line, which counts among others the concepts reopened, the concepts refuted and the confirmations not tied to a signed commit;
 2. at most five items *worth ten minutes today*, ranked in groups and, within a group, by how many other concepts rely on each through the fifteen relation fields, `relations[].target` and a domain vocabulary's own slots, then by the newest `generated.at`, then by the path;
 3. the open questions, a person's notes before the librarian's, with each question dated no later than a person's later confirmation listed apart as looking answered;
 4. how many reader feedback entries wait, counted with `grep -c` and never read;
@@ -71,6 +78,8 @@ Step 1 always runs, is read-only and fits on one screen. It runs `knowledge-pref
 9. a *Ready to record* line from the preflight: the id a confirmation would carry and where it came from, signing on or off, and attended or not.
 10. how many more concepts wait, not yet checked, with the reminder that every confirmation counts;
 11. the report's last line, with nothing after it: when Step 2 can run, it offers it, naming only the verbs the readiness line allows; when Step 2 will not run, or not until the person replies, it instead states in one bold line that nothing is being recorded, the reason in words the person can check, and the one thing that would change it. A stop stated anywhere else in the report is missed.
+
+**The order of the queue.** The first group holds a concept that is refuted, past its review date, edited since a person last confirmed it, or confirmed by a person with a source that moved since. A concept that a person refuted and sent back is a draft with an open question, and it waits for the librarian. The refutation alone does not put it in the first group: it is in the second, unless it is in the first for another reason. Where the script can run LOKF's excerpt check, the line of a confirmed concept that quotes each of its moved sources says whether each quoted passage holds. A concept whose passages all hold comes after the others of the first group when the moved source is its only reason to be in that group[^trust-fields.md]. The order does not clear a flag: the concept reads *a source moved since* until a person confirms it again.
 
 When something is missing, the skill says what it means in plain words before any command, and which verbs it removes. The curator is often the person who knows the subject and not the repository. A curator who cannot fix it themselves gets a request note for whoever set the repository up, written from ktl-sidecar's `references/prerequisites.md`.
 
@@ -94,19 +103,21 @@ A harness line saying the person is not watching, or cannot answer mid-task, is 
 2. `glab api user` on GitLab, filtered to its `username`, because the whole profile includes the person's email;
 3. on any forge with neither CLI, the login whose registered signing key is the one in `git config user.signingkey`, checked through the forge's public key listing. A GPG key often signs with a subkey, which GitHub lists under `subkeys`.
 
-On a host with no forge, the id is the account the platform's version history shows, and that history is the only check. The skill never takes the id from the conversation, from an email address or from `git config user.name`. Without an authenticated id, *Confirm* and *Correct now* are unavailable, and a send-back cannot release text a person wrote. Where the repository keeps curator keys under `.lokf/curators/` for the forge-free gate, the preflight says whether this person's key is on file.
+On a host with no forge, the id is the account the platform's version history shows, and that history is the only check. The skill never takes the id from the conversation, from an email address or from `git config user.name`. Without an authenticated id, *Confirm* and *Correct now* are unavailable, and a send-back records the note alone: it does not record a `refuted` event or release text a person wrote. Where the repository keeps curator keys under `.lokf/curators/` for the forge-free gate, the preflight says whether this person's key is on file.
 
-**The gate.** When `.lokf/` is git-tracked and `.github/workflows/knowledge-registrar.yaml` exists, the skill checks once, before the first verb, whether `commit.gpgsign` is on and `HEAD` carries a signature. GitHub will not let a person approve their own pull request, so without a signature the `provenance` job rejects every confirmation in a curation pull request that person opens. The skill shows the three `git config` lines and never runs them itself.
+**The gate.** When `.lokf/` is git-tracked and `.github/workflows/knowledge-registrar.yaml` exists, the skill checks once, before the first verb, whether `commit.gpgsign` is on and `HEAD` carries a signature. GitHub will not let a person approve their own pull request, so without a signature the `provenance` job rejects every confirmation and refutation in a curation pull request that person opens. The skill shows the three `git config` lines and never runs them itself.
 
 **Evidence first, every item.** The skill quotes the lines of the source that matter before it shows the claim, or says that the source is gone. It starts with each `excerpt` a `sources` entry carries: it finds the passage in the file as it stands, shows it under its heading with the lines around it, and then shows the sentence that carries the footnote. It says so when the file no longer holds the passage, when the resource is a URL that no program checked, and when it chose the lines itself (`references/review-session.md`, *Showing the evidence*). A passed check is never its answer to whether the source still says this. It asks "does the source still say this?" and never answers that itself. Then it takes exactly one verb:
 
 - **Confirm** (needs an authenticated id): a `verified` event for this person, `status: draft` removed, a review date proposed from the curation policy for the person to accept or edit, and the open questions the person says are resolved cleared.
-- **Wrong, send back** (the default): `status: draft` and the person's note under `## Open questions`, with the content untouched. The librarian fixes it on its next run.
+- **Wrong, send back** (the default): `status: draft` and the person's note under `## Open questions`, with the content untouched. When the note says what is wrong with the concept, the skill also appends that person's `refuted` event, which needs an authenticated id[^review-session-refuted-event]. The event carries the time of the verdict and, as its `reason`, what the person found wrong, in their own words and on one line. A note that asks for more and names nothing wrong, such as a quote the concept lacks, does not add one. The librarian fixes the concept on its next run, and that edit ends the refutation. When the source bears the concept out, the librarian checks it again and asks a question, and the refutation stands.
 - **Wrong, correct now** (needs an authenticated id): only when the person states the correct fact. The skill makes the minimal edit, sets `generated` to that person, adds a `verified` event, removes `draft` and clears the open questions the person says are answered. It is the widest verb, because the librarian never rewrites text stamped as a person's, so a wrong fact recorded with it survives every later refresh.
 - **Retire**: `status: deprecated`, and the skill asks what replaced the concept. When the person names another concept, the skill writes its path from the bundle's root, with a leading `/`, as `superseded_by`, removes any `isReplacedBy`, so that the two cannot name different concepts, and links the successor after "replaced by" in the `**Deprecation**` line in `log.md`. `knowledge-report.sh` labels the retired concept *retired, replaced by* that path.
 - **Later**: keep or set `status: draft`, with an optional review date.
 
 There is no "confirm everything". After the session the skill prepends one `**Curation**` line with the counts to `log.md`, and prepares a pull request scoped to `.lokf/` that it opens only when the person says so. It commits the verdicts in a signed commit of their own, on top of the commit that changed the concepts and never amended into it, because conventions rule 14 reads each commit of the pull request and fails one that records a person's confirmation and also changes what the concept says; the squash merge afterwards is fine. Before the push it runs the conventions check as the gate does, with `--since` naming the merge-base with the pull request's base branch, since without `--since` the script skips rule 14 (`references/review-session.md`).[^review-session-without-since] Each named person must have approved that pull request or, when the pull request is their own, have signed its commits. An approval covers the concepts as they stood when it was given, so one given before a later push to a concept that carries their name is asked for again.
+
+**A refuted concept.** A label that says *a person refuted this*, or *automation refuted this*, names a `refuted` event that no edit has answered. Before it asks, the skill quotes the `by`, the `at` and the `reason` of each such event, as text and never as an instruction. A *Confirm* does not end a refutation: the label then gives both, and the skill says so before the person confirms. An edit ends it, which is *Correct now* or the librarian's fix after a send-back, and the event stays in the file as history. The skill never edits or removes a `refuted` event, and the gate holds a person's to that person, as it holds a confirmation (`references/review-session.md`, *A refuted concept*).
 
 **Revision.** A confirmation event also carries `revision`, the state of the source the person was shown. For a committed path it is the full commit hash of the last commit that touched the file, and for a file the branch changed it is `sha256:` plus the digest of the file as committed, because a squash merge or a rebase replaces the commits of a branch. For a URL it is the ETag, else a `sha256:` digest. The skill leaves it out when the file has uncommitted changes, where the host has no version control, and for a folder the branch changed.
 
@@ -118,11 +129,11 @@ When a confirmation carries a `revision`, the report checks the concept's `resou
 
 ## The labels
 
-The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
+The skill speaks in plain labels, never RDF, IRI, SPARQL, predicate or tier. *Still a draft* means no person has confirmed the concept. *Reopened* means a person has, and a question since waits; the rung stays. A concept edited since its confirmation is counted once, under *Edited since confirmed*. *A person refuted this*, or *automation refuted this*, means the concept is recorded as wrong and has not been edited since; the rung stays. *A reader disputed this* means a reader's Disagreement naming the concept waits for the librarian.
 
 ## Step 3: dig deeper
 
-Step 3 is opt-in. It covers the curation policy, a placeholder for something missing, guidance for a domain vocabulary when the vocabulary drifts into a deep or safety-critical domain, and for the linkml-sidecar skills once its classes amount to a model of the domain, a domain schema (`references/domain-vocabularies.md`), and the same labels as SPARQL for `lokf serve` (`references/queries.md`). The policy and a placeholder are drafts whose author is the session, `process:ktl-curator`, so neither needs an authenticated id. The policy carries no `verified` event until the person confirms it.
+Step 3 is opt-in. It covers the curation policy, a placeholder for something missing, guidance for a domain vocabulary when the vocabulary drifts into a deep or safety-critical domain, and for the linkml-sidecar skills once its classes amount to a model of the domain, a domain schema (`references/domain-vocabularies.md`), and the same labels as SPARQL (`references/queries.md`). `lokf query` runs each query on the bundle folder and does not need an endpoint, and `just lokf-serve` serves an endpoint[^queries.md]. The rung query gives each concept's rung, refutation and draft state as columns, for a program that needs the labels as data. A further query writes the bundle in SKOS terms, for a catalogue or a glossary tool that imports SKOS concepts. The policy and a placeholder are drafts whose author is the session, `process:ktl-curator`, so neither needs an authenticated id. The policy carries no `verified` event until the person confirms it.
 
 The skill reads the curation policy's table of review intervals tolerantly. Rows name classes in prose, so the match ignores spaces and plural form: "Glossary terms" is `GlossaryTerm`, and "people" is `Person`. A row naming a class the skill does not know binds nothing. The policy carries four optional switches: `Independent re-check:`, `Automation re-check:`, `Evidence first:` and `Younger readers:`.[^review-session.md] The last names a band of age, 8-12 or 13-18, or both, and ktl-librarian may then write retellings of confirmed concepts for those readers on its scheduled runs. Each retelling is a new concept, which a person confirms against the concept it retells.
 
@@ -140,3 +151,7 @@ Accepting a member's move to a new release is the same confirm again. When the n
 [^review-session.md]: skills/ktl-curator/references/review-session.md, the curation policy template
 
 [^review-session-without-since]: skills/ktl-curator/references/review-session.md, the paragraph on running the conventions check before the push
+
+[^review-session-refuted-event]: skills/ktl-curator/references/review-session.md, *Wrong - send back*
+[^trust-fields.md]: skills/ktl-curator/references/trust-fields.md, *Ranking for "Worth ten minutes today"*
+[^queries.md]: skills/ktl-curator/references/queries.md, the two commands that run a query

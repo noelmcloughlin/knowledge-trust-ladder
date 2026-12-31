@@ -7,8 +7,8 @@ genre: explanation
 resource: docs/three-lines.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T23:12:07Z"
-  revision: "sha256:d6d62e3d6d1b831cd9fe27a87a6234630afcc460e79d75de849096e3cbac5c75"
+  at: "2026-12-31T03:47:14Z"
+  revision: "sha256:b852cc94a0901017553c61bd4fb5008184c7711b8fd2b3d14a93fa7bb6e89c59"
 about: []
 relatedTo:
   - https://w3id.org/ktl/knowledge/policies/ai-covenant
@@ -32,6 +32,9 @@ sources:
   - resource: docs/three-lines.md
     id: three-lines-docent-outside
     excerpt: The **docent** sits outside the lines, where the reader does, and reports a miss or a disagreement to the librarian, as untrusted input.
+  - resource: docs/three-lines.md
+    id: three-lines-evidence-table
+    excerpt: "`knowledge-report.sh evidence` prints every `generated` record and every `verified` and `refuted` event as one tab-separated table."
   - resource: CHANGELOG.md
   - resource: docs/architecture.md
   - resource: docs/m365.md
@@ -72,7 +75,7 @@ An auditor's questions each have a fixed place to look:
 - Whether the checker is independent of the checked: the JSON Schema, which is generated from the upstream `lokf.yaml` rather than written by the bundle's authors. The toolkit also generates SHACL shapes, which the gate's `just lokf-check-refs` runs where `uv.lock` holds lokf's `shacl` extra.[^gate-shacl] The bundle projects to RDF and answers SPARQL.
 - Whether a second person re-checked it: the `check` column of `knowledge-report.sh evidence`, where `second-person` marks a `human:` event by anyone but the first person to confirm.
 
-`knowledge-report.sh evidence` prints every `generated` record and `verified` event as one tab-separated table. `knowledge-release.yaml` attaches that table beside the bundle's zip as `evidence-<tag>-<name>.tsv`, with a checksum and a signed build provenance.
+`knowledge-report.sh evidence` prints every `generated` record and every `verified` and `refuted` event as one tab-separated table.[^three-lines-evidence-table] `knowledge-release.yaml` attaches that table beside the bundle's zip as `evidence-<tag>-<name>.tsv`, with a checksum and a signed build provenance.
 
 Four limits bound what that evidence proves:
 
@@ -113,3 +116,5 @@ The page then lists what remains and who owns it, in four lines:
 [^gate-shacl]: skills/ktl-sidecar/references/gate.md, the first of the two checks the gate runs on the bundle
 
 [^three-lines-docent-outside]: docs/three-lines.md, the paragraph after the diagram
+
+[^three-lines-evidence-table]: docs/three-lines.md, the paragraph after the table of an auditor's questions

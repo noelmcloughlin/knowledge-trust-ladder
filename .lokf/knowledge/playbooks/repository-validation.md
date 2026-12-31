@@ -7,7 +7,7 @@ genre: how-to
 resource: .github/workflows/validate.yml
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T21:58:36Z"
+  at: "2026-12-31T03:47:19Z"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
@@ -20,6 +20,8 @@ sources:
     id: changelog-docent-holdout
     excerpt: "`tests/docent-holdout.yaml` pairs the eight captured questions with the concept each answer should rest on"
   - resource: tests/test_website_preflight.py
+    id: test_website_preflight.py
+    excerpt: warns when site.toml's source or schema names a path the repository does not have;
   - resource: tests/test_website_template.py
     id: test_website_template.py
     excerpt: "def test_the_home_page_names_its_part_as_any_page_of_the_guide_does_and_has_no_buttons(): ... the page has no buttons of its own"
@@ -32,6 +34,9 @@ sources:
   - resource: tests/test_ingest.py
     id: test_ingest.py
     excerpt: def test_a_git_older_than_2_31_is_refused_for_every_git_entry
+  - resource: tests/test_ingest.py
+    id: test-ingest-answer-not-the-page
+    excerpt: def test_an_answer_that_is_not_the_page_keeps_the_copy
   - resource: tests/test_sync.py
   - resource: tests/test_repository.py
   - resource: tests/test_changelog_release.py
@@ -48,12 +53,20 @@ sources:
     id: lychee.toml
     excerpt: retried here; validate.yml checks the links a second time instead.
   - resource: tests/test_conformance.py
+    id: test_conformance.py
+    excerpt: def test_the_curators_rung_query_names_each_refutation_the_report_names
   - resource: scripts/validate-repository.sh
     id: validate-repository-shellcheck-severity
     excerpt: if shellcheck "$s"; then
   - resource: .github/workflows/validate.yml
     id: validate-yml-actionlint-ignore
     excerpt: "args: -color -ignore copilot-requests"
+  - resource: .github/workflows/validate.yml
+    id: validate-yml-cron
+    excerpt: 'cron: "17 6 * * 1" # Mondays at 06:17 UTC'
+  - resource: .github/workflows/validate.yml
+    id: validate-yml-links-503
+    excerpt: ::warning::raw.githubusercontent.com answered 503 for the links in the run's summary, so they were not checked.
   - resource: pytest.ini
     id: pytest-ini-no-warnings
     excerpt: addopts = -ra -p no:cacheprovider
@@ -64,7 +77,7 @@ verified:
 
 # Overview
 
-`validate.yml` runs separate jobs for the repository contract, the behavioural tests of the sidecar scripts, script linting, workflow linting, the install path, the website template's build, and Markdown and link checks. Separate jobs make a failure easy to diagnose. It runs on every pull request, every push to `main`, weekly (Mondays at 06:00 UTC), and on demand.
+`validate.yml` runs separate jobs for the repository contract, the behavioural tests of the sidecar scripts, script linting, workflow linting, the install path, the website template's build, and Markdown and link checks. Separate jobs make a failure easy to diagnose. It runs on every pull request, every push to `main`, weekly (Mondays at 06:17 UTC),[^validate-yml-cron] and on demand.
 
 # The repository contract
 
@@ -94,6 +107,7 @@ The `validate-skills` job sets up `uv` and Node.js 22, runs `scripts/validate-re
 - Check 11a: ktl-docent's copies of `knowledge-report.sh` and `knowledge-feedback.sh` match their templates, and ktl-docent's pages do not run a script under `.lokf/scripts/`. Each copy, run from outside the repository as an installer leaves it, labels a concept and records a gap in the repository it is run in.
 - Check 11b: every page that gives the no-Python schema URL names the same commit, and names the tag of the `lokf` floor that the sidecar's `pyproject.toml` template sets.
 - Check 11c: `tests/test_conventions.py` tests conventions rule 14, which reads the commits after a pull request's base.
+- Check 11d: `tests/test_repository.py` checks that each workflow template pins every action it shares with `.github/workflows/` to the same commit and version, since Dependabot bumps only those.
 - Check 11w: the website skill's templates are this repository's own `website/` and `.github/workflows/knowledge-website.yaml`, held byte-identical, apart from the three files each host owns once written: `site.toml`, `README.md` and `assets/css/custom.css`. The README template, with this repository's values filled in, must equal `website/README.md`. Every tracked file under `website/` must have a template or be one of the three. The template's two logos, `knowledge-trust-ladder-logo.svg` and `knowledge-trust-ladder-logo-dark.svg`, must equal this repository's copies in `.assets/`.
 - Check 12: every line `knowledge-preflight.sh` can print as missing or a warning has a row on `ktl-sidecar/references/prerequisites.md`. `tests/test_preflight.py` tests how the preflight behaves.
 - Check 12w: every line `website-preflight.sh` can print as missing or a warning has a row on `ktl-website/references/prerequisites.md`.
@@ -124,7 +138,7 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
 - `test_apply.py`: the pen, `knowledge-apply.sh` (check 19).
 - `test_changelog_release.py`: `changelog-release.mjs`, each of its commands in a throwaway repository, skipped without node (check 14).
-- `test_conformance.py`: `knowledge-report.sh` on the bundle in `tests/conformance/reader/`, which has one concept for each trust label a program can compute from the files alone. The test copies the bundle out of the repository, so git does not hold a history of it, and checks that the report gives what `expected.json` holds. Those values were worked out by hand from section 8 of `SPEC.md`.
+- `test_conformance.py`: `knowledge-report.sh` on the bundle in `tests/conformance/reader/`, which has one concept for each trust label a program can compute from the files alone. The test copies the bundle out of the repository, so git does not hold a history of it, and checks that the report gives what `expected.json` holds. Those values were worked out by hand from section 8 of `SPEC.md`. It checks that the work list names each refuted concept in the words of its label, that `labels.rq` gives each concept the labels the report gives, and that the curator's rung query names each refutation the report names.[^test_conformance.py] It checks that query 5 of `queries.http` lists each `refuted` event that stands, with its reason, and that the curator's SKOS query writes each concept that is not deprecated.
 - `test_conventions.py`: `knowledge-conventions.sh` on a bundle that breaks each rule, and on a bundle that keeps every rule with CRLF line endings, through a link and without uv (check 11's synthetic bundle, and check 11c).
 - `test_docent_holdout.py`: the docent holdout in `tests/docent-holdout.yaml`, with no model call.[^changelog-docent-holdout] It checks that each concept the holdout expects is still a file in the bundle, and that `evals/` has one case per question, each asking the same question. The holdout sits outside `.lokf/`, so the docent never reads a question beside its answer.[^test_docent_holdout.py]
 - `test_federation.py`: `knowledge-federate.py` on two fixture bundles and a domain that names them. It checks the lock, one named graph per bundle, and the same bytes from two builds. It checks that a member's root `diataxis.md` with no `type` is no node of its export, and that one in a folder stays a concept. It also covers the checks that stop a build and keep the previous snapshot, and the gate on a target that no member owns. It covers a member that is itself a domain, the diamond rule, the depth a build follows, a schema released beside a member's zip, the `mcp` server, `--verify-only` and `members`.
@@ -135,12 +149,12 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
 
   It checks that a name that turns private after the check is refused at the connection. It also checks that a member's move to another namespace waits under the namespace it is built at, and that a move the build would refuse leaves the member as it is.
 
-  It checks that every address that is not global counts as private, the shared address space included. It checks that through a proxy a member's name is checked once and the proxy resolves it.[^test_federation.py] It checks that a member's own words do not cut a quad or add a line to the workspace index, and that `labels.rq` reads review dates, status and the latest confirmation.
+  It checks that every address that is not global counts as private, the shared address space included. It checks that through a proxy a member's name is checked once and the proxy resolves it.[^test_federation.py] It checks that a member's own words do not cut a quad or add a line to the workspace index, and that `labels.rq` reads review dates, status and the latest confirmation, and names a current refutation after the rung as the report does.
 
   The module makes the sidecar's environment once, under a lock all parallel workers share, before any test runs uv in it. Without uv every test in it skips.
 
 - `test_feedback.py`: `knowledge-feedback.sh` (check 12a).
-- `test_ingest.py`: `knowledge-ingest.py` on throwaway repositories against servers of its own. It covers each kind of source, the manifest's refusals, `--patch`, `--status` and the shell half's refusal to run under `sh`, and a name that turns private after the check and is refused at the connection. It also covers a `git` entry held to the addresses its check found, with no redirect followed, and the refusal of a git older than 2.31. It covers a confidential entry's records kept out of the committed lock, the run's time limit, and the pypdf the script's header pins.[^test_ingest.py] It covers a download cut short, which is tried again and never mirrored. It covers a mirror file edited by hand, which is written again, a redirected page, and a changed header setting that reaches every page.
+- `test_ingest.py`: `knowledge-ingest.py` on throwaway repositories against servers of its own. It covers each kind of source, the manifest's refusals, `--patch`, `--status` and the shell half's refusal to run under `sh`, and a name that turns private after the check and is refused at the connection. It also covers a `git` entry held to the addresses its check found, with no redirect followed, and the refusal of a git older than 2.31. It covers a confidential entry's records kept out of the committed lock, the run's time limit, and the pypdf the script's header pins.[^test_ingest.py] It covers a download cut short, which is tried again and never mirrored. It covers a mirror file edited by hand, which is written again, a redirected page, and a changed header setting that reaches every page. It covers an answer that is not the page, such as a bot challenge, a status other than 200 or a page with no text, which keeps the copy.[^test-ingest-answer-not-the-page] It covers a page whose text did not change, whose file a new converter number or a good run after a failed one leaves as it is.
 
   It also covers the privileged job's refusal of a rename, a link or a file marked to run, and its push leased to the commit it read.
 - `test_layouts.py`: the librarian wrapper, the librarian, registrar and release workflows, and the `just lokf-link` recipe, with and without the doorway link (formerly `scripts/test-sidecar-layouts.sh`).
@@ -155,7 +169,7 @@ The tests run the scripts under `skills/ktl-sidecar/templates/`, `skills/ktl-pro
   A host with a site gets the site templates in whichever folder holds it, `website/` or `ktl-website/`, and the sync leaves another site's `website/` alone. It checks that a local edit the sync overwrites is not blamed on the release, and that a host file that no manifest line names is reported and left alone.
 
   It also tests the pinned rule, which raises the `requires-python`, `lokf` and `rust-just` lines of a sidecar from before the pin to the release's. The rule leaves the host's own lines alone and reports one written another way. It tests that the sync takes the newest release the host's `requires-python` allows, whatever Python the machine has, and that the `ktl` package needs no later Python than the last release's template gave hosts. It also tests `--dry-run`, which reports what a sync would copy, add and write. It tests that a host with no git, or a gitignored `.lokf/`, is synced in place, with the diff written to a file, and that `--in-place` does the same beside other work in the tree.
-- `test_website_preflight.py`: `website-preflight.sh` on this repository and on a bare directory, and its refusal to run under `sh`; check 12w keeps the rows its lines need. It checks that the preflight does not print a credential that a remote's address carries, and that it names the registry that npm reads for the repository without its login. It checks that with no npm the line is a warning where the site committed its copies. It also checks which folder the site goes in: `website/` when it is this skill's, `ktl-website/` beside another site's `website/`, the earlier Astro site named as one to move, and two foreign folders as a stop. It checks that a schema is found at the root first and then under `.linkml/`, that a domain host is named by its federation workflow, and what the docs folder gives the home page.
+- `test_website_preflight.py`: `website-preflight.sh` on this repository and on a bare directory, and its refusal to run under `sh`; check 12w keeps the rows its lines need. It checks that the preflight does not print a credential that a remote's address carries, and that it names the registry that npm reads for the repository without its login. It checks that with no npm the line is a warning where the site committed its copies. It also checks which folder the site goes in: `website/` when it is this skill's, `ktl-website/` beside another site's `website/`, the earlier Astro site named as one to move, and two foreign folders as a stop. It checks that a schema is found in the folder `site.toml`'s `linkml` names first, then at the root and then under `.linkml/`, and that the README, the docs, the changelog and the figures are read from the folder its `source` names. It checks that a `source` or a `schema` that names a path the repository does not have is a warning.[^test_website_preflight.py] It also checks that a domain host is named by its federation workflow, and what the docs folder gives the home page.
 - `test_website_template.py`: the ktl-website templates installed on a temporary host, with no placeholder left, and the three files a host owns named alike in the skill's page, its preflight, the contract and the sidecar's `knowledge-sync.sh`. It checks that `site.toml` is valid TOML once filled and that the build refuses a placeholder left behind.
 
   It checks that the site finds each input through a mount and does not take a setting for it, and that a retelling is found by its file name. It checks that no file's frontmatter reaches Hugo, and that the home page names its part as any page of the guide does and has no buttons of its own.[^test_website_template.py] It also checks `site.toml`'s `source` setting. The setting moves the five root mounts, the README, `SPEC.md`, the docs, the changelog and the figures, and the build reads it last.
@@ -178,7 +192,7 @@ Every subprocess runs under an isolated git config, so a global `commit.gpgsign=
 - `smoke-test-website` builds the ktl-website template on a host made from the sidecar's dummy skeleton through `scripts/smoke-test-website.sh`, four times. One build has a README, docs pages, a changelog, a root `SPEC.md`, figures, a LinkML schema, retellings, the federation workflow, a mirrored source and data. Another has none of them, since the site finds each with no setting. The third has only a domain vocabulary, and the fourth an exhibit's card and its pages.
 
   The fuller build gives each database a page and serves SQLite's two files under the names the page asks for, each matching the part of its hash in its address. The empty build does not serve SQLite. The fuller build also makes a database of the schema's example and one of its counter-example, says which conforms, and links a table named after a class to the class's page. The fuller build's home page has no buttons, names its part above the README and leads on to a docs page. The empty build's home page has no quick start and no page to lead on to.[^smoke-test-website-home] This repository's own site, which `knowledge-website.yaml` builds, proves a fuller `site.toml`.
-- `validate-markdown` runs markdownlint, lychee, and codespell. A failed lychee pass waits a minute and checks every link again, and only the second pass fails the job. Lychee itself retries a timeout or a 429 but never a failed connection.[^lychee.toml] Codespell skips `knowledge_bundle`, the link to `.lokf/knowledge`, which it already checks at its real path.
+- `validate-markdown` runs markdownlint, lychee, and codespell. A failed lychee pass waits a minute and checks every link again. The job fails when a link fails the second pass too, unless each link that failed got a 503 from `raw.githubusercontent.com`. The job then warns that those links were not checked.[^validate-yml-links-503] Lychee itself retries a timeout or a 429 but never a failed connection.[^lychee.toml] Codespell skips `knowledge_bundle`, the link to `.lokf/knowledge`, which it already checks at its real path.
 
 The schedule runs weekly because otherwise link rot, an upstream `gh skill` change or drift in the install path would show up only on the next pull request that happens to run.
 
@@ -192,3 +206,9 @@ The schedule runs weekly because otherwise link rot, an upstream `gh skill` chan
 [^validate-repository-shellcheck-severity]: scripts/validate-repository.sh, the lint-scripts check's `shellcheck` call, run with no severity flag
 [^validate-yml-actionlint-ignore]: .github/workflows/validate.yml, the actionlint step's `args` line
 [^pytest-ini-no-warnings]: pytest.ini, the file's only two settings
+
+[^validate-yml-cron]: .github/workflows/validate.yml, the `schedule` trigger
+[^validate-yml-links-503]: .github/workflows/validate.yml, the *Fail on a broken link* step
+[^test_conformance.py]: tests/test_conformance.py, the test of the curator's rung query
+[^test-ingest-answer-not-the-page]: tests/test_ingest.py, the test of an answer that is not the page
+[^test_website_preflight.py]: tests/test_website_preflight.py, the module's docstring

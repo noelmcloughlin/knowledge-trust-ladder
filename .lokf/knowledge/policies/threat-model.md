@@ -7,8 +7,8 @@ genre: reference
 resource: docs/threat-model.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T02:25:30Z"
-  revision: "1e4db10394dbdce430e174a229cd99290c1598eb"
+  at: "2026-12-31T03:47:14Z"
+  revision: "sha256:83eab6d3a8153749cda554ee2a3bf989ae0ed8de24dbc89fb8cc6716d3c8544e"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -24,9 +24,18 @@ references:
 sources:
   - resource: docs/threat-model.md
     id: docs-threat-model.md
-    excerpt: Every one of them has a `SECURITY.md`, which says how to report a vulnerability, what that repository owns, and which measures on this page it carries.
+    excerpt: Every one of them has a `SECURITY.md`, which says how to report a vulnerability, what that repository owns, and which measures on this page it carries. ... What a repository runs beyond these is its own, and its `SECURITY.md` or its own threat model covers it.
   - resource: skills/ktl-sidecar/references/automation.md
   - resource: skills/ktl-sidecar/references/gate.md
+  - resource: skills/ktl-sidecar/references/gate.md
+    id: gate-events
+    excerpt: An event is a `verified` entry, a `refuted` entry, or the `generated` record the curator's Correct writes.
+  - resource: skills/ktl-sidecar/references/gate.md
+    id: gate-removed-event
+    excerpt: A `verified` or `refuted` event that the base holds and the head does not needs its actor's backing, whether the event was struck out or its concept deleted.
+  - resource: skills/ktl-sidecar/references/gate.md
+    id: gate-rule-13
+    excerpt: the fields that record who checked what and when (`generated`, `verified`, `refuted`, `status`, `stale_after`, `timestamp`, `usage_window` and each source's `usage_count`) are not part of what a person confirms
   - resource: skills/ktl-librarian/references/patch.md
   - resource: SECURITY.md
   - resource: CHANGELOG.md
@@ -41,9 +50,9 @@ hasPart:
 
 # Overview
 
-The page is the shared threat model for every repository in the lmodel organisation and for six repositories of the noelmcloughlin account: `ktl-federation`, `linkmo`, `ai-linkmo` and the three KTL repositories (`knowledge-trust-ladder`, KTL Registrar, KTL Curator). Each of them has a `SECURITY.md` that says how to report a vulnerability, what that repository owns, and which measures on the page it carries. A reader reads that file first, and the page for the reasoning behind it.[^docs-threat-model.md] `scripts/validate-repository.sh` check 9 records this path and six of its headings, the sync workflow's and the website's among them, as ones a sibling depends on.
+The page is the shared threat model for every repository in the lmodel organisation and for six repositories of the noelmcloughlin account: `ktl-federation`, `linkmo`, `ai-linkmo` and the three KTL repositories (`knowledge-trust-ladder`, KTL Registrar, KTL Curator). Each of them has a `SECURITY.md` that says how to report a vulnerability, what that repository owns, and which measures on the page it carries. A reader reads that file first, and the page for the reasoning behind it.[^docs-threat-model.md] `scripts/validate-repository.sh` check 9 records this path and six of its headings, the sync workflow's and the website's among them, as ones another repository links to.
 
-The repositories share how they are built and released. Workflows start with no permissions and pin their actions to commits, releases are cut only from `main` behind an Environment, and each file a release attaches carries a signed build provenance. No agent runs in any of that. Most of the repositories also carry a knowledge bundle under `.lokf/`, kept by workflows copied from `ktl-sidecar`'s templates. The page's *Knowledge bundles and skills* part covers those workflows and the skills that work on a bundle, which is where an agent runs. A repository's own `SECURITY.md` or threat model covers what it runs beyond these: an application, a project generated from a template, or the workflows a fork carries from its upstream project.[^docs-threat-model.md]
+The repositories share how they are built and released. Workflows start with no permissions and pin their actions to commits, releases are cut only from `main` behind an Environment, and each file a release attaches carries a signed build provenance. No agent runs in any of that. Most of the repositories also carry a knowledge bundle under `.lokf/`, kept by workflows copied from `ktl-sidecar`'s templates. The page's *Knowledge bundles and skills* part covers those workflows and the skills that work on a bundle, which is where an agent runs. A repository's own `SECURITY.md` or threat model covers what it runs beyond these.[^docs-threat-model.md]
 
 Two parts of this concept hold the other sections of the page:
 
@@ -58,7 +67,7 @@ ktl-docent runs none of them. It runs its own copies of `knowledge-report.sh` an
 
 **Human attribution**: a `verified` event whose actor starts with `human:`, or a `generated` record written that way, is a claim, not a credential. It is a string in Markdown that any writer can type. The realistic threat is not an outside attacker but **another agent** driving `ktl-curator` and recording confirmations nobody gave.
 
-`knowledge-registrar.yaml`'s `provenance` job is the authority. It requires evidence GitHub holds, rather than evidence the bundle asserts: an approving review from the named account that is its last word and covers each concept carrying its name as the head holds it, or that account's verified signature, as committer, on each commit that introduced the event. The author of a commit is a name anyone may type, so it is never read as the signer, except on a commit GitHub signed in its web editor. That job reads the events themselves: whole, from the frontmatter, against every parent of a commit, and keyed by the concept's `id` and its place. So a re-dated event counts, and so does one moved or copied into another concept, while a rename, a merge and an example in a body code fence do not. Conventions rule 10 keeps those fields to spellings a line reader and a parser agree on.
+`knowledge-registrar.yaml`'s `provenance` job is the authority. It requires evidence GitHub holds, rather than evidence the bundle asserts: an approving review from the named account that is its last word and covers each concept carrying its name as the head holds it, or that account's verified signature, as committer, on each commit that introduced the event. The author of a commit is a name anyone may type, so it is never read as the signer, except on a commit GitHub signed in its web editor. That job reads the events themselves: whole, from the frontmatter, against every parent of a commit, and keyed by the concept's `id` and its place. An event is a `verified` entry, a `refuted` entry, or the `generated` record that the curator's Correct writes.[^gate-events] So a re-dated event counts, and so does one moved or copied into another concept, while a rename, a merge and an example in a body code fence do not. Conventions rule 10 keeps those fields to spellings a line reader and a parser agree on.
 
 ktl-curator writes `human:` only for an authenticated identity: `gh api user`, `glab api user`, or a signing key the forge lists under the stated login. Without one, it refuses the two verbs that assert a person vouched for something, while the three that assert nothing about who checked what stay available. It refuses to run a review session unattended, and its report flags an unsigned `human:` commit.
 
@@ -80,7 +89,7 @@ If a guard fails, the only unattended path for an agent's output is `knowledge-l
 
 Inside `refresh`, the wrapper's post-run check only stops a bad run early, since an agent sharing that workspace could in principle defeat it. It could rewrite `core.fsmonitor` or `core.hooksPath`, add a rule to `.git/info/exclude` that hides its writes, or truncate the running script. Against the first two, the wrapper snapshots `.git/config`, `.git/hooks` and `.git/info` before the agent call and restores them from an `EXIT` trap, so they are restored even when the agent fails or the job is cancelled. Against the last, its checks are in a `main()` called last. It runs the pen and the gate from copies taken out of HEAD before the agent runs, and refuses a run in which the agent moved HEAD, changed those copies or changed which files git watches. Nothing on that runner is out of the agent's reach, since the agent shares the job's user. So nothing that job made from the patch file goes on, and `apply` runs the pen and the checks again where the agent never ran. The result is a pull request that never pushes to `main` and never auto-merges, and merging it is a human decision like any other change.
 
-**A person's record is never removed without that person.** `docs/threat-model.md` says the `provenance` job collects the actor of every `human:` event a pull request adds, changes or removes. A `verified` event struck out, or gone with its concept, needs the same approval or signature as one that is added. A person's `generated` record may be replaced only by another person's.
+**A person's record is never removed without that person.** `docs/threat-model.md` says the `provenance` job collects the actor of every `human:` event a pull request adds, changes or removes. A `verified` or `refuted` event struck out, or gone with its concept, needs the same approval or signature as one that is added.[^gate-removed-event] A person's `generated` record may give way to another person's, and to nothing else without the first person.
 
 **The ledger of readers' questions.** A handled feedback entry moves from `feedback.md` to `.lokf/questions.md`, which the pen writes and only programs read. The pen takes every character a reader cannot see out of the question it files there, and refuses a patch that handles more than ten entries. The librarian keeps a reader's words out of `log.md`, out of every concept and out of its hand-off, since the curator opens the first two and a person reads the third. From the ledger, `knowledge-report.sh` builds the one prompt of the retrieval test. An agent answers it from an empty directory, and its reply is read for concept paths only.
 
@@ -88,10 +97,14 @@ Inside `refresh`, the wrapper's post-run check only stops a bad run early, since
 
 The lines travel inside the patch file, and the pen in `apply` takes them out of it on a runner the agent never shared. Once the agent returns, the wrapper removes whatever is at the paths the workflow reads, the patch file's copy and the retrieval score's, so a file or a link the agent left there is gone. The retrieval test calls the agent again, with readers' words in its prompt, after the wrapper has copied the patch file. So the wrapper refuses the run when that copy changed during the call. `publish` cleans the lines again and shows them in a code block, where nothing renders, and the curator never opens a pull request body.
 
-**A confirmation covers the text the person saw.** The label *confirmed by a person* holds while `generated.at` is no later than the confirmation. The pen restamps every change it writes, and conventions rule 13 fails a pull request in which any other writer changes a confirmed concept's content and leaves `generated` as it was. Rule 14 covers the commit that records the confirmation. On a pull request, such a commit may change what the concept says only when the person is also recorded as its author, as *Correct now* records them.
+**A confirmation covers the text the person saw.** The label *confirmed by a person* holds while `generated.at` is no later than the confirmation. The pen restamps every change it writes, and conventions rule 13 fails a pull request in which any other writer changes a confirmed concept's content and leaves `generated` as it was. The fields that record who checked what and when, `refuted` among them, are not part of what a person confirms.[^gate-rule-13] Rule 14 covers the commit that records the confirmation. On a pull request, such a commit may change what the concept says only when the person is also recorded as its author, as *Correct now* records them.
 
 **What this does not cover.** Ordinary repository content the librarian scrapes while building concepts, such as READMEs, docs and code, has no per-entry guard. It relies on the review before merge that every change to `main` goes through. Nothing in KTL filters what a reader asks `ktl-docent`, since that boundary belongs to the agent harness running the skill. Nor does any of this make a repository a sandbox. A compromised runner, upstream action or agent harness is out of reach, and a finding in one of those should still be reported to the affected repository, with scope and reproduction.
 
 **A skills repository.** A skills repository is the case where the content the librarian scrapes is all instructions, since every `SKILL.md` is written for an agent to follow. The same guards hold there. The librarian reads each source as data, writes only `patch.yaml` through the pen, and holds `contents: read` in a scheduled run. An instruction in a source can still shape what a concept says. Only the person reviewing the pull request catches that, since the pen checks a patch's form and never its truth.
 
-[^docs-threat-model.md]: docs/threat-model.md, the opening, Repository hardening, Schema builds and releases, The sync workflow, The website, The ingest workflow, The docent eval and Human attribution
+[^docs-threat-model.md]: docs/threat-model.md, the opening
+
+[^gate-events]: skills/ktl-sidecar/references/gate.md, *The `provenance` job*, the paragraph on which events it collects
+[^gate-removed-event]: skills/ktl-sidecar/references/gate.md, *The `provenance` job*, the paragraph on a removal
+[^gate-rule-13]: skills/ktl-sidecar/references/gate.md, convention 13, its second paragraph

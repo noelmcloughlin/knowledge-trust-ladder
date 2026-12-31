@@ -9,16 +9,16 @@ generated:
   by: human:noelmcloughlin
   at: "2026-10-13T00:37:18Z"
 verified:
-- by: human:noelmcloughlin
-  at: "2026-09-10T00:00:00Z"
-- by: human:noelmcloughlin
-  at: "2026-09-24T01:16:00Z"
-- by: human:noelmcloughlin
-  at: "2026-09-26T20:48:23Z"
-- by: process:ktl-librarian
-  at: "2026-10-05T12:41:36Z"
-- by: human:noelmcloughlin
-  at: "2026-10-13T00:37:18Z"
+  - by: human:noelmcloughlin
+    at: "2026-09-10T00:00:00Z"
+  - by: human:noelmcloughlin
+    at: "2026-09-24T01:16:00Z"
+  - by: human:noelmcloughlin
+    at: "2026-09-26T20:48:23Z"
+  - by: process:ktl-librarian
+    at: "2026-12-31T03:47:14Z"
+  - by: human:noelmcloughlin
+    at: "2026-10-13T00:37:18Z"
 stale_after: 2027-09-26
 ---
 

@@ -7,7 +7,7 @@ genre: how-to
 resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T02:25:51Z"
+  at: "2026-12-31T03:47:17Z"
 status: draft
 hasPart:
   - https://w3id.org/ktl/knowledge/playbooks/open-bundle-in-obsidian
@@ -27,6 +27,10 @@ sources:
   - resource: skills/ktl-sidecar/scripts/fill-placeholders.py
   - resource: skills/ktl-sidecar/references/portability.md
   - resource: skills/ktl-sidecar/references/m365.md
+  - resource: skills/ktl-sidecar/references/automation.md
+  - resource: skills/ktl-sidecar/references/gate.md
+  - resource: skills/ktl-sidecar/references/prerequisites.md
+  - resource: skills/ktl-sidecar/references/repository-settings.md
   - resource: .lokf/scripts/knowledge-preflight.sh
   - resource: https://github.com/noelmcloughlin/knowledge-trust-ladder/commit/8fcdd867e45528a21f20f177fb63306afe8d278d
   - resource: skills/ktl-sidecar/templates
@@ -75,12 +79,13 @@ The forge-free provenance gate needs git and gpg or ssh-keygen. The skill's fron
 
 ktl-docent runs its own copies of the feedback recorder and the report script, never the ones Step 5 installs. The installed feedback recorder serves a person and an earlier ktl-docent, and ktl-curator and ktl-librarian quote the installed report script.
 
-The skill keeps its detail in five reference files:
+The skill keeps its detail in six reference pages:
 
 - `references/portability.md` is a matrix, host by host: git or none, GitHub, GitLab, Codeberg, Forgejo or Gitea, Linux, macOS, Windows and PowerShell, synced folders, an Obsidian vault and a Microsoft 365 Copilot declarative agent. It also says what the skills repository tests before a release. A host whose copies are as the sidecar installed them need not test the templates again. A copy the host edited, a port to another forge or shell, and another operating system stay the host's.
 - `references/m365.md` says what Copilot allows a custom skill, what the Agents Toolkit checks, and which roles can run there. The docent and a future auditor run there as snapshot skills. The sidecar and librarian do not run there. The curator does not run there until it has a write action and an identity other than a forge login ([The docent in Microsoft 365 Copilot](docent-in-m365-copilot.md)).
 - `references/automation.md` says what the librarian, wrapper, release and feedback files do and how to set them up, and the federation workflow and script of a domain host.
 - `references/gate.md` covers the registrar workflow and the forge-free gate.
+- `references/repository-settings.md` says how `ktl gh`, a command of the `ktl` package, sets the repository variables, the secrets and the settings that the Step 5 workflows read, from the catalogue `repository-settings.json` beside it ([The ktl command](ktl-command.md)).
 - `references/prerequisites.md` gives each preflight line in plain words: what it means, what it stops, who fixes it and what to send them, for a person who cannot act on it themselves. The contract holds it to every line the preflight can print as missing or a warning. It explains the `ingest` line too.
 
 Every file the skill writes is copied from `templates/`.

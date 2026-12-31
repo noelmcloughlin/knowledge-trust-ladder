@@ -13,6 +13,9 @@ sources:
   - resource: skills/ktl-sidecar/references/prerequisites.md
     id: ktl-sidecar-prerequisites.md
     excerpt: A `lokf` command given no `--schema` reads the first, and so does a recipe when the line is empty. The release, the website and the librarian read only the second.
+  - resource: skills/ktl-sidecar/references/prerequisites.md
+    id: prerequisites-toolkit-row
+    excerpt: Whether `uv` and the `lokf` toolkit are installed, and whether git holds the lock file the gate installs them from.
   - resource: .lokf/scripts/knowledge-preflight.sh
   - resource: skills/ktl-sidecar/templates
   - resource: skills/ktl-sidecar/templates/github/knowledge-sync.yaml
@@ -24,7 +27,7 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T02:25:51Z"
+  at: "2026-12-31T03:47:17Z"
 status: draft
 ---
 
@@ -42,10 +45,12 @@ The preflight asks the package index uv reads: PyPI, or the mirror that `UV_DEFA
 
 The sidecar's `pyproject.toml` names `rust-just==1.47.0`, so the workflows run the `just` that `uv.lock` pins, checked by hash. A host that has not added it gets the same version fetched by name, and the preflight's `just-pin` line says to run `uv add rust-just==1.47.0` in `.lokf/`. `references/automation.md` lists the recipe runner as a fourth pin no update tool moves, kept in step with the workflows' `uvx --from rust-just==` fallback.
 
-The preflight warns on its `python` line when python3 is older than 3.11, and on its `root` line when it screened the skill's own folder rather than the repository. Its `revisions` line warns when a `revision` in the bundle names a commit that the history of `HEAD` does not hold, as after a rebase, an amend or a squash. Its `rules` line names the files that say how a commit is made in the repository, and says to make no commit where they and what a session adds to a commit disagree. Its `scripts` line warns when uv, or `.lokf/.venv`, cannot install the pen's and the conventions script's own packages, which stops ktl-librarian writing and the gate's conventions check running. Its `toolkit` line warns when the floor in `.lokf/pyproject.toml` is below 0.9.0, which the recipes need. Its `core` line warns when a copy of LOKF core that a domain vocabulary imports, `.lokf/schema/lokf.yaml` or `.lokf/lokf.yaml`, is from another `lokf` release than the one `.lokf/uv.lock` pins.[^ktl-sidecar-prerequisites.md] Its `schema` line warns when `[tool.lokf] schema` names another file than the justfile's `schema :=` line. A `lokf` command given no `--schema` reads the first, and so does a recipe when the line is empty, while the release, the website and the librarian read only the second.[^ktl-sidecar-prerequisites.md]
+The preflight warns on its `python` line when python3 is older than 3.11, and on its `root` line when it screened the skill's own folder rather than the repository. Its `revisions` line warns when a `revision` in the bundle names a commit that the history of `HEAD` does not hold, as after a rebase, an amend or a squash. Its `rules` line names the files that say how a commit is made in the repository, and says to make no commit where they and what a session adds to a commit disagree. Its `scripts` line reads `missing` when uv, or `.lokf/.venv`, cannot install the pen's and the conventions script's own packages, which stops ktl-librarian writing and the gate's conventions check running. Its `toolkit` line says whether uv and the `lokf` toolkit are installed, and whether git holds `.lokf/uv.lock`, the lock file the gate installs them from[^prerequisites-toolkit-row]. Its `core` line warns when a copy of LOKF core that a domain vocabulary imports, `.lokf/schema/lokf.yaml` or `.lokf/lokf.yaml`, is from another `lokf` release than the one `.lokf/uv.lock` pins.[^ktl-sidecar-prerequisites.md] Its `schema` line warns when `[tool.lokf] schema` names another file than the justfile's `schema :=` line. A `lokf` command given no `--schema` reads the first, and so does a recipe when the line is empty, while the release, the website and the librarian read only the second.[^ktl-sidecar-prerequisites.md]
 
 The preflight also lists KTL skills installed for one user, under `~/.copilot/skills/`, `~/.claude/skills/` or `~/.agents/skills/`. Those serve that user's live sessions, but the scheduled librarian runs on a fresh runner and needs a copy in the repository (`references/prerequisites.md`).
 
-[^automation.md]: skills/ktl-sidecar/references/automation.md, the librarian's variables, the domain vocabulary beside the release, the `ingest` job, and the sync's Setting it up (quoted) and Workflow changes wait for a person
-[^ktl-sidecar-prerequisites.md]: skills/ktl-sidecar/references/prerequisites.md, the `ingest`, `toolkit` and `schema` rows
+[^automation.md]: skills/ktl-sidecar/references/automation.md, the sync's *Setting it up*
+[^ktl-sidecar-prerequisites.md]: skills/ktl-sidecar/references/prerequisites.md, the `core` and `schema` rows
 [^knowledge-sync.yaml]: skills/ktl-sidecar/templates/github/knowledge-sync.yaml, the schedule
+
+[^prerequisites-toolkit-row]: skills/ktl-sidecar/references/prerequisites.md, the `toolkit` row

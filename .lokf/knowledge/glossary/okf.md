@@ -15,7 +15,7 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/okf-specification
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-26T00:45:34Z"
+    at: "2026-12-31T03:47:12Z"
 sources:
   - resource: docs/architecture.md
   - resource: skills/ktl-librarian/SKILL.md
