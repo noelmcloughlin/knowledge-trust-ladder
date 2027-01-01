@@ -283,6 +283,14 @@ def test_the_curators_rung_query_gives_each_concept_the_rung_the_report_gives(tm
     assert said == {path: [k for k in labels if k not in beside] for path, labels in expected["labels"].items() if path not in expected["not_concepts"]}
 
 
+def test_the_curators_relied_upon_query_counts_as_the_report_counts(tmp_path, expected):
+    """Each citing concept once, a retired one on neither side, and a relation under `relations` or to a path as one to an IRI. The bundle holds no link from one body to another concept, which the query would count and the report does not."""
+    base = "https://example.test/knowledge/"
+    page = REPO / "skills" / "ktl-curator" / "references" / "queries.md"
+    rows = rows_of(tmp_path, page, "## Most relied-upon")
+    assert {row["target"][len(base):] + ".md": int(row["reliedOnBy"]) for row in rows} == expected["relied_on"]
+
+
 QUERIES_HTTP = pytest.mark.parametrize("page", [REPO / "skills" / "ktl-sidecar" / "templates" / "queries.http", REPO / ".lokf" / "queries.http"], ids=["the template", "this repository"])
 
 

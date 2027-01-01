@@ -129,17 +129,33 @@ ORDER BY ?status ?title
 
 ```sparql
 SELECT ?target (COUNT(DISTINCT ?s) AS ?reliedOnBy)
-WHERE { ?s ?p ?target .
-        FILTER(?p IN (dcterms:isPartOf, schema:hasPart, dcterms:references,
-                      dcterms:requires, prov:wasDerivedFrom, schema:about,
-                      schema:sameAs, dcterms:relation, rdfs:isDefinedBy,
-                      dcterms:source))
-        FILTER(?s != ?target) }
+WHERE {
+  { ?s ?p ?named .
+    FILTER(?p IN (dcterms:isPartOf, schema:hasPart, dcterms:references,
+                  dcterms:requires, prov:wasDerivedFrom, schema:about,
+                  schema:sameAs, dcterms:relation, rdfs:isDefinedBy,
+                  dcterms:source, lokf:measures, schema:memberOf,
+                  org:member, dcterms:isReplacedBy)) }
+  UNION
+  { ?s lokf:relations ?relation . ?relation rdf:object ?named }
+  FILTER(isIRI(?s) && isIRI(?named))
+  # A target written as a path keeps its `.md` in the graph.
+  BIND(IRI(REPLACE(STR(?named), "[.]md$", "")) AS ?target)
+  ?target schema:name ?title .
+  FILTER(?s != ?target)
+  FILTER NOT EXISTS { ?s schema:creativeWorkStatus "deprecated" }
+  FILTER NOT EXISTS { ?target schema:creativeWorkStatus "deprecated" }
+}
 GROUP BY ?target
-ORDER BY DESC(?reliedOnBy)
+ORDER BY DESC(?reliedOnBy) ?target
 ```
 
-Each citing concept counts once, and a concept never counts for itself, as `knowledge-report.sh` counts. Join this with "nobody has checked this yet" to get the report's highest-leverage unchecked concepts.
+Each citing concept counts once, a concept never counts for itself, and a retired concept counts on neither side, as `knowledge-report.sh` counts. A target written as a path counts, and so does a relation under `relations`. Two things still differ:
+
+- **A link in a body.** The toolkit writes a link from one concept's body to another as `dcterms:relation`, as it writes a `relatedTo` entry. The query counts it. The report reads the frontmatter alone, and does not.
+- **A slot of a domain vocabulary.** The report counts a relation that a concept states in such a slot. The query names the predicates of LOKF's own relation fields, and does not count it.
+
+Join this with "nobody has checked this yet" to get the report's highest-leverage unchecked concepts.
 
 ## The bundle in SKOS terms
 
