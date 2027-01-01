@@ -2097,11 +2097,13 @@ ranked() {  # queue | queue-quotes | lists | isolated | isolated-worklist | isol
       if (due()) { why = also(why, "past its review date (" review() ")"); front = 1 }
       if (edited()) { why = also(why, "edited since a person last confirmed it"); front = 1 }
       else if (p in cmoved) {
-        front = 1
-        # A concept whose only reason is a moved source, each of which still
-        # holds the passage quoted from it, is last in the first group.
+        # A concept whose only reason to be in the first group is a moved
+        # source, each of which still holds the passage quoted from it, is
+        # last in that group. A refutation that did not put the concept
+        # there is no such reason.
         said = passages(p)
-        if (said == "holds" && why == "") kept[p] = 1
+        if (said == "holds" && !front) kept[p] = 1
+        front = 1
         if (said == "holds") said = (nquoted[p] == 1 ? ", the quoted passage holds" : ", each quoted passage holds")
         else if (said == "gone") said = (nquoted[p] == 1 ? ", the quoted passage is gone" : ", a quoted passage is gone")
         why = also(why, "confirmed by a person, and a source moved since" said)

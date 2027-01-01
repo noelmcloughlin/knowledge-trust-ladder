@@ -3568,6 +3568,33 @@ def test_the_queue_puts_last_in_its_first_group_a_concept_whose_moved_sources_ho
     assert read(calls).count("validate") == len(found), f"a report ran the toolkit more than once: {read(calls)}"
 
 
+def test_a_concept_a_person_sent_back_comes_last_when_its_moved_source_is_its_only_reason(tmp_path):
+    """Section 8.2 of SPEC.md. A person's send-back does not put a concept in the first group, so the moved source is the only reason that it is there, and it comes last while each quoted passage holds. A refutation by automation is a reason of its own, and its concept keeps its place."""
+    root = queue_quoting(tmp_path / "host")
+    x = root / ".lokf" / "knowledge" / "x"
+    sent_back = 'refuted:\n  - by: human:ada\n    at: "2026-03-01T10:00:00Z"\n    reason: The limit is lower.\nstatus: draft\n---\n\nBody.\n\n## Open questions\n\n- 2026-03-01, human:ada: the limit is lower.\n'
+    write(x / "holds.md", read(x / "holds.md").replace("---\n\nBody.\n", sent_back))
+    git = Git(root)
+    git("commit", "-q", "-am", "ada sends the concept back")
+    toolkit(root, ONE_GONE, 1)
+    refuted = "a person refuted this on 2026-03-01"
+    for name, env in awks(tmp_path):
+        out = report(root, env=env).out
+        assert queued(out) == [
+            f"1. Bare (Service) - {MOVED} - docs/bare.md",
+            f"2. Due (Service) - past its review date (2020-01-01); {MOVED}, the quoted passage holds - docs/due.md",
+            f"3. Gone (Service) - {MOVED}, the quoted passage is gone - docs/gone.md",
+            f"4. Holds (Service) - {refuted}; {MOVED}, the quoted passage holds; 2 other concepts rely on this - docs/holds.md",
+            f"5. Both (Service) - {MOVED}, each quoted passage holds - docs/holds.md",
+        ], f"{name}: {out}"
+    by_a_checker = 'refuted:\n  - by: process:acme-checker\n    at: "2026-03-02T00:00:00Z"\n    reason: A link is dead.\n---\n\nBody.\n'
+    write(x / "both.md", read(x / "both.md").replace("---\n\nBody.\n", by_a_checker))
+    git("commit", "-q", "-am", "a checker refutes another")
+    out = report(root).out
+    assert queued(out)[1] == f"2. Both (Service) - automation refuted this on 2026-03-02; {MOVED}, each quoted passage holds - docs/holds.md", out
+    assert queued(out)[4].startswith("5. Holds "), out
+
+
 def test_the_queue_says_a_passage_is_gone_of_a_concept_that_quotes_several(tmp_path):
     root = queue_quoting(tmp_path)
     toolkit(root, ONE_GONE.replace("x/gone", "x/both").replace("sources[0]", "sources[1]").replace("docs/gone.md", "docs/due.md"), 1)
