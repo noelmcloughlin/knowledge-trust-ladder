@@ -11,6 +11,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit, as a repository variable for the scheduled librarian.
 - **A concept's label shows a current `refuted` event after the rung, as *a person refuted this* or *automation refuted this* with the day.** The health line counts such concepts as `Refuted`, the curator's queue lists them in its first group, and the evidence table has a row for each event.
 - **`labels.rq`, the curator's rung query and a query in `queries.http` report a current refutation.**
+- **The docent checks the source before it relies on a refuted concept.**
 - **The curator's *Wrong - send back* records the person's `refuted` event when the note says what is wrong, and the librarian's fix ends it.** A concept sent back this way keeps its place in the queue's second group.
 - **The librarian's work list names each concept with a current refutation, and `quiet` counts one recorded since the concept's last stamp.** Both count a person's refutation that an edit ended, where the edit was made from a commit that did not hold it.
 - **The pen and the report's `changes` form name each refutation that an edit ends**, so that a reviewer can check that the edit answers its reason.
@@ -20,7 +21,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The curator's queue puts last in its first group a confirmed concept whose moved sources each still hold the passage it quotes, and its line says so.** The flag stays until a person confirms the concept again.
 - **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
-- **Conventions 2, 10 and 13 read `refuted`: each event gives its time, it has no flow form, its values stay on one line, a `reason` holds no escape other than `\"`, `\\` and `\/`, and a change that records one on a confirmed concept is not an edit.**
+- **Conventions 2, 10 and 13 read `refuted`.** Each event gives its time, has no flow form and keeps its values on one line. A `reason` has no escape other than `\"`, `\\` and `\/`, and a change that records an event on a confirmed concept is not an edit.
 - **Convention 10 refuses U+FEFF and U+10FFFF in the frontmatter**, which the pen writes only as an escape that the line readers do not read.
 - **The pen says why it does not remove a person's `refuted` event.**
 - **The trust ladder figure lists the two refutation labels among the labels that flag a concept.**

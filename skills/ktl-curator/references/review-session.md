@@ -73,7 +73,7 @@ A label that says *a person refuted this*, or *automation refuted this*, names a
 
 - **A *Confirm* does not end a refutation.** The label then gives both. Say so before the person confirms.
 - **An edit ends it.** *Correct now* is one, and so is the librarian's fix after *Wrong - send back*. The event stays in the file as history.
-- **Never edit or remove a `refuted` event.** The gate holds a person's to that person, as it holds a confirmation.
+- **Never edit or remove a `refuted` event.** The gate holds a person's to that person, as it holds a confirmation. The one exception is an event with no `at`, which an edit does not end and conventions rule 2 refuses: add the time only on the word of the person who made the event.
 
 This skill writes a `refuted` event on one verb only, *Wrong - send back*, for the person who gave the verdict. *Confirm*, *Correct now*, *Retire*, *Later* and the clearing of a note do not write one. A retired concept does not carry the label, and its events stay in the file.
 
@@ -146,7 +146,7 @@ status: draft
 ```
 
 - **The reason is one line.** The gate refuses a value under `refuted` that spans lines (conventions rule 10). When the note is one sentence, the reason is that sentence. When the note is longer, the whole note stays under `## Open questions`, and the reason is its first sentence, or a shorter wording that the person approves. Never write a reason that the person did not give.
-- **A request is not a refutation.** A note that asks for more and names nothing wrong, such as a quote the concept lacks or a fault in the source's own text, does not add a `refuted` event: the note and `status: draft` are the whole record. A `refuted` event says that a named person found the concept wrong, and the librarian's edit is all that ends one. When you cannot tell which the person means, ask.
+- **A request is not a refutation.** A note that asks for more and names nothing wrong, such as a quote the concept lacks or a fault in the source's own text, does not add a `refuted` event: the note and `status: draft` are the whole record. A `refuted` event says that a named person found the concept wrong, and an edit is all that ends one. When you cannot tell which the person means, ask.
 - **With no authenticated login, do not write a `refuted` event.** The event names a person, and the session cannot name one. The note under `process:ktl-curator` is then the whole record. Never write a `refuted` event under `process:ktl-curator`: its label would read *automation refuted this*.
 - **The event is the person's record.** The gate holds it to that person, as it holds a confirmation, so it needs their signed commit or their approval of the pull request.
 

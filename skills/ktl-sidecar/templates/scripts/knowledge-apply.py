@@ -16,7 +16,8 @@
 #   - moves each feedback entry an operation handled out of feedback.md and
 #     into the ledger of questions readers asked, ten to a patch at most;
 #   - refuses an operation that would write a `human:` actor, rewrite text a
-#     person wrote, or delete a concept a person confirmed or left a note on;
+#     person wrote, or delete a concept a person confirmed, refuted or left a
+#     note on;
 #   - refuses a relation the patch adds that names no concept of the bundle,
 #     and the deletion of a concept another still relates to;
 #   - refuses a patch that deletes more than ten concepts, so that a run
@@ -287,7 +288,7 @@ ops:
   - op: reindex                  # both index bullets re-derived from the frontmatter; the concept is not written
     path: policies/retention.md
 
-  - op: delete                   # the file and its index bullets; refused when a person confirmed it or left a note on it, or an index names it in a sentence; ten to a patch at most
+  - op: delete                   # the file and its index bullets; refused when a person confirmed it, refuted it or left a note on it, or an index names it in a sentence; ten to a patch at most
     path: services/legacy-sync.md
     log: "**Removal**: Legacy Sync; `services/legacy-sync/` was deleted in a1b2c3d."
 

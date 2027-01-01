@@ -89,7 +89,7 @@ Two things to know:
 
 ## Put your key on file for the forge-free gate
 
-A repository that runs `knowledge-provenance.sh` (ktl-sidecar Step 5) checks each confirmation's signature against a public key it carries under `.lokf/curators/`. The file is named after your login on the forge (GitHub, GitLab, Codeberg or another). Export the key you sign with and open a pull request holding only that file. The gate, the CI job that checks a pull request, refuses a change that adds a key and a confirmation by its holder together:
+A repository that runs `knowledge-provenance.sh` (ktl-sidecar Step 5) checks the signature on each confirmation or refutation against a public key it carries under `.lokf/curators/`. The file is named after your login on the forge (GitHub, GitLab, Codeberg or another). Export the key you sign with and open a pull request holding only that file. The gate, the CI job that checks a pull request, refuses a change that adds a key and a confirmation or refutation by its holder together:
 
 ```bash
 gpg --armor --export YOUR_KEY_ID > .lokf/curators/YOUR_LOGIN.asc   # GPG (the export includes the subkeys)
