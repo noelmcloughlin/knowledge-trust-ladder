@@ -34,7 +34,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-09-26T20:36:11Z"
   - by: process:ktl-librarian
-    at: "2026-12-31T20:18:06Z"
+    at: "2027-01-01T11:46:17Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T00:16:44Z"
   - by: human:noelmcloughlin

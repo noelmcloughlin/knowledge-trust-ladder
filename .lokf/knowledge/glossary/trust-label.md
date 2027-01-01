@@ -8,8 +8,8 @@ genre: reference
 resource: skills/ktl-curator/references/trust-fields.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T21:01:37Z"
-  revision: "sha256:bb0702babcbae8e3bec44cbc36be72d9ee062e4f57dbb56a1fe6c8e352f14f48"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:2b004bd6352551d173c0c6b32efbf0b62bc82bf797e9ddad045c39cb95986b11"
 definedBy: []
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -46,9 +46,9 @@ sources:
 
 The labels restate OKF 0.3 section 5's trust fields in words a non-specialist can act on. `knowledge-report.sh` computes them each time from `verified`, `refuted`, `status`, `generated.at`, `revised.at` and `stale_after`. The last edit of a concept is the later of `generated.at` and `revised.at`, because LOKF lets a producer record a later edit as `revised.at` and leave `generated.at` alone. On a concept with no `generated`, the older `timestamp` takes its place, and one that does not read counts as absent[^trust-fields-older-timestamp]. It also uses the relation fields for reliance. It computes each one from frontmatter and git history, *doesn't fit the known vocabulary* and *not tied to a signed commit* among them.
 
-- Any `verified` actor prefixed `human:` means confirmed by a person.
-- Events by non-human actors alone mean checked by automation.
-- No `verified` key, or one with no events, means nobody has checked it.
+- A current `verified` event by a `human:` actor means confirmed by a person. An event is current when it is not earlier than the last edit, or when the concept does not record an edit.
+- A current `verified` event means checked by automation only, when a `human:` actor has not recorded one on the concept.
+- A concept that does not hold a current `verified` event, or any event by a `human:` actor, is one that nobody has checked. Where automation checked an earlier text, the label reads *edited since automation last checked it* and gives both days.
 - A current `refuted` event adds *a person refuted this* when a `human:` actor recorded one, and otherwise *automation refuted this*, with the day of the latest such event when it has a time. The rung stays. A later confirmation does not end a refutation, and an edit does. A retired concept does not carry the label.[^trust-fields-refuted-label]
 - `status: draft` with no `human:` `verified` event means still a draft.
 - `status: draft` with a `human:` `verified` event means reopened: the pen's `question` and the curator's send-back set it. The label gives the earliest open question asked on or after the confirmation's day, or else the earliest of all, with its asker and how many wait in all. The confirmation still counts as one, so the rung stays.

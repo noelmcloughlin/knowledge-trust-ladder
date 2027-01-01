@@ -44,8 +44,8 @@ isPartOf:
   - https://w3id.org/ktl/knowledge/policies/threat-model
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:14Z"
-  revision: "sha256:83eab6d3a8153749cda554ee2a3bf989ae0ed8de24dbc89fb8cc6716d3c8544e"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:f691a57a1a57555d2fd84633c80e2a2011f5649c12f81b9c434ce558799fac3c"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -53,6 +53,8 @@ verified:
 ---
 
 # Overview
+
+This part of the [threat model](threat-model.md) covers how the repositories are built and released: the hardening measures, the librarian's pen, and a schema repository's builds and releases.
 
 **Repository hardening**:
 
@@ -80,7 +82,7 @@ verified:
 - The Python halves of the conventions script and the pen name one PyYAML release.
 - Where there is no Python, ktl-librarian and ktl-sidecar read LOKF's schema from GitHub by commit, never by tag, so the file cannot change under them. The contract in `knowledge-trust-ladder` fails a tag or a branch in that URL, and two pages that pin different commits.
 
-**The librarian's pen**: the librarian writes the bundle only through `knowledge-apply.sh`. ktl-librarian describes each change as an operation in `.lokf/patch.yaml`, and the script stamps `generated`. It refuses an operation that would name a person as its actor. It refuses to rewrite text a person wrote, or to delete a concept a person confirmed or left a note on. It writes nothing unless every operation passes. The pen also compares each concept it is about to write with the file it read. It refuses the patch when a person's event or note would differ, however the operations spelt it.
+**The librarian's pen**: the librarian writes the bundle only through `knowledge-apply.sh`. ktl-librarian describes each change as an operation in `.lokf/patch.yaml`, and the script stamps `generated`. It refuses an operation that would name a person as its actor. It refuses to rewrite text a person wrote, or to delete a concept a person confirmed, refuted or left a note on. It writes nothing unless every operation passes. The pen also compares each concept it is about to write with the file it read. It refuses the patch when a person's event or note would differ, however the operations spelt it.
 
 In a scheduled run the agent's one output is the patch file, and the `apply` job writes it with the default branch's pen, so the agent never writes the bundle itself. `publish` checks the patched tree for the same refusals with `knowledge-provenance.sh --unattended`. `docs/threat-model.md` lists the pen under repository hardening.
 

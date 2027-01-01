@@ -21,7 +21,7 @@ sources:
   - resource: skills/ktl-sidecar/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:14Z"
+  at: "2027-01-01T11:46:17Z"
   revision: "sha256:3036fee39165cfa040c35b6d7cc3cedc89456d58229ed23ce0ab3e2accd30b71"
 relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-four-roles
@@ -45,7 +45,7 @@ status: draft
 
 A museum registrar keeps a collection's records in order: each accession (an item added to the collection) documented, its provenance filed, nothing entered in a form the catalogue can't read.[^architecture-registrar-keeps-records] `docs/architecture.md` calls the registrar the fifth role, which is not a skill, beside the four skills ([why four skill roles](why-four-roles.md)). No person has to do it. The `lokf` toolkit checks every change, and CI's `knowledge-registrar.yaml` checks every pull request that touches the bundle. There it also ties each confirmation or refutation by a person that is added or removed to that person's approval of the concept as the pull request holds it, or to their signed commit.[^architecture-registrar-gate-ties-confirmations]
 
-At the librarian's [desk](../glossary/desk.md) the registrar is `knowledge-apply.sh`, *the pen*, the only way the librarian writes the bundle. The librarian describes each change as an operation in `.lokf/patch.yaml`, and the script writes it. The script stamps `generated` from the clock, keeps a concept's `description` equal to its two index bullets, and files the log line under the day's heading. It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed or left a note on. In a scheduled run the wrapper applies the patch after the agent has finished.
+At the librarian's [desk](../glossary/desk.md) the registrar is `knowledge-apply.sh`, *the pen*, the only way the librarian writes the bundle. The librarian describes each change as an operation in `.lokf/patch.yaml`, and the script writes it. The script stamps `generated` from the clock, keeps a concept's `description` equal to its two index bullets, and files the log line under the day's heading. It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed, refuted or left a note on. In a scheduled run the wrapper applies the patch after the agent has finished.
 
 At the reader's desk and the curator's the registrar is `knowledge-report.sh`, which computes each trust label and the bundle's health line, so that neither is a model's arithmetic. These are the deterministic tools: a check gives the same answer every time, which neither the librarian nor the curator can promise.
 

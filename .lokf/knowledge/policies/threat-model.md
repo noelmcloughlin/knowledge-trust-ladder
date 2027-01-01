@@ -2,13 +2,13 @@
 type: Policy
 id: https://w3id.org/ktl/knowledge/policies/threat-model
 title: Threat model
-description: "The security design shared by every lmodel repository and six noelmcloughlin repositories, the three KTL ones among them, which each SECURITY.md links to: its scope, why a skill's scope is advisory in interactive use, the human:-attribution gate on a verified event, the prompt-injection guard for each input path that reads content it did not author, and what it does not cover. Two parts hold repository hardening with schema builds and releases, and the sync, website, ingest and docent eval workflows."
+description: "The security design shared by every lmodel repository and six noelmcloughlin repositories, the three KTL ones among them, which each SECURITY.md links to: its scope, why a skill's scope is advisory in interactive use, the human:-attribution gate on a person's event, the prompt-injection guard for each input path that reads content it did not author, and what it does not cover. Two parts hold repository hardening with schema builds and releases, and the sync, website, ingest and docent eval workflows."
 genre: reference
 resource: docs/threat-model.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T20:18:06Z"
-  revision: "sha256:876bae5c8246922228d88cf4fde9e42fa748c7d63098bb6d697873ddb1274200"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:f691a57a1a57555d2fd84633c80e2a2011f5649c12f81b9c434ce558799fac3c"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -68,7 +68,7 @@ The skills ktl-curator, ktl-librarian, ktl-prose, ktl-sidecar and ktl-website al
 
 ktl-docent runs none of them. It runs its own copies of `knowledge-report.sh` and `knowledge-feedback.sh`, which a check in `knowledge-trust-ladder` holds byte-identical to their templates, so a question runs no code the repository supplies. That holds only where the skill comes from a source the reader trusts, since a repository that holds its own copy of a skill supplies the instructions and the scripts.
 
-Two forms of `knowledge-report.sh` run a program from the repository, the `lokf` toolkit that `uv sync` installs in `.lokf/.venv`: the work list, and the whole report when its queue depends on a quoted passage. The docent uses neither. The script does not run a toolkit that git tracks, since a commit brought it. In a folder where git does not answer, such as an unpacked archive, the script cannot tell, and runs the toolkit it finds.[^threat-model-report-toolkit]
+Two forms of `knowledge-report.sh` run a program from the repository, the `lokf` toolkit that `uv sync` installs in `.lokf/.venv`: the work list, and the whole report when its queue depends on a quoted passage. The docent uses neither. The script does not run a toolkit that git tracks, since a commit brought it. In a folder where git does not answer, such as an unpacked archive, the script cannot tell, and runs the toolkit it finds.[^threat-model-report-toolkit] `knowledge-preflight.sh` follows the same rule. It asks the toolkit for its version and whether the pen can run on it, and ktl-sidecar runs its own copy of the preflight on a repository that nobody has read yet. Where git tracks `.lokf/.venv`, the preflight does not start a program of that folder. It reports the folder as missing, and does not run the ingest's status, which would start the same Python.
 
 **Human attribution**: a `verified` event whose actor starts with `human:`, or a `generated` record written that way, is a claim, not a credential. It is a string in Markdown that any writer can type. The realistic threat is not an outside attacker but **another agent** driving `ktl-curator` and recording confirmations nobody gave.
 
@@ -76,7 +76,7 @@ Two forms of `knowledge-report.sh` run a program from the repository, the `lokf`
 
 ktl-curator writes `human:` only for an authenticated identity: `gh api user`, `glab api user`, or a signing key the forge lists under the stated login. Without one, it refuses the two verbs that assert a person vouched for something, while the three that assert nothing about who checked what stay available. It refuses to run a review session unattended, and its report flags an unsigned `human:` commit.
 
-`knowledge-provenance.sh` does the signature half where GitHub is not the forge, or as a second opinion where it is. It checks against public keys the repository carries under `.lokf/curators/`, one GPG or SSH key per curator id. It refuses a change that adds an id's key and that id's confirmation together. The optional `attestation` job is off unless `KNOWLEDGE_CURATION_ENVIRONMENT` names an environment, and naming one whose required reviewers are empty makes it self-approve instantly.
+`knowledge-provenance.sh` does the signature half where GitHub is not the forge, or as a second opinion where it is. It checks against public keys the repository carries under `.lokf/curators/`, one GPG or SSH key per curator id. It refuses a change that adds an id's key and that id's confirmation or refutation together. The optional `attestation` job is off unless `KNOWLEDGE_CURATION_ENVIRONMENT` names an environment, and naming one whose required reviewers are empty makes it self-approve instantly.
 
 Where `.lokf/` is gitignored, no pull request ever carries the bundle, so the CI half never runs and the curator's in-session rules are the whole of it. A host without git has only its platform's version history. None of this proves anyone read the source: it raises the cost of forgery, not the truth of a confirmation.
 

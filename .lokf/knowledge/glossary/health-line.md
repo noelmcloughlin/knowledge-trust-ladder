@@ -27,8 +27,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:09Z"
-  revision: "sha256:e3d0afa09068b8f03c2ccb7a662d6eb48744bb2774f37fc728babcb3ff541e84"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:2b004bd6352551d173c0c6b32efbf0b62bc82bf797e9ddad045c39cb95986b11"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -41,7 +41,7 @@ The **health line** is one line for the whole bundle, which `knowledge-report.sh
 
 The curator's report opens with the line as the script prints it, for example:
 
-`Confirmed by a person: 3 of 40 · Checked by automation only: 12 · Nobody has checked: 23 · Drafts: 4 · Reopened: 2 · Past review date: 2 · Refuted: 1 · Edited since confirmed: 1 · Retired: 2 · Not tied to a signed commit: 1`
+`Confirmed by a person: 3 of 40 · Checked by automation only: 12 · Nobody has checked: 22 · Drafts: 4 · Reopened: 2 · Past review date: 2 · Refuted: 1 · Edited since confirmed: 1 · Retired: 2 · Not tied to a signed commit: 1`
 
 The last field, *Not tied to a signed commit*, counts the confirmations behind which git holds no signature. The whole report computes it, and drops the field when `.lokf/` is not git-tracked.[^trust-fields.md]
 

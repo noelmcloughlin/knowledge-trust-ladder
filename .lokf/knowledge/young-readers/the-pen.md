@@ -16,7 +16,7 @@ tags:
   - audience-13-18
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:12Z"
+  at: "2027-01-01T11:46:17Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -51,7 +51,7 @@ The pen refuses:
 
 - a `human:` actor, which marks a person's record;
 - a rewrite of text a person wrote;
-- the deletion of a concept a person confirmed or left a note on;
+- the deletion of a concept a person confirmed, refuted or left a note on;
 - a `question` or a `delete` on a concept a person retired;
 - a change to the concept that replaced a retired one. Only a person names it;
 - a `log` line that starts with `**Curation**` or `**Deprecation**`. ktl-curator writes those two lines for a person.

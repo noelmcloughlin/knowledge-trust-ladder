@@ -40,8 +40,8 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T20:18:06Z"
-  revision: "sha256:5cfdb5be3a28ae524240c8c65766a63ffde603ec00adcc1ed5f429709cb61c67"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:bda64914151a1f3aecea3733ea4d71ec35c7cbd4fb8b1d331e93321703e2bfb9"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -49,6 +49,8 @@ verified:
 ---
 
 # Overview
+
+This part of the [ktl-sidecar skill](ktl-sidecar-skill.md) playbook covers what the gate and its conventions check, and how to turn on the scheduled librarian and the release workflow.
 
 The forge-free gate verifies GPG keys with their subkeys and SSH keys alike against `.lokf/curators/<id>.asc` or `.pub`. It asks the person behind a confirmation that a change removes, as it asks the one behind a confirmation it adds. It holds a person's `refuted` event to that person in the same way[^gate-forge-free-what-is-checked]. Its `--unattended` form refuses any change to a person's record.
 
@@ -68,7 +70,7 @@ GitHub holds the `pull_request` runs of a pull request opened with the default `
 
 For Claude Code, `AGENT_API_KEY_ENV` is `ANTHROPIC_API_KEY` with a Console key, billed per use, or `CLAUDE_CODE_OAUTH_TOKEN` with a subscription token. That is the long-lived token that `claude setup-token` prints on the person's own machine, and its runs count against that subscription's usage limits. `AGENT_USE_JOB_TOKEN` stays unset, since Claude Code cannot use the job's GitHub token. For Copilot CLI the job token serves, or a fine-grained personal token with *Copilot Requests* in `AGENT_API_KEY`.
 
-Each of these variables goes under Repository variables. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because the librarian workflow's own `earlier` job reads it in its own `if:`, and so must `KNOWLEDGE_LIBRARIAN_DAY`, which that `if:` reads too. A job's `if:` reads only repository and organization variables. `KNOWLEDGE_CONCEPT_BYTES` must be one too, since the `apply` job reads it and does not run in an Environment[^automation-concept-bytes-variable]. It holds the size in bytes past which the work list asks for a split and the pen names the concept. The librarian workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. They stay beside the switch all the same, so that every switch sits in one place.[^automation.md]
+Each of these variables goes under Repository variables. `KNOWLEDGE_LIBRARIAN_ENABLED` must be one, because the librarian workflow's own `earlier` job reads it in its own `if:`, and so must `KNOWLEDGE_LIBRARIAN_DAY`, which that `if:` reads too. A job's `if:` reads only repository and organization variables. `KNOWLEDGE_CONCEPT_BYTES` must be one too, since the `apply` job reads it and does not run in an Environment[^automation-concept-bytes-variable]. It holds the size in bytes past which the work list asks for a split and the pen names the concept. When the value is not a whole number above 0, the limit stays at 32768 bytes, and the workflow's `earlier` job warns of it in each run. The librarian workflow reads every other variable in the table in steps of the `refresh` job, which runs in the `knowledge-librarian` Environment. They stay beside the switch all the same, so that every switch sits in one place.[^automation.md]
 
 The secrets go in the `knowledge-librarian` Environment, limited to the default branch. A table on that page lists every switch and secret, and `ktl gh`, from the `ktl` package, sets them from the catalogue beside it. With `KNOWLEDGE_LIBRARIAN_ENABLED` unset, or not `true`, every job of the workflow is skipped.
 

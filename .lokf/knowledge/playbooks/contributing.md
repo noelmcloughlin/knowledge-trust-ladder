@@ -30,7 +30,7 @@ sources:
     excerpt: "In the KTL repositories it is *required* for one thing: a pull request that adds or removes a `by: human:` event, a confirmation or a refutation, in `.lokf/knowledge/`."
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-26T02:26:42Z"
+    at: "2027-01-01T11:46:17Z"
 ---
 
 # Overview

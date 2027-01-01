@@ -1,5 +1,32 @@
 # Change Log
 
+## 2027-01-01
+
+* **Changed**: the portability page says that the forge-free gate checks refutations as well as confirmations.
+* **Changed**: the SkillWiki page says that the librarian also proposes a declined change again once a person refutes the concept again. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the three lines of defence page says that a refutation struck out needs its person's approval or signature too, and that `second-person` marks `verified` events alone. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the page on the registrar role says that the pen also refuses to delete a concept that a person refuted. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the WikiSkill page quotes `automation.md` as it stands: the librarian also proposes a declined change again once a person refutes the concept again.
+* **Changed**: the health line entry corrects its example, whose counts now add up to its 40 concepts.
+* **Changed**: the registrar entry says that the forge-free gate checks the signature on a person's refutation too, as `docs/how-it-works.md` says.
+* **Changed**: the pen entry says that the pen also refuses to delete a concept that a person refuted.
+* **Changed**: the retelling of the pen says that the pen also refuses to delete a concept that a person refuted.
+* **Changed**: the work list entry says that the list holds paths, dates and sizes only, as the librarian's skill page does.
+* **Changed**: the trust label entry says that only a current event sets the rung, and gives the label of a concept edited since automation last checked it. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the source map names the workflows part of the threat model for the docent eval's guards, and says that the curators' keys verify refutations too. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the page on knowledge outside the repository says that a change of `lock_details` alone moves an entry's records and leaves its files, as the ingest does.
+* **Changed**: the ktl-curator skill entry gives the one case in which the skill edits a `refuted` event: it adds a missing time, on the word of the event's writer. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl-librarian skill entry says that the pen does not delete a concept a person refuted, that the work list names apart a refutation that an edit ended unread, and that the retrieval score takes a part for its whole. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the ktl-prose skill entry says that only a refutation that no later edit has ended holds a concept back.
+* **Changed**: the repository validation page names the test of the curator's query on the concepts most relied on.
+* **Changed**: Sidecar automation opens with a link to the ktl-sidecar skill entry, and says that the workflow warns of a size limit that is not a whole number above 0.
+* **Changed**: Sidecar files for a domain host and for knowledge outside the repository opens with a link to the ktl-sidecar skill entry, which it is a part of.
+* **Changed**: Sidecar upkeep opens with a link to the ktl-sidecar skill entry, says that the preflight's `toolkit` line reads `missing` where git tracks `.lokf/.venv`, and quotes the row behind its `core` claim.
+* **Changed**: the repository hardening part opens with a link to the threat model entry, and says that the pen does not delete a concept a person refuted.
+* **Changed**: the workflows part opens with a link to the threat model entry.
+* **Changed**: the threat model entry says that the preflight follows the report script's rule on a toolkit that git tracks, and that a key and a refutation by its holder are refused in one change. Edited since a person confirmed it; the label says so until the curator looks again.
+* **Changed**: the security policy entry no longer says that the preflight only reads git and gpg, since it also starts uv, the forge's command line and the host's toolkit. Edited since a person confirmed it; the label says so until the curator looks again.
+
 ## 2026-12-31
 
 * **Changed**: the trust label entry says that the older `timestamp` is the time of the edit on a concept with no `generated`. Edited since a person confirmed it; the label says so until the curator looks again.

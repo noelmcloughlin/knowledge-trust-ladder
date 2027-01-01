@@ -25,7 +25,7 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:17Z"
+  at: "2027-01-01T11:46:17Z"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -33,6 +33,8 @@ verified:
 ---
 
 # Overview
+
+This part of the [ktl-sidecar skill](ktl-sidecar-skill.md) playbook covers the files of a domain host, whose bundle names other bundles, and those of the ingest, which copies knowledge from outside the repository into it.
 
 **A domain host.** `references/automation.md` describes a domain host as one whose bundle names other bundles. Each `MemberBundle` concept names one released zip and its checksum, and a `MemberCatalogue` concept does the same when that bundle is a domain catalogue in turn. A person confirms that it belongs, and the workspace is the graph built from those releases, one named graph per bundle. Nothing in the host's three files runs a model:
 

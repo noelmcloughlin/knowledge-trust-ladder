@@ -28,7 +28,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/linkml
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-31T20:18:06Z"
+    at: "2027-01-01T11:46:17Z"
 ---
 
 # Overview

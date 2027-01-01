@@ -32,7 +32,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/hosts-and-doorways
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-31T23:50:54Z"
+    at: "2027-01-01T11:46:17Z"
 ---
 
 # Overview

@@ -72,7 +72,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-curator-skill
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T03:08:53Z"
+  at: "2027-01-01T11:46:17Z"
 verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T00:59:27Z"
@@ -113,7 +113,7 @@ One more change came from LOKF's `sources[].excerpt`. SkillWiki's verifier specs
 - **Who stands behind a decision.** Transitions made through SkillWiki's repository manager are recorded with `author="repository"`,[^skillwiki-repository-transition-author] and the paper says that by default its governance workflow "can operate fully autonomously", though user decisions always take precedence.[^skillwiki-paper-autonomous] KTL records a verdict only for a person the forge can name.
 - **What a state names.** SkillWiki stores a skill's state. KTL does not store a label: `knowledge-report.sh` computes each one from the events.
 - **Scores and signals.** In SkillWiki's `models/` folder, three things carry a `confidence` number from 0 to 1: a proposal for a new skill,[^skillwiki-experience-model-confidence] a relation between two skills,[^skillwiki-graph-model-confidence] and a proposal to maintain a skill.[^skillwiki-maintenance-model-confidence] Other classes in its code carry one too, such as the result of a search for skills[^skillwiki-retriever-confidence] and the result of a repair.[^skillwiki-repair-confidence] The `Skill` class itself does not. LOKF's schema says that "OKF stores signals, never a score",[^lokf-yaml-signals-not-score] and KTL records a named person's verdict.
-- **A declined proposal.** SkillWiki compares a new proposal with the pending ones, so it can raise a rejected proposal again.[^skillwiki-evolution-pending-proposals] When a person closes the librarian's pull request without merging it, the librarian does not propose those changes again until the source moves, a person leaves a new note or a reader asks again.
+- **A declined proposal.** SkillWiki compares a new proposal with the pending ones, so it can raise a rejected proposal again.[^skillwiki-evolution-pending-proposals] When a person closes the librarian's pull request without merging it, the librarian does not propose those changes again until the source moves, a person leaves a new note or refutes the concept again, or a reader asks again.
 
 [^changelog-curator-queue]: CHANGELOG.md, the entry on the curator's queue coming from the script
 [^changelog-retired-successor]: CHANGELOG.md, the entry on a retired concept naming what replaced it

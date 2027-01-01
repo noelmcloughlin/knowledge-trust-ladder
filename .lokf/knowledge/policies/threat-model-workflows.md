@@ -26,8 +26,8 @@ isPartOf:
   - https://w3id.org/ktl/knowledge/policies/threat-model
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T03:47:14Z"
-  revision: "sha256:83eab6d3a8153749cda554ee2a3bf989ae0ed8de24dbc89fb8cc6716d3c8544e"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:f691a57a1a57555d2fd84633c80e2a2011f5649c12f81b9c434ce558799fac3c"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -35,6 +35,8 @@ verified:
 ---
 
 # Overview
+
+This part of the [threat model](threat-model.md) covers four workflows of a knowledge bundle: the sync, the website, the ingest and the docent eval.
 
 **The sync workflow** keeps a host's sidecar and site copies, and its skill pin, at the newest release, and runs no agent. Its `sync` job moves the pin, runs `uv lock` against the host's own index, and installs that one `ktl` package at the lock's hash, unbuilt, into a temporary folder. Nothing from the package runs, and the job copies only what the package's `knowledge-sync.manifest` names. Where the host carries a copy of LOKF core, the job installs the `lokf` package the lock pins the same way and copies its `lokf.yaml`. It refuses a copy path outside the host's tree or inside a `.git` folder, where a copy would be git's own configuration, which can name a command git runs. A second read-only job, `lock`, runs `uv lock` from the default branch's lock and refuses a patch whose lock differs, so the hashes are the index's. To read what a package needs, uv may build it, which runs that package's code. So only `sync` and `lock`, whose token cannot write, run uv, and the `publish` job does not install uv or reach an index. `publish` runs the default branch's copy of `knowledge-sync.sh --apply`, which refuses a patch that touches anything but the sidecar's copies, the site's copies, LOKF core, the pin's two files, the changelog and the README's link to LOKF's schema, or that leaves the pin at another release than the run's.[^threat-model-sync-publish] It also refuses a path with a character outside the plain set the templates use, and a deletion, a rename, a link or an unusual mode. It keeps every workflow as the default branch has it.
 

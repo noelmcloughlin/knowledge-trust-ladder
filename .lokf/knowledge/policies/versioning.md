@@ -36,7 +36,7 @@ status: draft
 about: []
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-31T23:50:54Z"
+    at: "2027-01-01T11:46:17Z"
   - by: human:noelmcloughlin
     at: "2026-09-10T00:00:00Z"
   - by: human:noelmcloughlin

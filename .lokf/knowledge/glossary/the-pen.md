@@ -36,7 +36,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-31T20:18:06Z"
+  at: "2027-01-01T11:46:17Z"
   revision: "accedfcde60fc494b7cb97388d2e8ca1539ccf2f"
 status: draft
 verified:
@@ -60,7 +60,7 @@ The pen:
 - names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, with its size, and does not refuse the operation;[^patch-md-long-body]
 - moves a feedback entry the librarian handled into `.lokf/questions.md`, ten to a patch at most.[^patch-md-feedback-ten-per-patch]
 
-It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
+It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed, refuted or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
 
 The pen also refuses a `question` or a `delete` on a concept a person retired, one with `status: deprecated`, and a `set` or `unset` that touches its `isReplacedBy`, `superseded_by` or `relations`, since its successor is that person's word.[^patch-md-retired-successor-keys] It refuses a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person. It refuses a path that is `index.md` or `log.md`.
 

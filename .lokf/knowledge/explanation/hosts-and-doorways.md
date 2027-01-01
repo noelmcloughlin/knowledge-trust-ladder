@@ -29,7 +29,7 @@ sources:
     excerpt: Microsoft's restricted-name list for OneDrive and SharePoint has nothing against a leading dot
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-07T17:02:16Z"
+    at: "2027-01-01T11:46:17Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:20:21Z"
 status: draft
