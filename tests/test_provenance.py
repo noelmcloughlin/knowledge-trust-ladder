@@ -1386,7 +1386,7 @@ UNREAD = {
 
 @pytest.mark.parametrize("spelling", UNREAD)
 def test_an_escape_the_gate_does_not_read_or_text_after_the_closing_quote_makes_the_concept_unreadable(parity, spelling):
-    """The gate reads `\"`, `\\`, `\/` and `\t` as a parser does. It does not guess at another escape, or at text that follows the closing quote: it says that it cannot read the concept."""
+    r"""The gate reads `\"`, `\\`, `\/` and `\t` as a parser does. It does not guess at another escape, or at text that follows the closing quote: it says that it cannot read the concept."""
     write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace(UNREAD[spelling])))
     result = bash(PROVENANCE, "--unattended", cwd=parity)
     assert result.rc != 0 and "x/c: an unattended change writes frontmatter this gate cannot read" in result.out, f"the gate read {spelling}: {result.out}"
