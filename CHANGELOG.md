@@ -79,6 +79,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A source that somebody corrected on the scheduled librarian's own pull request is on the next work list.** The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against.
 - **`knowledge-report.sh changes` leaves git's index as it is, where it saved the file times it refreshed and could make a git command beside it fail on the lock.**
 - **The website preflight reads `source` and `linkml` in `site.toml` as the build does, and warns when `source` or `schema` names a path the repository does not have.**
+- **Conventions rule 5 fails a `resource` that is an absolute path, or that leads into a `.git` folder or out of the repository, by `..` or through a link.** A sidecar in a subfolder may still name a file elsewhere in its repository with `..`.
 
 ## [0.80.0] - 2026-12-27
 

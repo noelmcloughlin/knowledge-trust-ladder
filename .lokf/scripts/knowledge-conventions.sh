@@ -20,7 +20,10 @@
 #   5. Every `resource:`, an exclusion's too, that names neither a URL nor
 #      another scheme, such as `urn:` or `doi:`, names a file or directory that
 #      exists, relative to the repository root: the nearest directory holding
-#      `.lokf/`, or else the bundle's parent. URLs are never fetched.
+#      `.lokf/`, or else the bundle's parent. An absolute path fails, and so
+#      does a path into a `.git` folder or out of the repository, by `..` or
+#      through a link. The repository is the git work tree that holds that
+#      root, or, outside git, the root itself. URLs are never fetched.
 #   6. A commit-shaped `revision`, seven or more
 #      lower-case hex characters on any event, names a commit in the history of
 #      HEAD that holds the concept's local `resource`. With `--since <commit>`
@@ -188,7 +191,7 @@ while [ "$d" != "/" ]; do
   if [ -d "$d/.lokf" ]; then root="$d"; break; fi
   d="$(dirname "$d")"
 done
-# Whether the root is in a work tree (rules 6 and 11), and whether it is
+# Whether the root is in a work tree (rules 5, 6 and 11), and whether it is
 # shallow (rule 6): a pin the script cannot resolve is not one it has checked.
 gitroot="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null || true)"
 shallow="$(git -C "$root" rev-parse --is-shallow-repository 2>/dev/null || echo false)"
@@ -286,6 +289,7 @@ hold() {  # <file number> <rank> <finding>
 # tab-separated rows, each with the number and the path of its file:
 #   P  number  path                    a path out of rule 8 shape
 #   E  number  path  target  resource  a local resource rule 5 looks for
+#   O  number  path  why  resource     a resource that is no path of the repository, which rule 5 fails unseen
 #   W  number  path  revision  resource  a commit-shaped revision rule 6 asks git about
 # and, in the file KC_ATS names, each `at:` the frontmatter holds, after a
 # \003, the number, the path git gives the concept and its path here (rule
@@ -319,6 +323,23 @@ function flowvals(l, key, out,   n, v, q, j) {
 function after(l, key) { sub("^[ \t]*(- )?" key ":[ \t]*", "", l); sub(/[ \t]+$/, "", l); return l }
 function unquote(v) { sub(/^["'"'"']/, "", v); sub(/["'"'"']$/, "", v); return v }
 function scheme(v) { return v ~ /^[A-Za-z][A-Za-z0-9+.-]+:/ }
+# Why a resource is no path of the repository, or nothing when it is one: an
+# absolute path, a path that climbs out of the repository, or one that names
+# a `.git` folder, which holds the data of git and no file of the repository.
+# The root of a sidecar in a subfolder is KC_DEPTH folders below the top of
+# the repository. The name is read in any letter case, as a file system that
+# folds case reads it.
+function outside(r,  n, a, i, depth) {
+  if (r ~ /^\//) return "is an absolute path"
+  n = split(r, a, "/"); depth = ENVIRON["KC_DEPTH"] + 0
+  for (i = 1; i <= n; i++) {
+    if (a[i] == "" || a[i] == ".") continue
+    if (a[i] == "..") { if (depth == 0) return "leaves the repository"; depth--; continue }
+    if (tolower(a[i]) == ".git") return "names a .git folder"
+    depth++
+  }
+  return ""
+}
 function local(v) {
   if (v ~ /:\/\//) return ""
   sub(/^["'"'"']/, "", v); if (scheme(v)) return ""
@@ -344,7 +365,9 @@ BEGIN {
     if (l ~ /^[ \t]*(- )?resource:[ \t]*[^ \t]/) {
       v = after(l, "resource"); if (top == "" && l ~ /^resource:/) top = v
       r = local(v); if (r == "") continue
-      print "E\t" k "\t" f "\t" (r ~ /^\// ? r : ENVIRON["KC_ROOT"] "/" r) "\t" r
+      why = outside(r)
+      if (why != "") print "O\t" k "\t" f "\t" why "\t" r
+      else print "E\t" k "\t" f "\t" ENVIRON["KC_ROOT"] "/" r "\t" r
     }
     else if (l ~ /^[ \t]*(- )?revision:[ \t]*[^ \t]/) rev[++nr] = unquote(after(l, "revision"))
     else if (l ~ /^[ \t]*(- )?at:[ \t]*[^ \t]/) print "\003" k "\t" pfx rel "\t" f "\t" after(l, "at") > ats
@@ -373,6 +396,44 @@ if [ -n "$gitroot" ]; then
   top="$(cd "$gitroot" && pwd -P)"
   case "$real" in "$top") ;; "$top"/*) kpfx="${real#"$top"/}/" ;; *) gitroot="" ;; esac
 fi
+# How far rule 5 lets a resource reach: the top of the work tree, or the root
+# itself outside git. The depth is the number of folders between the two.
+limit="${root%/}"; depth=0
+if [ -n "$gitroot" ]; then
+  case "$root/" in "${top%/}"/*) limit="${top%/}"; depth="${root#"$limit"}"; depth="${depth//[!\/]/}"; depth="${#depth}" ;; esac
+fi
+# Whether a link stands anywhere in a resource. The test starts no process,
+# so a bundle with many sources and no link among them costs nothing more.
+linked() {  # <resource>
+  local p="$root" rest="$1/"
+  while [ -n "$rest" ]; do
+    p="$p/${rest%%/*}"; rest="${rest#*/}"
+    [ ! -L "$p" ] || return 0
+  done
+  return 1
+}
+# Where a path leads once every link in it is followed. It fails when it
+# cannot tell.
+followed() {  # <path of a file or folder that exists>
+  local p="$1" t d n=0
+  while [ -L "$p" ] && [ ! -d "$p" ]; do
+    n=$((n + 1)); [ "$n" -le 40 ] || return 1
+    t="$(readlink "$p")" || return 1
+    case "$t" in /*) p="$t" ;; *) p="${p%/*}/$t" ;; esac
+  done
+  if [ -d "$p" ]; then cd -P "$p" 2>/dev/null && pwd -P; return; fi
+  d="$(cd -P "${p%/*}/" 2>/dev/null && pwd -P)" || return 1
+  printf '%s/%s\n' "${d%/}" "${p##*/}"
+}
+# Why a resource with a link in it is no path of the repository, or nothing
+# when it is one. A place the script cannot reach counts as outside.
+led() {  # <path>
+  local at
+  at="$(followed "$1")" || at=""
+  case "$at/" in "$limit"/*) ;; *) echo "leaves the repository through a link"; return ;; esac
+  case "${at#"$limit"}/" in */.[Gg][Ii][Tt]/*) echo "leads into a .git folder through a link" ;; esac
+}
+no_path="a resource is a path from the repository root to a file or directory of the repository"
 : > "$tmp/ats"
 asks=""; askers=""
 while IFS=$'\t' read -r kind n f val res; do
@@ -380,7 +441,14 @@ while IFS=$'\t' read -r kind n f val res; do
     # 8. path shape
     P) hold "$n" 0 "$f: path is not lowercase a-z, 0-9, '.', '_', '-' - case-insensitive hosts and sync conflict copies are why" ;;
     # 5. local resource paths exist: top-level `resource:` and `sources[].resource`
-    E) [ -e "$val" ] || hold "$n" 1 "$f: resource not found: $res (looked at $val)" ;;
+    E)
+      if [ ! -e "$val" ]; then hold "$n" 1 "$f: resource not found: $res (looked at $val)"
+      elif linked "$res"; then
+        why="$(led "$val")"
+        [ -z "$why" ] || hold "$n" 1 "$f: resource $why: $res - $no_path"
+      fi
+      ;;
+    O) hold "$n" 1 "$f: resource $val: $res - $no_path" ;;
     # 6. commit-shaped revisions, asked of git in one call below
     W)
       [ -n "$gitroot" ] || continue
@@ -393,7 +461,7 @@ while IFS=$'\t' read -r kind n f val res; do
     Z) read_all=1 ;;
   esac
 done < <(find "$bundle/" -mindepth 1 -name '.*' -prune -o -name '*.md' \( -type f -o -type l \) -print | sort \
-  | KC_BUNDLE="$bundle" KC_ROOT="$root" KC_PREFIX="$kpfx" KC_LINKS="$tmp/links" KC_ATS="$tmp/ats" LC_ALL=C awk "$fields")
+  | KC_BUNDLE="$bundle" KC_ROOT="$root" KC_DEPTH="$depth" KC_PREFIX="$kpfx" KC_LINKS="$tmp/links" KC_ATS="$tmp/ats" LC_ALL=C awk "$fields")
 if [ "$read_all" != 1 ]; then
   echo "the bundle could not be read to its end, so rules 5, 6, 8 and 11 were not checked - the error above names the file" >&2
   exit 2
