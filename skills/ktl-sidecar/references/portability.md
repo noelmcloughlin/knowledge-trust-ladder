@@ -11,7 +11,7 @@ The skills are repository-agnostic. Run them in any directory tree, including an
 | Windows, Git for Windows | everything from its bash | the `ln -s` doorway | a junction (below) |
 | Windows, PowerShell | the toolkit, git, the plugins | every script and command, which are bash | run them through Git for Windows' bash (below) |
 | GitLab, Codeberg, Forgejo, Gitea | the sidecar, librarian, docent; the curator with `glab` or the signing-key route | the GitHub Actions workflows, ktl-website's deploy included | the wrapper in that CI, the gate ported per the recipe below, or the forge-free gate |
-| No forge, git only | everything local | the gate, pull requests, the scheduled loop | review by the host's own mechanism; the forge-free gate for confirmations |
+| No forge, git only | everything local | the gate, pull requests, the scheduled loop | review by the host's own mechanism; the forge-free gate for confirmations and refutations |
 | No git (a synced or shared folder) | the bundle, validation, every skill's reading | `revision`, the gate, signed-commit checks, the scheduled loop | the platform's version history as the record; the curator's no-forge identity rule |
 | Behind a package mirror or a proxy, or python3 older than 3.11 | everything | `uv run` of the sidecar's scripts; python3 for any script | `.lokf/.venv` after `uv sync`; a lock made where the gate installs from; uv told to trust the proxy's certificate; `uv run` for ktl-prose's check (below) |
 | An Obsidian vault as host | everything | - | open `knowledge_bundle` itself as a vault (below) |

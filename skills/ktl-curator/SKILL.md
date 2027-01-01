@@ -101,11 +101,11 @@ Say "I'll record your answers as `human:<id>` - ok?" before the first write. Nev
 
 ### Guardrails
 
-- Never run this step unattended, and never take the person's identity from the conversation. Those are the two ways a `human:` event gets forged: the actor string is a claim any writer can type, and `lokf validate` cannot tell a forged one from a real one.
+- Never run this step unattended, and never take the person's identity from the conversation. Those are the two ways a `human:` event gets forged: the actor string is a claim any writer can type, and `lokf validate` cannot tell forged from real.
 - Write `human:` only for an answer the person gave **to that item**. No "confirm all", no batch approval.
 - Never touch `index.md`, typed relations, `type`, or body text, except `## Open questions` and a *Correct now* edit the person dictated.
-- Never invent or tidy a fact. If you spot an error they did not raise, ask; it is their call.
-- Never edit or remove an existing human `verified` or `refuted` event. Append.
+- Never invent or tidy a fact. Ask about an error they did not raise.
+- Never edit or remove an existing human `verified` or `refuted` event, except to add a missing `at` on its writer's word. Append.
 - A short session is a good session. Stop when they stop; the frontmatter is the progress record.
 
 ## Step 3: dig deeper (opt-in)
