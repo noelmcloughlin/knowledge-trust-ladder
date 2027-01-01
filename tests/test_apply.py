@@ -2774,8 +2774,9 @@ UNDATED = lines("  - by: process:checker", "    reason: No day.")
         (REFUTED_BY_GRACE.replace("2026-03-01", "2025-03-01") + "status: draft\n", None),
         (REFUTED_BY_GRACE + "revised:\n  by: human:ada\nstatus: draft\n", None),
         (REFUTED_BY_GRACE + "status: deprecated\n", None),
+        (REFUTED_BY_GRACE.replace("2026-03-01", "2026-01-01") + "status: draft\n", "a person refuted this on 2026-01-01"),
     ],
-    ids=["automation's", "a person's before automation's", "a person's beside one with no day", "one with no day stands", "ended before", "an earlier change with no day", "retired"],
+    ids=["automation's", "a person's before automation's", "a person's beside one with no day", "one with no day stands", "ended before", "an earlier change with no day", "retired", "at the second of the last edit"],
 )
 def test_the_pen_and_the_report_name_the_same_refutations_that_a_patch_ends(ka, held, said):
     """An event with no time that reads stands whatever the edit, and so does each event when a change has no time that reads."""
@@ -2803,10 +2804,12 @@ def test_the_pen_and_the_report_name_the_same_refutations_that_a_patch_ends(ka, 
         '"Wrong: the limit is 20 \U0001f600"',
         '"Wrong: \U00020000 is not the character."',
         "\"Wrong: it says \\\"10\\\" and 'ten' \U0001f600\"",
+        '"See C:\\\\limits: it is wrong."',
+        '"Wrong:\tthe limit is 20."',
     ],
     ids=[
         "the curator skill's example", "quotes within quotes", "single quotes", "quotes that YAML needs", "no quotes",
-        "an emoji beside a colon", "a character above U+FFFF beside a colon", "an emoji beside both quotes",
+        "an emoji beside a colon", "a character above U+FFFF beside a colon", "an emoji beside both quotes", "a backslash beside a colon", "a tab",
     ],
 )
 def test_the_gate_passes_the_pen_s_edit_of_a_refuted_concept(ka, reason):

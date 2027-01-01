@@ -1363,6 +1363,34 @@ def test_a_reason_the_gate_cannot_read_on_one_line_makes_the_concept_unreadable(
     assert result.rc != 0 and "cannot read" in result.out, result.out
 
 
+UNREAD = {
+    "a line feed": r'"It is\nwrong."',
+    "a code point": r'"Caf\u00e9 is wrong."',
+    "a character above U+FFFF": r'"Wrong: \U0001F600"',
+    "a letter that is no escape": r'"It is \wrong."',
+    "text after double quotes": '"It is" wrong.',
+    "text after single quotes": "'It is' wrong.",
+    "a comment with no space before it": '"It is wrong."# a note',
+}
+
+
+@pytest.mark.parametrize("spelling", UNREAD)
+def test_an_escape_the_gate_does_not_read_or_text_after_the_closing_quote_makes_the_concept_unreadable(parity, spelling):
+    """The gate reads `\"`, `\\`, `\/` and `\t` as a parser does. It does not guess at another escape, or at text that follows the closing quote: it says that it cannot read the concept."""
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace(UNREAD[spelling])))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc != 0 and "x/c: an unattended change writes frontmatter this gate cannot read" in result.out, f"the gate read {spelling}: {result.out}"
+
+
+def test_an_escape_the_gate_does_not_read_is_not_read_as_its_letter(parity):
+    """A reader that dropped the backslash would take `"a\nb"` and `"anb"` for the same words, and pass a change from one to the other."""
+    git = Git(parity)
+    commit(git, parity, "a reason with an escape", {"c.md": concept("c", by_grace(r'"a\nb"'))})
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace('"anb"')))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and "x/c: an unattended change adds or changes a refutation by human:grace" in result.out, result.out
+
+
 @pytest.mark.parametrize(
     ("written", "rewritten"),
     [
@@ -1374,8 +1402,15 @@ def test_a_reason_the_gate_cannot_read_on_one_line_makes_the_concept_unreadable(
         ('"The limit isn\'t: 10."', "'The limit isn\'\'t: 10.'"),
         ('"See C:\\\\limits."', "See C:\\limits."),
         ('"20"', "'20'"),
+        ('"The limit is wrong."  # a note', "The limit is wrong."),
+        ("'The limit is wrong.' # a note", '"The limit is wrong."'),
+        ('"The limit\tis wrong."', '"The limit\\tis wrong."'),
+        ('"and\\/or"', "and/or"),
     ],
-    ids=["double to none", "single to none", "a comment dropped", "escaped quotes to none", "double to single", "a quote doubled", "a backslash", "a number in quotes"],
+    ids=[
+        "double to none", "single to none", "a comment dropped", "escaped quotes to none", "double to single", "a quote doubled", "a backslash", "a number in quotes",
+        "a comment after double quotes", "a comment after single quotes", "a tab to its escape", "an escaped slash",
+    ],
 )
 def test_a_reason_in_other_quotes_is_the_same_reason(parity, written, rewritten):
     """The curator skill has the reason written in double quotes, and the pen writes the frontmatter back with quotes only where YAML needs them."""
@@ -1390,8 +1425,8 @@ def test_a_reason_in_other_quotes_is_the_same_reason(parity, written, rewritten)
 
 @pytest.mark.parametrize(
     ("written", "reworded"),
-    [('"The limit is 10."', "The limit is 20."), ('"a\\\\b"', "ab"), ("'it''s'", "its"), ('"x # y"', "x # y")],
-    ids=["a number", "a backslash", "an apostrophe", "a cut at the comment"],
+    [('"The limit is 10."', "The limit is 20."), ('"a\\\\b"', "ab"), ("'it''s'", "its"), ('"x # y"', "x # y"), ('"a\\tb"', "atb"), ('"a"  # b', '"a  # b"')],
+    ids=["a number", "a backslash", "an apostrophe", "a cut at the comment", "a tab escape", "a comment moved into the quotes"],
 )
 def test_a_reason_with_other_words_is_a_change_in_any_quotes(parity, written, reworded):
     git = Git(parity)
