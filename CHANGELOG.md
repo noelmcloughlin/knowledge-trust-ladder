@@ -4,10 +4,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-### Changed
-
-- The sync writes its changelog entry in plain text, and still replaces the bold one an earlier sync wrote.
-
 ## [0.81.0] - 2027-01-01
 
 ### Added
@@ -40,6 +36,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - The pen says why it does not remove a person's `refuted` event.
 - The trust ladder figure lists the two refutation labels among the labels that flag a concept.
 - The curator's queries page says that `lokf query` runs each query on the bundle folder, with no endpoint, and that the rung query gives each label as a column.
+- The sync writes its changelog entry in plain text, and still replaces the bold one an earlier sync wrote.
 
 ### Fixed
 
