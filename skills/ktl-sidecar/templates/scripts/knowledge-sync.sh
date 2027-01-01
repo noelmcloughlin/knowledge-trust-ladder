@@ -23,9 +23,9 @@
 #   - points the no-Python link to LOKF's schema in .lokf/README.md at the
 #     commit tagged with the lokf floor (the manifest's `floored` rule);
 #   - reports local edits it overwrote, and host files no manifest line names;
-#   - writes the changelog entry, which names the release in one bold
-#     sentence, under "## [Unreleased]", "### Changed", in the changelog the
-#     host's site shows, replacing what earlier syncs wrote there;
+#   - writes the changelog entry, which names the release in one sentence,
+#     under "## [Unreleased]", "### Changed", in the changelog the host's
+#     site shows, replacing what earlier syncs wrote there;
 #   - runs the sidecar's checks on the result.
 # It starts from a clean tree, on the current branch or a new one from
 # origin's default branch, and leaves the diff for git to show. Where git
@@ -426,13 +426,14 @@ locked() {
 }
 
 # The sync's own changelog entry, as this copy and earlier ones wrote it:
-# one line, whose bold sentence ends at the link to the release, followed
-# only by sentences a sync wrote. A line a person reworded or added to is
-# theirs.
+# one line, whose first sentence ends at the link to the release, followed
+# only by sentences a sync wrote. Earlier copies set that first sentence in
+# bold. A line a person reworded or added to is theirs.
 # shellcheck disable=SC2016 # the backticks are Markdown's code spans
 list_re='`[^`]+`((, | and )`[^`]+`)*'
 said_re="The release changed $list_re here|The sync also wrote the template over a local edit of $list_re|None of the sidecar copies this repository carries changed|$list_re is LOKF core from lokf [0-9]+[.][0-9]+[.][0-9]+, the release \`[^\`]+\` pins|The copy here differed from that release's file, a local edit|No plugin change"
-own_entry_re="^- [*][*]The (sidecar copies and the skills pin are|skills pin is) at Knowledge Trust Ladder [[]v[0-9]+[.][0-9]+[.][0-9]+][(]https://[^ ()]+[)][.][*][*]( ($said_re)[.])*\$"
+first_re="The (sidecar copies and the skills pin are|skills pin is) at Knowledge Trust Ladder [[]v[0-9]+[.][0-9]+[.][0-9]+][(]https://[^ ()]+[)][.]"
+own_entry_re="^- (${first_re}|[*][*]${first_re}[*][*])( ($said_re)[.])*\$"
 
 # The awk function that finds the sync's own entries under "## [Unreleased]",
 # for each program that reads them. mark_own() sets own[i] for each, from
@@ -511,7 +512,7 @@ add_entry() {
 
 # The entry a sync to <tag> writes: <host> <its changelog as it stands>
 # <tag> <the release the pin names, or nothing>. It names the release in one
-# bold sentence, and the report and the pull request list the files. Its
+# sentence, and the report and the pull request list the files. Its
 # link starts where the first of the sync's own entries under Unreleased
 # did, so the host's next release carries one entry for every release since
 # its last. "No plugin change" is added for an Obsidian plugin, whose root
@@ -529,7 +530,7 @@ entry_of() {
   if [[ -f "$host/manifest.json" ]] && grep -q '"minAppVersion"' "$host/manifest.json"; then
     tail=" No plugin change."
   fi
-  printf '%s\n' "- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [$tag]($link).**$tail"
+  printf '%s\n' "- The sidecar copies and the skills pin are at Knowledge Trust Ladder [$tag]($link).$tail"
 }
 
 # The site's folder, the first of ktl-website/ and website/ that holds
