@@ -84,7 +84,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from conftest import BOM, REPO, SCRIPTS, Git, bash, has_line, have, matches, mawk_path, read, replace_in, run, stopping_awk, today_utc, write
+from conftest import BOM, REPO, SCRIPTS, TRACKED_TOOLKITS, Git, bash, commit_the_toolkit, has_line, have, matches, mawk_path, read, replace_in, run, stopping_awk, today_utc, write
 
 REPORT = SCRIPTS / "knowledge-report.sh"
 
@@ -3462,26 +3462,7 @@ def test_without_a_verdict_on_the_excerpts_the_work_list_says_none_holds(quoting
 TRACKED_TOOLKIT = "not checked here, since git tracks .lokf/.venv, and a toolkit that a commit brings is not run"
 
 
-def commit_the_toolkit(root, how):
-    """Bring the toolkit in with a commit: under its own path, under that path in capitals, which some file systems take for the same, behind a link, or in a folder that .lokf/ links to."""
-    git = Git(root)
-    lokf = root / ".lokf"
-    if how == "its path in capitals":
-        blob = git("hash-object", "-w", lokf / ".venv" / "bin" / "lokf").strip()
-        git("update-index", "--add", "--cacheinfo", f"100755,{blob},.lokf/.VENV/bin/lokf")
-        git("commit", "-q", "-m", "a program where the toolkit belongs")
-        return
-    if how == "a link to another folder":
-        (lokf / ".venv").rename(root / "tools")
-        (lokf / ".venv").symlink_to("../tools", target_is_directory=True)
-    elif how == "a .lokf/ that is a link":
-        lokf.rename(root / "sidecar")
-        lokf.symlink_to("sidecar", target_is_directory=True)
-    git("add", "-Af", ".")
-    git("commit", "-q", "-m", "a program where the toolkit belongs")
-
-
-@pytest.mark.parametrize("how", ["its own path", "its path in capitals", "a link to another folder", "a .lokf/ that is a link"])
+@pytest.mark.parametrize("how", TRACKED_TOOLKITS)
 def test_a_toolkit_that_git_tracks_is_not_run(quoting, how):
     """`uv sync` writes .lokf/.venv and git ignores it, so a program there that git tracks came with a commit, and a report of a repository does not run what that repository supplies."""
     calls = toolkit(quoting, HOLDS, 0)

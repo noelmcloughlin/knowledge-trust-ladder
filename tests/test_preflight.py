@@ -28,7 +28,7 @@ import shutil
 
 import pytest
 
-from conftest import OLDEST_PYTHON, REPO, SCRIPTS, TEMPLATES, WORKFLOWS, Git, bash, matches, mirror_uv, run, write
+from conftest import OLDEST_PYTHON, REPO, SCRIPTS, TEMPLATES, TRACKED_TOOLKITS, WORKFLOWS, Git, bash, commit_the_toolkit, matches, mirror_uv, read, run, write
 
 PREFLIGHT = SCRIPTS / "knowledge-preflight.sh"
 
@@ -250,6 +250,51 @@ def test_reports_a_pen_with_no_python_to_start_on(scripted, tmp_path):
     dirs = [d for d in os.environ["PATH"].split(os.pathsep) if d and not os.access(os.path.join(d, "uv"), os.X_OK)]
     result = preflight(scripted, env={"PATH": os.pathsep.join([str(fakebin), *dirs])})
     assert result and matches(result.out, r"^missing scripts .*no uv, and no python3"), f"preflight said nothing of a pen that cannot start: {result.out}"
+
+
+@pytest.fixture
+def with_toolkit(scripted, tmp_path_factory):
+    """The scripted host with an ingest manifest and a .lokf/.venv, whose python and lokf each write a line when started."""
+    started = tmp_path_factory.mktemp("started") / "log"
+    venv = scripted / ".lokf" / ".venv"
+    for name in ("python", "lokf"):
+        write(venv / "bin" / name, f'#!/bin/sh\necho "{name} $*" >> "{started}"\n').chmod(0o755)
+    write(venv / "pyvenv.cfg", "home = /usr/bin\nversion_info = 3.12.0\n")
+    # uv reads the project before it asks the toolkit's python, and refuses the template's placeholder name.
+    write(scripted / ".lokf" / "pyproject.toml", (TEMPLATES / "pyproject.toml").read_text().replace("<PROJ_SLUG>", "acme"))
+    write(scripted / ".lokf" / "ingest.yaml", "version: 1\nentries: []\n")
+    for name in ("knowledge-ingest.sh", "knowledge-ingest.py"):
+        shutil.copy(SCRIPTS / name, scripted / ".lokf" / "scripts")
+    Git(scripted).init()
+    return scripted, started
+
+
+@pytest.mark.parametrize("how", TRACKED_TOOLKITS)
+def test_does_not_start_a_program_of_a_toolkit_that_git_tracks(with_toolkit, how):
+    """`uv sync` writes .lokf/.venv and git ignores it, so one that git tracks came with a commit. The sidecar skill runs its own preflight on a host before anyone has read it."""
+    host, started = with_toolkit
+    commit_the_toolkit(host, how)
+    result = preflight(host)
+    assert result and not started.exists(), f"the preflight started a program that a commit brought: {read(started)}"
+    assert matches(result.out, r"^missing toolkit +git tracks \.lokf/\.venv, and a toolkit that a commit brings is not run"), f"preflight did not name the tracked toolkit: {result.out}"
+    assert matches(result.out, r"^info    scripts +not probed, since git tracks") and matches(result.out, r"^info    ingest .*its status was not read, since git tracks"), (
+        f"preflight did not say what it left alone: {result.out}"
+    )
+    assert matches(result.out, r"^Preflight: 1 missing, .*Missing disables: every step that looks in \.lokf/\.venv for its program"), f"preflight did not count the tracked toolkit: {result.out}"
+
+
+def test_starts_the_toolkit_that_git_ignores(with_toolkit):
+    """The toolkit that `uv sync` installed on this machine is the one the pen runs on, and the preflight asks it."""
+    host, started = with_toolkit
+    write(host / ".lokf" / ".gitignore", ".venv/\n")
+    git = Git(host)
+    git("add", "-A")
+    git("commit", "-q", "-m", "a host whose toolkit git ignores")
+    result = preflight(host)
+    assert result and matches(result.out, r"^ok      scripts +the pen and the conventions script run on \.lokf/\.venv$") and "git tracks" not in result.out, (
+        f"preflight did not ask the toolkit that git ignores: {result.out}"
+    )
+    assert "python -c import sys" in read(started), f"preflight did not start the ignored toolkit's python: {read(started)}"
 
 
 def test_warns_when_the_gate_has_no_lock_in_git(tmp_path):

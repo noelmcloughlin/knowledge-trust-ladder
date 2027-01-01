@@ -48,6 +48,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **A workspace build does not take a member as confirmed when its `timestamp` is later than the confirmation and it has no `generated`**, where it built the edited release under the person's name.
 - **The report does not run a `lokf` toolkit that git tracks in `.lokf/.venv`, so the whole report and the work list do not run a program that a commit brought.**
+- **The preflight does not start a program of a `.lokf/.venv` that git tracks, and reports that folder as missing**, where it asked the tracked Python whether the pen could run on it.
 
 ## [0.80.1] - 2026-12-30
 
