@@ -1340,6 +1340,16 @@ def test_an_unattended_change_may_not_change_or_remove_a_person_s_refutation(par
     assert result.rc == 1 and want in result.out, result.out
 
 
+def test_a_concept_left_unreadable_is_not_said_to_lose_its_events(parity):
+    """The gate cannot tell a removed event from one that it no longer reads. It says that it cannot read the concept, and does not add that the change removes the person's refutation."""
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace and a confirmation by ada", {"c.md": concept("c", by_grace() + by_ada())})
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace(r'"The source gives 30 days \U0001F600"') + by_ada()))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and "x/c: an unattended change writes frontmatter this gate cannot read" in result.out, result.out
+    assert "removes" not in result.out, result.out
+
+
 def test_an_unattended_change_may_edit_a_refuted_concept_and_record_a_program_s_refutation(parity):
     """An edit ends a refutation and leaves the event in the file, so the librarian's fix touches no person's record."""
     git = Git(parity)

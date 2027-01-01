@@ -420,11 +420,14 @@ if [ "$unattended" -eq 1 ]; then
       *) say "$id: an unattended change adds or changes a $what by human:$by ($at)" ;;
     esac
   done < <(comm -13 "$home/was.events" "$home/now.events" | named)
+  # A concept that the change leaves unreadable has the line above for its
+  # events: the gate cannot tell a removed event from one it no longer reads.
+  unread_now="$(comm -13 "$home/was.events" "$home/now.events" | named | awk -F'\t' '$2 == "(unreadable)" { print $1 }')"
   while IFS="$(printf '\t')" read -r id by what at; do
     [ -n "$id" ] || continue
     case "$by" in
       "(unreadable)") say "$id: an unattended change removes frontmatter this gate could not read, which may have held a person's record" ;;
-      *) say "$id: an unattended change removes a $what by human:$by ($at)" ;;
+      *) printf '%s\n' "$unread_now" | grep -qxF -- "$id" || say "$id: an unattended change removes a $what by human:$by ($at)" ;;
     esac
   done < <(comm -23 "$home/was.events" "$home/now.events" | named)
   while IFS="$(printf '\t')" read -r f _; do
