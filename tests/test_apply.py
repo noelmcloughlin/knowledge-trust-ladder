@@ -1262,6 +1262,24 @@ def test_a_person_s_etag_revision_passes_the_unattended_gate(applied):
     assert gate.rc == 0, gate.out
 
 
+def test_a_value_with_a_character_above_u_ffff_is_written_as_itself(ka):
+    """PyYAML writes such a character as an escape in double quotes, and as itself in single quotes. The report reads lines and no escapes, so it would print `\U0001F680` in the title."""
+    create = lines(
+        "ops:",
+        "  - op: create",
+        "    path: playbooks/rocket.md",
+        '    frontmatter: {type: Playbook, title: "Launch: the \U0001f680 checklist", description: "Before a launch: what to check \U00020000.", resource: README.md}',
+        '    body: "# Overview\\n\\nCheck the fuel.\\n"',
+    )
+    applies(ka, create)
+    rocket = read(kb_of(ka) / "playbooks" / "rocket.md")
+    assert has_line(rocket, "title: 'Launch: the \U0001f680 checklist'") and has_line(rocket, "description: 'Before a launch: what to check \U00020000.'"), rocket
+    label = bash(SCRIPTS / "knowledge-report.sh", "labels", "playbooks/rocket.md", cwd=ka).out
+    assert "- Launch: the \U0001f680 checklist (playbooks/rocket.md) - " in label, label
+    index = read(kb_of(ka) / "index.md")
+    assert "* [Launch: the \U0001f680 checklist](playbooks/rocket.md) - Before a launch: what to check \U00020000." in index, index
+
+
 def test_asked_goes_with_from_feedback(applied):
     refuses(
         applied,
@@ -2782,11 +2800,17 @@ def test_the_pen_and_the_report_name_the_same_refutations_that_a_patch_ends(ka, 
         "'The limit is wrong.'",
         '"Wrong: it says 10."',
         "The limit is wrong.",
+        '"Wrong: the limit is 20 \U0001f600"',
+        '"Wrong: \U00020000 is not the character."',
+        "\"Wrong: it says \\\"10\\\" and 'ten' \U0001f600\"",
     ],
-    ids=["the curator skill's example", "quotes within quotes", "single quotes", "quotes that YAML needs", "no quotes"],
+    ids=[
+        "the curator skill's example", "quotes within quotes", "single quotes", "quotes that YAML needs", "no quotes",
+        "an emoji beside a colon", "a character above U+FFFF beside a colon", "an emoji beside both quotes",
+    ],
 )
 def test_the_gate_passes_the_pen_s_edit_of_a_refuted_concept(ka, reason):
-    """The librarian's scheduled run ends with this check, so a refusal here holds back every edit of the run."""
+    """The librarian's scheduled run ends with this check, so a refusal here holds back every edit of the run. PyYAML escapes a character above U+FFFF in double quotes, and the gate does not read that escape, so the pen writes such a value in single quotes."""
     path = kb_of(ka) / "playbooks" / "draft.md"
     write(path, read(path).replace("status: draft\n", REFUTED_BY_GRACE.replace("The old text is wrong.", reason) + "status: draft\n"))
     git = Git(ka)

@@ -431,14 +431,18 @@ def read_yaml(text: str):
         loader.dispose()
 
 
+def escaped_in_double_quotes(text: str) -> bool:
+    """Whether PyYAML writes a backslash escape for this text in double quotes, where single quotes hold it as it is: a double quote, as an ETag has, or a character above U+FFFF, such as an emoji. A line reader does not read an escape, so the gate would call the concept unreadable and the report would print the escape."""
+    return '"' in text or any(ch > "\uffff" for ch in text)
+
+
 class Dumper(yaml.SafeDumper):
     """Writes frontmatter the way the bundle's own files do: a scalar that needs quoting gets double quotes, and one KeepLoader kept as text goes back as that text."""
 
     def choose_scalar_style(self):
         style = super().choose_scalar_style()
-        # A value holding a double quote, such as an ETag, keeps single quotes:
-        # double quotes would need a backslash escape, which the gate reads as unreadable.
-        return '"' if style == "'" and '"' not in self.event.value else style
+        # Single quotes stay round a value that double quotes would escape.
+        return '"' if style == "'" and not escaped_in_double_quotes(self.event.value) else style
 
     def increase_indent(self, flow=False, indentless=False):
         # PyYAML writes a list under a key with its dashes at the key's
@@ -449,11 +453,11 @@ class Dumper(yaml.SafeDumper):
 
 
 class Quoted(str):
-    """A revision, always quoted: a short hash such as 1234e56 reads as a number to a YAML 1.2 reader unquoted. Double quotes, or single quotes round an ETag's own double quotes."""
+    """A revision, always quoted: a short hash such as 1234e56 reads as a number to a YAML 1.2 reader unquoted. Double quotes, or single quotes round a value that double quotes would escape, such as an ETag's own double quotes."""
 
 
 Dumper.add_representer(Plain, lambda dumper, text: dumper.represent_scalar(text.tag, str(text)))
-Dumper.add_representer(Quoted, lambda dumper, text: dumper.represent_scalar("tag:yaml.org,2002:str", str(text), style="'" if '"' in text else '"'))
+Dumper.add_representer(Quoted, lambda dumper, text: dumper.represent_scalar("tag:yaml.org,2002:str", str(text), style="'" if escaped_in_double_quotes(text) else '"'))
 
 
 def quote_revisions(value):
