@@ -253,7 +253,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 1. The bundle's root log.md has one `## YYYY-MM-DD` heading per day: the bare ISO date, newest first, no duplicates. OKF §9 makes the date form a MUST, and the KTL Curator plugin finds today's section by that exact heading.
 
-2. Every `at:` is a quoted string, and a UTC time to the second, as `date -u +%Y-%m-%dT%H:%M:%SZ` writes it.
+2. Every `at:` is a quoted string, and a UTC time to the second, as `date -u +%Y-%m-%dT%H:%M:%SZ` writes it. Each `refuted` event has one.
 
 3. `verified` is a list, never a bare `{ by, at }` mapping, and carries at most one `process:ktl-librarian` event: the librarian replaces its own.
 
@@ -289,7 +289,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 <!-- conventions:end -->
 
-Conventions 2, 3, 8, 10 and 18 are stricter than the format. OKF permits an unquoted datetime, a bare `verified` mapping, any file name and any YAML, and LOKF permits a blank reason and a material listed both ways. Every program that reads a bundle still reads a bare `verified` mapping as a one-item list, as OKF requires. A bundle written to the letter of OKF may fail these conventions: that is a policy of the gate, not a defect in the bundle.
+Conventions 2, 3, 8, 10 and 18 are stricter than the format. OKF permits an unquoted datetime, a bare `verified` mapping, any file name and any YAML, and LOKF permits a blank reason, a material listed both ways and a `refuted` event with no time. Every program that reads a bundle still reads a bare `verified` mapping as a one-item list, as OKF requires. A bundle written to the letter of OKF may fail these conventions: that is a policy of the gate, not a defect in the bundle.
 
 Five conventions read the bundle's commits: 6, 11, 13, 14 and 17. Outside git, 6, 11, 13 and 14 are skipped, and 17 reads the bullets under the newest day heading. Conventions 6, 14 and 17 read a pull request's own commits when the script is given `--since <base>` and `--head <last commit>`, and 14 is skipped without `--since`.
 
@@ -377,7 +377,7 @@ The last edit of a concept is the later of `generated.at` and `revised.at`. The 
 
 A `verified` event counts when its `by` is an actor (section 5.1) and its `at` reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current, and none counts as a person's, so the concept reads *nobody has checked this yet*. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
 
-A `refuted` event counts whatever its `by` holds, as LOKF's toolkit reads it: a program does not drop a refutation for an actor that it cannot read. The event is a person's when its `by` is a `human:` actor. LOKF says of one: "A refutation is active while it is not older than the last meaningful change (`generated.at` or `revised.at`); it never changes the trust tier, which OKF derives from `verified` alone, and a consumer surfaces it beside the tier." So a `refuted` event is current unless its `at` reads as a time earlier than the last edit, and a current one never changes the rung. LOKF does not require an `at` on a refutation. An event with no time, or with a time that does not read, is therefore current. Every `refuted` event is current when the time of a recorded edit does not read: a program does not read what it cannot date as settled.
+A `refuted` event counts whatever its `by` holds, as LOKF's toolkit reads it: a program does not drop a refutation for an actor that it cannot read. The event is a person's when its `by` is a `human:` actor. LOKF says of one: "A refutation is active while it is not older than the last meaningful change (`generated.at` or `revised.at`); it never changes the trust tier, which OKF derives from `verified` alone, and a consumer surfaces it beside the tier." So a `refuted` event is current unless its `at` reads as a time earlier than the last edit, and a current one never changes the rung. LOKF does not require an `at` on a refutation. An event with no time, or with a time that does not read, is therefore current. No edit ends such an event, so convention 2 asks each one for its time. Every `refuted` event is current when the time of a recorded edit does not read: a program does not read what it cannot date as settled.
 
 A `verified` event does not end a refutation, whichever is later. A concept can therefore read *confirmed by a person* and *a person refuted this* together, until an edit answers the refutation. A concept that a person sent back with a refutation (5.3) is also a draft. Its label gives the refutation after the rung, and *reopened* or *still a draft* after that: *confirmed by a person, 2026-01-06, a person refuted this on 2026-01-20, reopened 2026-01-20 by ada: 1 question waits*. LOKF does not say which of several refutations a consumer shows. KTL names a person's before automation's, and gives the day of the latest current event of the kind it names. A label does not carry the `reason`, which is text that a program did not write.
 

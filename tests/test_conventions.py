@@ -1306,6 +1306,27 @@ def test_rule_10_passes_a_reason_that_the_gate_reads(tmp_path, reason):
     assert "frontmatter uses" not in result.out, result.out
 
 
+NO_TIME = [
+    ("a person's", "refuted:\n  - by: human:grace\n    reason: It is wrong.\n", 0),
+    ("automation's, as one mapping", "refuted:\n  by: process:acme-checker\n  reason: The queue is gone.\n", 0),
+    ("the second of two", BY_GRACE.format("It is wrong.") + "  - by: human:ada\n    reason: The limit is 20.\n", 1),
+]
+
+
+@pytest.mark.parametrize(("whose", "events", "place"), NO_TIME, ids=[w for w, _, _ in NO_TIME])
+def test_rule_2_asks_each_refuted_event_for_its_time(tmp_path, whose, events, place):
+    """A refutation stands until an edit later than its time, so no edit ends one that gives no time. The pen does not remove the event and the curator skill may not, so such a concept would read as refuted for good."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{events}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a.md: refuted[{place}] gives no at - no edit ends a refutation with no time, so write when it was made" in result.out, result.out
+
+
+def test_rule_2_passes_a_refuted_event_with_its_time(tmp_path):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_GRACE.format('It is wrong.')}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert "gives no at" not in result.out and "timestamp" not in result.out, result.out
+
+
 def test_rule_10_takes_a_resource_key_at_any_depth_for_a_key(tmp_path):
     """Each `resource` here is a key a parser reads too: of a source, in a list that starts in the first column or deeper, and of an exclusion."""
     values = (

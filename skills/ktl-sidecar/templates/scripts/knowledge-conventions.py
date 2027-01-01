@@ -924,6 +924,11 @@ def check_file(
             )
         else:
             findings.append(f"{path}: unquoted timestamp at {where}")
+    #    A `refuted` event with no time is current whatever edit follows, so
+    #    no fix of the concept would end it.
+    for i, event in listed(frontmatter, "refuted"):
+        if "at" not in event:
+            findings.append(f"{path}: refuted[{i}] gives no at - no edit ends a refutation with no time, so write when it was made")
 
     # 3. verified is a list, so a writer appends an event without converting
     #    the field first. It carries at most one process:ktl-librarian event.

@@ -10,7 +10,7 @@
 #      MUST, and the KTL Curator plugin finds today's section by that exact
 #      heading.
 #   2. Every `at:` is a quoted string, and a UTC time to the second, as `date
-#      -u +%Y-%m-%dT%H:%M:%SZ` writes it.
+#      -u +%Y-%m-%dT%H:%M:%SZ` writes it. Each `refuted` event has one.
 #   3. `verified` is a list, never a bare `{ by, at }` mapping, and carries at
 #      most one `process:ktl-librarian` event: the librarian replaces its own.
 #   4. A bullet under `## Open questions` is `- YYYY-MM-DD, <actor>: ...`, with
@@ -100,10 +100,11 @@
 #
 # Rules 2, 3, 8, 10 and 18 are house rules, stricter than the format: OKF
 # permits an unquoted datetime, a bare `verified` mapping, any file name and
-# any YAML, and LOKF a blank reason and a material listed both ways. Every
-# reader here (the toolkit, both plugins and the gates) reads a bare mapping
-# as a one-item list, as it MUST. A bundle written to the letter of OKF may
-# fail these rules: that is a policy of the gate, not a defect in the bundle.
+# any YAML, and LOKF a blank reason, a material listed both ways and a
+# `refuted` event with no time. Every reader here (the toolkit, both plugins
+# and the gates) reads a bare mapping as a one-item list, as it MUST. A
+# bundle written to the letter of OKF may fail these rules: that is a policy
+# of the gate, not a defect in the bundle.
 #
 # This shell half checks rules 1, 5, 6, 8 and 11: they are git and
 # filesystem facts, which grep and awk check wherever bash and git run, with

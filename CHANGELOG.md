@@ -20,7 +20,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 - **The curator's queue puts last in its first group a confirmed concept whose moved sources each still hold the passage it quotes, and its line says so.** The flag stays until a person confirms the concept again.
 - **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
-- **Conventions 10 and 13 read `refuted`: it has no flow form, its values stay on one line, a `reason` holds no escape other than `\"`, `\\` and `\/`, and a change that records one on a confirmed concept is not an edit.**
+- **Conventions 2, 10 and 13 read `refuted`: each event gives its time, it has no flow form, its values stay on one line, a `reason` holds no escape other than `\"`, `\\` and `\/`, and a change that records one on a confirmed concept is not an edit.**
 - **Convention 10 refuses U+FEFF and U+10FFFF in the frontmatter**, which the pen writes only as an escape that the line readers do not read.
 - **The pen says why it does not remove a person's `refuted` event.**
 - **The trust ladder figure lists the two refutation labels among the labels that flag a concept.**
