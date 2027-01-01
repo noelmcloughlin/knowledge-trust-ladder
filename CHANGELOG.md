@@ -4,6 +4,8 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+## [0.81.0] - 2027-01-01
+
 ### Added
 
 - **The curator's queries page gives an optional query that writes a bundle in SKOS terms, for a catalogue that imports SKOS concepts.**
@@ -19,6 +21,14 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Changed
 
+- **The data page's worker names its function `loadDatabase`, so CodeQL stops reading it as `window.open` and raising a false URL-redirect alert on every host.**
+- **The `ktl` package needs Python 3.11 or later, as the skills' scripts do.** With an older default Python, run `uvx ktl@latest`, which fetches a newer one.
+- **The sync picks a release for the oldest Python the host's `requires-python` allows, so a machine with an older python3 still finds the newest one.**
+- **A source that holds again what the commit of the event held has not moved, since the report compares what two commits hold for it.**
+- **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
+- **In a clone made with `--single-branch`, the work list and `quiet` say that the run records are missing, and the work list gives the command that fetches them.**
+- **The run record names the time the pen stamped, and the work list matches an event to its run by that time**, so a session of your own in the run's minutes, or a job run again days later, no longer counts as the run's.
+- **ktl-librarian leaves out a closing clause that a reader could write from the rest of the paragraph, or that only judges the result.**
 - **The curator's queue puts last in its first group a confirmed concept whose moved sources each still hold the passage it quotes, and its line says so.** The flag stays until a person confirms the concept again.
 - **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
 - **Conventions 2, 10 and 13 read `refuted`.** Each event gives its time, has no flow form and keeps its values on one line. A `reason` has no escape other than `\"`, `\\` and `\/`, and a change that records an event on a confirmed concept is not an edit.
@@ -29,6 +39,20 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ### Fixed
 
+- **A source changed on a branch and merged after a person confirmed its concept reads as moved, in the report, the queue and the work list, which read the order of two commits and missed it.** Its entry says *by a merge*.
+- **The ingest records a bot challenge, an answer of any status but 200 and a page with no text as `failed` or `refused` and keeps the copy, where each was mirrored as the page.** The summary names an `http` page fetched with under half the text of its last copy.
+- **The ingest blames a credential for a 401 or 403 only where one was sent, and a page that goes or leaves the selection does not keep the reason of a failed run before it.**
+- **A mirror file whose page and converted text did not change stays as it is.** A new converter number, or a good run after a failed one, wrote it again with a new `retrieved_at`, which flagged each concept confirmed against it.
+- **`knowledge-feedback.sh` records an entry once, so a report repeated in the same words takes one of the ten entries the librarian handles in a run and no more.**
+- **When a hex `revision` is not a commit, conventions rule 6 says what it names, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
+- **The line `knowledge-report.sh labels` prints for a concept says *a source moved since*, and names the source, when one changed after a person confirmed it, so the docent's footer and the website say what only the curator's report said.**
+- **The work list names each source that is not a file of the repository, such as a web address, and the report names each one a confirmed concept rests on, since neither compares it.**
+- **A sidecar in a subfolder that names the top of the work tree as a source, as `..`, compares its other sources again, where git refused the empty path and every source of the bundle read as not compared.**
+- **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.
+- **A source that somebody corrected on the scheduled librarian's own pull request is on the next work list.** The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against.
+- **`knowledge-report.sh changes` leaves git's index as it is, where it saved the file times it refreshed and could make a git command beside it fail on the lock.**
+- **The website preflight reads `source` and `linkml` in `site.toml` as the build does, and warns when `source` or `schema` names a path the repository does not have.**
+- **Conventions rule 5 fails a `resource` that is an absolute path, or that leads into a `.git` folder or out of the repository, by `..` or through a link.** A sidecar in a subfolder may still name a file elsewhere in its repository with `..`.
 - **`quiet` counts a send-back that a squash merge put in one commit with the text it answers**: a refutation unless its time is earlier than the stamp's, and a note from the day of the stamp on.
 - **The trust queries, `labels.rq` and `moved.rq` take the older `timestamp` as the time of the edit where a concept has no `generated`, as the report does**, and the report no longer reads one beside a `generated`.
 - **The report lists an empty Markdown file with the files that are not concepts**, so a concept cut to nothing shows there.
@@ -50,36 +74,6 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A workspace build does not take a member as confirmed when its `timestamp` is later than the confirmation and it has no `generated`**, where it built the edited release under the person's name.
 - **The report does not run a `lokf` toolkit that git tracks in `.lokf/.venv`, so the whole report and the work list do not run a program that a commit brought.**
 - **The preflight does not start a program of a `.lokf/.venv` that git tracks, and reports that folder as missing**, where it asked the tracked Python whether the pen could run on it.
-
-## [0.80.1] - 2026-12-30
-
-### Changed
-
-- **The data page's worker names its function `loadDatabase`, so CodeQL stops reading it as `window.open` and raising a false URL-redirect alert on every host.**
-- **The `ktl` package needs Python 3.11 or later, as the skills' scripts do.** With an older default Python, run `uvx ktl@latest`, which fetches a newer one.
-- **The sync picks a release for the oldest Python the host's `requires-python` allows, so a machine with an older python3 still finds the newest one.**
-- **A source that holds again what the commit of the event held has not moved, since the report compares what two commits hold for it.**
-- **The gate refuses a run record whose times are not in UTC to the second, the one shape the workflow writes and the work list reads.**
-- **In a clone made with `--single-branch`, the work list and `quiet` say that the run records are missing, and the work list gives the command that fetches them.**
-- **The run record names the time the pen stamped, and the work list matches an event to its run by that time**, so a session of your own in the run's minutes, or a job run again days later, no longer counts as the run's.
-- **ktl-librarian leaves out a closing clause that a reader could write from the rest of the paragraph, or that only judges the result.**
-
-### Fixed
-
-- **A source changed on a branch and merged after a person confirmed its concept reads as moved, in the report, the queue and the work list, which read the order of two commits and missed it.** Its entry says *by a merge*.
-- **The ingest records a bot challenge, an answer of any status but 200 and a page with no text as `failed` or `refused` and keeps the copy, where each was mirrored as the page.** The summary names an `http` page fetched with under half the text of its last copy.
-- **The ingest blames a credential for a 401 or 403 only where one was sent, and a page that goes or leaves the selection does not keep the reason of a failed run before it.**
-- **A mirror file whose page and converted text did not change stays as it is.** A new converter number, or a good run after a failed one, wrote it again with a new `retrieved_at`, which flagged each concept confirmed against it.
-- **`knowledge-feedback.sh` records an entry once, so a report repeated in the same words takes one of the ten entries the librarian handles in a run and no more.**
-- **When a hex `revision` is not a commit, conventions rule 6 says what it names, a git blob or nothing the repository holds, where it said only "no such commit, or the path was absent in it".** The rule now states that a pin on a file of the repository is a commit or a `sha256:` digest.
-- **The line `knowledge-report.sh labels` prints for a concept says *a source moved since*, and names the source, when one changed after a person confirmed it, so the docent's footer and the website say what only the curator's report said.**
-- **The work list names each source that is not a file of the repository, such as a web address, and the report names each one a confirmed concept rests on, since neither compares it.**
-- **A sidecar in a subfolder that names the top of the work tree as a source, as `..`, compares its other sources again, where git refused the empty path and every source of the bundle read as not compared.**
-- **A source that changed while the scheduled librarian's pull request waited is on the next work list, where the merge made it read as checked.** The report compares what a run stamped with the commit the run read, which its run record names, and does the same for the concept's own body, a person's note and the run's questions.
-- **A source that somebody corrected on the scheduled librarian's own pull request is on the next work list.** The run writes the bundle and its two ledgers alone, so a change the merge brought to any other file is a correction nobody checked the concept against.
-- **`knowledge-report.sh changes` leaves git's index as it is, where it saved the file times it refreshed and could make a git command beside it fail on the lock.**
-- **The website preflight reads `source` and `linkml` in `site.toml` as the build does, and warns when `source` or `schema` names a path the repository does not have.**
-- **Conventions rule 5 fails a `resource` that is an absolute path, or that leads into a `.git` folder or out of the repository, by `..` or through a link.** A sidecar in a subfolder may still name a file elsewhere in its repository with `..`.
 
 ## [0.80.0] - 2026-12-27
 
