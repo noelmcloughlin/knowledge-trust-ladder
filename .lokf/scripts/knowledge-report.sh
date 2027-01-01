@@ -136,11 +136,19 @@
 # refuted it, and the day. It does not print the reason, which is text that
 # a program did not write. A retired concept is left out.
 #
+# An edit ends a refutation by its time alone. The work list names apart a
+# refutation by a person that such an edit ended, where the edit was made
+# from a commit that did not hold the event, so that it is still answered.
+# The record of a scheduled run names the commit that the run read. With no
+# record, the commit that recorded the edit decides. The entry goes when a
+# stamp follows the event, or a person confirms the concept.
+#
 # `quiet`, for the scheduled wrapper, exits 1 when work waits:
 #   - a source or the body of a concept moved after its stamp;
 #   - a person left a note after the librarian last wrote or checked that
 #     concept;
-#   - a current `refuted` event was recorded after that stamp;
+#   - a current `refuted` event was recorded after that stamp, or one by a
+#     person that an edit ended without holding it;
 #   - reader feedback waits;
 #   - a concept carries no stamp (`generated`, `timestamp` or `verified`).
 # A bundle that git holds no full history of is never quiet, and a source
@@ -294,6 +302,7 @@ trap 'rm -rf "$tmp"' EXIT
 #   Q  path  date  actor  text   one per bullet under ## Open questions
 #   H  path  at                  one per `verified` event by a human: actor, its time as written
 #   U  path  at  time            one per current `refuted` event that gives an `at`, its time as written, then the same normalised
+#   J  path  at  time            one per `refuted` event by a person that an edit ended, in the same two shapes
 #   V  path  type  status  stale_after  resource  event  by  at  revision  check
 #                                one per row of `evidence`, and only when `rows` is set
 # Times are normalised to one UTC shape, as conventions rule 11 does, so they
@@ -655,6 +664,7 @@ function finish() {
     if (ref == "" || (k == "person" && ref != k)) { ref = k; ref_at = rat[i] }
     else if (k == ref && rat[i] > ref_at) ref_at = rat[i]
   }
+  else if (isperson(rby[i])) print "J\t" path "\t" rraw[i] "\t" rat[i]
   # A review date is an instant in UTC, as OKF 0.3 (5.5) and lokf read it,
   # and a concept is stale from that instant on. A date with no time is that
   # day at 00:00, and stays a day here. A value that does not read as
@@ -1070,15 +1080,15 @@ sources_load() {
 # commit that touched each concept, and `ZY path` each concept that carries a
 # change not yet committed. `ZF path commit text` gives the commit that first
 # added a line holding each stamp time, each time a person confirmed the
-# concept, the time of each current `refuted` event and each open question
-# it carries. A merge counts as touching a concept it changed from every
+# concept, the time of each `refuted` event that is current or that a person
+# made, and each open question it carries. A merge counts as touching a concept it changed from every
 # parent, as `git log -- <path>` shows one, and adds no line of its own.
 history_load() {
   {
     printf '%s\n' "$all" | awk -F'\t' -v pfx="$kpfx" '
       $1 == "C" { print "W\t" pfx $2 "\t" $2 "\t" $14; if ($13 != "") print "W\t" pfx $2 "\t" $2 "\t" $13 }
       $1 == "Q" { print "W\t" pfx $2 "\t" $2 "\t- " $3 ", " $4 ": " $5 }
-      $1 == "H" || $1 == "U" { print "W\t" pfx $2 "\t" $2 "\t" $3 }'
+      $1 == "H" || $1 == "U" || $1 == "J" { print "W\t" pfx $2 "\t" $2 "\t" $3 }'
     sed 's/^/X	/' "$tmp/status"
     TZ=UTC git -C "$kdir" -c core.quotePath=false log -p -c --no-renames --unified=0 --no-color --no-ext-diff \
       --format='%x01%H %cd' --date=format-local:%Y-%m-%d -- . 2>/dev/null
@@ -1309,9 +1319,12 @@ bodies_run() {
 # Out come the M and D lines. The notes of a person that `quiet` counts go
 # to notefile: `new` for each one the librarian has not read since its
 # stamp, or a D line when a closed pull request had it before it. A concept
-# refuted since its stamp comes out as `M r`, by the same rule. What it
-# cannot tell yet goes to needfile, as `A first second`, `T first second
-# resource` or `B commit path other`, and counts as no for this round.
+# refuted since its stamp comes out as `M r`, by the same rule. So does one
+# with a refutation by a person that an edit ended, where the edit was made
+# from a commit that did not hold the event, with `M e path words` for the
+# work list. What it cannot tell yet goes to needfile, as `A first second`,
+# `T first second resource` or `B commit path other`, and counts as no for
+# this round.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 moved_fn='
 function need(s) { if (!(s in sought)) { sought[s] = 1; print s > needfile } }
@@ -1427,6 +1440,7 @@ $1 == "R" { if (!(($2, $3) in hasr)) { hasr[$2, $3] = 1; rs[$2, ++nr[$2]] = $3 }
 $1 == "Q" { k = ++nq[$2]; qd[$2, k] = $3; qa[$2, k] = $4; qt[$2, k] = $5; next }
 $1 == "E" { EXCERPT[$2, $4] = 1; next }
 $1 == "U" { k = ++nf[$2]; fa[$2, k] = $3; ft[$2, k] = $4; next }
+$1 == "J" { k = ++ne[$2]; ea[$2, k] = $3; et[$2, k] = $4; next }
 $1 == "ZW" { STATE[$2] = $3; HASH[$2] = ($4 == "-" ? "" : $4); DAY[$2] = $5; next }
 $1 == "ZH" { LAST[$2] = $3; LDAY[$2] = $4; next }
 $1 == "ZF" { FIRST[$2, $4] = $3; next }
@@ -1582,8 +1596,26 @@ END {
       if (c == "") late = 1
       else if (c == both ? (ft[p, i] == "" || ft[p, i] >= $19) : (rec != "" && c != rec && anc(rec, c))) { if (dec != "" && upto(c, dd[1])) had = 1; else late = 1 }
     }
-    if (late) print "M\tr\t" p
+    # An edit ends a refutation by its time alone, so one that a person made
+    # can end with an edit that did not have it to read: the commit that
+    # first held its time comes after the one that the stamp saw, or is
+    # still to come. Such a concept counts too, until a stamp follows the
+    # event or a person confirms the concept, and the work list names it.
+    # With no record of the run, the recording commit decides, and in that
+    # commit the edit counts as having read the event.
+    unread = ""; hadday = ""
+    for (i = 1; i <= ne[p]; i++) {
+      if (rec == "" || ($4 != "draft" && $8 != "" && et[p, i] <= $8)) continue
+      c = first(p, ea[p, i])
+      if (c != "" && (c == rec || !anc(rec, c))) continue
+      rday = substr(et[p, i], 1, 10)
+      if (dec != "" && c != "" && upto(c, dd[1])) { if (rday > hadday) hadday = rday }
+      else if (rday > unread) unread = rday
+    }
+    if (late || unread != "") print "M\tr\t" p
     else if (had) print "D\trefuted\t" p ": " ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " substr($21, 1, 10) : "") "\t" dd[2] "\t" dd[3] "\t1"
+    else if (hadday != "" && $20 == "") print "D\trefuted\t" p ": a person refuted this on " hadday "\t" dd[2] "\t" dd[3] "\t1"
+    if (unread != "") print "M\te\t" p "\ta person refuted this on " unread
   }
   close(notefile)
 }'
@@ -1954,6 +1986,10 @@ lists() {  # mode
       # the declined items alone, as a concept with no stamp is.
       for (i = 1; i <= nc; i++) { p = order[i]; if ((p in refuted) && !(p in left_refuted)) { nref++; refd = refd "- " p ": " refuted[p] "\n" } }
       section("Concepts with a current refutation", nref, refd)
+      # A refutation that the time of an edit ended, where the edit was made
+      # from a commit that did not hold the event.
+      for (i = 1; i <= nc; i++) { p = order[i]; if (("e", p) in moved) { nend++; endd = endd "- " p ": " moved["e", p] "\n" } }
+      if (git == 1) section("Refutations by a person, each ended by an edit made from a commit that did not hold it", nend, endd)
       section("Notes a person left that still wait", nw, w)
       section("Your own open questions", no, o)
       section("Open questions older than a person'"'"'s later confirmation", na, a)

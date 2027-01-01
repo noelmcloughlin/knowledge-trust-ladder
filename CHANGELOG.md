@@ -12,7 +12,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **A concept's label shows a current `refuted` event after the rung, as *a person refuted this* or *automation refuted this* with the day.** The health line counts such concepts as `Refuted`, the curator's queue lists them in its first group, and the evidence table has a row for each event.
 - **`labels.rq`, the curator's rung query and a query in `queries.http` report a current refutation.**
 - **The curator's *Wrong - send back* records the person's `refuted` event when the note says what is wrong, and the librarian's fix ends it.** A concept sent back this way keeps its place in the queue's second group.
-- **The librarian's work list names each concept with a current refutation, and `quiet` counts one recorded since the concept's last stamp.**
+- **The librarian's work list names each concept with a current refutation, and `quiet` counts one recorded since the concept's last stamp.** Both count a person's refutation that an edit ended, where the edit was made from a commit that did not hold it.
 - **The pen and the report's `changes` form name each refutation that an edit ends**, so that a reviewer can check that the edit answers its reason.
 - **The specification states the ingest's six outcomes, what the mirror's copy holds after each, and that an exported bundle carries neither the copy nor the lock (section 4.1).**
 

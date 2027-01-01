@@ -106,6 +106,8 @@ In the body, write `[^id]` after the claim, and one definition line `[^id]: <res
 
 Any edit ends the refutation, one made for another reason too, so answer the `reason` in the same patch. The pen prints one line for each refutation that a patch ends.
 
+**A refutation that an edit ended unread.** An edit ends a refutation by its time alone. A scheduled run can read the default branch before a person's send-back is merged, and its edit then ends a refutation that the run did not read. The label does not show the event any more, and nobody has answered its `reason`. The work list names each such concept under *Refutations by a person, each ended by an edit made from a commit that did not hold it*. Answer it as you answer a current one: a fix where the source contradicts the concept, and a `recheck` with a `question` where the source bears it out. Either stamp takes the concept off that list.
+
 Never write, change or remove a `refuted` event. The pen refuses `refuted` in a `create`, a `set` and an `unset`, and refuses a patch that would remove a person's. The quiet check counts a refuted concept as waiting for you until a stamp follows the event, as it counts a note. An event with no `at` is current whatever the edit, so it stays on the work list, and it does not start a scheduled run.
 
 **`generated` comes from the pen.** It stamps `{ by, at }` from the clock on every concept an operation creates or changes, and never on an untouched one. A concept a person confirmed reads as *edited since a person last confirmed it* once the pen changes it; conventions rule 13 asks the same restamp of every other writer.

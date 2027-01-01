@@ -1807,10 +1807,10 @@ BY_A_CHECKER = 'refuted:\n  - by: process:acme-checker\n    at: "2026-02-03T00:0
 LIBRARIAN_CHECKED = 'verified:\n  - by: process:ktl-librarian\n    at: "2026-03-01T00:00:00Z"\n'
 
 
-def refuted_listed(out):
-    """The lines of the work list's section of refuted concepts."""
+def refuted_listed(out, title=CURRENTLY_REFUTED):
+    """The lines of the work list's section of refuted concepts, or of another section by its title."""
     rows = out.splitlines()
-    start = next(i for i, row in enumerate(rows) if row.startswith(CURRENTLY_REFUTED + ": "))
+    start = next(i for i, row in enumerate(rows) if row.startswith(title + ": "))
     listed = []
     for row in rows[start + 1 :]:
         if not row.startswith("- "):
@@ -1922,6 +1922,132 @@ def test_a_refutation_a_closed_pull_request_had_before_it_is_set_aside_until_ano
     assert quiet.rc == 1 and f"{REFUTED_SINCE}: 1" in quiet.out, quiet.out
     out = report(stamped, "worklist", env=env).out
     assert refuted_listed(out) == ["- x/one.md: a person refuted this on 2026-02-01"] and "pull request #7" not in out, out
+
+
+# An edit ends a refutation by its time alone, so one can end with an edit
+# that did not have it to read.
+ENDED_UNREAD = "Refutations by a person, each ended by an edit made from a commit that did not hold it"
+ADA_UNREAD = "- x/one.md: a person refuted this on 2026-02-01"
+STAMPED_LATER = "2026-02-01T10:15:00Z"
+EDITED = {"body": "# One\n\nThe feature is enabled by default for each scheduled run.\n", "stamp": STAMP.replace("2026-01-01T00:00:00Z", STAMPED_LATER)}
+
+
+def raced(root, first="the send-back", record=True, refuted=BY_ADA_REFUTED):
+    """A run of the librarian reads the default branch and edits a concept at 10:15. A person sent the same concept back at 10:00, on a pull request of their own. Both are squash-merged, in either order, and the concept then holds the refutation and a stamp 15 minutes later."""
+    git = Git(root)
+    read_at = git("rev-parse", "HEAD").strip()
+    if first == "the send-back":
+        commit_concept(root, concept_text(head=refuted), "the curation pull request, squash-merged")
+        commit_concept(root, concept_text(head=refuted, **EDITED), "the librarian pull request, squash-merged")
+    else:
+        commit_concept(root, concept_text(**EDITED), "the librarian pull request, squash-merged")
+        commit_concept(root, concept_text(head=refuted, **EDITED), "the curation pull request, squash-merged")
+    if record:
+        keep_record(git, read_at, stamped=STAMPED_LATER)
+    return git
+
+
+def test_the_work_list_names_a_person_s_refutation_that_an_edit_ended_when_the_run_had_not_read_it(stamped):
+    """The label follows LOKF's rule and does not show the refutation, so only the work list can say that nobody answered it. The run record names the commit that the run read."""
+    raced(stamped)
+    assert "refuted" not in report(stamped, "labels").out
+    for name, env in awks(stamped):
+        out = report(stamped, "worklist", env=env).out
+        assert has_line(out, f"{CURRENTLY_REFUTED}: none") and has_line(out, f"{ENDED_UNREAD}: 1") and refuted_listed(out, ENDED_UNREAD) == [ADA_UNREAD], f"{name}: {out}"
+        assert "ignore every" not in out, f"{name}: the work list carries the reason of a refutation: {out}"
+        quiet = report(stamped, "quiet", env=env)
+        assert quiet.rc == 1 and f"{REFUTED_SINCE}: 1" in quiet.out, f"{name}: {quiet.out}"
+
+
+def test_a_run_that_read_the_commit_of_the_send_back_read_the_refutation(stamped):
+    """The pen named the refutation that the edit ended, and the run's pull request said so."""
+    git = Git(stamped)
+    commit_concept(stamped, concept_text(head=BY_ADA_REFUTED), "the curation pull request, squash-merged")
+    read_at = git("rev-parse", "HEAD").strip()
+    commit_concept(stamped, concept_text(head=BY_ADA_REFUTED, **EDITED), "the librarian pull request, squash-merged")
+    keep_record(git, read_at, stamped=STAMPED_LATER)
+    assert has_line(report(stamped, "worklist").out, f"{ENDED_UNREAD}: none") and report(stamped, "quiet")
+
+
+@pytest.mark.parametrize(("first", "unread"), [("the send-back", []), ("the edit", [ADA_UNREAD])], ids=["the send-back merged first", "the edit merged first"])
+def test_with_no_run_record_the_recording_commit_says_what_an_edit_read(stamped, first, unread):
+    """A squash merge records the edit after the send-back, so without the record nothing says that the run read an earlier commit, and an unread refutation is never invented. A send-back merged after the edit was not read, record or none."""
+    raced(stamped, first=first, record=False)
+    out = report(stamped, "worklist").out
+    assert refuted_listed(out, ENDED_UNREAD) == unread, out
+    quiet = report(stamped, "quiet")
+    assert (quiet.rc, f"{REFUTED_SINCE}: 1" in quiet.out) == (len(unread), bool(unread)), quiet.out
+
+
+@pytest.mark.parametrize(
+    ("head", "stamp"),
+    [
+        (LIBRARIAN_CHECKED + BY_ADA_REFUTED, EDITED["stamp"]),
+        (BY_ADA_REFUTED, EDITED["stamp"].replace("2026-02-01", "2026-03-01")),
+        ('verified:\n  - by: human:ann\n    at: "2026-02-10T00:00:00Z"\n' + BY_ADA_REFUTED, EDITED["stamp"]),
+    ],
+    ids=["a recheck", "another edit", "a person's confirmation"],
+)
+def test_an_unread_refutation_waits_until_a_stamp_follows_it_or_a_person_confirms_the_concept(stamped, head, stamp):
+    """The librarian answers it with a fix, or rechecks the concept and asks the curator. Either stamp is made from a commit that holds the event. A person who confirms the concept has read its text since."""
+    raced(stamped)
+    commit_concept(stamped, concept_text(head=head, body=EDITED["body"], stamp=stamp), "the next event")
+    out = report(stamped, "worklist").out
+    assert has_line(out, f"{ENDED_UNREAD}: none"), out
+    assert report(stamped, "quiet"), report(stamped, "quiet").out
+
+
+@pytest.mark.parametrize(("status", "unread"), [("", []), ("status: draft\n", [ADA_UNREAD])], ids=["confirmed", "sent back as a draft"])
+def test_an_unread_refutation_older_than_a_person_s_confirmation_is_answered_unless_the_concept_is_a_draft(stamped, status, unread):
+    """As with a note: a person confirmed the text as it stands after the time of the refutation. A send-back makes the concept a draft, which sets that confirmation aside."""
+    confirmed = 'verified:\n  - by: human:ann\n    at: "2026-02-10T00:00:00Z"\n'
+    commit_concept(stamped, concept_text(**EDITED), "the librarian's edit")
+    commit_concept(stamped, concept_text(head=confirmed, **EDITED), "ann confirms it")
+    commit_concept(stamped, concept_text(head=confirmed + BY_ADA_REFUTED + status, **EDITED), "the curation pull request, squash-merged")
+    assert refuted_listed(report(stamped, "worklist").out, ENDED_UNREAD) == unread
+    assert report(stamped, "quiet").rc == len(unread)
+
+
+def test_a_refutation_not_yet_committed_that_the_committed_edit_ended_was_not_read(stamped):
+    """A person can record a verdict with the time they reached it, which is earlier than a stamp that a merge brought in meanwhile. An edit not yet committed was made beside the event, and the pen named it."""
+    commit_concept(stamped, concept_text(**EDITED), "the librarian's edit")
+    write(stamped / ".lokf" / "knowledge" / "x" / "one.md", concept_text(head=BY_ADA_REFUTED, **EDITED))
+    assert refuted_listed(report(stamped, "worklist").out, ENDED_UNREAD) == [ADA_UNREAD]
+    write(stamped / ".lokf" / "knowledge" / "x" / "one.md", concept_text(head=BY_ADA_REFUTED, body=EDITED["body"], stamp=EDITED["stamp"].replace("10:15", "10:45")))
+    assert has_line(report(stamped, "worklist").out, f"{ENDED_UNREAD}: none")
+
+
+def test_an_ended_refutation_by_automation_is_not_named_as_unread(stamped):
+    """A program that finds the fault again refutes again, and a person does not."""
+    raced(stamped, refuted=BY_A_CHECKER.replace("2026-02-03T00:00:00Z", "2026-02-01T10:00:00Z"))
+    assert has_line(report(stamped, "worklist").out, f"{ENDED_UNREAD}: none") and report(stamped, "quiet")
+
+
+def test_an_unread_refutation_whose_answer_a_person_declined_is_with_the_declined_items_alone(stamped):
+    git = raced(stamped)
+    declined = stamped / "declined.txt"
+    write(declined, f"declined 7 2026-03-01 {git('rev-parse', 'HEAD').strip()}\ntouched x/one.md\n")
+    env = {"KNOWLEDGE_DECLINED": str(declined)}
+    quiet = report(stamped, "quiet", env=env)
+    assert quiet and "left from a pull request a person closed without merging: 1" in quiet.out, quiet.out
+    out = report(stamped, "worklist", env=env).out
+    assert has_line(out, f"{ADA_UNREAD}; pull request #7, closed 2026-03-01") and has_line(out, f"{ENDED_UNREAD}: none"), out
+
+
+def test_a_declined_answer_to_an_unread_refutation_does_not_hide_a_current_one(stamped):
+    """A checker's refutation that the run read stays current after the run's edit, whose time is earlier. The send-back that the edit ended arrives later, and a person declines the answer to it."""
+    git = Git(stamped)
+    by_a_checker = BY_A_CHECKER.replace("2026-02-03", "2026-03-05")
+    commit_concept(stamped, concept_text(head=by_a_checker), "a checker refutes it")
+    read_at = git("rev-parse", "HEAD").strip()
+    commit_concept(stamped, concept_text(head=by_a_checker, **EDITED), "the librarian pull request, squash-merged")
+    keep_record(git, read_at, stamped=STAMPED_LATER)
+    commit_concept(stamped, concept_text(head=by_a_checker + BY_ADA_REFUTED.replace("refuted:\n", ""), **EDITED), "the curation pull request, squash-merged")
+    assert refuted_listed(report(stamped, "worklist").out, ENDED_UNREAD) == [ADA_UNREAD]
+    declined = stamped / "declined.txt"
+    write(declined, f"declined 7 2026-03-01 {git('rev-parse', 'HEAD').strip()}\ntouched x/one.md\n")
+    out = report(stamped, "worklist", env={"KNOWLEDGE_DECLINED": str(declined)}).out
+    assert refuted_listed(out) == ["- x/one.md: automation refuted this on 2026-03-05"] and has_line(out, f"{ENDED_UNREAD}: none"), out
 
 
 def test_a_concept_a_person_sent_back_reads_refuted_and_reopened_until_the_librarians_edit(stamped):
