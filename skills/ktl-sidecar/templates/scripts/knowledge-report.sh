@@ -1891,8 +1891,9 @@ lists() {  # mode
   { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v git="$tracked" '
   function day(t) { return substr(t, 1, 10) }
   $1 == "C" { order[++nc] = $2; status[$2] = $4; human[$2] = $8; if ($4 != "deprecated" && $7 == "" && $11 == "") bare_stamp[$2] = 1
-    if ($4 != "deprecated" && $20 != "") { nref++; refd = refd "- " $2 ": " ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " day($21) : "") "\n" } }
+    if ($4 != "deprecated" && $20 != "") refuted[$2] = ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " day($21) : "") }
   $1 == "D" && $2 == "stamp" { k = $3; sub(/: no stamp yet$/, "", k); left_stamp[k] = 1 }
+  $1 == "D" && $2 == "refuted" { k = $3; sub(/: (a person|automation) refuted this( on [0-9-]+)?$/, "", k); left_refuted[k] = 1 }
   $1 == "M" { moved[$2, $3] = $4 }
   $1 == "E" { quoting = 1 }
   $1 == "F" { if (!($2 in bare)) barepaths[++nbare] = $2; bare[$2] = bare[$2] (bare[$2] == "" ? "" : ", ") $3; nf++ }
@@ -1946,7 +1947,10 @@ lists() {  # mode
       for (i = 1; i <= nbare; i++) fbody = fbody "- " barepaths[i] ": " bare[barepaths[i]] "\n"
       section("Footnoted sources that carry no excerpt", nf, fbody)
       # Who refuted each concept and on which day, as its label says it, and
-      # never the reason, which is text that a program did not write.
+      # never the reason, which is text that a program did not write. A
+      # refutation that a closed pull request had before it is listed with
+      # the declined items alone, as a concept with no stamp is.
+      for (i = 1; i <= nc; i++) { p = order[i]; if ((p in refuted) && !(p in left_refuted)) { nref++; refd = refd "- " p ": " refuted[p] "\n" } }
       section("Concepts with a current refutation", nref, refd)
       section("Notes a person left that still wait", nw, w)
       section("Your own open questions", no, o)

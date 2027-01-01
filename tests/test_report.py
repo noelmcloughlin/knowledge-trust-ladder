@@ -1867,7 +1867,7 @@ def test_a_note_in_the_commit_of_the_stamp_waits_from_the_day_of_the_stamp_on(st
 
 
 def test_a_refutation_a_closed_pull_request_had_before_it_is_set_aside_until_another_follows(stamped):
-    """A person who closed the librarian's pull request without merging declined its answer to the refutation, so the same refutation does not start a run again."""
+    """A person who closed the librarian's pull request without merging declined its answer to the refutation, so the same refutation does not start a run again. The work list names it with the declined items, and not also as a refutation to answer."""
     commit_concept(stamped, concept_text(head=BY_ADA_REFUTED), "ada refutes it")
     git = Git(stamped)
     declined = stamped / "declined.txt"
@@ -1878,9 +1878,12 @@ def test_a_refutation_a_closed_pull_request_had_before_it_is_set_aside_until_ano
     out = report(stamped, "worklist", env=env).out
     assert has_line(out, "- x/one.md: a person refuted this on 2026-02-01; pull request #7, closed 2026-03-01"), out
     assert "ignore every" not in out, out
+    assert has_line(out, f"{CURRENTLY_REFUTED}: none"), f"the work list asks for a fix of what it says to propose no more: {out}"
     commit_concept(stamped, concept_text(head=BY_ADA_REFUTED + BY_A_CHECKER.replace("refuted:\n", "")), "a checker refutes it too")
     quiet = report(stamped, "quiet", env=env)
     assert quiet.rc == 1 and f"{REFUTED_SINCE}: 1" in quiet.out, quiet.out
+    out = report(stamped, "worklist", env=env).out
+    assert refuted_listed(out) == ["- x/one.md: a person refuted this on 2026-02-01"] and "pull request #7" not in out, out
 
 
 def test_a_concept_a_person_sent_back_reads_refuted_and_reopened_until_the_librarians_edit(stamped):
