@@ -4,6 +4,10 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- The sync writes its changelog entry in plain text, and still replaces the bold one an earlier sync wrote.
+
 ## [0.81.0] - 2027-01-01
 
 ### Added

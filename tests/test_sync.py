@@ -12,8 +12,8 @@ two ktl wheels on a local file:// index, and run the script on a host whose
 2. a host at the release has nothing to sync, and the entry is written once;
 3. the entry joins a Changed section the changelog already has, at its end,
    and a section is added last when there is none. It names the release in
-   one bold sentence, and replaces what earlier syncs wrote under
-   Unreleased, linking from the first one's start; a line a person reworded
+   one sentence, and replaces what earlier syncs wrote under Unreleased,
+   linking from the first one's start; a line a person reworded
    or added to stays;
 4. the host's justfile keeps its own first line and `schema :=` line;
 5. --commit works on sync-<tag> from origin's default branch. A dirty tree, a
@@ -104,7 +104,7 @@ CORE = ".lokf/schema/lokf.yaml"
 CORE_TEXT = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.12.0\n"
 CORE_OLD = "id: https://w3id.org/lokf/schema\nname: lokf\nversion: 0.9.0\n"
 CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- The thing.\n"
-ENTRY_START = "- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [v1.1.0]("
+ENTRY_START = "- The sidecar copies and the skills pin are at Knowledge Trust Ladder [v1.1.0]("
 KTL_URL = "https://github.com/noelmcloughlin/knowledge-trust-ladder"
 # Git reads the committer from these when no config names one, so no run looks
 # the machine's name up to build one, which can wait on DNS for seconds.
@@ -316,7 +316,7 @@ def test_a_sync_copies_adds_reports_pins_and_writes_the_entry(tmp_path, skills, 
     checks.ok("a line the next release adds" in read(host / ".lokf" / "scripts" / "knowledge-report.sh"), "the copy carries the release's bytes")
     changelog = read(host / "CHANGELOG.md")
     checks.ok("## [Unreleased]\n\n### Changed\n\n" + ENTRY_START in changelog, "the entry sits under Unreleased and Changed", changelog)
-    checks.ok(has_line(changelog, f"{ENTRY_START}{KTL_URL}/compare/v1.0.0...v1.1.0).**"), "the entry is one sentence, which links the comparison between the two pins and says nothing of the files or a plugin", changelog)
+    checks.ok(has_line(changelog, f"{ENTRY_START}{KTL_URL}/compare/v1.0.0...v1.1.0)."), "the entry is one sentence, which links the comparison between the two pins and says nothing of the files or a plugin", changelog)
     listed = read(changed).split("\n")
     checks.ok(len(listed) == len(set(listed)), "each changed path is listed once", str(listed))
     for path in (".lokf/scripts/knowledge-report.sh", ".github/workflows/knowledge-sync.yaml", PYPROJECT, LOCK, "CHANGELOG.md"):
@@ -396,25 +396,26 @@ def test_a_changed_section_is_added_last_in_unreleased(tmp_path, skills, checks)
     checks.ok(text.endswith("\n\n## [1.0.0] - 2026-01-01\n"), "one blank line before the next release heading", text)
 
 
-def sync_entry(release, start=None, then=""):
-    """An entry as a sync writes it for <release>, linking the comparison from <start>, or the release's changelog without one, and <then> after it."""
+def sync_entry(release, start=None, then="", mark=""):
+    """An entry as a sync writes it for <release>, linking the comparison from <start>, or the release's changelog without one, and <then> after it. Earlier syncs put <mark> `**` around its first sentence."""
     link = f"{KTL_URL}/compare/{start}...{release}" if start else f"{KTL_URL}/blob/{release}/CHANGELOG.md"
-    return f"- **The sidecar copies and the skills pin are at Knowledge Trust Ladder [{release}]({link}).**{then}"
+    return f"- {mark}The sidecar copies and the skills pin are at Knowledge Trust Ladder [{release}]({link}).{mark}{then}"
 
 
+@pytest.mark.parametrize("mark", ["", "**"], ids=["plain", "bold"])
 @pytest.mark.parametrize("eol", ["\n", "\r\n"], ids=["LF", "CRLF"])
-def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, skills, checks, eol):
+def test_the_entry_replaces_what_earlier_syncs_wrote_under_unreleased(tmp_path, skills, checks, eol, mark):
     """Unreleased keeps one entry of the sync's, which links every release since the first one there. A line a person reworded, added to or carried on to an indented line, next or after a blank line, is theirs, and an entry under a release stays."""
-    first = sync_entry("v0.9.0", "v0.8.0", " The release changed `.lokf/justfile`, `.lokf/.gitignore` and `.lokf/uv.lock` here. No plugin change.")
-    second = (f"- **The skills pin is at Knowledge Trust Ladder [v1.0.0]({KTL_URL}/compare/v0.9.0...v1.0.0).** None of the sidecar copies this repository carries changed."
+    first = sync_entry("v0.9.0", "v0.8.0", " The release changed `.lokf/justfile`, `.lokf/.gitignore` and `.lokf/uv.lock` here. No plugin change.", mark)
+    second = (f"- {mark}The skills pin is at Knowledge Trust Ladder [v1.0.0]({KTL_URL}/compare/v0.9.0...v1.0.0).{mark} None of the sidecar copies this repository carries changed."
               " The sync also wrote the template over a local edit of `.lokf/justfile`. `.lokf/schema/lokf.yaml` is LOKF core from lokf 0.12.0, the release `.lokf/uv.lock` pins."
               " The copy here differed from that release's file, a local edit.")
     theirs = [
-        sync_entry("v0.8.0", "v0.7.0")[:-3] + ", which brings the new site.**",
-        sync_entry("v0.8.0", "v0.7.0", " Run `just setup` after it."),
-        sync_entry("v0.8.0", "v0.7.0"),
+        sync_entry("v0.8.0", "v0.7.0", mark=mark).removesuffix(f".{mark}") + f", which brings the new site.{mark}",
+        sync_entry("v0.8.0", "v0.7.0", " Run `just setup` after it.", mark),
+        sync_entry("v0.8.0", "v0.7.0", mark=mark),
         "  The release changed `.lokf/justfile` here.",
-        sync_entry("v0.8.1", "v0.8.0"),
+        sync_entry("v0.8.1", "v0.8.0", mark=mark),
         "",
         "  We ran the curator after this sync.",
     ]
