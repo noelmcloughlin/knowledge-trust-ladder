@@ -173,8 +173,10 @@
 # `retrieval --prompt` prints the table of contents and the questions of the
 # ledger in .lokf/questions.md as one prompt. `retrieval <reply>` counts a
 # question as reached when the first three paths of the reply hold a
-# concept that the ledger names for it. A question whose concepts have all
-# left the bundle is left out, and the score says how many were.
+# concept that the ledger names for it, or a part of one by `isPartOf`: a
+# split moves an answer to a part, and the ledger is never edited. A question
+# whose concepts have all left the bundle is left out, and the score says
+# how many were.
 #
 # `coverage` counts the tracked files that no concept names in its
 # `resource` or `sources`, by their path or a folder above it, and never
@@ -1963,13 +1965,42 @@ lists() {  # mode
   }'
 }
 
+# Each concept that is a part of another, as `<part>\t<whole>`: each target
+# of its `isPartOf` that is a concept of this bundle, resolved as the queue
+# resolves a relation. A retired concept is left out on either side.
+parts_of() {
+  printf '%s\n' "$all" | awk -F'\t' -v base="$(bundle_base)" "$resolve_fn"'
+  $1 == "C" { nc++; order[nc] = $2; if ($4 != "deprecated") live[$2] = 1 }
+  $1 == "I" { cid[$2] = $3 }
+  $1 == "L" && $3 == "isPartOf" { nl++; lp[nl] = $2; lt[nl] = $4 }
+  END { ids(); for (k = 1; k <= nl; k++) { t = resolve(lt[k], lp[k]); if (t != "" && t != lp[k] && (t in live) && (lp[k] in live)) print lp[k] "\t" t } }'
+}
+# Awk functions over those lines, read from the file `parts`. `reaches` says
+# whether one concept is another or a part of it, directly or through the
+# parts between them, and `mark` names a concept and each whole above it.
+# shellcheck disable=SC2016 # awk's own variables, not the shell's
+part_fn='
+function wholes(  line, e) { while ((getline line < parts) > 0) { split(line, e, "\t"); nwhole[e[1]]++; whole[e[1], nwhole[e[1]]] = e[2] } close(parts) }
+function reaches(x, y, depth,  k) {
+  if (x == y) return 1
+  if (depth < 8) for (k = 1; k <= nwhole[x]; k++) if (reaches(whole[x, k], y, depth + 1)) return 1
+  return 0
+}
+function mark(p, depth,  k) { named[p] = 1; if (depth < 8) for (k = 1; k <= nwhole[p]; k++) mark(whole[p, k], depth + 1) }'
+
+# A question about a part is a question about its whole too, so a concept
+# that was split keeps its count. One line of the ledger counts once for a
+# concept.
 repeats() {  # concepts the ledger names more than once: readers keep asking about them
   [ -f "$root/.lokf/questions.md" ] || { echo "Concepts readers asked about more than once: none"; return 0; }
-  awk '
+  parts_of > "$tmp/parts"
+  awk -v parts="$tmp/parts" "$part_fn"'
+  BEGIN { wholes() }
   /^- [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [A-Za-z]+ / {
     line = $0; i = index(line, ": `"); if (i) line = substr(line, 1, i - 1)
     n = split(line, f, " ")
-    for (k = 4; k <= n; k++) { p = f[k]; sub(/,$/, "", p); if (p ~ /\.md$/) seen[p]++ }
+    for (k = 4; k <= n; k++) { p = f[k]; sub(/,$/, "", p); if (p ~ /\.md$/) mark(p, 0) }
+    for (p in named) { seen[p]++; delete named[p] }
   }
   END { for (p in seen) if (seen[p] > 1) { n2++; out = out "- " p " (" seen[p] " times)\n" }
         print "Concepts readers asked about more than once: " (n2 ? n2 : "none"); if (n2) printf "%s", out }' "$root/.lokf/questions.md" | { IFS= read -r first; printf '%s\n' "$first"; LC_ALL=C sort; }
@@ -2408,8 +2439,11 @@ EOF
       # What is expected comes from a file of its own and the reply from
       # standard input, so no line of a reply can pass for an expected one.
       printf '%s\n' "$questions" > "$tmp/expected"
-      awk -v gone="$gone" -v expected="$tmp/expected" '
-      BEGIN { while ((getline line < expected) > 0) { split(line, e, "\t"); want[++m] = " " e[1] " " } }
+      # A bundle that cannot be read to its end is scored with no parts.
+      all="$(facts 2>/dev/null)" || all=""
+      parts_of > "$tmp/parts"
+      awk -v gone="$gone" -v expected="$tmp/expected" -v parts="$tmp/parts" "$part_fn"'
+      BEGIN { wholes(); while ((getline line < expected) > 0) { split(line, e, "\t"); want[++m] = " " e[1] " " } }
       {
         line = $0; sub(/\r$/, "", line)
         if (line !~ /^[ \t>*-]*Q[0-9]+[:.)]/) next
@@ -2420,8 +2454,8 @@ EOF
       }
       END {
         for (i = 1; i <= m; i++) {
-          hit = 0; n = split(substr(want[i], 2), e, " ")
-          for (j = 1; j <= n; j++) if (i in picks && index(picks[i], " " e[j] " ")) hit = 1
+          hit = 0; n = split(substr(want[i], 2), e, " "); g = (i in picks) ? split(picks[i], got, " ") : 0
+          for (j = 1; j <= n; j++) for (k = 1; k <= g; k++) if (reaches(got[k], e[j], 0)) hit = 1
           if (hit) hits++; else missed = missed "- question " i " did not reach " substr(want[i], 2, length(want[i]) - 2) ((i in picks) ? "" : " (no answer read)") "\n"
         }
         printf "Retrieval from the index: %d of %d reader questions reach their concept\n%s", hits, m, missed

@@ -500,6 +500,44 @@ def test_a_reply_is_scored_on_its_first_three_paths_and_a_gone_concept_is_left_o
     ), f"report script scored a reply wrongly: {result.out}"
 
 
+def parts_of_confirmed(root):
+    """x/part.md is a part of x/confirmed.md, x/deep.md a part of that part, and x/old.md a retired part."""
+    x = root / ".lokf" / "knowledge" / "x"
+    write(x / "part.md", "---\ntype: Service\ntitle: Part\nisPartOf: https://acme.example/knowledge/x/confirmed\n---\n")
+    write(x / "deep.md", "---\ntype: Service\ntitle: Deep\nisPartOf:\n- x/part.md\n---\n")
+    write(x / "old.md", "---\ntype: Service\ntitle: Old\nstatus: deprecated\nisPartOf: https://acme.example/knowledge/x/confirmed\n---\n")
+
+
+def test_a_reply_that_names_a_part_reaches_the_concept_the_ledger_names(moved):
+    """A split moves the text that answers a question to a part, and the ledger still names the concept that was cut. Nobody edits the ledger, so a reply that names the part has found the answer. The whole is no answer to a question about its part, and a retired part is no answer."""
+    parts_of_confirmed(moved)
+    append(moved / ".lokf" / "questions.md", "- 2026-01-14 Miss x/part.md: `What does the part hold?`\n")
+    for name, env in awks(moved / "awks"):
+        write(moved / "reply.txt", "Q1: x/part.md\nQ2: x/draft.md, x/deep.md\nQ3: x/confirmed.md\n")
+        result = report(moved, "retrieval", moved / "reply.txt", env=env)
+        assert result and result.out.splitlines() == [
+            "Retrieval from the index: 2 of 3 reader questions reach their concept",
+            "- question 3 did not reach x/part.md",
+            "- 1 more left out: the ledger names no concept for them that the bundle still holds",
+        ], f"{name}: {result.out}"
+        write(moved / "reply.txt", "Q1: x/old.md\nQ2: x/confirmed.md\nQ3: x/deep.md\n")
+        result = report(moved, "retrieval", moved / "reply.txt", env=env)
+        assert result and has_line(result.out, "Retrieval from the index: 2 of 3 reader questions reach their concept") and has_line(result.out, "- question 1 did not reach x/confirmed.md"), f"{name}: {result.out}"
+
+
+def test_a_question_about_a_part_counts_for_its_whole_among_those_readers_keep_asking(moved):
+    """A concept that was split keeps its count: a later question that a part answers is one more about the whole. One line of the ledger counts once for a concept, whatever it names."""
+    parts_of_confirmed(moved)
+    asked = "Concepts readers asked about more than once"
+    append(moved / ".lokf" / "questions.md", "- 2026-01-14 Miss x/deep.md: `What does the part hold?`\n- 2026-01-15 Miss x/old.md: `And the old one?`\n")
+    for name, env in awks(moved / "awks"):
+        out = report(moved, "worklist", env=env).out
+        assert has_line(out, f"{asked}: 1") and has_line(out, "- x/confirmed.md (3 times)"), f"{name}: {out}"
+    append(moved / ".lokf" / "questions.md", "- 2026-01-16 Miss x/part.md, x/confirmed.md: `Both?`\n")
+    out = report(moved, "worklist").out
+    assert has_line(out, f"{asked}: 2") and has_line(out, "- x/confirmed.md (4 times)") and has_line(out, "- x/part.md (2 times)"), out
+
+
 def test_a_reply_cannot_add_questions_of_its_own_to_the_score(moved):
     """What is expected of a reply comes from the ledger alone."""
     write(
