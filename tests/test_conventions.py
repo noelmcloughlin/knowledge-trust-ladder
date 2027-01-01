@@ -1254,6 +1254,58 @@ def test_rule_10_passes_an_event_with_an_empty_value_or_a_key_of_its_own(tmp_pat
         assert "frontmatter uses" not in result.out, f"refused {spelling!r}: {result.out}"
 
 
+BY_GRACE = 'refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: {}\n'
+ONLY_ESCAPED = [
+    ("a byte order mark in a title", 'title: "A\ufeffB"\n', "U+FEFF", 8),
+    ("a byte order mark in a reason", BY_GRACE.format("It is\ufeff wrong."), "U+FEFF", 11),
+    ("the last code point in a reason", BY_GRACE.format("It is wrong\U0010ffff."), "U+10FFFF", 11),
+]
+
+
+@pytest.mark.parametrize(("where", "spelling", "point", "row"), ONLY_ESCAPED, ids=[w for w, _, _, _ in ONLY_ESCAPED])
+def test_rule_10_refuses_a_character_the_pen_writes_only_as_an_escape(tmp_path, where, spelling, point, row):
+    """PyYAML writes these two as a backslash escape in any quotes. The gate does not read an escape, so it would call the concept unreadable after the pen's next edit, and refuse that edit."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a.md: frontmatter uses a character that the pen writes only as an escape ({point}) at line {row} - " in result.out, result.out
+
+
+def test_rule_10_passes_a_character_above_u_ffff(tmp_path):
+    """The pen writes an emoji as itself, so the gates read it."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}" + 'title: "Launch: the \U0001f680 checklist"\n' + BY_GRACE.format('"Wrong: \U00020000 is not the limit \U0001f600"') + "---\n"})
+    result = bash(CONVENTIONS, k)
+    assert "frontmatter uses" not in result.out, result.out
+
+
+UNREAD_ESCAPES = [
+    ("a line feed", r'"It is\nwrong."', r"\n"),
+    ("a tab", r'"It is\twrong."', r"\t"),
+    ("a code point in four digits", r'"Caf\u00e9 is wrong."', r"\u"),
+    ("a code point in eight digits", r'"Wrong: \U0001F600"', r"\U"),
+    ("a byte", r'"It is wrong\x21"', r"\x"),
+    ("one after a backslash that is text", r'"See C:\\\new."', r"\n"),
+]
+
+
+@pytest.mark.parametrize(("what", "reason", "escape"), UNREAD_ESCAPES, ids=[w for w, _, _ in UNREAD_ESCAPES])
+def test_rule_10_refuses_an_escape_in_a_reason_that_the_gate_does_not_read(tmp_path, what, reason, escape):
+    """The gate holds a change to the words of a person's reason to that person, so it reads the words. It calls the concept unreadable for an escape it does not read, and then refuses the librarian's edit of it. A tab is refused as an escape too: the pen writes a tab in double quotes, which escape a character above U+FFFF."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_GRACE.format(reason)}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f'a.md: frontmatter uses an escape in a reason other than \\", \\\\ and \\/ ({escape}) at line 11 - ' in result.out, result.out
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [r'"It says \"10\", the source says \"20\"."', r'"See C:\\limits."', r'"Wrong: and\/or."', r"'Wrong: \n is two characters here.'", r"It is wrong, and \n is two characters here."],
+    ids=["an escaped quote", "an escaped backslash", "an escaped slash", "a backslash in single quotes", "a backslash in no quotes"],
+)
+def test_rule_10_passes_a_reason_that_the_gate_reads(tmp_path, reason):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_GRACE.format(reason)}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert "frontmatter uses" not in result.out, result.out
+
+
 def test_rule_10_takes_a_resource_key_at_any_depth_for_a_key(tmp_path):
     """Each `resource` here is a key a parser reads too: of a source, in a list that starts in the first column or deeper, and of an exclusion."""
     values = (

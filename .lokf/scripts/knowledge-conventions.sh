@@ -54,9 +54,11 @@
 #      `refuted` a value stays on one line and an event is a mapping.
 #      `generated` and `revised` hold one. `resource` keeps the same
 #      spellings, though a comment may follow it. `sources`, `exclusions`
-#      and `refuted` have no flow form. The block has no tag, anchor, alias,
-#      merge key or tab, and is not indented whole or one flow mapping. Its
-#      only line break is the line feed.
+#      and `refuted` have no flow form. A `reason` under `refuted` has no
+#      escape other than `\"`, `\\` and `\/`. The block has no tag, anchor,
+#      alias, merge key or tab, and is not indented whole or one flow
+#      mapping. Its only line break is the line feed, and it holds neither
+#      U+FEFF nor U+10FFFF, which the pen writes only as an escape.
 #  11. No `at:` is later than the commit that first recorded it, or, before it
 #      is committed, than now. A time ahead of the clock, such as local time
 #      labelled `Z` or a round placeholder, sorts after the edits and

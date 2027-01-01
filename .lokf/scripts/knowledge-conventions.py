@@ -75,6 +75,15 @@ RESOURCE_LINE = re.compile(r"([ \t]*(?:- )?)resource:")
 BLOCK_LISTS = {"sources", "exclusions", "refuted"}
 # What a parser ends a line at and a line reader does not.
 UNSEEN_BREAK = re.compile("[\x85\u2028\u2029]")
+# What the pen writes only as a backslash escape, in any quotes: a byte order
+# mark inside the block, and the last code point. A line reader does not read
+# an escape, so the gates could not read the block the pen leaves.
+ESCAPED_ALWAYS = re.compile("[\ufeff\U0010ffff]")
+# The escapes a `reason` under `refuted` may hold. The gates read the words of
+# a reason, and of a parser's escapes they read these and `\t`. A tab is
+# refused in either spelling: it makes the pen use double quotes, which
+# escape a character above U+FFFF.
+REASON_ESCAPES = '"\\/'
 # Rule 2's one shape for a time: UTC to the second, as `date -u
 # +%Y-%m-%dT%H:%M:%SZ` writes it. knowledge-report.sh reads an offset, a
 # fraction and a lower-case `t` or `z` too, but a reader that compares
@@ -150,6 +159,9 @@ def plain_spellings(fm_text: str) -> list[str]:
     tabbed = next((row for row, line in enumerate(lines) if "\t" in line), None)
     if tabbed is not None:
         findings.append(f"a tab at line {tabbed + 2}")
+    escaped = next(((row, found) for row, line in enumerate(lines) if (found := ESCAPED_ALWAYS.search(line))), None)
+    if escaped is not None:
+        findings.append(f"a character that the pen writes only as an escape (U+{ord(escaped[1].group()):04X}) at line {escaped[0] + 2}")
 
     def at(ev) -> str:
         return f"line {ev.start_mark.line + 2}"  # +1 for zero-based, +1 for the opening ---
@@ -215,6 +227,11 @@ def plain_spellings(fm_text: str) -> list[str]:
                     findings.append(f"a value spanning lines inside {event_key} at {at(ev)}")
                 elif (len(stack) == 1 or (len(stack) == 2 and top["kind"] == "seq")) and not (ev.style is None and ev.value in ("", "~", "null", "Null", "NULL")):
                     findings.append(f"a plain value where {event_key} should hold an event at {at(ev)}")
+            if field == "reason" and event_key == "refuted" and ev.style == '"' and ev.start_mark.line == ev.end_mark.line:
+                source = lines[ev.start_mark.line][ev.start_mark.column : ev.end_mark.column]
+                unread = next((found.group() for found in re.finditer(r"\\(.)", source[1:-1]) if found.group(1) not in REASON_ESCAPES), None)
+                if unread:
+                    findings.append(f'an escape in a reason other than \\", \\\\ and \\/ ({unread}) at {at(ev)}')
             if field in GATE_FIELDS or (field in LABEL_FIELDS and len(stack) == 1):
                 source = lines[ev.start_mark.line][ev.start_mark.column : ev.end_mark.column]
                 if ev.style in ("|", ">"):
