@@ -7,8 +7,8 @@ genre: how-to
 resource: skills/ktl-docent/SKILL.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T02:40:38Z"
-  revision: "cc2df04809fffe777b4d3a88b9baba58d2aaf984"
+  at: "2026-12-31T03:47:17Z"
+  revision: "sha256:bdf45865cb26b079f078237a56df6a2a2227d6c48b2b39c2ab2eb92334f1510d"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-librarian-skill
 about:
@@ -20,7 +20,7 @@ references:
   - https://w3id.org/ktl/knowledge/policies/threat-model
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2027-01-01T11:46:17Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:17:30Z"
 sources:
@@ -31,6 +31,8 @@ sources:
     id: docent-skill-retired-successor
     excerpt: A retired concept whose label names a successor sends you to that concept first.
   - resource: skills/ktl-docent/references/answering.md
+    id: answering.md
+    excerpt: "*Refuted* means a person or a program recorded that the concept is wrong, and an edit has not answered it: say so, and check the source before you rely on the concept."
   - resource: skills/ktl-docent/references/feedback.md
   - resource: skills/ktl-docent/references/obsidian.md
   - resource: skills/ktl-docent/scripts
@@ -61,6 +63,7 @@ The docent takes each label from its own copy of `knowledge-report.sh`, run from
 - *Confirmed by a person*, with the latest date and the event's `revision` where it carries one ("against 3f9c2a1", a commit hash cut to its first seven characters, or a `sha256:` digest cut to the seven after `sha256:`).
 - *Edited since a person last confirmed it*, which takes the place of *confirmed by a person*. The docent gives both dates and treats the concept as unconfirmed.
 - *Checked by automation only*, and *nobody has checked this yet*.
+- *A person refuted this* or *automation refuted this*, with the day, which comes after one of the labels above and does not change it. It means that a person or a program recorded that the concept is wrong, and an edit has not answered it. The docent says so, and checks the source before it relies on that concept[^answering.md].
 - *Still a draft*, for a draft no person has confirmed, and *Reopened*, for a draft a person has confirmed. For a reopened concept the docent says the confirmation first, then when it was reopened, by whom and how many questions wait.
 - *Past its review date*.
 - *Retired*, which carries no other label. Its label names the concept that replaced it when the concept names a successor, and the docent opens that successor before it falls back to the repository.[^docent-skill-retired-successor]
@@ -106,3 +109,5 @@ The docent never carries a secret, credential, token or connection string into a
 
 [^docent-skill-typed-relations]: skills/ktl-docent/SKILL.md, step 2 of the discipline
 [^docent-skill-retired-successor]: skills/ktl-docent/SKILL.md, step 6 of the discipline
+
+[^answering.md]: skills/ktl-docent/references/answering.md, *Deriving the label*

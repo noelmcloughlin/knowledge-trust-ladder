@@ -491,7 +491,7 @@ def concept_with(layout):
 
 
 def parser_sees_a_human(path):
-    """What a YAML parser reads: a human actor on any `verified` or `generated` event."""
+    """What a YAML parser reads: a human actor on any `verified`, `generated` or `refuted` event."""
     text = read(path)
     front = text.split("\n---\n", 1)[0]
     front = front[4:] if front.startswith("---\n") else front
@@ -499,7 +499,7 @@ def parser_sees_a_human(path):
         data = yaml.safe_load(front) or {}
     except yaml.YAMLError:
         data = {}
-    for key in ("verified", "generated"):
+    for key in ("verified", "generated", "refuted"):
         value = data.get(key) if isinstance(data, dict) else None
         for event in [value] if isinstance(value, dict) else value if isinstance(value, list) else []:
             if isinstance(event, dict) and str(event.get("by", "")).startswith("human:"):
@@ -552,6 +552,13 @@ LAYOUTS = [
     # A bracket inside a quoted value once closed the flow list for the gate, and the next line was read by no rule.
     'verified: [ { by: "process:ktl-librarian", at: "2026-01-01T00:00:00Z", revision: "W/]" },\n  { by: "human:ada", at: "2026-01-02T10:00:00Z" } ]',
     'generated: { by: "process:x", at: "2026-01-01T00:00:00Z", revision: "a}b" }\nverified:\n  - by: human:ada\n    at: "2026-01-02T10:00:00Z"',
+    # A `refuted` event is read as a `verified` one is, with or without a time, and a `by:` inside its reason names nobody.
+    'refuted:\n  - by: human:ada\n    at: "2026-01-02T10:00:00Z"\n    reason: The source says otherwise.',
+    'refuted:\n  by: human:ada\n  reason: A single mapping with no time.',
+    'refuted: [{ by: human:ada, reason: wrong }]',
+    'refuted:\n  - by: process:acme-checker\n    at: "2026-01-02T10:00:00Z"\n    reason: A program says so.',
+    'refuted:\n  - by: process:acme-checker\n    at: "2026-01-02T10:00:00Z"\n    reason: "quoted, by: human:ada"',
+    "refuted:\n  - by: process:acme-checker\n    reason: 'by: human:ada'\n    at: \"2026-01-02T10:00:00Z\"",
 ]
 
 
@@ -1286,3 +1293,240 @@ def test_a_quoted_id_is_the_id_it_holds(parity, spelling):
     write(parity / ".lokf" / "knowledge" / "x" / "c.md", f"---\ntype: Service\nid: {spelling}\ntitle: C\nstatus: draft\n---\n\n# C\n")
     result = bash(PROVENANCE, "--unattended", cwd=parity)
     assert result.rc == 0, result.out
+
+
+# ---- a person's refutation is held as a person's confirmation is ----
+
+GRACE = "2026-01-05T09:00:00Z"
+
+
+def by_grace(reason="The source gives 30 days.", at=GRACE):
+    return f'refuted:\n  - by: human:grace\n    at: "{at}"\n    reason: {reason}\n'
+
+
+def test_an_unattended_change_may_not_add_a_person_s_refutation(parity):
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace()))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and f"x/c: an unattended change adds or changes a refutation by human:grace ({GRACE})" in result.out, result.out
+    assert "confirmation" not in result.out, result.out
+
+
+def test_an_unattended_change_may_not_add_a_person_s_refutation_with_no_time(parity):
+    """LOKF does not require a time on a refutation, so the gate does not need one to read the person."""
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", "refuted:\n  by: human:grace\n  reason: It is wrong.\n"))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and "adds or changes a refutation by human:grace" in result.out, result.out
+
+
+@pytest.mark.parametrize(
+    ("after", "want"),
+    [
+        (concept("c"), "x/c: an unattended change removes a refutation by human:grace"),
+        (concept("c", by_grace("The source gives 14 days.")), "x/c: an unattended change adds or changes a refutation by human:grace"),
+        (concept("c", by_grace(at="2026-01-06T09:00:00Z")), "x/c: an unattended change adds or changes a refutation by human:grace"),
+        (None, "x/c: an unattended change removes a refutation by human:grace"),
+    ],
+    ids=["struck out", "its reason reworded", "its time moved", "its concept deleted"],
+)
+def test_an_unattended_change_may_not_change_or_remove_a_person_s_refutation(parity, after, want):
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace", {"c.md": concept("c", by_grace())})
+    path = parity / ".lokf" / "knowledge" / "x" / "c.md"
+    if after is None:
+        path.unlink()
+    else:
+        write(path, after)
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and want in result.out, result.out
+
+
+def test_a_concept_left_unreadable_is_not_said_to_lose_its_events(parity):
+    """The gate cannot tell a removed event from one that it no longer reads. It says that it cannot read the concept, and does not add that the change removes the person's refutation."""
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace and a confirmation by ada", {"c.md": concept("c", by_grace() + by_ada())})
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace(r'"The source gives 30 days \U0001F600"') + by_ada()))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and "x/c: an unattended change writes frontmatter this gate cannot read" in result.out, result.out
+    assert "removes" not in result.out, result.out
+
+
+def test_an_unattended_change_may_edit_a_refuted_concept_and_record_a_program_s_refutation(parity):
+    """An edit ends a refutation and leaves the event in the file, so the librarian's fix touches no person's record."""
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace", {"c.md": concept("c", by_grace())})
+    x = parity / ".lokf" / "knowledge" / "x"
+    write(x / "c.md", concept("c", by_grace() + 'generated:\n  by: process:ktl-librarian\n  at: "2026-01-09T00:00:00Z"\n') + "\nThe corrected text.\n")
+    write(x / "d.md", concept("d", 'refuted:\n  - by: process:acme-checker\n    at: "2026-01-09T00:00:00Z"\n    reason: The queue is gone.\n'))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 0, result.out
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["reason: |\n      It is wrong.\n", "reason: >-\n      It is wrong.\n", 'reason: "It is\n      wrong."\n', "reason:\n      It is wrong.\n"],
+    ids=["a literal block", "a folded block", "a quoted value on two lines", "a value below its key"],
+)
+def test_a_reason_the_gate_cannot_read_on_one_line_makes_the_concept_unreadable(parity, reason):
+    """Convention 10 keeps a reason on one line. A reader that took the first line of a longer one would pass a change to the rest."""
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", f'refuted:\n  - by: human:grace\n    at: "{GRACE}"\n    {reason}'))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc != 0 and "cannot read" in result.out, result.out
+
+
+UNREAD = {
+    "a line feed": r'"It is\nwrong."',
+    "a code point": r'"Caf\u00e9 is wrong."',
+    "a character above U+FFFF": r'"Wrong: \U0001F600"',
+    "a letter that is no escape": r'"It is \wrong."',
+    "text after double quotes": '"It is" wrong.',
+    "text after single quotes": "'It is' wrong.",
+    "a comment with no space before it": '"It is wrong."# a note',
+}
+
+
+@pytest.mark.parametrize("spelling", UNREAD)
+def test_an_escape_the_gate_does_not_read_or_text_after_the_closing_quote_makes_the_concept_unreadable(parity, spelling):
+    r"""The gate reads `\"`, `\\`, `\/` and `\t` as a parser does. It does not guess at another escape, or at text that follows the closing quote: it says that it cannot read the concept."""
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace(UNREAD[spelling])))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc != 0 and "x/c: an unattended change writes frontmatter this gate cannot read" in result.out, f"the gate read {spelling}: {result.out}"
+
+
+def test_an_escape_the_gate_does_not_read_is_not_read_as_its_letter(parity):
+    """A reader that dropped the backslash would take `"a\nb"` and `"anb"` for the same words, and pass a change from one to the other."""
+    git = Git(parity)
+    commit(git, parity, "a reason with an escape", {"c.md": concept("c", by_grace(r'"a\nb"'))})
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace('"anb"')))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and "x/c: an unattended change adds or changes a refutation by human:grace" in result.out, result.out
+
+
+@pytest.mark.parametrize(
+    ("written", "rewritten"),
+    [
+        ('"The limit is wrong."', "The limit is wrong."),
+        ("'The limit is wrong.'", "The limit is wrong."),
+        ("The limit is wrong.  # a note", "The limit is wrong."),
+        ('"It says \\"10\\", the source says 20."', "It says \"10\", the source says 20."),
+        ('"Wrong: it says \\"10\\"."', "'Wrong: it says \"10\".'"),
+        ('"The limit isn\'t: 10."', "'The limit isn\'\'t: 10.'"),
+        ('"See C:\\\\limits."', "See C:\\limits."),
+        ('"20"', "'20'"),
+        ('"The limit is wrong."  # a note', "The limit is wrong."),
+        ("'The limit is wrong.' # a note", '"The limit is wrong."'),
+        ('"The limit\tis wrong."', '"The limit\\tis wrong."'),
+        ('"and\\/or"', "and/or"),
+    ],
+    ids=[
+        "double to none", "single to none", "a comment dropped", "escaped quotes to none", "double to single", "a quote doubled", "a backslash", "a number in quotes",
+        "a comment after double quotes", "a comment after single quotes", "a tab to its escape", "an escaped slash",
+    ],
+)
+def test_a_reason_in_other_quotes_is_the_same_reason(parity, written, rewritten):
+    """The curator skill has the reason written in double quotes, and the pen writes the frontmatter back with quotes only where YAML needs them."""
+    git = Git(parity)
+    before, after = by_grace(written), by_grace(rewritten)
+    assert yaml.safe_load(before) == yaml.safe_load(after), "the pair does not hold the same words"
+    commit(git, parity, "a refutation by grace", {"c.md": concept("c", before)})
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", after) + "\nThe corrected text.\n")
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 0, result.out
+
+
+@pytest.mark.parametrize(
+    ("written", "reworded"),
+    [('"The limit is 10."', "The limit is 20."), ('"a\\\\b"', "ab"), ("'it''s'", "its"), ('"x # y"', "x # y"), ('"a\\tb"', "atb"), ('"a"  # b', '"a  # b"')],
+    ids=["a number", "a backslash", "an apostrophe", "a cut at the comment", "a tab escape", "a comment moved into the quotes"],
+)
+def test_a_reason_with_other_words_is_a_change_in_any_quotes(parity, written, reworded):
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace", {"c.md": concept("c", by_grace(written))})
+    write(parity / ".lokf" / "knowledge" / "x" / "c.md", concept("c", by_grace(reworded)))
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc == 1 and "adds or changes a refutation by human:grace" in result.out, result.out
+
+
+AT = f'at: "{GRACE}"'
+HIDDEN = {
+    "a doubled quote in a flow mapping": f"  - {{by: human:grace, {AT}, reason: 'x'', by: process:bot, reason: ''y'}}",
+    "an escaped quote in a flow mapping": f'  - {{by: human:grace, {AT}, reason: "x\\", by: process:bot, reason: \\"y"}}',
+    "a comma in a quoted flow value": f"  - {{by: human:grace, {AT}, reason: 'x, by: process:bot, reason: y'}}",
+    "an escaped quote at the line's end": f'  - by: human:grace\n    {AT}\n    reason: "x \\"\n    by: process:bot\n    revision: a"',
+    "a doubled quote at the line's end": f"  - by: human:grace\n    {AT}\n    reason: 'x ''\n    by: process:bot\n    revision: a'",
+    "a plain value that runs on": f"  - by: human:grace\n    {AT}\n    reason: x\n      by:process:bot",
+    "a mapping below the reason": f"  - by: human:grace\n    {AT}\n    reason:\n      by: process:bot",
+    "a mapping below the revision": f"  - by: human:grace\n    {AT}\n    reason: x\n    revision:\n      by: process:bot",
+}
+
+
+@pytest.mark.parametrize("spelling", HIDDEN)
+def test_a_reason_cannot_hide_the_person_who_refuted(parity, spelling):
+    """A parser reads a person in each of these. A reader that takes text inside a value for a key reads the program that the text names, and passes the event."""
+    path = parity / ".lokf" / "knowledge" / "x" / "c.md"
+    write(path, concept("c", f"refuted:\n{HIDDEN[spelling]}\n"))
+    assert parser_sees_a_human(path), "a parser reads no person here, so the case tests nothing"
+    result = bash(PROVENANCE, "--unattended", cwd=parity)
+    assert result.rc != 0 and "cannot read" in result.out, f"the gate passed {spelling}: {result.out}"
+
+
+def test_the_signed_form_holds_a_person_s_refutation_to_that_person_s_key(parity):
+    git = keyed(parity)
+    commit(git, parity, "a refutation in her name", {"c.md": concept("c", by_grace().replace("grace", "ada"))})
+    result = bash(PROVENANCE, "HEAD~1", "HEAD", cwd=parity)
+    assert result.rc == 1 and "adds or changes a refutation by human:ada but is unsigned" in result.out, result.out
+    commit(git, parity, "her refutation, struck out", {"c.md": concept("c")})
+    result = bash(PROVENANCE, "HEAD~1", "HEAD", cwd=parity)
+    assert result.rc == 1 and "removes a refutation by human:ada but is unsigned" in result.out, result.out
+    commit(git, parity, "a refutation by a person with no key", {"c.md": concept("c", by_grace())})
+    result = bash(PROVENANCE, "HEAD~1", "HEAD", cwd=parity)
+    assert result.rc == 1 and "a refutation by human:grace, who has no key on file" in result.out, result.out
+
+
+@needs_jq
+def test_the_registrar_job_holds_a_person_s_refutation_to_that_person(parity, tmp_path):
+    git = Git(parity)
+    sha = commit(git, parity, "a refutation by grace", {"c.md": concept("c", by_grace())})
+    result, output = registrar_step(parity, tmp_path, commits=[listed(sha, True, "grace", "grace")])
+    assert result.rc == 0 and "verdict=ok" in output and "their own refutation" in result.out, result.out
+    result, output = registrar_step(parity, tmp_path / "another", commits=[listed(sha, True, "mallory", "mallory")])
+    assert result.rc != 0 and "verdict=unbacked" in output and "a refutation by human:grace" in result.out, result.out
+    result, output = registrar_step(parity, tmp_path / "approved", reviews=[review("grace", "APPROVED", sha)], commits=[listed(sha, False, "bob", "bob")])
+    assert result.rc == 0 and "verdict=ok" in output, result.out
+
+
+@needs_jq
+def test_the_registrar_job_needs_the_person_to_remove_or_reword_their_refutation(parity, tmp_path):
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace", {"c.md": concept("c", by_grace())})
+    sha = commit(git, parity, "the reason, reworded by another", {"c.md": concept("c", by_grace("Reworded."))})
+    result, output = registrar_step(parity, tmp_path, commits=[listed(sha, True, "mallory", "mallory")])
+    assert result.rc != 0 and "verdict=unbacked" in output and "human:grace" in result.out, result.out
+    sha = commit(git, parity, "the refutation, struck out by another", {"c.md": concept("c")})
+    result, output = registrar_step(parity, tmp_path / "gone", commits=[listed(sha, True, "mallory", "mallory")])
+    assert result.rc != 0 and "verdict=unbacked" in output and "a refutation by human:grace" in result.out, result.out
+
+
+@needs_jq
+def test_the_registrar_job_reads_the_words_of_a_reason_and_not_its_quotes(parity, tmp_path):
+    """The librarian's fix of a refuted concept writes the reason back in other quotes, and needs no word from the person who refuted it."""
+    git = Git(parity)
+    commit(git, parity, "a refutation by grace", {"c.md": concept("c", by_grace('"The source gives 30 days."'))})
+    sha = commit(git, parity, "the librarian's fix", {"c.md": concept("c", by_grace()) + "\nThe corrected text.\n"})
+    result, output = registrar_step(parity, tmp_path, commits=[listed(sha, True, "mallory", "mallory")])
+    assert result.rc == 0 and "verdict=ok" in output, result.out
+
+
+@needs_jq
+def test_the_registrar_job_refuses_a_person_hidden_in_a_reason(parity, tmp_path):
+    git = Git(parity)
+    sha = commit(git, parity, "a refutation in another's name", {"c.md": concept("c", "refuted:\n" + HIDDEN["a doubled quote in a flow mapping"] + "\n")})
+    result, output = registrar_step(parity, tmp_path, commits=[listed(sha, True, "mallory", "mallory")])
+    assert result.rc != 0 and "frontmatter this gate cannot read" in result.out, f"the registrar job passed it: {result.out}"
+
+
+@needs_jq
+def test_the_registrar_job_passes_a_refutation_by_a_program(parity, tmp_path):
+    git = Git(parity)
+    commit(git, parity, "a refutation by a program", {"c.md": concept("c", 'refuted:\n  - by: process:acme-checker\n    reason: The queue is gone.\n')})
+    result, output = registrar_step(parity, tmp_path)
+    assert result.rc == 0 and "verdict=ok" in output, result.out

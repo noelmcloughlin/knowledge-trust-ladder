@@ -7,8 +7,8 @@ genre: explanation
 resource: docs/three-lines.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T23:12:07Z"
-  revision: "sha256:d6d62e3d6d1b831cd9fe27a87a6234630afcc460e79d75de849096e3cbac5c75"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:b22c7dfe8f361def94a442ce9b3a3c46b745fde365b502ef3d93697e1fd507a6"
 about: []
 relatedTo:
   - https://w3id.org/ktl/knowledge/policies/ai-covenant
@@ -20,7 +20,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/young-readers
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T23:50:54Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T01:11:23Z"
   - by: human:noelmcloughlin
@@ -32,6 +32,9 @@ sources:
   - resource: docs/three-lines.md
     id: three-lines-docent-outside
     excerpt: The **docent** sits outside the lines, where the reader does, and reports a miss or a disagreement to the librarian, as untrusted input.
+  - resource: docs/three-lines.md
+    id: three-lines-evidence-table
+    excerpt: "`knowledge-report.sh evidence` prints every `generated` record and every `verified` and `refuted` event as one tab-separated table."
   - resource: CHANGELOG.md
   - resource: docs/architecture.md
   - resource: docs/m365.md
@@ -65,14 +68,14 @@ An auditor's questions each have a fixed place to look:
 - Who confirmed it, and when: `verified[]`.
 - Which state of the source the check was made against: `revision`. For a file it is the commit hash, which the gate resolves against the tree. For a file its own branch changed it is a `sha256:` digest, which `knowledge-report.sh` compares with the file. For a URL it is an ETag or a digest, which nothing checks. An absent `revision` means unrecorded, never unchanged. With or without it, `knowledge-report.sh` lists each confirmed concept whose source changed after the confirmation.
 - Whether the confirmed text is still the one the person saw: the `validate` job's log, where conventions rule 13 fails an edit that leaves `generated` older than the confirmation.
-- Whether that confirmation is really tied to the named person: the `provenance` job's log carries the forge's verdict on the approval or the signature. Locally, the curator's *Not tied to a signed commit* count does the same. Whether a person's record has been removed without them: the same job's log, since a confirmation struck out or gone with its concept needs that person's approval or signature. On the scheduled librarian's pull request, `knowledge-provenance.sh --unattended` checks it in the job that holds the write token.
+- Whether that confirmation is really tied to the named person: the `provenance` job's log carries the forge's verdict on the approval or the signature. Locally, the curator's *Not tied to a signed commit* count does the same. Whether a person's record has been removed without them: the same job's log, since a confirmation or a refutation struck out, or gone with its concept, needs that person's approval or signature. On the scheduled librarian's pull request, `knowledge-provenance.sh --unattended` checks it in the job that holds the write token.
 - When it must be looked at again, and by what rule: `stale_after`, proposed from `policies/knowledge-curation.md`.
 - What changed, and why: `log.md` and git.
 - Which words of the source a claim rests on: `sources[].excerpt`, joined to the claim by a footnote. The gate finds each one in its file on every change, and fetches no URL.
 - Whether the checker is independent of the checked: the JSON Schema, which is generated from the upstream `lokf.yaml` rather than written by the bundle's authors. The toolkit also generates SHACL shapes, which the gate's `just lokf-check-refs` runs where `uv.lock` holds lokf's `shacl` extra.[^gate-shacl] The bundle projects to RDF and answers SPARQL.
-- Whether a second person re-checked it: the `check` column of `knowledge-report.sh evidence`, where `second-person` marks a `human:` event by anyone but the first person to confirm.
+- Whether a second person re-checked it: the `check` column of `knowledge-report.sh evidence`, where `second-person` marks a person's `verified` event by anyone but the first person to confirm.
 
-`knowledge-report.sh evidence` prints every `generated` record and `verified` event as one tab-separated table. `knowledge-release.yaml` attaches that table beside the bundle's zip as `evidence-<tag>-<name>.tsv`, with a checksum and a signed build provenance.
+`knowledge-report.sh evidence` prints every `generated` record and every `verified` and `refuted` event as one tab-separated table.[^three-lines-evidence-table] `knowledge-release.yaml` attaches that table beside the bundle's zip as `evidence-<tag>-<name>.tsv`, with a checksum and a signed build provenance.
 
 Four limits bound what that evidence proves:
 
@@ -113,3 +116,5 @@ The page then lists what remains and who owns it, in four lines:
 [^gate-shacl]: skills/ktl-sidecar/references/gate.md, the first of the two checks the gate runs on the bundle
 
 [^three-lines-docent-outside]: docs/three-lines.md, the paragraph after the diagram
+
+[^three-lines-evidence-table]: docs/three-lines.md, the paragraph after the table of an auditor's questions

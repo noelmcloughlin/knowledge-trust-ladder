@@ -69,4 +69,4 @@ Replayed over 688 file versions from six repositories that passed before these c
 
 ## Who vouched for a concept
 
-The script reads `generated`, `verified`, `revised` and `refuted` line by line, as the gates do. It reads the plain spellings, and takes anything else for frontmatter it cannot read. It reads what the frontmatter says, and proves nothing about who wrote it. A forged `human:` event only stops a rewording here. The gates answer for the rest: *What the gates cannot see*, in ktl-sidecar's `references/gate.md`, says how far.
+The script reads `generated`, `verified`, `revised` and `refuted` line by line, as the gates do. A `refuted` event holds a concept back while it is current, by the report's rule: until an edit later than its time. One with no time stays current. It reads the plain spellings, and takes anything else for frontmatter it cannot read. It reads what the frontmatter says, and proves nothing about who wrote it. A forged `human:` event only stops a rewording here. The gates answer for the rest: *What the gates cannot see*, in ktl-sidecar's `references/gate.md`, says how far.

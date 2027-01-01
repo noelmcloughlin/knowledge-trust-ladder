@@ -20,3 +20,8 @@ dependencies = [
 
 [tool.uv]
 package = false
+# linkml requires sphinx-click, which installs Sphinx. Sphinx on Python 3.11
+# and 3.12 asks for a docutils release that has two security advisories.
+# Nothing here runs Sphinx. Remove this line when linkml stops requiring
+# sphinx-click: https://github.com/linkml/linkml/issues/2933
+override-dependencies = ["docutils>=0.23.1"]

@@ -49,6 +49,7 @@ A bundle older than this rule carries footnotes with no excerpt, and the work li
 - **Keep the source's own marks.** In a Markdown file `**600**` is the passage and `600` is not. Keep the punctuation and the spelling, mistakes too.
 - **Line breaks, runs of spaces and letter case may differ.** A passage that wraps over three lines in the file is one line in the excerpt.
 - **Add nothing inside it.** A note in square brackets of forty characters or fewer, such as `[sic]`, is the one thing the check skips.
+- **Do not quote the text of a Markdown link.** The check reads each span of forty characters or fewer in square brackets as such a note. It takes the span out of the excerpt and not out of the file, so an excerpt that holds a link such as `[the gate]` with its address is refused. End the excerpt before the link, start it after the link, or join the two halves with `...`.
 
 On a `patch`, `set` replaces the whole `sources` list, so give every entry the concept keeps:
 
@@ -116,4 +117,4 @@ The pen refuses to edit a concept a person wrote. Ask a `question` there that na
 
 The work list marks each moved source that a concept quotes: *the quoted passage holds*, or *the quoted passage is gone*. Where it holds, the footnoted claim still has its ground. Read what else changed in the file since the concept was derived (`git diff <generated.revision> -- <path>` when the concept records one), and re-check the claims that have no footnote. Record the `recheck` as usual.
 
-The marks come from the toolkit in `.lokf/.venv`. Without it the work list says the excerpts were not checked.
+The marks come from the toolkit in `.lokf/.venv`. Without it, or where git tracks that folder, the work list says the excerpts were not checked.

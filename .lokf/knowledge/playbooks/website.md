@@ -9,6 +9,9 @@ sources:
   - resource: website/README.md
     id: website-readme-two-parts
     excerpt: "The site has two parts: the guide, which is the repository's own pages, and the knowledge bundle."
+  - resource: website/README.md
+    id: website-readme-exhibit
+    excerpt: the pages, in a frame at `exhibit/`, which the navigation and the header name, and the home page leads with them in place of the schema
   - resource: website
   - resource: .github/workflows/knowledge-website.yaml
     id: knowledge-website-cron
@@ -22,7 +25,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/trust-label
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T02:40:38Z"
+  at: "2026-12-31T03:47:19Z"
   revision: "16915446a121646984aedd00399a62f65c37e4a4"
 status: draft
 verified:
@@ -31,7 +34,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-10-13T23:50:44Z"
   - by: process:ktl-librarian
-    at: "2026-12-26T23:26:38Z"
+    at: "2027-01-01T11:46:17Z"
   - by: human:noelmcloughlin
     at: "2026-11-14T10:23:35Z"
     revision: "5ebcfb7b854f1758f5f57e5f27b14c59a8ebcb8e"
@@ -56,6 +59,7 @@ The folder `website/` builds the project's site with Hugo. The Knowledge website
 - `.lokf/ingest.lock.yaml` says where each source the ingest mirrored came from, on its concept's card.
 - A LinkML schema at `src/<name>/schema/<name>.yaml`, the same under `.linkml/`, or the file `site.toml`'s `schema` names, gives the Schema part: a page per class, slot, enumeration and type, written by LinkML's `gen-doc`, each also at `elements/<Name>/`, where a schema's w3id rules point. The home page then leads with the schema.
 - With no schema of the repository's own, the bundle's part of the navigation has a *Bundle schema* line for the schema the bundle is written in: its domain vocabulary, from `.lokf/schema/catalogue.yaml`, or else LOKF core, from `.lokf/schema/lokf.yaml` or the copy in the `lokf` package. Neither has a Schema part or `elements/` addresses, and the home page does not lead with either.
+- An `exhibit.json` card and the finished pages it names give those pages in a frame at `exhibit/`. The navigation and the header name them, and the home page leads with them in place of the schema.[^website-readme-exhibit]
 - `.github/workflows/knowledge-federation.yaml` adds, on the graph page, the workspace a domain host's federation serves.
 
 The data is found too: the SQLite databases in `data/`, a database the build makes of the files of each folder of `data/`, and one each of the schema's examples and counter-examples in `tests/data/`. The site serves them under `browse/`, each with a page that shows its tables and rows and runs SQL in the reader's browser, and a database the build made says how many of its files conform to the schema. `browse` in `site.toml` names a folder to serve in place of `data/`, and `browse = "none"` serves no data.
@@ -106,3 +110,5 @@ The workflow has two jobs, for least privilege. `build` checks out the whole his
 
 [^website-readme-two-parts]: website/README.md, the paragraph on the site's two parts
 [^knowledge-website-cron]: .github/workflows/knowledge-website.yaml, the `schedule` trigger
+
+[^website-readme-exhibit]: website/README.md, the `exhibit.json` row of *What the site shows*

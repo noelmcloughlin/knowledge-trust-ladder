@@ -8,7 +8,7 @@ The **curator** *holds the scales*. The curator is always a person: the one who 
 | --- | --- |
 | **Played by** | a named person, helped by the [`ktl-curator`](../../skills/ktl-curator/SKILL.md) skill |
 | **Runs** | a little, regularly |
-| **Writes** | a confirmation in that person's name, a status, a review date or an open question, and one line in `log.md` |
+| **Writes** | a confirmation or a refutation in that person's name, a status, a review date or an open question, and one line in `log.md` |
 | **Never** | derives a concept. The skill never confirms anything itself |
 | **Checked by** | the [registrar](registrar.md)'s gate, which asks the forge whether that person approved or signed |
 | **In Obsidian** | the [KTL Curator](https://w3id.org/ktl/curator/) plugin, the same review session without an agent ([obsidian.md](../obsidian.md#plugin-for-skill)) |
@@ -27,7 +27,7 @@ The skill prints a one-screen report first: the health line, what is worth ten m
 | Verb | What it records |
 | --- | --- |
 | **Confirm** | a confirmation in your name, and a review date you accept |
-| **Wrong - send back** | a draft status and your note, for the librarian's next run |
+| **Wrong - send back** | a draft status and your note, for the librarian's next run, and a refutation in your name when the note says what is wrong |
 | **Wrong - correct now** | your correction, as your own edit and your confirmation |
 | **Retire** | the concept as retired, and what replaced it |
 | **Later** | nothing but a draft status or a review date |

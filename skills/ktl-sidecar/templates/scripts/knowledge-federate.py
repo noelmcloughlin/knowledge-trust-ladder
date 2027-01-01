@@ -1865,7 +1865,9 @@ QUERIES = {
     "labels.rq": """# Each concept's trust label, with the bundle that asserted it (GRAPH ?g binds its base_iri).
 # The same rules as knowledge-report.sh, against the clock at the moment of the query.
 # Only an event at or after the last change counts, the later of generated and revised,
-# as OKF 0.3 section 5.3 says. An event counts when its actor has the shape OKF section 7
+# as OKF 0.3 section 5.3 says. With no generated record, the older timestamp takes its
+# place, and one that does not read counts as none.
+# An event counts when its actor has the shape OKF section 7
 # gives one, and is a person's when that actor is human: and an id. A time counts only when it reads as OKF section 5 writes
 # one. When the time of a change does not read, no event is current. The latest
 # confirmation by a person counts, a retired concept reads as retired, and a draft says
@@ -1878,6 +1880,11 @@ QUERIES = {
 # knowledge-report.sh shows them. One row per concept.
 # Open questions and a reader's disputes are body text and feedback, not graph
 # data, so a reopened draft reads only as reopened, and a dispute does not show.
+#
+# A refuted event counts whatever its actor, as lokf reads it. It is current
+# unless its time reads and is earlier than the last change, and each one is
+# current when the time of a change does not read. The label names it after the
+# rung, a person's before any other, with the day of the latest.
 PREFIX lokf: <https://w3id.org/lokf/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX schema: <http://schema.org/>
@@ -1889,13 +1896,30 @@ SELECT ?g ?c ?title ?label WHERE {
     TIME_OF_AT
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?edited) (MAX(?bad) AS ?untimed) WHERE {
-    GRAPH ?g { { ?c prov:wasGeneratedBy ?e . } UNION { ?c lokf:revised ?e . } OPTIONAL { ?e prov:endedAtTime ?at . } }
+    GRAPH ?g { { ?c prov:wasGeneratedBy|lokf:revised ?e . OPTIONAL { ?e prov:endedAtTime ?at . } }
+               UNION { ?c schema:dateModified ?at . FILTER NOT EXISTS { ?c prov:wasGeneratedBy ?made . } } }
     TIME_OF_AT
+    FILTER(BOUND(?e) || BOUND(?t))
     BIND(IF(BOUND(?t), 0, 1) AS ?bad)
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?checkedAt) WHERE {
     GRAPH ?g { ?c lokf:verified ?v . ?v prov:wasAssociatedWith ?vby ; prov:endedAtTime ?at . FILTER(REGEX(STR(?vby), "^([^\\\\s:/]+:\\\\S+|[^\\\\s/]+/[^\\\\s/]+)$")) }
     TIME_OF_AT
+  } GROUP BY ?g ?c }
+  OPTIONAL { SELECT ?g ?c (MAX(?mine) AS ?refuter) (MAX(?tp) AS ?refutedByPerson) (MAX(?ta) AS ?refutedByAutomation) WHERE {
+    GRAPH ?g { ?c lokf:refuted ?r . OPTIONAL { ?r prov:wasAssociatedWith ?rby . } OPTIONAL { ?r prov:endedAtTime ?at . } }
+    TIME_OF_AT
+    OPTIONAL { SELECT ?g ?c (MAX(?t) AS ?last) (MAX(?bad) AS ?undated) WHERE {
+      GRAPH ?g { { ?c prov:wasGeneratedBy|lokf:revised ?e . OPTIONAL { ?e prov:endedAtTime ?at . } }
+                 UNION { ?c schema:dateModified ?at . FILTER NOT EXISTS { ?c prov:wasGeneratedBy ?made . } } }
+      TIME_OF_AT
+      FILTER(BOUND(?e) || BOUND(?t))
+      BIND(IF(BOUND(?t), 0, 1) AS ?bad)
+    } GROUP BY ?g ?c }
+    FILTER(!BOUND(?t) || !BOUND(?last) || COALESCE(?undated = 1, false) || ?t >= ?last)
+    BIND(COALESCE(IF(REGEX(STR(?rby), "^human:\\\\S+$"), 1, 0), 0) AS ?mine)
+    BIND(COALESCE(IF(?mine = 1, ?t, ?none), "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?tp)
+    BIND(COALESCE(IF(?mine = 0, ?t, ?none), "0001-01-01T00:00:00Z"^^xsd:dateTime) AS ?ta)
   } GROUP BY ?g ?c }
   OPTIONAL { SELECT ?g ?c (MIN(?due) AS ?at) WHERE { GRAPH ?g { ?c schema:expires ?due . } } GROUP BY ?g ?c }
   TIME_OF_AT
@@ -1911,6 +1935,8 @@ SELECT ?g ?c ?title ?label WHERE {
   BIND(BOUND(?confirmed) && !?unknown AS ?person)
   BIND(COALESCE(?person && BOUND(?edited) && ?edited > ?confirmed, false) AS ?changed)
   BIND(COALESCE(!?unknown && BOUND(?checkedAt) && (!BOUND(?edited) || ?checkedAt >= ?edited), false) AS ?checked)
+  BIND(IF(?refuter = 1, ?refutedByPerson, ?refutedByAutomation) AS ?refutedLast)
+  BIND(IF(?refutedLast > "0001-01-01T00:00:00Z"^^xsd:dateTime, ?refutedLast, ?none) AS ?refutedAt)
   BIND(COALESCE(?status, "") AS ?state)
   BIND(IF(STRLEN(?state) <= 40 && !REGEX(?state, "[^A-Za-z0-9._-]"), ?state, "that does not read") AS ?named)
   BIND(IF(?state = "deprecated", "retired", CONCAT(
@@ -1923,6 +1949,7 @@ SELECT ?g ?c ?title ?label WHERE {
                          CONCAT("edited since automation last checked it (checked ", ?checkedText, ", edited ", ?editedAt, ")"),
                          CONCAT("edited since automation last checked it (checked ", SUBSTR(?checkedText, 1, 10), ", edited ", SUBSTR(?editedAt, 1, 10), ")")),
          "nobody has checked this yet")))),
+         IF(BOUND(?refuter), CONCAT(IF(?refuter = 1, ", a person refuted this", ", automation refuted this"), COALESCE(CONCAT(" on ", SUBSTR(STR(?refutedAt), 1, 10)), "")), ""),
          IF(?state = "draft", IF(?person, ", reopened", ", still a draft"),
          IF(?state = "" || ?state = "stable", "", CONCAT(", status ", ?named))),
          IF(BOUND(?at) && (!?dated || ?due), CONCAT(", past its review date (", ?review, IF(?dated, "", ", which does not read as a date"), ")"), ""))) AS ?label)
@@ -1931,7 +1958,8 @@ ORDER BY ?g ?c
 """,
     "moved.rq": """# Members whose concept in the domain bundle was edited after a person last confirmed it:
 # the members that moved since the domain was confirmed. The edit is the later of generated and
-# revised. A member is known by its type name, which the graph holds as a class when the domain
+# revised, or of the older timestamp and revised with no generated record.
+# A member is known by its type name, which the graph holds as a class when the domain
 # vocabulary was read and as schema:additionalType when not. HAVING counts the events itself,
 # since the names ?edited and ?lastConfirmed are not bound until the rows are chosen. An edit
 # with no time counts as one since the confirmation, since nothing says the confirmation follows it.
@@ -1943,8 +1971,8 @@ SELECT ?member ?title (MAX(?e) AS ?edited) (MAX(?at) AS ?lastConfirmed) WHERE {
   GRAPH ?g {
     ?member rdf:type|schema:additionalType ?t ; schema:name ?title .
     FILTER(STRENDS(STR(?t), "MemberBundle") || STRENDS(STR(?t), "MemberCatalogue") || STRENDS(STR(?t), "MemberDomain"))
-    { ?member prov:wasGeneratedBy ?gen . } UNION { ?member lokf:revised ?gen . }
-    OPTIONAL { ?gen prov:endedAtTime ?e . }
+    { ?member prov:wasGeneratedBy|lokf:revised ?gen . OPTIONAL { ?gen prov:endedAtTime ?e . } }
+    UNION { ?member schema:dateModified ?e . FILTER NOT EXISTS { ?member prov:wasGeneratedBy ?made . } }
     OPTIONAL { ?member lokf:verified ?v . ?v prov:wasAssociatedWith ?by ; prov:endedAtTime ?at . FILTER(REGEX(STR(?by), "^human:\\\\S+$")) }
   }
 }
@@ -2698,11 +2726,13 @@ def when(value) -> dt.datetime | None:
 
 
 def last_change(data: dict) -> tuple[dt.datetime | None, bool]:
-    """A concept's last change, the later of `generated.at` and `revised.at`, or None when it records neither; and whether a change it records has a time that does not read."""
+    """A concept's last change, the later of `generated.at` and `revised.at`, or None when it records neither; and whether a change it records has a time that does not read. With no `generated`, the older `timestamp` takes its place, and one that does not read counts as none, by the rule of knowledge-report.sh."""
     times = []
     for key in ("generated", "revised"):
         record = data.get(key)
         if record is None or record == "" or record == []:
+            older = when(data.get("timestamp")) if key == "generated" else None
+            times += [older] if older else []
             continue
         changed = when(record.get("at")) if isinstance(record, dict) else None
         if changed is None:

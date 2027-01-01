@@ -59,6 +59,7 @@ import textwrap
 import unicodedata
 from urllib.parse import unquote
 from collections import Counter, namedtuple
+from datetime import datetime, timezone
 from pathlib import Path
 
 RESERVED = {"index.md", "log.md", "diataxis.md"}
@@ -430,6 +431,10 @@ BLANKS = frozenset(
 ACTOR = re.compile(r"^(?:(?:human|process):[^\s\\]+|[^\s/\\]+/[^\s/\\]+)$")
 # An event no reader here can follow comes out with this actor, which is none.
 UNREADABLE = "(unreadable)"
+# A time as OKF 0.3 section 5 writes one and knowledge-report.sh reads it: a
+# date, or a date and a time to the second with Z or an offset.
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(T([01][0-9]|2[0-3])(:[0-5][0-9]){2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?")
+NO_TIME = datetime.min.replace(tzinfo=timezone.utc)  # before every time a concept can hold
 # What a parser ends a line at and this script does not. It reads \r as a line
 # break already, as the toolkit does.
 UNSEEN_BREAK = re.compile("[\x85\u2028\u2029]")
@@ -693,6 +698,36 @@ def top_value(fm: list[str], key: str) -> str | None:
     return None
 
 
+def instant(text: str) -> datetime | None:
+    """A time in UTC, where a date is its first instant, or None for a value that does not read as one. The pen and knowledge-report.sh read a time the same way."""
+    text = text.upper()
+    if not TIME.fullmatch(text):
+        return None
+    try:
+        at = datetime.fromisoformat(text)
+    except (ValueError, OverflowError):
+        return None
+    return at.astimezone(timezone.utc) if at.tzinfo else at.replace(tzinfo=timezone.utc)
+
+
+def refuter(fm: list[str], found: list[tuple[str, str, str, str]]) -> str | None:
+    """Who refutes the concept as it stands, by the rule of knowledge-report.sh, or None.
+
+    A `refuted` event stands unless its time reads and is earlier than the
+    last edit: the later of `generated.at` and `revised.at`, or the older
+    `timestamp` where the concept has no `generated`. Each event stands when
+    the time of an edit does not read. The event stays in the file after the
+    edit that ended it, so a reader of the key alone would hold the concept
+    back for good. A person comes before any other actor.
+    """
+    made = [at for key, _, at, _ in found if key == "generated"]
+    edits = [instant(made[-1])] if made else [instant(top_value(fm, "timestamp") or "") or NO_TIME]
+    edits += [instant(at) for key, _, at, _ in found if key == "revised"]
+    edited = None if None in edits else max(edits)
+    stands = [by for key, by, at, _ in found if key == "refuted" and (edited is None or (when := instant(at)) is None or when >= edited)]
+    return next((by for by in stands if by.startswith("human:")), stands[0] if stands else None)
+
+
 def standing(doc: Doc, expect_concept: bool = False) -> tuple[str, str]:
     """Where a file stands, as a rule name and the words for it.
 
@@ -716,9 +751,9 @@ def standing(doc: Doc, expect_concept: bool = False) -> tuple[str, str]:
             return "confirmed", f"confirmed by a person ({by})"
     if top_value(doc.fm, "status") == "deprecated":
         return "retired", "retired"
-    for key, by, _, _ in found:
-        if key == "refuted":
-            return "refuted", f"refuted ({by})"
+    refuted_by = refuter(doc.fm, found)
+    if refuted_by is not None:
+        return "refuted", f"refuted ({refuted_by})"
     if by_keys(doc.fm) != len(found) or any(by == UNREADABLE for _, by, _, _ in found):
         return unreadable
     if top_value(doc.fm, "type") is None:

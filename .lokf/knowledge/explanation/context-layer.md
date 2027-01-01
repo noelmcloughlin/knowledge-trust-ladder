@@ -15,9 +15,15 @@ sources:
   - resource: docs/federation.md
     id: federation-private-member-fetch
     excerpt: Section 11.5 leaves fetching a member from a private repository to a later version, since credentials never enter the manifest. Here a member concept names only the release address, and `gh` fetches the release of a private or internal GitHub repository with a credential the host holds ... A private bundle on another forge joins from a local path, in a build a person runs with `--allow-local`.
+  - resource: docs/federation.md
+    id: federation-pre-built-not-pre-loaded
+    excerpt: The MCP server gives the index first and lets the reader traverse on demand ... The SPARQL endpoint and a stored query load every graph before the first answer.
   - resource: docs/context-layer-technology.md
     id: context-layer-technology-managed-sparql
     excerpt: Managed SPARQL exists on AWS, through Amazon Neptune and marketplace offerings such as GraphDB's, and natively on neither Azure nor Google Cloud
+  - resource: docs/context-layer-technology.md
+    id: context-layer-technology-unity-ontology
+    excerpt: Its open prototype imports an RDF file, in which "OWL classes and properties become typed pages, and SKOS concepts become default pages", so a bundle goes in through ... (../skills/ktl-curator/references/queries.md#the-bundle-in-skos-terms) and not as `lokf convert` writes it.
   - resource: docs/architecture.md
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
@@ -32,11 +38,11 @@ references:
   - https://w3id.org/ktl/knowledge/references/lokf-toolkit
 generated:
   by: process:ktl-librarian
-  at: "2026-12-25T21:52:39Z"
+  at: "2026-12-31T03:47:09Z"
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-26T02:26:42Z"
+    at: "2026-12-31T21:01:37Z"
 ---
 
 # Overview
@@ -55,15 +61,18 @@ OKF says nothing about one bundle naming another, a catalogue of bundles, or wha
 
 - **A domain catalogue** is a thin LOKF bundle in a repository of its own, whose concepts are the member bundles that a domain, a subject area with one accountable owner, admits. Each member names one release by its zip and checksum, or by the `concepts.jsonld` its site serves. A one-file domain vocabulary defines `Catalogue`, `MemberBundle` and `MemberCatalogue`. Nothing is copied upward, and a person's confirmation of a member attests that it belongs and that the catalogue's claims across bundles hold.
 - **Tiers.** A member that is itself a domain catalogue is followed into the same workspace. Every catalogue bounds a workspace of its own, and confirming a catalogue member attests the delegation, not what its members say. Under the diamond rule, a bundle that two catalogues name at one release joins once, and at different releases the build stops. `max_depth` on the top catalogue sets how many tiers the build follows, 3 unless set.[^federation-max-depth]
-- **The workspace** is a materialised view of the top catalogue, rebuilt on each release by `knowledge-federate.py build`, and no agent runs. The build locks each release and fetches it over http or https from a public address. It checks each zip against its checksum and, on GitHub, against an attestation signed by the member's own release workflow, and refuses a zip holding a link, a hidden file or any file but Markdown and images. It stops on a member's schema that imports anything but `lokf` and `linkml:` names. It then loads one named graph per bundle, and gates every link between bundles against the registry. It writes the new workspace beside the old, then moves the old aside and renames the new into its place. These are two renames, not one atomic step, so a reader that opens the workspace between them finds none and must try again. A build that stops short of the swap leaves the old workspace in place. A member whose file cannot be fetched is held at its last good state. A reader opens the index first and traverses on demand over the `lokf-registry` MCP server or a SPARQL endpoint, and trust labels are computed when the query runs.
+- **The workspace** is a materialised view of the top catalogue, rebuilt on each release by `knowledge-federate.py build`, and no agent runs. The build locks each release and fetches it over http or https from a public address. It checks each zip against its checksum and, on GitHub, against an attestation signed by the member's own release workflow, and refuses a zip holding a link, a hidden file or any file but Markdown and images. It stops on a member's schema that imports anything but `lokf` and `linkml:` names. It then loads one named graph per bundle, and gates every link between bundles against the registry. It writes the new workspace beside the old, then moves the old aside and renames the new into its place. These are two renames, not one atomic step, so a reader that opens the workspace between them finds none and must try again. A build that stops short of the swap leaves the old workspace in place. A member whose file cannot be fetched is held at its last good state. A reader reaches the workspace over the `lokf-registry` MCP server or a SPARQL endpoint. The MCP server gives the index first and lets the reader traverse on demand, and the SPARQL endpoint loads every graph before the first answer.[^federation-pre-built-not-pre-loaded] Trust labels are computed when the query runs.
 
 The federation page sorts what exists from what remains a design. Section 11.5 leaves fetching a member from a private repository to a later version. On GitHub, `gh` fetches the release of a private or internal repository with a credential the host holds, and a private bundle on another forge joins from a local path, in a build a person runs with `--allow-local`.[^federation-private-member-fetch] Per-query permission stays with the store and the artifact repository. An adopter decides whether to pin or float, how pinning compounds across tiers, how to keep IRIs stable, who arbitrates, what vocabulary fits, what a member adds, and who may see what. The `sensitivity` gate of section 11.5 admits an internal member only to a workspace built in a private or internal repository, and a confidential one to none.
 
 # What the workspace integrates with
 
-`docs/context-layer-technology.md` maps each role to what KTL does today and where a product fits. Any artifact repository that stores a file and sends a webhook on arrival can hold the releases. The workspace's `graph.nq` loads with its named graphs into every SPARQL 1.1 store the page surveyed, among them Oxigraph, Apache Jena Fuseki, GraphDB, Stardog, OpenLink Virtuoso and Amazon Neptune. Managed SPARQL exists on AWS, and natively on neither Azure nor Google Cloud.[^context-layer-technology-managed-sparql] Catalogues that take tables read what `lokf tables` writes. The agent surface is the sidecar's MCP server or a store's own. Graph-building retrieval frameworks extract a graph of their own from text and consume no bundle's graph, though they can read its Markdown.
+`docs/context-layer-technology.md` maps each role to what KTL does today and where a product fits. Any artifact repository that stores a file and sends a webhook on arrival can hold the releases. The workspace's `graph.nq` loads with its named graphs into every SPARQL 1.1 store the page surveyed, among them Oxigraph, Apache Jena Fuseki, GraphDB, Stardog, OpenLink Virtuoso and Amazon Neptune. Managed SPARQL exists on AWS, and natively on neither Azure nor Google Cloud.[^context-layer-technology-managed-sparql] Catalogues that take tables read what `lokf tables` writes. Unity Ontology, which the page lists with Databricks Unity Catalog, has an open prototype that imports an RDF file. In that file "OWL classes and properties become typed pages, and SKOS concepts become default pages", so a bundle goes in through its SKOS reading, which the curator's queries page gives, and not as `lokf convert` writes it.[^context-layer-technology-unity-ontology] The agent surface is the sidecar's MCP server or a store's own. Graph-building retrieval frameworks extract a graph of their own from text and consume no bundle's graph, though they can read its Markdown.
 
 [^context-layer-unblocked-four-properties]: docs/context-layer.md, the first paragraph under "What people mean by a context layer"
 [^federation-max-depth]: docs/federation.md, rule 4 of the tiers, "The depth is the top catalogue's to set"
 [^federation-private-member-fetch]: docs/federation.md, the paragraph after the table under "What exists, and what remains a design"
 [^context-layer-technology-managed-sparql]: docs/context-layer-technology.md, the paragraph under "RDF stores with SPARQL"
+
+[^federation-pre-built-not-pre-loaded]: docs/federation.md, the paragraph "Pre-built is not pre-loaded" under "How the workspace stays current"
+[^context-layer-technology-unity-ontology]: docs/context-layer-technology.md, the Databricks Unity Catalog row of the table under "Catalogues and semantic layers"

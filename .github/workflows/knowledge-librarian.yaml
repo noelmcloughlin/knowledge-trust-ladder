@@ -56,6 +56,12 @@ on:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
 
+# The size in bytes past which the librarian is asked to split a concept's
+# body. The agent's work list reads it in `refresh`, and the pen reads it in
+# `apply` too, so it is set for every job. Unset, it is 32768.
+env:
+  KNOWLEDGE_CONCEPT_BYTES: ${{ vars.KNOWLEDGE_CONCEPT_BYTES }}
+
 concurrency:
   group: knowledge-librarian
   cancel-in-progress: false
@@ -155,6 +161,19 @@ jobs:
       - name: Note when the run started
         id: clock
         run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # A KNOWLEDGE_CONCEPT_BYTES that is not a whole number above 0 leaves
+      # the limit at 32768. The work list and the pen say so on standard
+      # error, which the log of a later job holds at most, so each run says
+      # it here. The value is not printed.
+      - name: Check the size limit
+        run: |
+          case "${KNOWLEDGE_CONCEPT_BYTES:-}" in
+            "") exit 0 ;;
+            *[!0-9]*) ;;
+            *[1-9]*) exit 0 ;;
+          esac
+          echo "::warning::KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit stays at 32768 bytes. Set the repository variable to a number of bytes, or delete it."
 
       # A pull request this workflow opened comes from a branch of this
       # repository named knowledge-librarian/..., which `publish` pushes. Two
@@ -441,9 +460,10 @@ jobs:
 
       # A scheduled run skips the agent when knowledge-report.sh finds nothing
       # waiting for it: no source moved since its concept's stamp, no note a
-      # person left since the librarian last looked, no concept without a
-      # stamp, no reader feedback. A run a person starts never skips. In a
-      # month's first seven days a scheduled run goes ahead regardless, since
+      # person left and no refutation recorded since the librarian last
+      # looked, no concept without a stamp, no reader feedback. A run a
+      # person starts never skips. In a month's first seven days a
+      # scheduled run goes ahead regardless, since
       # the work list never fetches a source given as a URL and names no file
       # the source map leaves out; so the librarian reads both monthly. On a
       # domain host, which carries knowledge-federation.yaml, every scheduled

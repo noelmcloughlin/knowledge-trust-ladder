@@ -589,6 +589,55 @@ CONCEPTS = [
         None,
     ),
     (
+        0,
+        "OK",
+        "a reworded concept passes when a later edit ended its refutation",
+        LIB.replace("09-01T05", "09-10T05") + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n',
+        None,
+    ),
+    (
+        0,
+        "OK",
+        "a reworded concept passes when a later revised by a process ended its refutation",
+        LIB + 'revised:\n  by: process:ktl-librarian\n  at: "2026-09-08T16:00:00+02:00"\n' + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n'.replace("14:00:00Z", "13:59:59Z"),
+        None,
+    ),
+    (
+        1,
+        "refuted (human:ada)",
+        "a reworded concept is refused when its refutation is of the second of the last edit",
+        LIB.replace("09-01T05:00:00Z", "09-08T16:00:00+02:00") + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n',
+        None,
+    ),
+    (
+        1,
+        "refuted (human:ada)",
+        "a reworded concept is refused when its refutation gives no time",
+        LIB.replace("09-01T05", "09-10T05") + "refuted:\n  by: human:ada\n  reason: wrong\n",
+        None,
+    ),
+    (
+        1,
+        "refuted (human:ada)",
+        "a reworded concept is refused when the time of its last edit does not read",
+        LIB.replace("2026-09-01T05:00:00Z", "soon") + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n',
+        None,
+    ),
+    (
+        1,
+        "refuted (human:ada)",
+        "a reworded concept is refused when one refutation of two stands, and a person is named first",
+        LIB.replace("09-01T05", "09-10T05") + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n' + '  - by: process:x\n    at: "2026-09-11T00:00:00Z"\n    reason: dead link\n  - by: human:ada\n    at: "2026-09-12"\n    reason: still wrong\n',
+        None,
+    ),
+    (
+        0,
+        "OK",
+        "a reworded concept passes when its refutation is earlier than the older timestamp and it has no generated",
+        'timestamp: "2026-09-10T05:00:00Z"\n' + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n',
+        None,
+    ),
+    (
         1,
         "unreadable:",
         "a reworded concept is refused when a by sits under a key no reader knows",
@@ -710,6 +759,7 @@ def bundle(tmp_path_factory):
     write(k / "x" / "g-edited.md", concept(LIB + 'revised:\n  by: human:ada\n  at: "2026-09-08T14:00:00Z"\n', BODY_A))
     write(k / "x" / "h-refuted.md", concept(LIB + 'refuted:\n  - by: human:ada\n    at: "2026-09-08T14:00:00Z"\n    reason: wrong\n', BODY_A))
     write(k / "x" / "i-indented.md", "---\n  type: Service\n  verified:\n    - by: human:ada\n---\n\nBody.\n")
+    write(k / "x" / "k-answered.md", concept(LIB + 'refuted:\n  - by: human:ada\n    at: "2026-08-08T14:00:00Z"\n    reason: wrong\n', BODY_A))
     write(k / "x" / "j-prefixed.md", "note\n---\ntype: Service\n---\n\nBody.\n")
     return k
 
@@ -729,6 +779,7 @@ def bundle(tmp_path_factory):
         "h-refuted.md: skip: refuted",
         "i-indented.md: skip: frontmatter the script cannot read",
         "j-prefixed.md: skip: frontmatter the script cannot read",
+        "k-answered.md: rewrite",
     ],
 )
 def test_bundle_verdicts(bundle, want):
@@ -805,7 +856,7 @@ def test_no_band_means_no_vocabulary_note(tmp_path):
 
 def test_the_word_book_credits_its_source():
     text = (PROSE.parent.parent / "assets" / "voa-word-book.txt").read_text(encoding="ascii")
-    assert "learningenglish.voanews.com" in text and "public domain" in text, "voa-word-book.txt lost its credit lines"
+    assert "# Credit: VOA Learning English, learningenglish.voanews.com." in text and "public domain" in text, "voa-word-book.txt lost its credit lines"
 
 
 # --derived-from: a retelling may say less than the text it retells, and

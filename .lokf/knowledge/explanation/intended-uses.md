@@ -28,7 +28,7 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/context-layer
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-07T17:02:16Z"
+    at: "2026-12-31T03:47:14Z"
 references:
   - https://w3id.org/ktl/knowledge/explanation/young-readers
 ---

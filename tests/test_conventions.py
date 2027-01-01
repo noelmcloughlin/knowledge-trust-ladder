@@ -1222,12 +1222,18 @@ EVENT_SHAPES = [
     ("a revised that is a time", f'{STAMP}revised: "2026-09-05T00:00:00Z"\n', "a plain value where revised should hold an event at line 8"),
     ("a revised that is a list", f'{STAMP}revised:\n  - by: process:ktl-librarian\n    at: "2026-09-05T00:00:00Z"\n', "a list where revised should be one mapping at line 9"),
     ("a generated that is a list", '{STAMP}generated:\n  - by: process:ktl-librarian\n    at: "2026-09-05T00:00:00Z"\n'.replace("{STAMP}", ""), "a list where generated should be one mapping at line 6"),
+    ("a reason that runs over two lines", f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: "It is\n      wrong."\n', "a value spanning lines inside refuted at line 11"),
+    ("a reason in a literal block", f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: |\n      It is wrong.\n', "a value spanning lines inside refuted at line 11"),
+    ("a refuted that is one text", f'{STAMP}refuted: "wrong"\n', "a plain value where refuted should hold an event at line 8"),
+    ("a refuted in a flow list", f'{STAMP}refuted: [{{ by: process:acme-checker, at: "2026-09-03T00:00:00Z", reason: wrong }}]\n', "a flow form inside refuted at line 8"),
+    ("a refuted item in flow form", f'{STAMP}refuted:\n  - {{ by: human:grace, at: "2026-09-03T00:00:00Z", reason: wrong }}\n', "a flow form inside refuted at line 9"),
+    ("a refuted that is one flow mapping", f"{STAMP}refuted: {{ by: human:grace, reason: wrong }}\n", "a flow form inside refuted at line 8"),
 ]
 
 
 @pytest.mark.parametrize(("what", "spelling", "finding"), EVENT_SHAPES, ids=[w for w, _, _ in EVENT_SHAPES])
 def test_rule_10_refuses_an_event_a_line_reader_and_a_parser_read_apart(tmp_path, what, spelling, finding):
-    """The report script reads each line under `verified`, `generated` and `revised` as a key or an item of an event. A parser reads a line inside a quoted value as text, and `by:human:ada` as one word, so each shape here gave a concept a better label than lokf reads."""
+    """The report script reads each line under `verified`, `generated`, `revised` and `refuted` as a key or an item of an event. A parser reads a line inside a quoted value as text, and `by:human:ada` as one word, so each shape here gave a concept a better label than lokf reads."""
     k = bundle_of(tmp_path, {"a.md": f"{OPENING}{spelling}---\n"})
     result = bash(CONVENTIONS, k)
     assert result.rc == 1 and finding in result.out, result.out
@@ -1239,11 +1245,86 @@ def test_rule_10_passes_an_event_with_an_empty_value_or_a_key_of_its_own(tmp_pat
         f"{STAMP}verified: null\nrevised: ~\n",
         f'{STAMP}verified:\n  - by: process:ktl-librarian\n    at: "2026-09-02T00:00:00Z"\n    x-acme-run: r-17\n    x-acme-cost:\n      tokens: 1200\n',
         f'{STAMP}revised:\n  by: process:ktl-librarian\n  at: "2026-09-02T00:00:00Z"\n',
+        f'{STAMP}refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: The source says otherwise.\n',
+        f"{STAMP}refuted:\n  by: process:acme-checker\n  reason: A single mapping, with no time.\n",
     )
     for n, spelling in enumerate(values):
         k = bundle_of(tmp_path / str(n), {"a.md": f"{OPENING}{spelling}---\n"})
         result = bash(CONVENTIONS, k)
         assert "frontmatter uses" not in result.out, f"refused {spelling!r}: {result.out}"
+
+
+BY_GRACE = 'refuted:\n  - by: human:grace\n    at: "2026-09-03T00:00:00Z"\n    reason: {}\n'
+ONLY_ESCAPED = [
+    ("a byte order mark in a title", 'title: "A\ufeffB"\n', "U+FEFF", 8),
+    ("a byte order mark in a reason", BY_GRACE.format("It is\ufeff wrong."), "U+FEFF", 11),
+    ("the last code point in a reason", BY_GRACE.format("It is wrong\U0010ffff."), "U+10FFFF", 11),
+]
+
+
+@pytest.mark.parametrize(("where", "spelling", "point", "row"), ONLY_ESCAPED, ids=[w for w, _, _, _ in ONLY_ESCAPED])
+def test_rule_10_refuses_a_character_the_pen_writes_only_as_an_escape(tmp_path, where, spelling, point, row):
+    """PyYAML writes these two as a backslash escape in any quotes. The gate does not read an escape, so it would call the concept unreadable after the pen's next edit, and refuse that edit."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{spelling}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a.md: frontmatter uses a character that the pen writes only as an escape ({point}) at line {row} - " in result.out, result.out
+
+
+def test_rule_10_passes_a_character_above_u_ffff(tmp_path):
+    """The pen writes an emoji as itself, so the gates read it."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}" + 'title: "Launch: the \U0001f680 checklist"\n' + BY_GRACE.format('"Wrong: \U00020000 is not the limit \U0001f600"') + "---\n"})
+    result = bash(CONVENTIONS, k)
+    assert "frontmatter uses" not in result.out, result.out
+
+
+UNREAD_ESCAPES = [
+    ("a line feed", r'"It is\nwrong."', r"\n"),
+    ("a tab", r'"It is\twrong."', r"\t"),
+    ("a code point in four digits", r'"Caf\u00e9 is wrong."', r"\u"),
+    ("a code point in eight digits", r'"Wrong: \U0001F600"', r"\U"),
+    ("a byte", r'"It is wrong\x21"', r"\x"),
+    ("one after a backslash that is text", r'"See C:\\\new."', r"\n"),
+]
+
+
+@pytest.mark.parametrize(("what", "reason", "escape"), UNREAD_ESCAPES, ids=[w for w, _, _ in UNREAD_ESCAPES])
+def test_rule_10_refuses_an_escape_in_a_reason_that_the_gate_does_not_read(tmp_path, what, reason, escape):
+    """The gate holds a change to the words of a person's reason to that person, so it reads the words. It calls the concept unreadable for an escape it does not read, and then refuses the librarian's edit of it. A tab is refused as an escape too: the pen writes a tab in double quotes, which escape a character above U+FFFF."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_GRACE.format(reason)}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f'a.md: frontmatter uses an escape in a reason other than \\", \\\\ and \\/ ({escape}) at line 11 - ' in result.out, result.out
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [r'"It says \"10\", the source says \"20\"."', r'"See C:\\limits."', r'"Wrong: and\/or."', r"'Wrong: \n is two characters here.'", r"It is wrong, and \n is two characters here."],
+    ids=["an escaped quote", "an escaped backslash", "an escaped slash", "a backslash in single quotes", "a backslash in no quotes"],
+)
+def test_rule_10_passes_a_reason_that_the_gate_reads(tmp_path, reason):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_GRACE.format(reason)}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert "frontmatter uses" not in result.out, result.out
+
+
+NO_TIME = [
+    ("a person's", "refuted:\n  - by: human:grace\n    reason: It is wrong.\n", 0),
+    ("automation's, as one mapping", "refuted:\n  by: process:acme-checker\n  reason: The queue is gone.\n", 0),
+    ("the second of two", BY_GRACE.format("It is wrong.") + "  - by: human:ada\n    reason: The limit is 20.\n", 1),
+]
+
+
+@pytest.mark.parametrize(("whose", "events", "place"), NO_TIME, ids=[w for w, _, _ in NO_TIME])
+def test_rule_2_asks_each_refuted_event_for_its_time(tmp_path, whose, events, place):
+    """A refutation stands until an edit later than its time, so no edit ends one that gives no time. The pen does not remove the event and the curator skill may not, so such a concept would read as refuted for good."""
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{events}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert result.rc == 1 and f"a.md: refuted[{place}] gives no at - no edit ends a refutation with no time, so write when it was made" in result.out, result.out
+
+
+def test_rule_2_passes_a_refuted_event_with_its_time(tmp_path):
+    k = bundle_of(tmp_path, {"a.md": f"{OPENING}{STAMP}{BY_GRACE.format('It is wrong.')}---\n"})
+    result = bash(CONVENTIONS, k)
+    assert "gives no at" not in result.out and "timestamp" not in result.out, result.out
 
 
 def test_rule_10_takes_a_resource_key_at_any_depth_for_a_key(tmp_path):
@@ -1549,6 +1630,20 @@ def test_rule_13_still_passes_the_text_the_person_saw(confirmed_repo):
     git("commit", "-q", "-m", "another concept", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
     result = bash(CONVENTIONS, k, "--since", base)
     assert result, result.out
+
+
+def test_rule_13_does_not_read_a_refutation_as_an_edit(confirmed_repo):
+    """A `refuted` event records a finding about the concept and is no claim of it. Recording one leaves the confirmation in place, and the label shows both."""
+    k, git, base = confirmed_repo
+    refuted = 'refuted:\n  - by: process:acme-checker\n    at: "2026-09-18T00:00:00Z"\n    reason: The source moved.\n'
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What ada read.", more=refuted))
+    git("commit", "-q", "-am", "a refutation", env={"GIT_COMMITTER_DATE": "2026-09-18T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result, f"a refutation ended a confirmation: {result.out}"
+    write(k / "x" / "a.md", confirmed_by_ada("a", "What nobody read.", more=refuted))
+    git("commit", "-q", "-am", "an edit beside it", env={"GIT_COMMITTER_DATE": "2026-09-19T00:00:00Z"})
+    result = bash(CONVENTIONS, k, "--since", base)
+    assert result.rc == 1 and "a.md: changed since human:ada confirmed it" in result.out, result.out
 
 
 def test_rule_13_leaves_out_the_usage_signals_and_keeps_the_date_of_a_source(tmp_path):

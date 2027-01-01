@@ -15,8 +15,8 @@ sources:
   - resource: CHANGELOG.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T02:40:38Z"
-  revision: "2875cb959b3d91cf018a0768131386d01a560814"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:9858d54ccb00f7617a47faf1419e89e630b811f2a802979548e37b02b5d877c9"
 references:
   - https://w3id.org/ktl/knowledge/policies/threat-model
   - https://w3id.org/ktl/knowledge/playbooks/repository-validation
@@ -26,7 +26,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-09-26T20:21:41Z"
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T23:50:54Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T00:41:54Z"
   - by: human:noelmcloughlin
@@ -57,7 +57,7 @@ The repository is mostly Markdown. Six things in it run, or are run by other sys
 
 | Surface | What guards it |
 | --- | --- |
-| `skills/ktl-sidecar/templates/`: fourteen scripts and six workflows that the sidecar copies into other repositories, where they run[^security-templates-surface] | The template's own design. Separate jobs mean the agent never meets a write token. A `publish` job confines the patch to the bundle and refuses a `human:` claim. A preflight and a forge-free gate only read git and gpg. Each workflow reads its secrets from an Environment, one read-only token apart. A domain host's federation build runs nothing from a member's zip. A host's sync runs no code from the release, and holds the workflows it brings for a person. |
+| `skills/ktl-sidecar/templates/`: fourteen scripts and six workflows that the sidecar copies into other repositories, where they run[^security-templates-surface] | The template's own design. Separate jobs mean the agent never meets a write token. A `publish` job confines the patch to the bundle and refuses a `human:` claim. A forge-free gate only reads git and gpg. Each workflow reads its secrets from an Environment, one read-only token apart. A domain host's federation build runs nothing from a member's zip. A host's sync runs no code from the release, and holds the workflows it brings for a person. |
 | `.github/workflows/`: `validate.yml` on every pull request; this repository's own copies of four templates; `semantic-release.yml` and `publish.yml`, which write to `main` behind the `release` Environment; `pypi.yml`, which uploads the PyPI packages by trusted publishing; `docent-eval.yml`, which runs an agent weekly under the `docent-eval` Environment with a read-only token; `scorecard.yml` and `codeql.yml`, which publish scan results | Actions pinned to commit SHAs, `permissions: {}` at the top of every workflow, and harden-runner in audit mode. Every job across those four workflows also carries a time limit, from 10 to 30 minutes and the librarian's agent job 60, rather than GitHub's own six hours (`CHANGELOG.md`). Each workflow's header comment says why it is shaped as it is. |
 | `skills/ktl-prose/scripts/prose-check.py` and `skills/ktl-docent/scripts/`: the scripts a skill runs in place, in whichever repository installs it | `prose-check.py` uses the standard library only. It reads the files it is given and the skill's own word list, calls `git show` with an argument list, and writes nothing. The docent's two are byte-identical copies of the sidecar's templates: `knowledge-report.sh` reads the bundle and git, and `knowledge-feedback.sh` writes one line to `.lokf/feedback.md`. None opens a network connection. |
 | `src/ktl/`: the `ktl` command the PyPI package installs, run on each user's machine | Standard library only. `ktl skills` copies and compares skill folders, opens no network connection, and runs nothing it copies. `ktl gh` calls the GitHub CLI with the user's own login, prints each change first, and hands a secret to `gh` on standard input. |

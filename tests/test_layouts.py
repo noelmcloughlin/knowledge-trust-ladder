@@ -923,6 +923,28 @@ def test_the_librarian_template_still_holds(what, needles):
     assert not missing, f"knowledge-librarian.yaml no longer contains: {missing} ({what})"
 
 
+def test_every_job_reads_the_size_limit_from_the_repository_variable():
+    """The agent reads the work list in one job and the pen runs in another, so one value at the top of the workflow reaches both, and no job or step sets a second one."""
+    workflow = yaml.safe_load(read(LIBRARIAN_YAML))
+    assert workflow.get("env") == {"KNOWLEDGE_CONCEPT_BYTES": "${{ vars.KNOWLEDGE_CONCEPT_BYTES }}"}
+    again = [name for name, job in workflow["jobs"].items() for part in (job, *job["steps"]) if "KNOWLEDGE_CONCEPT_BYTES" in part.get("env", {})]
+    assert not again, f"set a second time in: {again}"
+
+
+@pytest.mark.parametrize(
+    ("value", "warned"),
+    [("", False), ("100", False), ("0100", False), ("99999999999999999999", False), ("0", True), ("000", True), ("-5", True), ("1.5", True), ("32k", True), ("ten", True), (" 100", True), ("100 ", True), ("1e3", True), ("+7", True)],
+)
+def test_the_first_job_warns_of_a_size_limit_that_is_no_whole_number_above_0(tmp_path, value, warned):
+    """The work list and the pen keep 32768 for such a value and say so on standard error, which the page of a run does not show. The values are those that the tests of both scripts hold."""
+    step = write(tmp_path / "limit.sh", step_body(LIBRARIAN_YAML, "Check the size limit", r"^$"))
+    result = run(["bash", "-e", step], env={"KNOWLEDGE_CONCEPT_BYTES": value})
+    assert result and ("::warning::KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit stays at 32768 bytes." in result.out) == warned, result.out
+    assert value in ("", "0") or value not in result.out, f"the step printed the value: {result.out}"
+    steps = [step["name"] for step in yaml.safe_load(read(LIBRARIAN_YAML))["jobs"]["earlier"]["steps"]]
+    assert "Check the size limit" in steps, "the warning left the job that each run starts with"
+
+
 def test_a_domain_host_s_scheduled_run_goes_ahead_in_a_quiet_week(tmp_path):
     """A domain host's members name release URLs, which the quiet check does not read, so its members script runs on each of the host's own days, and the federation workflow does not start the librarian on a day of its own."""
     body = step_body(LIBRARIAN_YAML, "Decide whether the agent runs, and digest its work list", r"^$")
@@ -1820,7 +1842,7 @@ PROVENANCE_CASES = [
     ("deleted-unbacked", "remove", "", "-", 1, "confirmation by human:ada"),
     ("corrected-by-another", "correct", "bob", "-", 0, "ok: human:bob approved this pull request"),
     ("restamped-by-process", "restamp", "", "-", 1, "confirmation by human:ada"),
-    ("body-only", "bodyonly", "", "-", 0, "No human confirmation is added, changed or removed"),
+    ("body-only", "bodyonly", "", "-", 0, "No human confirmation or refutation is added, changed or removed"),
     ("confirmed-approved", "confirm", "bob", "-", 0, "ok: human:bob approved this pull request"),
 ]
 

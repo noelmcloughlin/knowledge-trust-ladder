@@ -15,6 +15,8 @@ sources:
     id: inputs.md
     excerpt: The guide's part lists the quick start under Home, drawn with the emphasis the bundle's graph has.
   - resource: skills/ktl-website/references/prerequisites.md
+    id: prerequisites.md
+    excerpt: "A `source` that is not a folder: the build. ... A `schema` that is not a file: the build."
   - resource: skills/ktl-website/scripts/website-preflight.sh
   - resource: skills/ktl-website/templates/github/knowledge-website.yaml
   - resource: skills/ktl-website/templates/website
@@ -37,11 +39,11 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-24T02:45:45Z"
+  at: "2026-12-31T03:47:19Z"
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2027-01-01T11:46:17Z"
 ---
 
 # Overview
@@ -91,7 +93,7 @@ Three files are the repository's own once written, and a repair never replaces t
 
 It has eight steps, 0 to 6 with a 5b:
 
-- **Step 0.** Run `scripts/website-preflight.sh`, which runs the sidecar's own preflight inside it. It says whether another publisher already holds the repository's Pages, the address Pages serves the site at, which folder the site is in or goes in, and which inputs the site will find. Its `data` line says what the site will serve as data, and its `rules` line names the files that say how a commit is made in the repository. Its `mkdocs` line says whether an mkdocs site is there for the website to replace. Its `npm` line names the registry the build fetches the libraries from, and is a warning where npm is missing and the site committed its copies under `assets/vendor/`. Resolve five placeholders: `<REPO_OWNER>` and `<REPO_NAME>` from the origin remote, never from a person's name; `<SITE_URL>` from the preflight's `address` line, which reads the Pages API's `html_url` once Pages is on, so a custom domain or a private site's own domain is the site's address; and `<PROJ_NAME>` and `<PROJ_DESC>`, the site's title and description. When the site replaces an mkdocs site, read `mkdocs.yml` once, by eye, for a `[params.redirects]` entry for each page its `nav` names and the folders `exclude_docs` names for `docsExclude`.
+- **Step 0.** Run `scripts/website-preflight.sh`, which runs the sidecar's own preflight inside it. It says whether another publisher already holds the repository's Pages, the address Pages serves the site at, which folder the site is in or goes in, and which inputs the site will find. It reads `source`, `linkml` and `schema` from `site.toml` as the build does, and warns when `source` does not name a folder of the repository or `schema` does not name a file of it, since the build stops on either.[^prerequisites.md] Its `data` line says what the site will serve as data, and its `rules` line names the files that say how a commit is made in the repository. Its `mkdocs` line says whether an mkdocs site is there for the website to replace. Its `npm` line names the registry the build fetches the libraries from, and is a warning where npm is missing and the site committed its copies under `assets/vendor/`. Resolve five placeholders: `<REPO_OWNER>` and `<REPO_NAME>` from the origin remote, never from a person's name; `<SITE_URL>` from the preflight's `address` line, which reads the Pages API's `html_url` once Pages is on, so a custom domain or a private site's own domain is the site's address; and `<PROJ_NAME>` and `<PROJ_DESC>`, the site's title and description. When the site replaces an mkdocs site, read `mkdocs.yml` once, by eye, for a `[params.redirects]` entry for each page its `nav` names and the folders `exclude_docs` names for `docsExclude`.
 - **Step 1.** Copy `templates/website` to the site's folder, and substitute the placeholders in `site.toml` and `README.md` through Python, never sed. The script writes each value into `site.toml` as an escaped TOML string, and stops before it writes either file on a value with a line break or a character that does not print, or a `<SITE_URL>` that is no http or https address ending with `/`. Then edit `site.toml` only for what the preflight settled: `branch` and a logo. Set `browse` only when the person names a folder of databases, or `none` to serve no data. A repair copies each template that is missing or differs, one file at a time. With the person's agreement, an earlier Astro site's values move into `site.toml` and its old files are removed, as `references/customising.md` lists.
 - **Step 2.** Add an exclusion for `website/(dist|generated|resources|\.venv)/` to each Markdown lint, link check or spell check configuration, and change nothing else at the root. Where the repository runs Dependabot, suggest the `uv` entry for the site's folder in one line.
 - **Step 3.** Verify with `grep` that no placeholder survives in `site.toml` or `README.md`. The build refuses a `site.toml` that still holds one.
@@ -125,3 +127,5 @@ This repository's own `website/` is the template's first copy, and `.github/work
 [^skill.md]: skills/ktl-website/SKILL.md, *What the site finds by itself*
 [^inputs.md]: skills/ktl-website/references/inputs.md, *The two parts*
 [^smoke-test-website.sh]: scripts/smoke-test-website.sh, the header comment
+
+[^prerequisites.md]: skills/ktl-website/references/prerequisites.md, the `readme` and `schema` rows

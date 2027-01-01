@@ -990,6 +990,63 @@ def test_labels_rq_reads_review_dates_status_and_the_latest_confirmation(tmp_pat
         assert line.split(") - ", 1)[1] == by_title[title], f"the report and labels.rq disagree on {title}: {line}"
 
 
+def test_labels_rq_names_a_current_refutation_after_the_rung_as_the_report_does(tmp_path):
+    """LOKF: a refutation is active while it is not older than the last meaningful change, and never changes the trust tier. labels.rq names a current one after the rung, a person's before automation's, with the day of the latest in UTC. An event counts whatever its actor, as lokf reads it. An event with no time that reads is current, an edit ends one, a later confirmation does not, and a retired concept carries no other label."""
+    a_iri, d_iri = "https://a.example/knowledge/", "https://d.example/federation/"
+    made = {"by": "process:librarian", "at": "2026-01-01T00:00:00Z"}
+    base = {"type": "GlossaryTerm", "description": "A term.", "resource": "https://example.test/a", "generated": made, "verified": CONFIRMED}
+    unchecked = {k: v for k, v in base.items() if k != "verified"}
+
+    def refuted(by, at=None):
+        return {"by": by, "reason": "The source says otherwise."} | ({"at": at} if at else {})
+
+    a = make_bundle(tmp_path / "a", a_iri, "A", {
+        "glossary/person.md": {**base, "title": "Person", "refuted": [refuted("human:grace", "2026-01-05T00:00:00Z")]},
+        "glossary/both.md": {**base, "title": "Both", "refuted": [refuted("human:grace", "2026-01-05T00:00:00Z"), refuted("process:checker", "2026-01-07T00:00:00Z")]},
+        "glossary/people.md": {**unchecked, "title": "People", "refuted": [refuted("human:grace", "2026-01-06T00:00:00Z"), refuted("human:ann", "2026-01-05T23:30:00-02:00")]},
+        "glossary/automation.md": {**unchecked, "title": "Automation", "refuted": [refuted("process:checker", "2026-01-04T00:00:00Z")]},
+        "glossary/undated.md": {**unchecked, "title": "Undated", "refuted": refuted("process:checker")},
+        "glossary/odd-time.md": {**unchecked, "title": "Odd time", "refuted": [refuted("process:checker", "soon")]},
+        "glossary/earlier.md": {**base, "title": "Earlier", "refuted": [refuted("process:checker", "2026-01-01T12:00:00Z")]},
+        "glossary/ended.md": {**unchecked, "title": "Ended", "generated": {"by": "process:librarian", "at": "2026-01-03T00:00:00Z"}, "refuted": [refuted("human:grace", "2026-01-02T00:00:00Z")]},
+        "glossary/revised.md": {**unchecked, "title": "Revised", "refuted": [refuted("human:grace", "2026-01-02T00:00:00Z")], "revised": {"by": "process:librarian", "at": "2026-01-05T00:00:00Z"}},
+        "glossary/untimed.md": {**unchecked, "title": "Untimed edit", "generated": {"by": "process:librarian", "at": "2026-02-30T00:00:00Z"}, "refuted": [refuted("human:grace", "2020-01-01T00:00:00Z")]},
+        "glossary/no-actor.md": {**unchecked, "title": "No actor", "refuted": [refuted("grace", "2026-01-05T00:00:00Z")]},
+        "glossary/nameless.md": {**unchecked, "title": "Nameless", "refuted": [{"at": "2026-01-08T00:00:00Z", "reason": "No actor is given."}]},
+        "glossary/retired.md": {**base, "title": "Retired", "status": "deprecated", "refuted": [refuted("human:grace", "2026-01-05T00:00:00Z")]},
+        "glossary/draft.md": {**unchecked, "title": "Draft", "status": "draft", "stale_after": "2026-02-01", "refuted": [refuted("process:checker", "2026-01-05T00:00:00Z")]},
+    })
+    a_zip = tmp_path / "a.zip"
+    host = make_domain(tmp_path / "host", d_iri, {"a": member("a", a_iri, a_zip, zip_bundle(a, a_zip), d_iri + "domains/federation")})
+    r = federate(host, "build", "--no-attestation")
+    assert r.rc == 0, r.out
+    r = federate(host, "query", "labels.rq")
+    assert r.rc == 0, r.out
+    rows = [line.split("\t")[2:] for line in r.out.splitlines() if "a.example/knowledge/glossary/" in line]
+    assert sorted(rows) == sorted([
+        ["Person", "confirmed by a person, 2026-01-02, a person refuted this on 2026-01-05"],
+        ["Both", "confirmed by a person, 2026-01-02, a person refuted this on 2026-01-05"],
+        ["People", "nobody has checked this yet, a person refuted this on 2026-01-06"],
+        ["Automation", "nobody has checked this yet, automation refuted this on 2026-01-04"],
+        ["Undated", "nobody has checked this yet, automation refuted this"],
+        ["Odd time", "nobody has checked this yet, automation refuted this"],
+        ["Earlier", "confirmed by a person, 2026-01-02, automation refuted this on 2026-01-01"],
+        ["Ended", "nobody has checked this yet"],
+        ["Revised", "nobody has checked this yet"],
+        ["Untimed edit", "nobody has checked this yet, a person refuted this on 2020-01-01"],
+        ["No actor", "nobody has checked this yet, automation refuted this on 2026-01-05"],
+        ["Nameless", "nobody has checked this yet, automation refuted this on 2026-01-08"],
+        ["Retired", "retired"],
+        ["Draft", "nobody has checked this yet, automation refuted this on 2026-01-05, still a draft, past its review date (2026-02-01)"],
+    ]), r.out
+    shutil.copytree(a, tmp_path / "read" / ".lokf" / "knowledge")
+    r = run(["bash", SCRIPTS / "knowledge-report.sh", "--root", tmp_path / "read", "labels"], cwd=tmp_path)
+    assert r.rc == 0, r.out
+    for title, label in rows:
+        line = next(line for line in r.out.splitlines() if line.startswith(f"- {title} ("))
+        assert line.split(") - ", 1)[1] == label, f"the report and labels.rq disagree on {title}: {line}"
+
+
 def test_a_person_confirmed_a_concept_as_lokf_reads_its_tier(tmp_path):
     """confirmed_by_person agrees with lokf's trust tier: a person's event counts when its time reads, with an offset and on a day the calendar holds, and is not earlier than the last edit, `revised` included. An edit whose time does not read leaves no event current, and an empty record is no edit. An actor is a person's when the whole of it is human: and an id, so one with no id, with a space or of another letter case is not a person's."""
     code = (
@@ -1209,8 +1266,9 @@ def test_a_member_no_person_confirmed_waits_outside_the_workspace(federation):
     assert "## Waiting for a person" in index and "members/a>: v1.0.0 waits; left out." in index, index
 
 
-def test_a_moved_member_is_built_at_the_release_a_person_confirmed(federation, tmp_path):
-    """The members librarian's move, merged, waits for a person; git history holds the release they confirmed."""
+@pytest.mark.parametrize("edit", [{"generated": {"by": "process:knowledge-federate", "at": "2026-02-01T00:00:00Z"}}, {"timestamp": "2026-02-01T00:00:00Z"}], ids=["generated", "the older timestamp"])
+def test_a_moved_member_is_built_at_the_release_a_person_confirmed(federation, tmp_path, edit):
+    """The members librarian's move, merged, waits for a person; git history holds the release they confirmed. A move that carries the `timestamp` of OKF 0.1 and no `generated` waits too, as its label says."""
     host = federation["host"]
     git = Git(host)
     git.init()
@@ -1220,7 +1278,7 @@ def test_a_moved_member_is_built_at_the_release_a_person_confirmed(federation, t
     b2_zip = tmp_path / "b2.zip"
     b2_sha = zip_bundle(b2, b2_zip)
     moved = member("b", federation["b_iri"], b2_zip, b2_sha, federation["d_iri"] + "domains/federation", version="v2.0.0")
-    moved["generated"] = {"by": "process:knowledge-federate", "at": "2026-02-01T00:00:00Z"}
+    moved |= edit
     concept = host / ".lokf" / "knowledge" / "members" / "b.md"
     write(concept, frontmatter(**moved) + "\n# Overview\n\nb at v2.0.0.\n")
     git("commit", "-qam", "move b to v2.0.0")
@@ -1474,12 +1532,13 @@ def test_the_domain_vocabulary_clears_public_or_internal_alone(tmp_path):
 
 
 def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
-    """moved.rq lists a member edited after a person last confirmed it, and no other, the edit being the later of generated and revised. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
+    """moved.rq lists a member edited after a person last confirmed it, and no other, the edit being the later of generated and revised, or the older timestamp on a member with no generated. It once matched no member, since the workspace graph holds the type name as schema:additionalType, and its row filter read a name not yet bound. A confirmation counts only when its actor is `human:` and an id, as in labels.rq."""
     d_iri = "https://d.example/federation/"
     members = {}
     for slug, edited, by in (("still", "2026-01-01T00:00:00Z", "human:noel"), ("moved", "2026-01-03T00:00:00Z", "human:noel"),
                              ("no-id", "2026-01-01T00:00:00Z", "human:"), ("spaced", "2026-01-01T00:00:00Z", "human:a b"),
-                             ("revised", "2026-01-01T00:00:00Z", "human:noel"), ("untimed", "2026-01-01T00:00:00Z", "human:noel")):
+                             ("revised", "2026-01-01T00:00:00Z", "human:noel"), ("untimed", "2026-01-01T00:00:00Z", "human:noel"),
+                             ("older", "2026-01-03T00:00:00Z", "human:noel"), ("older-still", "2026-01-01T00:00:00Z", "human:noel"), ("beside", "2026-01-01T00:00:00Z", "human:noel")):
         iri = f"https://{slug}.example/knowledge/"
         k = make_bundle(tmp_path / slug, iri, slug, {"glossary/term.md": {"type": "GlossaryTerm", "title": "Term", "description": "A term.", "resource": "https://example.test/t"}})
         zip_path = tmp_path / f"{slug}.zip"
@@ -1488,14 +1547,17 @@ def test_moved_rq_lists_a_member_edited_since_a_person_confirmed_it(tmp_path):
     members["revised"]["revised"] = {"by": "process:librarian", "at": "2026-01-04T00:00:00Z"}
     # An edit with no time: nothing says the confirmation follows it, so the report reads the member as unchecked, and the query lists it.
     members["untimed"]["revised"] = {"by": "process:librarian"}
+    for slug in ("older", "older-still"):
+        members[slug]["timestamp"] = members[slug].pop("generated")["at"]
+    members["beside"]["timestamp"] = "2026-01-05T00:00:00Z"
     host = make_domain(tmp_path / "host", d_iri, members)
     r = federate(host, "build", "--no-attestation")
     assert r.rc == 0, r.out
     r = federate(host, "query", "moved.rq")
     assert r.rc == 0, r.out
     rows = {line.split("\t")[0].rsplit("/", 1)[-1].rstrip(">"): line.split("\t")[3:] for line in r.out.splitlines() if "/members/" in line}
-    assert set(rows) == {"moved", "no-id", "spaced", "revised", "untimed"}, r.out
-    assert rows["moved"] == rows["revised"] == rows["untimed"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
+    assert set(rows) == {"moved", "no-id", "spaced", "revised", "untimed", "older"}, r.out
+    assert rows["moved"] == rows["revised"] == rows["untimed"] == rows["older"] == ["2026-01-02T00:00:00Z"] and rows["no-id"] == rows["spaced"] == ["None"], r.out
 
 
 def test_a_domain_and_a_member_domain_keep_lokfs_shapes(tmp_path):

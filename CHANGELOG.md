@@ -4,7 +4,54 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 
 ## [Unreleased]
 
-## [0.80.1] - 2027-01-01
+### Added
+
+- **The curator's queries page gives an optional query that writes a bundle in SKOS terms, for a catalogue that imports SKOS concepts.**
+- **The librarian's work list names each concept whose body is over 32 KiB, the largest first, and the golden rules say how to split one**, since a catalogue that stores a concept as one record can refuse a longer body. Each part opens with a sentence that links the concept it came from.
+- **The pen names a concept that it leaves with a body over 32 KiB, and does not refuse it.** `KNOWLEDGE_CONCEPT_BYTES` sets another limit, as a repository variable for the scheduled librarian, whose workflow warns when the value is not a whole number above 0.
+- **A concept's label shows a current `refuted` event after the rung, as *a person refuted this* or *automation refuted this* with the day.** The health line counts such concepts as `Refuted`, the curator's queue lists them in its first group, and the evidence table has a row for each event.
+- **`labels.rq`, the curator's rung query and a query in `queries.http` report a current refutation.**
+- **The docent checks the source before it relies on a refuted concept.**
+- **The curator's *Wrong - send back* records the person's `refuted` event when the note says what is wrong, and the librarian's fix ends it.** A concept sent back this way keeps its place in the queue's second group.
+- **The librarian's work list names each concept with a current refutation, and `quiet` counts one recorded since the concept's last stamp.** Both count a person's refutation that an edit ended, where the edit was made from a commit that did not hold it.
+- **The pen and the report's `changes` form name each refutation that an edit ends**, so that a reviewer can check that the edit answers its reason.
+- **The specification states the ingest's six outcomes, what the mirror's copy holds after each, and that an exported bundle carries neither the copy nor the lock (section 4.1).**
+
+### Changed
+
+- **The curator's queue puts last in its first group a confirmed concept whose moved sources each still hold the passage it quotes, and its line says so.** The flag stays until a person confirms the concept again.
+- **The provenance gate holds a person's `refuted` event to that person: a change that adds, rewords or removes one needs their approval or signature.**
+- **Conventions 2, 10 and 13 read `refuted`.** Each event gives its time, has no flow form and keeps its values on one line. A `reason` has no escape other than `\"`, `\\` and `\/`, and a change that records an event on a confirmed concept is not an edit.
+- **Convention 10 refuses U+FEFF and U+10FFFF in the frontmatter**, which the pen writes only as an escape that the line readers do not read.
+- **The pen says why it does not remove a person's `refuted` event.**
+- **The trust ladder figure lists the two refutation labels among the labels that flag a concept.**
+- **The curator's queries page says that `lokf query` runs each query on the bundle folder, with no endpoint, and that the rung query gives each label as a column.**
+
+### Fixed
+
+- **`quiet` counts a send-back that a squash merge put in one commit with the text it answers**: a refutation unless its time is earlier than the stamp's, and a note from the day of the stamp on.
+- **The trust queries, `labels.rq` and `moved.rq` take the older `timestamp` as the time of the edit where a concept has no `generated`, as the report does**, and the report no longer reads one beside a `generated`.
+- **The report lists an empty Markdown file with the files that are not concepts**, so a concept cut to nothing shows there.
+- **The retrieval score counts a reply that names a part of the concept the ledger names, and a question about a part counts for its whole among the repeated ones**, so a split does not lower either.
+- **The unattended gate says once that it cannot read a concept, and no longer adds that the change removes a person's event from it.**
+- **The pen writes a character above U+FFFF, such as an emoji, as itself in a value that needs quotes**, where it wrote an escape that the report printed as it stood.
+- **The pages that say what a signature or an approval backs name a person's refutation beside a confirmation.**
+- **The curator's query of the concepts most relied on leaves out a retired concept and counts a relation written as a path or under `relations`, as the report does**, and its page says where the two still differ.
+- **The prose skill rewords a concept again once an edit has ended its refutation**, where any `refuted` event in the file held the concept back for good.
+- **The curator skill's scope names `superseded_by`, which *Retire* writes, and its count of unsigned commits is said to read `verified` events.**
+- **The excerpts page says that an excerpt cannot hold the text of a Markdown link, which the toolkit's check reads as a note.**
+- **The ingest reference says what the lock records for an item, that a 404 or 410 is `gone` and a 304 leaves the copy, and that an entry has a status of its own.**
+- **A breaking subject whose type holds a hyphen or a dot, such as `build.deps(x)!:`, counts as releasing in the `plan` job**, as the pinned commit-analyzer counts it.
+- **The context-layer technology page says what Unity Ontology's open prototype imports, OWL classes and properties and SKOS concepts, and the body limits of a page and a snippet.**
+- **The architecture page quotes OKF's fourth goal as OKF writes it.**
+
+### Security
+
+- **A workspace build does not take a member as confirmed when its `timestamp` is later than the confirmation and it has no `generated`**, where it built the edited release under the person's name.
+- **The report does not run a `lokf` toolkit that git tracks in `.lokf/.venv`, so the whole report and the work list do not run a program that a commit brought.**
+- **The preflight does not start a program of a `.lokf/.venv` that git tracks, and reports that folder as missing**, where it asked the tracked Python whether the pen could run on it.
+
+## [0.80.1] - 2026-12-30
 
 ### Changed
 

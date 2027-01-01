@@ -10,7 +10,7 @@
 #      MUST, and the KTL Curator plugin finds today's section by that exact
 #      heading.
 #   2. Every `at:` is a quoted string, and a UTC time to the second, as `date
-#      -u +%Y-%m-%dT%H:%M:%SZ` writes it.
+#      -u +%Y-%m-%dT%H:%M:%SZ` writes it. Each `refuted` event has one.
 #   3. `verified` is a list, never a bare `{ by, at }` mapping, and carries at
 #      most one `process:ktl-librarian` event: the librarian replaces its own.
 #   4. A bullet under `## Open questions` is `- YYYY-MM-DD, <actor>: ...`, with
@@ -47,18 +47,21 @@
 #      front of it, no space or tab after a `---` delimiter, and no other `---`
 #      inside it. Otherwise LOKF reads more or less of the file as frontmatter
 #      than this script does.
-#  10. The fields the provenance gates read line by line are spelt so that a
-#      line reader and a parser agree: `id`, `verified`, `generated`, and `by`,
-#      `at` and `revision` at any depth. Each has no quoted or explicit key,
-#      space before the colon, escape or block scalar, and none is given twice
-#      in one mapping. A value does not span lines or sit below its key, and a
-#      comment does not sit beside one, inside a flow form or between events.
-#      Under `verified`, `generated` and `revised` a value stays on one line
-#      and an event is a mapping. `generated` and `revised` hold one.
-#      `resource` keeps the same spellings, though a comment may follow it, and
-#      `sources` and `exclusions` have no flow form. The block has no tag,
-#      anchor, alias, merge key or tab, and is not indented whole or one flow
-#      mapping. Its only line break is the line feed.
+#  10. The fields the provenance gates read line by line are spelt so a line
+#      reader and a parser agree: `id`, `verified`, `generated`,
+#      `refuted`, and `by`, `at` and `revision` at any depth. Each has no
+#      quoted or explicit key, space before the colon, escape or block scalar,
+#      and none is given twice in one mapping. A value does not span lines or
+#      sit below its key, and a comment does not sit beside one, inside a flow
+#      form or between events. Under `verified`, `generated`, `revised` and
+#      `refuted` a value stays on one line and an event is a mapping.
+#      `generated` and `revised` hold one. `resource` keeps the same
+#      spellings, though a comment may follow it. `sources`, `exclusions`
+#      and `refuted` have no flow form. A `reason` under `refuted` has no
+#      escape other than `\"`, `\\` and `\/`. The block has no tag, anchor,
+#      alias, merge key or tab, and is not indented whole or one flow
+#      mapping. Its only line break is the line feed, and it holds neither
+#      U+FEFF nor U+10FFFF, which the pen writes only as an escape.
 #  11. No `at:` is later than the commit that first recorded it, or, before it
 #      is committed, than now. A time ahead of the clock, such as local time
 #      labelled `Z` or a round placeholder, sorts after the edits and
@@ -74,10 +77,10 @@
 #      confirmed: an edit to its claims after the commit that recorded the
 #      latest confirmation must move `generated.at` past that confirmation. Its
 #      claims are its body and its frontmatter, less the open questions, KTL
-#      Registrar's `lokf:related` block, and `generated`, `verified`, `status`,
-#      `stale_after`, `timestamp`, `usage_window` and each source's
-#      `usage_count`. A retired concept is not read, and outside git the rule
-#      is skipped.
+#      Registrar's `lokf:related` block, and `generated`, `verified`,
+#      `refuted`, `status`, `stale_after`, `timestamp`, `usage_window` and each
+#      source's `usage_count`. A retired concept is not read, and outside git
+#      the rule is skipped.
 #  14. A commit that records a person's confirmation changes the verdict, not
 #      what the concept says, unless `generated.by` names that same person. The
 #      rule reads the commits after `--since <commit>`, up to `--head <commit>`
@@ -100,10 +103,11 @@
 #
 # Rules 2, 3, 8, 10 and 18 are house rules, stricter than the format: OKF
 # permits an unquoted datetime, a bare `verified` mapping, any file name and
-# any YAML, and LOKF a blank reason and a material listed both ways. Every
-# reader here (the toolkit, both plugins and the gates) reads a bare mapping
-# as a one-item list, as it MUST. A bundle written to the letter of OKF may
-# fail these rules: that is a policy of the gate, not a defect in the bundle.
+# any YAML, and LOKF a blank reason, a material listed both ways and a
+# `refuted` event with no time. Every reader here (the toolkit, both plugins
+# and the gates) reads a bare mapping as a one-item list, as it MUST. A
+# bundle written to the letter of OKF may fail these rules: that is a policy
+# of the gate, not a defect in the bundle.
 #
 # This shell half checks rules 1, 5, 6, 8 and 11: they are git and
 # filesystem facts, which grep and awk check wherever bash and git run, with

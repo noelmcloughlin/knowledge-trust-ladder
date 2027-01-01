@@ -12,6 +12,15 @@ sources:
   - resource: docs/ingest-reference.md
     id: ingest-reference.md
     excerpt: Where the manifest refuses private addresses, an entry that names a host, not an IP address, needs git 2.37 or later, unless a proxy resolves its name.
+  - resource: docs/ingest-reference.md
+    id: ingest-reference-lock-statuses
+    excerpt: "`gone` after a 404 or 410 from the item's own address; ... `failed` when a request did not complete, or its answer was not the page;"
+  - resource: docs/ingest-reference.md
+    id: ingest-reference-lock-answers
+    excerpt: Only an answer of 200 carries a page. A 304 says that the copy is current, and a 404 or 410 that the page is gone. ... In each case the copy in the mirror stays as it was.
+  - resource: docs/ingest-reference.md
+    id: ingest-reference-lock-entry
+    excerpt: "An entry's record has a status too: `failed` or `refused`, with the reason, when the run stopped before the entry's items, as when its listing answered 404."
   - resource: skills/ktl-librarian/references/ingest.md
   - resource: skills/ktl-sidecar/templates/ingest.yaml
   - resource: CHANGELOG.md
@@ -23,11 +32,11 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/policies/threat-model
 generated:
   by: process:ktl-librarian
-  at: "2026-11-17T20:29:12Z"
+  at: "2027-01-01T11:46:17Z"
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T23:50:54Z"
 ---
 
 # Overview
@@ -52,7 +61,11 @@ There is no fetcher for Jira. Attachments and images are not fetched, and a link
 
 - **The mirror**, `.lokf/mirror/<entry id>/`, holds one Markdown file per page or document. Each opens with a header: origin, title, version, digest of the bytes fetched, retrieval time and converter. A file is named by the item's stable identity, never its title. The workflow publishes only a name of letters, digits and `._/@+-`, so a file named otherwise is spelled with those characters and a digest of its name added, and its header keeps the name. After a redirect, the header names the address the page was served from, without its query, as `redirected_to`. A redirect from https to http is refused.
 
-- **The lock**, `.lokf/ingest.lock.yaml`, records each item with a status: `ok`, `gone`, `unlisted`, `failed`, `refused` or `skipped`, the last for a binary file that a `git` entry's include matches. Each item's record keeps `mirror_sha256`, the digest of its file as written, so a run writes a file edited by hand again, as it does one the disk has lost.
+- **The lock**, `.lokf/ingest.lock.yaml`, records each item's origin, title, version, digest and retrieval time, the path and size of its copy, and a status.[^ingest-reference-lock-statuses] The status is `ok` for a current copy, `gone` after a 404 or 410 from the item's own address, `unlisted` when the selector no longer returns the item or returns a file that is binary now, `failed` when a request did not complete or its answer was not the page, `refused`, with the reason, or `skipped` for a binary file that a `git` entry's include matches. Each item's record keeps `mirror_sha256`, the digest of its file as written, so a run writes a file edited by hand again, as it does one the disk has lost.
+
+  Only an answer of 200 carries a page. A 304 says that the copy is current, and a 404 or 410 that the page is gone. Any other status is `failed`, and so is an answer of any status that a header marks as a bot challenge from AWS WAF or Cloudflare. An `http` page with no text is `refused`. In each case the copy in the mirror stays as it was.[^ingest-reference-lock-answers] A block page that answers 200 with ordinary headers is written as any other page is, and the summary names each `http` page fetched with under half the text of its last copy.
+
+  An entry's record has a status too: `failed` or `refused`, with the reason, when the run stopped before the entry's items, as when its listing answered 404. Its items then keep their records and their copies.[^ingest-reference-lock-entry] A file whose source holds the same bytes and whose Markdown is the same stays as it is, also when its page answers again after a failed run, so `retrieved_at` says when those bytes were first fetched.
 
 The mirror is tracked, so the work list, the gate and coverage read it as repository content. Never clear it before a run: refresh it, since a run fetches only what moved and restores any file the disk has lost or a hand edit changed.
 
@@ -60,7 +73,7 @@ The mirror is tracked, so the work list, the gate and coverage read it as reposi
 
 The script refuses what the repository's visibility does not allow. `public` may be committed anywhere, and `internal`, the default, only to a private repository. `confidential` is never committed: the copy goes to the ignored `.lokf/.cache/mirror/`, the concept names the origin as its `resource`, the work list cannot compare it, and a scheduled librarian reads text no person reviewed.
 
-A confidential entry's records go to `.lokf/.cache/ingest.lock.yaml`, beside its copies. The committed lock says only how the entry's last run went, so no page's title, address or author is committed, and the summary counts the entry's items and names none. With `lock_details: true`, the committed lock records the entry's items as it does for any other entry. The script refuses a `confidential` entry when git does not ignore the cache or tracks a file in it. When an entry's sensitivity or `lock_details` changes, its next run moves its records and removes its files from the old folder, then fetches them into the new one.
+A confidential entry's records go to `.lokf/.cache/ingest.lock.yaml`, beside its copies. The committed lock says only how the entry's last run went, so no page's title, address or author is committed, and the summary counts the entry's items and names none. With `lock_details: true`, the committed lock records the entry's items as it does for any other entry. The script refuses a `confidential` entry when git does not ignore the cache or tracks a file in it. When an entry's sensitivity changes to or from `confidential`, its next run removes its files from the old folder, then fetches them into the new one. When only the `lock_details` of a confidential entry changes, its next run moves its records to the other lock and leaves its files where they are.
 
 # Turn it on
 
@@ -84,3 +97,7 @@ Behind a proxy, the proxy resolves each name. The script still refuses a name th
 
 [^docs-ingest.md]: docs/ingest.md, Run it by hand
 [^ingest-reference.md]: docs/ingest-reference.md, What can be mirrored
+
+[^ingest-reference-lock-statuses]: docs/ingest-reference.md, The lock, the list of statuses
+[^ingest-reference-lock-answers]: docs/ingest-reference.md, The lock, the paragraph on what an answer carries
+[^ingest-reference-lock-entry]: docs/ingest-reference.md, The lock, the paragraph on an entry's record

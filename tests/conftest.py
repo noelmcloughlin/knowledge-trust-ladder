@@ -134,6 +134,29 @@ class Git:
         self("init", "-q")
 
 
+# The ways a commit can bring .lokf/.venv, which `uv sync` writes and git ignores.
+TRACKED_TOOLKITS = ["its own path", "its path in capitals", "a link to another folder", "a .lokf/ that is a link"]
+
+
+def commit_the_toolkit(root, how):
+    """Bring the toolkit in with a commit: under its own path, under that path in capitals, which some file systems take for the same, behind a link, or in a folder that .lokf/ links to."""
+    git = Git(root)
+    lokf = root / ".lokf"
+    if how == "its path in capitals":
+        blob = git("hash-object", "-w", lokf / ".venv" / "bin" / "lokf").strip()
+        git("update-index", "--add", "--cacheinfo", f"100755,{blob},.lokf/.VENV/bin/lokf")
+        git("commit", "-q", "-m", "a program where the toolkit belongs")
+        return
+    if how == "a link to another folder":
+        (lokf / ".venv").rename(root / "tools")
+        (lokf / ".venv").symlink_to("../tools", target_is_directory=True)
+    elif how == "a .lokf/ that is a link":
+        lokf.rename(root / "sidecar")
+        lokf.symlink_to("sidecar", target_is_directory=True)
+    git("add", "-Af", ".")
+    git("commit", "-q", "-m", "a program where the toolkit belongs")
+
+
 def write(path: Path, content) -> Path:
     """Write text or bytes, creating the parent folders. Text keeps CRLF endings as written."""
     path = Path(path)

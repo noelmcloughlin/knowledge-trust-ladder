@@ -43,12 +43,12 @@ Every trust label is computed from the frontmatter on each read and never stored
 | Is the confirmed text the text they saw? | the `validate` job's log: conventions rule 13 fails a change to a confirmed concept's content that leaves `generated` older than the confirmation, so an edited concept reads *edited since* and never as confirmed |
 | Was that really them? | the `provenance` job's log on the pull request: the forge's verdict on the approval or the signature, not the runner's. Locally, the curator skill's *Not tied to a signed commit* count |
 | When must it be looked at again, and by what rule? | `stale_after`, proposed from `policies/knowledge-curation.md` |
-| Has a person's record been removed? | the `provenance` job's log: a confirmation struck out, or gone with its concept, needs that person's approval or signature as an added one does. On the scheduled librarian's pull request, `knowledge-provenance.sh --unattended` in the job that holds the write token |
+| Has a person's record been removed? | the `provenance` job's log: a confirmation or a refutation struck out, or gone with its concept, needs that person's approval or signature as an added one does. On the scheduled librarian's pull request, `knowledge-provenance.sh --unattended` in the job that holds the write token |
 | What changed, and why? | `log.md`, and git |
-| Did a second person re-check it? | the `check` column of `knowledge-report.sh evidence`: `second-person` marks a `human:` event by anyone but the first person to confirm |
+| Did a second person re-check it? | the `check` column of `knowledge-report.sh evidence`: `second-person` marks a person's `verified` event by anyone but the first person to confirm |
 | Is the checker independent of the checked? | the JSON Schema is generated from the upstream `lokf.yaml`, not written by the bundle's authors; the gate also checks the projected graph against the SHACL shapes the toolkit generates from the same file, where `uv.lock` holds lokf's `shacl` extra; the bundle projects to RDF and answers [SPARQL](../skills/ktl-curator/references/queries.md) |
 
-`knowledge-report.sh evidence` prints every `generated` record and `verified` event as one tab-separated table. `knowledge-release.yaml` attaches that table beside the bundle's zip as `evidence-<tag>-<name>.tsv`, with a checksum and a signed build provenance.
+`knowledge-report.sh evidence` prints every `generated` record and every `verified` and `refuted` event as one tab-separated table. `knowledge-release.yaml` attaches that table beside the bundle's zip as `evidence-<tag>-<name>.tsv`, with a checksum and a signed build provenance.
 
 Four limits on what that evidence shows:
 

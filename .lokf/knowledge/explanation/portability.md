@@ -33,7 +33,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/playbooks/docent-in-m365-copilot
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T23:35:59Z"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:ecd579c6d24aabaf170b32ca02245b9885fb69b95ce8849dbf61ad3352563bcf"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -48,7 +49,7 @@ The sidecar's `references/portability.md` is a matrix of platforms: what works o
 - macOS on its stock bash 3.2, with `shasum -a 256` where `sha256sum` is named;[^portability-macos-row]
 - Windows from Git for Windows' bash, with a junction in place of the `ln -s` doorway, or from PowerShell through a one-line launch of that bash;
 - GitLab, Codeberg, Forgejo and Gitea, where the GitHub Actions workflows are lost, ktl-website's deploy included, and the page names the three calls that talk to GitHub, which a port rewrites;
-- git with no forge, where review happens by the host's own means and the forge-free gate checks confirmations;
+- git with no forge, where review happens by the host's own means and the forge-free gate checks confirmations and refutations;
 - no git at all, where the platform's version history is the record of who changed what;
 - an Obsidian vault as the host, where `knowledge_bundle` is opened as a vault of its own;
 - a machine behind a package mirror or a proxy, or with a python3 older than 3.11, such as RHEL 9's or Ubuntu 22.04's[^portability-python-older-than-3-11]: the sidecar's scripts run from `.lokf/.venv` after `uv sync`, the committed lock is made against the index the gate's runner reads, and uv is told to trust the proxy's certificate;

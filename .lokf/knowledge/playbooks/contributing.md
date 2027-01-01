@@ -7,8 +7,8 @@ genre: how-to
 resource: CONTRIBUTING.md
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T00:45:34Z"
-  revision: "a419cb8119b4421b8b2ecbd3a01dc3e7397550c9"
+  at: "2026-12-31T03:47:14Z"
+  revision: "sha256:ea754731bebdf2a0e2cb7ce943ea10f03c231afd8418b6920edbbf0ba98149c4"
 status: draft
 references:
   - https://w3id.org/ktl/knowledge/playbooks/repository-validation
@@ -27,10 +27,10 @@ sources:
     excerpt: Dependabot bumps the pinned action SHAs in `.github/workflows/` only; copy each bump into the workflow templates. CI fails an action that is not pinned to a commit.
   - resource: docs/signing-commits.md
     id: signing-required-for-human-event
-    excerpt: "In the KTL repositories it is *required* for one thing: a pull request that adds or removes a `by: human:` verification event in `.lokf/knowledge/`."
+    excerpt: "In the KTL repositories it is *required* for one thing: a pull request that adds or removes a `by: human:` event, a confirmation or a refutation, in `.lokf/knowledge/`."
 verified:
   - by: process:ktl-librarian
-    at: "2026-11-26T02:26:42Z"
+    at: "2027-01-01T11:46:17Z"
 ---
 
 # Overview
@@ -66,7 +66,7 @@ After a release that changes a template or `skills/ktl-librarian/`, each host's 
 
 The pin and the copies move together because, once a host turns on its scheduled librarian, the pin decides which instructions run unattended.
 
-Signing a commit is required only for a pull request that adds or removes a `human:` confirmation in a knowledge bundle (`docs/signing-commits.md`).[^signing-required-for-human-event] A repository running the forge-free gate also needs the signer's public key under `.lokf/curators/`, added first in a pull request of its own.
+Signing a commit is required only for a pull request that adds or removes a `human:` event, a confirmation or a refutation, in a knowledge bundle (`docs/signing-commits.md`).[^signing-required-for-human-event] A repository running the forge-free gate also needs the signer's public key under `.lokf/curators/`, added first in a pull request of its own.
 
 [^contributing-six-skills-one-tag]: CONTRIBUTING.md, the first paragraph of *Releasing (maintainers)*
 [^contributing-checks-11-11a-11w]: CONTRIBUTING.md, the `templates/` bullet of *Before opening a pull request*

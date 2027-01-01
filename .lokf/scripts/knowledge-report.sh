@@ -8,7 +8,7 @@
 #   knowledge-report.sh health             the one health line
 #   knowledge-report.sh labels [<path>..]  one line per concept, in the shape of ktl-docent's footer
 #   knowledge-report.sh questions          every open question, with its day, who asked, and its text
-#   knowledge-report.sh worklist           where ktl-librarian starts: paths and dates only
+#   knowledge-report.sh worklist           where ktl-librarian starts: paths, dates and sizes only
 #   knowledge-report.sh quiet              exit 0 when nothing waits for the librarian, 1 when work does
 #   knowledge-report.sh changes            what the working tree does to the record, against HEAD
 #   knowledge-report.sh retrieval --prompt the index-only question an agent is asked
@@ -18,7 +18,7 @@
 #   knowledge-report.sh coverage --why <path>..  which concept names each path, or a folder above it
 #   knowledge-report.sh sample [--seed <text>] [--independent <n>] [--automation <n>]
 #                                          the concepts a second person looks at, picked by a digest
-#   knowledge-report.sh evidence           every `generated` record and `verified` event, as a tab-separated table
+#   knowledge-report.sh evidence           every `generated` record, `verified` event and `refuted` event, as a tab-separated table
 #
 # Every form takes `--root <dir>` first: the repository root, by default the
 # nearest ancestor of the current directory holding .lokf/. A <path> is a
@@ -57,6 +57,18 @@
 #                                at 00:00 in UTC
 #   a reader disputed this       a reader's Disagreement that names the
 #                                concept waits in .lokf/feedback.md
+#   a person refuted this, or    a current `refuted` event, by a human: actor
+#     automation refuted this    or else by any other. A `refuted` event
+#                                counts whatever its `by` holds, as lokf reads
+#                                it. It is current unless its time reads and
+#                                is earlier than the last change, so one with
+#                                no time is current, and so is each one when
+#                                the time of a change does not read. The label
+#                                follows the rung and gives the day of the
+#                                latest such event. The rung stays, as LOKF
+#                                derives the tier from `verified` alone, and a
+#                                later confirmation does not end the
+#                                refutation: only a change does
 #   a source moved since         on a concept confirmed by a person, a source
 #                                of it, or its own body, moved after that
 #                                confirmation (`moved` says how). The line
@@ -92,19 +104,51 @@
 # The work list also marks each moved source that a concept quotes in a
 # `sources[].excerpt` by whether its file still holds the passage. It lists
 # first each excerpt that its file no longer holds, and counts the footnoted
-# sources with no excerpt. Only the work list runs the lokf toolkit in
-# .lokf/.venv for that check, and otherwise says the excerpts were not
-# checked.
+# sources with no excerpt. The work list runs the lokf toolkit in
+# .lokf/.venv for that check. Without one, or where git tracks that folder,
+# it says the excerpts were not checked.
+#
+# The queue uses the same check. A concept that a person confirmed, and that
+# is in the first group only because a source moved, comes last in that group
+# when it quotes each of its moved sources and each file still holds the
+# passage. Its line says that each passage holds, or that one is gone. The
+# flag stays until a person confirms the concept again. The whole report runs
+# the toolkit only when one of the five lines of the queue depends on it.
+# Where the toolkit does not give a verdict, each such concept keeps its
+# place.
 #
 # `isolated` lists the concepts that no relation joins to another, and the
 # small groups joined only to each other, as the knowledge graph page draws
 # them. It fails no check and makes no run busy. In the work list it shows
 # ten of each, in turns by month, and how many more wait.
 #
+# The work list also names each concept whose body holds more than 32768
+# bytes, the largest first, for the librarian to split. A catalogue that
+# stores a concept as one record can refuse a longer body, and an agent that
+# reads a concept loads it whole. The body is every byte of the file after
+# the line that closes the frontmatter. KNOWLEDGE_CONCEPT_BYTES sets another
+# limit, a whole number above 0, and the pen reads the same variable. A
+# retired concept is left out, and so is one that a person declined, until
+# it changes. A long body does not fail a check or make a run busy.
+#
+# The work list also names each concept that carries a current `refuted`
+# event, in the words of its label: the path, whether a person or automation
+# refuted it, and the day. It does not print the reason, which is text that
+# a program did not write. A retired concept is left out.
+#
+# An edit ends a refutation by its time alone. The work list names apart a
+# refutation by a person that such an edit ended, where the edit was made
+# from a commit that did not hold the event, so that it is still answered.
+# The record of a scheduled run names the commit that the run read. With no
+# record, the commit that recorded the edit decides. The entry goes when a
+# stamp follows the event, or a person confirms the concept.
+#
 # `quiet`, for the scheduled wrapper, exits 1 when work waits:
 #   - a source or the body of a concept moved after its stamp;
 #   - a person left a note after the librarian last wrote or checked that
 #     concept;
+#   - a current `refuted` event was recorded after that stamp, or one by a
+#     person that an edit ended without holding it;
 #   - reader feedback waits;
 #   - a concept carries no stamp (`generated`, `timestamp` or `verified`).
 # A bundle that git holds no full history of is never quiet, and a source
@@ -129,6 +173,7 @@
 #   - a source of a touched concept last committed at or before its base
 #     commit;
 #   - a note that a person left there no later;
+#   - a refutation recorded there no later;
 #   - a touched concept that has no stamp or that no relation joins;
 #   - a feedback entry it handled.
 # The work list names what was left and what it added.
@@ -136,8 +181,10 @@
 # `retrieval --prompt` prints the table of contents and the questions of the
 # ledger in .lokf/questions.md as one prompt. `retrieval <reply>` counts a
 # question as reached when the first three paths of the reply hold a
-# concept that the ledger names for it. A question whose concepts have all
-# left the bundle is left out, and the score says how many were.
+# concept that the ledger names for it, or a part of one by `isPartOf`: a
+# split moves an answer to a part, and the ledger is never edited. A question
+# whose concepts have all left the bundle is left out, and the score says
+# how many were.
 #
 # `coverage` counts the tracked files that no concept names in its
 # `resource` or `sources`, by their path or a folder above it, and never
@@ -165,14 +212,16 @@
 #
 # `evidence` prints the record behind every label as a table, for an
 # auditor's spreadsheet: a header row, then one row for a concept's
-# `generated` record and one for each `verified` event. A concept with
-# neither has one row, with no event. Tabs part the columns, which are path,
-# type, status, stale_after, resource, event, by, at, revision and check.
-# `check` is first, same-person or second-person for a `verified` event by a
-# person, by the rule in `finish`. Times are in UTC and a review date is its
-# day, a value the script cannot read is given as written, and nothing is
-# quoted. Rows are ordered by path, then `generated` before `verified`, then
-# `at`. It reads only frontmatter, so one bundle always gives the same bytes.
+# `generated` record, one for each `verified` event and one for each
+# `refuted` event. A concept with none of them has one row, with no event.
+# Tabs part the columns, which are path, type, status, stale_after, resource,
+# event, by, at, revision and check. `check` is first, same-person or
+# second-person for a `verified` event by a person, by the rule in `finish`.
+# Times are in UTC and a review date is its day, a value the script cannot
+# read is given as written, and nothing is quoted. The reason of a `refuted`
+# event is not printed. Rows are ordered by path, then `generated`,
+# `verified` and `refuted`, then `at`. It reads only frontmatter, so one
+# bundle always gives the same bytes.
 #
 # Bash 3.2, POSIX awk and git only, so it runs wherever the other sidecar
 # scripts do, and in a workflow job that installs nothing.
@@ -243,6 +292,7 @@ trap 'rm -rf "$tmp"' EXIT
 #      the revision that human event carries, a commit hash cut to seven characters and a digest to seven after `sha256:`
 #      the revision of the event the work list compares with, and that of the human event, whole
 #      the actor of the event the work list compares with, and its time
+#      who refuted the concept as it stands, `person` or `automation`, or nothing, and the latest time of such an event
 #   I  path  id  type  resource  one per concept: its `id`, its `type`, and its top `resource`, else its first source
 #   R  path  resource            one per `resource:` line, the concept's own and each source's
 #   X  path  resource            one per exclusion's `resource:` line, which no R line repeats
@@ -251,6 +301,8 @@ trap 'rm -rf "$tmp"' EXIT
 #   F  path  resource            one per `sources` entry that carries an `id`, a footnote's label, and no `excerpt`
 #   Q  path  date  actor  text   one per bullet under ## Open questions
 #   H  path  at                  one per `verified` event by a human: actor, its time as written
+#   U  path  at  time            one per current `refuted` event that gives an `at`, its time as written, then the same normalised
+#   J  path  at  time            one per `refuted` event by a person that an edit ended, in the same two shapes
 #   V  path  type  status  stale_after  resource  event  by  at  revision  check
 #                                one per row of `evidence`, and only when `rows` is set
 # Times are normalised to one UTC shape, as conventions rule 11 does, so they
@@ -341,6 +393,7 @@ function emit(  n) {
     n = norm(at)
     if (kind == "generated") { gen_by = by; gen_at = n; gen_raw = at; gen_rev = rev; hasgen = 1; if (n == "") nochange = 1 }
     else if (kind == "revised") { if (n == "") nochange = 1; else if (n > rvd_at) { rvd_at = n; rvd_raw = at; rvd_rev = rev; rvd_by = by } }
+    else if (kind == "refuted") { rn++; rby[rn] = by; rat[rn] = n; rraw[rn] = at; rrev[rn] = rev }
     else { vn++; eby[vn] = by; eat[vn] = n; eraw[vn] = at; erev[vn] = rev
            if (isactor(by) && n > check_at) { check_at = n; check_raw = at; check_rev = rev; check_by = by }
            if (isperson(by) && n > human_at) { human_at = n; human_raw = at; human_rev = rev } }
@@ -430,15 +483,18 @@ function mention(f, l,  n, items, i, w) { sub(/^[ \t]*(-[ \t]+)*/, "", l)
   if (l ~ /^[A-Za-z_][A-Za-z0-9_-]*:[ \t]/) sub(/^[^:]*:[ \t]*/, "", l)
   if (l ~ /^\[/) { sub(/^\[/, "", l); sub(/\][^]]*$/, "", l); n = split(l, items, ",") } else { n = 1; items[1] = l }
   for (i = 1; i <= n; i++) { w = unq(items[i]); if (w ~ /^[A-Za-z][A-Za-z0-9+.-]*:[^ \t]+$/) link(f, w) } }
+# The path in the bundle of a file KR_LIST names.
+function inbundle(f) { if (substr(f, 1, length(prefix)) == prefix) f = substr(f, length(prefix) + 1); sub(/^\//, "", f); return f }
 # Every value one concept leaves behind, cleared before the next file.
 function reset() {
   title = ""; status = ""; stale = ""; staleraw = ""; tstamp = ""; cid = ""; ctype = ""; typeraw = ""; topres = ""; firstres = ""
   fm = 0; body = 0; started = 0; skip = 0; top = ""; inv = 0; inev = 0; kind = ""; by = ""; at = ""; rev = ""
   gen_by = ""; gen_at = ""; gen_raw = ""; gen_rev = ""; hasgen = 0; vn = 0; hn = 0; cn = 0; hm = 0; nochange = 0; rvd_at = ""; rvd_raw = ""; rvd_rev = ""; rvd_by = ""
-  check_at = ""; check_raw = ""; check_rev = ""; check_by = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""
+  check_at = ""; check_raw = ""; check_rev = ""; check_by = ""; human_at = ""; human_raw = ""; human_rev = ""; human_full = ""; rn = 0; ref = ""; ref_at = ""
   inflow = 0; flowbuf = ""; flowseq = 0; sidx = -1; kcol = 0; sres = ""; shas = 0; sid = 0; skey = 0
   rel = ""; rp = ""; rt = ""; inrels = 0; fence = 0; inq = 0; qn = 0
   split("", eby); split("", eat); split("", eraw); split("", erev); split("", ord); split("", shown); split("", hum); split("", chk)
+  split("", rby); split("", rat); split("", rraw); split("", rrev); split("", rord)
 }
 BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs relatedTo definedBy source measures memberOf holder isReplacedBy superseded_by", relnames, " "); split("id type title description resource sources exclusions distribution endpoint documentation license author publisher generated verified status base_iri context stale_after timestamp genre definition version", notlink, " "); for (j in notlink) NOTLINK[notlink[j]] = 1; for (j in relnames) RELF[relnames[j]] = 1; BOM = sprintf("%c%c%c", 239, 187, 191)
   # Many files at once: the list KR_LIST names, one path to a line, each
@@ -446,15 +502,21 @@ BEGIN { split("isPartOf hasPart references dependsOn derivedFrom about sameAs re
   # that cannot be opened, such as a link that points nowhere, is left out,
   # since awk would stop at it. So is a name that holds a tab, which would
   # move the cells of its rows, and a line that is no path of the bundle,
-  # which a line break in a name leaves behind.
+  # which a line break in a name leaves behind. An empty file has no line
+  # that awk could come to, so it is named here as no concept.
   if (ENVIRON["KR_LIST"] != "") { many = 1; prefix = ENVIRON["KR_BUNDLE"] "/"
-    while ((getline l < ENVIRON["KR_LIST"]) > 0) { if (substr(l, 1, length(prefix)) == prefix && !index(l, "\t") && (getline x < l) >= 0) ARGV[ARGC++] = l; close(l) }
+    while ((getline l < ENVIRON["KR_LIST"]) > 0) {
+      if (substr(l, 1, length(prefix)) != prefix || index(l, "\t")) continue
+      got = (getline x < l); close(l)
+      if (got > 0) ARGV[ARGC++] = l
+      else if (got == 0 && notype != "") print inbundle(l) > notype
+    }
     close(ENVIRON["KR_LIST"]) }
 }
 FNR == 1 {
   if (NR > 1) finish()
   reset()
-  if (many) { path = FILENAME; if (substr(path, 1, length(prefix)) == prefix) path = substr(path, length(prefix) + 1); sub(/^\//, "", path) }
+  if (many) path = inbundle(FILENAME)
 }
 # A tab parts the cells of every row this program prints, so a tab inside a
 # value, a quoted title for one, would move the cells after it, and a concept
@@ -483,8 +545,8 @@ fm {
     if (r != "" && top == "exclusions" && $0 !~ /^resource:/) print "X\t" path "\t" r
     else if (r != "") { print "R\t" path "\t" r; if ($0 ~ /^resource:/) topres = r; else if (firstres == "") firstres = r }
   }
-  if ($0 ~ /^(verified|generated|revised):/) {
-    relend(); emit(); inv = 1; eform = ""; dcol = -1; ecol = -1; kind = $0; sub(/:.*/, "", kind); rest = $0; sub(/^(verified|generated|revised):[ \t]*/, "", rest)
+  if ($0 ~ /^(verified|generated|revised|refuted):/) {
+    relend(); emit(); inv = 1; eform = ""; dcol = -1; ecol = -1; kind = $0; sub(/:.*/, "", kind); rest = $0; sub(/^(verified|generated|revised|refuted):[ \t]*/, "", rest)
     # A `revised` that is a list, one plain value or a mapping with no time
     # of its own records a change whose time is not known, as lokf reads it,
     # so no event is current. lokf drops such a `generated` and reads on.
@@ -575,7 +637,7 @@ function finish() {
   if (!started || ctype !~ /[^ \t]/ || blank(typeraw) || typeraw ~ /^[ \t]*[\[{]/ || (typeraw ~ /^[ \t]*[^ \t"\047]/ && notext(ctype))) { if (notype != "") print path > notype; return }
   relend()
   emit()
-  if (gen_at == "" && tstamp != "") { gen_at = norm(tstamp); gen_raw = tstamp }
+  if (!hasgen && tstamp != "") { gen_at = norm(tstamp); gen_raw = tstamp }
   # LOKF lets a producer record a later edit as `revised` and leave
   # `generated` alone. The last change is the later of the two times, and
   # the evidence row keeps what `generated` itself says.
@@ -589,6 +651,20 @@ function finish() {
     if (gen_at == "" || eat[i] >= gen_at) cn++
   }
   if (nochange) { hn = 0; cn = 0 }
+  # A `refuted` event counts whatever its `by` holds, as lokf reads it: a
+  # refutation is not dropped for an actor that does not read. LOKF keeps one
+  # active while it is not older than the last change, so it is current
+  # unless its time reads and is earlier than that change. One with no time
+  # is current, and each one is when the time of a change does not read: a
+  # refutation is not ended by a time that nobody can read. One by a person
+  # comes before any other, and the time kept is the latest of its kind.
+  for (i = 1; i <= rn; i++) if (nochange || gen_at == "" || rat[i] == "" || rat[i] >= gen_at) {
+    if (rraw[i] != "") print "U\t" path "\t" rraw[i] "\t" rat[i]
+    k = (isperson(rby[i]) ? "person" : "automation")
+    if (ref == "" || (k == "person" && ref != k)) { ref = k; ref_at = rat[i] }
+    else if (k == ref && rat[i] > ref_at) ref_at = rat[i]
+  }
+  else if (isperson(rby[i])) print "J\t" path "\t" rraw[i] "\t" rat[i]
   # A review date is an instant in UTC, as OKF 0.3 (5.5) and lokf read it,
   # and a concept is stale from that instant on. A date with no time is that
   # day at 00:00, and stays a day here. A value that does not read as
@@ -605,7 +681,7 @@ function finish() {
   human_full = human_rev
   if (human_rev ~ /^[0-9a-f]+$/ && length(human_rev) > 7) human_rev = substr(human_rev, 1, 7)
   else if (human_rev ~ /^sha256:[0-9a-f]+$/ && length(human_rev) > 14) human_rev = substr(human_rev, 1, 14)
-  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full, (gen_at > check_at ? last_by : check_by), (gen_at > check_at ? gen_at : check_at)
+  printf "C\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", path, (title == "" ? path : title), status, st, gen_by, gen_at, human_at, hn, cn, check_at, qn, human_raw, (gen_at > check_at ? gen_raw : check_raw), human_rev, (gen_at > check_at ? gen_rev : check_rev), human_full, (gen_at > check_at ? last_by : check_by), (gen_at > check_at ? gen_at : check_at), ref, ref_at
   printf "I\t%s\t%s\t%s\t%s\n", path, cid, ctype, (topres != "" ? topres : firstres)
   for (i = 1; i <= vn; i++) if (isperson(eby[i]) && eraw[i] != "") print "H\t" path "\t" eraw[i]
   if (!rows) return
@@ -613,7 +689,8 @@ function finish() {
   # be read go in the order of that time, then of the file. The earliest is
   # `first`, and each later one is `same-person` when its id is that of the
   # first, else `second-person`. The `verified` rows come out in the order of
-  # the time each one shows.
+  # the time each one shows, and the `refuted` rows after them in the same
+  # order, with no check.
   for (i = 1; i <= vn; i++) { ord[i] = i; shown[i] = (eat[i] != "" ? eat[i] : eraw[i]) ""; if (isperson(eby[i]) && eat[i] != "") hum[++hm] = i }
   for (i = 2; i <= hm; i++) { k = hum[i]; j = i - 1; while (j > 0 && eat[hum[j]] > eat[k]) { hum[j + 1] = hum[j]; j-- } hum[j + 1] = k }
   for (i = 1; i <= hm; i++) chk[hum[i]] = (i == 1 ? "first" : (eby[hum[i]] == eby[hum[1]] ? "same-person" : "second-person"))
@@ -621,7 +698,10 @@ function finish() {
   head = "V\t" cell(path) "\t" cell(ctype) "\t" cell(status) "\t" cell(st != "" ? rfc3339(st) : stale) "\t" cell(topres != "" ? topres : firstres) "\t"
   if (hasgen) print head "generated\t" cell(gen_by) "\t" cell(made_at != "" ? rfc3339(made_at) : made_raw) "\t" cell(made_rev) "\t"
   for (i = 1; i <= vn; i++) { k = ord[i]; print head "verified\t" cell(eby[k]) "\t" cell(eat[k] != "" ? rfc3339(eat[k]) : eraw[k]) "\t" cell(erev[k]) "\t" chk[k] }
-  if (!hasgen && vn == 0) print head "\t\t\t\t"
+  for (i = 1; i <= rn; i++) { rord[i] = i; shown[i] = (rat[i] != "" ? rat[i] : rraw[i]) "" }
+  for (i = 2; i <= rn; i++) { k = rord[i]; j = i - 1; while (j > 0 && shown[rord[j]] > shown[k]) { rord[j + 1] = rord[j]; j-- } rord[j + 1] = k }
+  for (i = 1; i <= rn; i++) { k = rord[i]; print head "refuted\t" cell(rby[k]) "\t" cell(rat[k] != "" ? rfc3339(rat[k]) : rraw[k]) "\t" cell(rrev[k]) "\t" }
+  if (!hasgen && vn == 0 && rn == 0) print head "\t\t\t\t"
 }'
 
 # Whether a link to a Markdown file ends at a file inside the bundle, under
@@ -727,7 +807,19 @@ left() {  # <kind> <what was left> <"base number day"> [<count>] -> one D line f
 # schema rejects, leaves `quote_state` saying
 # the excerpts were not checked. A file left unchecked for its size counts
 # as holding its passage.
+#
+# The toolkit is a program that this script starts from the repository it
+# reports on. `uv sync` writes it to a folder that git ignores, so one that
+# git tracks came with a commit, and is not started.
 quote_state=""
+# Whether git tracks .lokf/.venv, in small or capital letters since a file
+# system may not tell them apart, or a file in the folder that a link leads
+# to. In a hook git sets GIT_DIR, which would name another work tree there.
+tracked_toolkit() {
+  [ "$have_git" = 1 ] || return 1
+  [ -n "$(git -C "$root" ls-files -- ':(icase).lokf/.venv' 2>/dev/null | sed -n 1p)" ] ||
+    [ -n "$(unset GIT_DIR GIT_WORK_TREE; git -C "$root/.lokf/.venv" ls-files 2>/dev/null | sed -n 1p)" ]
+}
 quotes_load() {
   local exe schema="" dir out
   printf '%s\n' "$all" | awk -F'\t' '$1 == "E" { print $2 "\t" $3 "\t" $4 }' > "$tmp/quoted"
@@ -735,6 +827,7 @@ quotes_load() {
   [ -s "$tmp/quoted" ] || return 0
   exe="$root/.lokf/.venv/bin/lokf"; [ -x "$exe" ] || exe="$root/.lokf/.venv/Scripts/lokf.exe"
   if [ ! -x "$exe" ]; then quote_state="not checked here, since .lokf/.venv holds no lokf toolkit: run uv sync in .lokf/, then just lokf-check-refs"; return 0; fi
+  if tracked_toolkit; then quote_state="not checked here, since git tracks .lokf/.venv, and a toolkit that a commit brings is not run: take that folder out of git, then run uv sync in .lokf/"; return 0; fi
   [ ! -f "$root/.lokf/justfile" ] || IFS= read -r schema < <(sed -n 's/^schema := "\(.*\)"$/\1/p' "$root/.lokf/justfile") || true
   if [ -n "$schema" ] && dir="$(cd "$root/.lokf" 2>/dev/null && cd "$(dirname "$schema")" 2>/dev/null && pwd)"; then
     out="$(cd "$dir" && "$exe" validate --schema "$(basename "$schema")" --check-excerpts "$bundle" 2>&1 || true)"
@@ -798,6 +891,11 @@ quotes_load() {
 #
 # For the line of a concept, `M l path count first` counts the entries of
 # its `M c` line and names the first source among them.
+#
+# For the queue of the curator, `M q path resource...` names the entries of
+# the `M c` line of a concept when each is a source that the concept quotes
+# in an `excerpt`. A concept with one moved source that it does not quote, or
+# whose own body moved, has no such line.
 #
 # A source that `sources_load` leaves out, since it is not a file of the
 # repository, is in `M n path list` for the work list, and in `M k path
@@ -982,15 +1080,15 @@ sources_load() {
 # commit that touched each concept, and `ZY path` each concept that carries a
 # change not yet committed. `ZF path commit text` gives the commit that first
 # added a line holding each stamp time, each time a person confirmed the
-# concept and each open question it carries. A merge counts as touching a
-# concept it changed from every parent, as `git log -- <path>` shows one, and
-# adds no line of its own.
+# concept, the time of each `refuted` event that is current or that a person
+# made, and each open question it carries. A merge counts as touching a concept it changed from every
+# parent, as `git log -- <path>` shows one, and adds no line of its own.
 history_load() {
   {
     printf '%s\n' "$all" | awk -F'\t' -v pfx="$kpfx" '
       $1 == "C" { print "W\t" pfx $2 "\t" $2 "\t" $14; if ($13 != "") print "W\t" pfx $2 "\t" $2 "\t" $13 }
       $1 == "Q" { print "W\t" pfx $2 "\t" $2 "\t- " $3 ", " $4 ": " $5 }
-      $1 == "H" { print "W\t" pfx $2 "\t" $2 "\t" $3 }'
+      $1 == "H" || $1 == "U" || $1 == "J" { print "W\t" pfx $2 "\t" $2 "\t" $3 }'
     sed 's/^/X	/' "$tmp/status"
     TZ=UTC git -C "$kdir" -c core.quotePath=false log -p -c --no-renames --unified=0 --no-color --no-ext-diff \
       --format='%x01%H %cd' --date=format-local:%Y-%m-%d -- . 2>/dev/null
@@ -1220,9 +1318,13 @@ bodies_run() {
 #       concept quotes from a source; ZG one its file no longer holds
 # Out come the M and D lines. The notes of a person that `quiet` counts go
 # to notefile: `new` for each one the librarian has not read since its
-# stamp, or a D line when a closed pull request had it before it. What it
-# cannot tell yet goes to needfile, as `A first second`, `T first second
-# resource` or `B commit path other`, and counts as no for this round.
+# stamp, or a D line when a closed pull request had it before it. A concept
+# refuted since its stamp comes out as `M r`, by the same rule. So does one
+# with a refutation by a person that an edit ended, where the edit was made
+# from a commit that did not hold the event, with `M e path words` for the
+# work list. What it cannot tell yet goes to needfile, as `A first second`,
+# `T first second resource` or `B commit path other`, and counts as no for
+# this round.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 moved_fn='
 function need(s) { if (!(s in sought)) { sought[s] = 1; print s > needfile } }
@@ -1273,7 +1375,7 @@ function own(r) { return r ~ /^(\.\/)?(\.lokf(\/(knowledge(\/.*)?|(feedback|ques
 function body(c, p, d) { if ((c, p, d) in BODY) return BODY[c, p, d]; need("B\t" c "\t" p "\t" d); return "same" }
 # One more source that moved after the confirmation of a person: the line of
 # the concept, which a reader sees, counts them and names the first.
-function took(r) { if (which == "c") { cn++; if (cfirst == "") cfirst = r } }
+function took(r) { if (which == "c") { cn++; if (cfirst == "") cfirst = r; if ((p, r) in EXCERPT) cq = cq "\t" r; else cbare++ } }
 function first(p, s) { return ((p, s) in FIRST) ? FIRST[p, s] : "" }
 function add(s, e) { return s (s == "" ? "" : ", ") e }
 function quoted(p, r) {
@@ -1336,6 +1438,9 @@ $1 == "C" { order[++nc] = $2; C[$2] = $0; next }
 $1 == "I" { MAIN[$2] = $5; next }
 $1 == "R" { if (!(($2, $3) in hasr)) { hasr[$2, $3] = 1; rs[$2, ++nr[$2]] = $3 } next }
 $1 == "Q" { k = ++nq[$2]; qd[$2, k] = $3; qa[$2, k] = $4; qt[$2, k] = $5; next }
+$1 == "E" { EXCERPT[$2, $4] = 1; next }
+$1 == "U" { k = ++nf[$2]; fa[$2, k] = $3; ft[$2, k] = $4; next }
+$1 == "J" { k = ++ne[$2]; ea[$2, k] = $3; et[$2, k] = $4; next }
 $1 == "ZW" { STATE[$2] = $3; HASH[$2] = ($4 == "-" ? "" : $4); DAY[$2] = $5; next }
 $1 == "ZH" { LAST[$2] = $3; LDAY[$2] = $4; next }
 $1 == "ZF" { FIRST[$2, $4] = $3; next }
@@ -1399,7 +1504,7 @@ END {
       # A digest that the `revision` gives, of the resource of the concept
       # only: the file moved when HEAD holds other bytes.
       dg = (rv ~ /^sha256:[0-9a-f]+$/) ? substr(rv, 8) : ""
-      out = ""; asked = ""; aside = ""; nohist = ""; never = ""; cn = 0; cfirst = ""
+      out = ""; asked = ""; aside = ""; nohist = ""; never = ""; cn = 0; cfirst = ""; cq = ""; cbare = 0
       for (i = 1; i <= m; i++) {
         r = srt[i]; if (!(r in STATE)) { if (r != "") never = add(never, r); continue }
         st = STATE[r]; h = HASH[r]; entry = ""
@@ -1450,6 +1555,7 @@ END {
       }
       if (out != "") print "M\t" which "\t" p "\t" out
       if (cn > 0) print "M\tl\t" p "\t" cn "\t" cfirst
+      if (cn > 0 && cbare == 0) print "M\tq\t" p cq
       if (asked != "") print "M\ta\t" p "\t" asked
       if (aside != "") print "D\tsource\t" p ": " aside "\t" dd[2] "\t" dd[3] "\t1"
       if (nohist != "") print "M\tu\t" p "\t" nohist
@@ -1459,22 +1565,57 @@ END {
   # The notes a person left, not answered by a later confirmation, whose
   # commit comes after the one that recorded the stamp, or, for a stamp of
   # the scheduled librarian, after the one its run read: the ones the
-  # librarian has not read since.
+  # librarian has not read since. A squash merge can put a stamp and the
+  # answer of a person to it in one commit, `both`, where the times decide.
+  # A note gives a day and no time, so there it counts from the day of the
+  # stamp on. The next stamp is in a later commit, which ends the work.
   for (ci = 1; ci <= nc; ci++) {
     p = order[ci]; $0 = C[p]
     if ($4 == "deprecated") continue
     dec = (p in DEC) ? DEC[p] : ""; split(dec, dd, " ")
-    rec = RD[p]
+    rec = RD[p]; both = (rec == first(p, $14) ? rec : "")
     for (i = 1; i <= nq[p]; i++) {
       if (!person(qa[p, i])) continue
       if ($4 != "draft" && $8 != "" && qd[p, i] <= substr($8, 1, 10)) continue
       note = first(p, "- " qd[p, i] ", " qa[p, i] ": " qt[p, i])
       if (note == "") print "new" > notefile
-      else if (rec != "" && note != rec && anc(rec, note)) {
+      else if (note == both ? qd[p, i] >= substr($19, 1, 10) : (rec != "" && note != rec && anc(rec, note))) {
         if (dec != "" && upto(note, dd[1])) print "D\tnote\t" p ": a person" SQ "s note of " qd[p, i] "\t" dd[2] "\t" dd[3] "\t1" > notefile
         else print "new" > notefile
       }
     }
+    # A refutation that stands, by the same rule: its concept counts while
+    # the commit that first held the time of the event comes after the one
+    # that recorded the stamp, or is still to come. In the commit of the
+    # stamp, it counts unless its time reads and is earlier than the stamp.
+    # An event with no `at` has no line of its own to find in history, so it
+    # does not count, and the work list still names its concept.
+    late = 0; had = 0
+    for (i = 1; i <= nf[p]; i++) {
+      c = first(p, fa[p, i])
+      if (c == "") late = 1
+      else if (c == both ? (ft[p, i] == "" || ft[p, i] >= $19) : (rec != "" && c != rec && anc(rec, c))) { if (dec != "" && upto(c, dd[1])) had = 1; else late = 1 }
+    }
+    # An edit ends a refutation by its time alone, so one that a person made
+    # can end with an edit that did not have it to read: the commit that
+    # first held its time comes after the one that the stamp saw, or is
+    # still to come. Such a concept counts too, until a stamp follows the
+    # event or a person confirms the concept, and the work list names it.
+    # With no record of the run, the recording commit decides, and in that
+    # commit the edit counts as having read the event.
+    unread = ""; hadday = ""
+    for (i = 1; i <= ne[p]; i++) {
+      if (rec == "" || ($4 != "draft" && $8 != "" && et[p, i] <= $8)) continue
+      c = first(p, ea[p, i])
+      if (c != "" && (c == rec || !anc(rec, c))) continue
+      rday = substr(et[p, i], 1, 10)
+      if (dec != "" && c != "" && upto(c, dd[1])) { if (rday > hadday) hadday = rday }
+      else if (rday > unread) unread = rday
+    }
+    if (late || unread != "") print "M\tr\t" p
+    else if (had) print "D\trefuted\t" p ": " ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " substr($21, 1, 10) : "") "\t" dd[2] "\t" dd[3] "\t1"
+    else if (hadday != "" && $20 == "") print "D\trefuted\t" p ": a person refuted this on " hadday "\t" dd[2] "\t" dd[3] "\t1"
+    if (unread != "") print "M\te\t" p "\ta person refuted this on " unread
   }
   close(notefile)
 }'
@@ -1547,6 +1688,13 @@ function movedsince(n, first,  s) {
   if (first == "" || !nameable(first)) return s
   return s " (" first (n > 1 ? " and " (n - 1) " more" : "") ")"
 }
+# The refutation that stands on a concept, in the words of its label, or
+# nothing: who refuted the text as it stands, and the day of the latest such
+# event when its time reads. It does not move the rung.
+function refuted() {
+  if ($20 == "") return ""
+  return ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " day($21) : "")
+}
 # A revision is shown only when it holds no space and no round bracket: the
 # website finds a concept by the last ` (<path>.md) - ` of its label line, so
 # a revision that held one would give its label to another concept.
@@ -1559,6 +1707,7 @@ function label(  s, r, o) {
   else if (r == "person") s = "confirmed by a person" ($8 != "" ? ", " day($8) : "") ($15 != "" && $15 !~ /[ ()]/ ? ", against " $15 : "")
   else if (r == "automation") s = "checked by automation only"
   else s = unchecked()
+  if ((o = refuted()) != "") s = s ", " o
   if ($4 == "draft") s = s ", " ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft")
   else if ((o = otherstatus()) != "") s = s ", " o
   if (due()) s = s ", past its review date (" review() ")"
@@ -1572,8 +1721,9 @@ health() {  # [<the count of concepts not tied to a signed commit>]
   r == "retired" { retired++; next }
   { if (r == "edited") was++; else if (r == "person") confirmed++; else if (r == "automation") auto++; else none++
     if ($4 == "draft") { if ($9 > 0) reop++; else drafts++ }
-    if (due()) past++ }
-  END { printf "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Edited since confirmed: %d · Retired: %d%s\n", confirmed, n, auto, none, drafts, reop, past, was, retired, (unsigned != "" ? " · Not tied to a signed commit: " unsigned : "") }'
+    if (due()) past++
+    if ($20 != "") refd++ }
+  END { printf "Confirmed by a person: %d of %d · Checked by automation only: %d · Nobody has checked: %d · Drafts: %d · Reopened: %d · Past review date: %d · Refuted: %d · Edited since confirmed: %d · Retired: %d%s\n", confirmed, n, auto, none, drafts, reop, past, refd, was, retired, (unsigned != "" ? " · Not tied to a signed commit: " unsigned : "") }'
 }
 
 # What `labels` needs of `moved`: the `M l` line of each concept that stands
@@ -1774,8 +1924,10 @@ unconfirmed_successors() {
 lists() {  # mode
   { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v git="$tracked" '
   function day(t) { return substr(t, 1, 10) }
-  $1 == "C" { order[++nc] = $2; status[$2] = $4; human[$2] = $8; if ($4 != "deprecated" && $7 == "" && $11 == "") bare_stamp[$2] = 1 }
+  $1 == "C" { order[++nc] = $2; status[$2] = $4; human[$2] = $8; if ($4 != "deprecated" && $7 == "" && $11 == "") bare_stamp[$2] = 1
+    if ($4 != "deprecated" && $20 != "") refuted[$2] = ($20 == "person" ? "a person refuted this" : "automation refuted this") ($21 != "" ? " on " day($21) : "") }
   $1 == "D" && $2 == "stamp" { k = $3; sub(/: no stamp yet$/, "", k); left_stamp[k] = 1 }
+  $1 == "D" && $2 == "refuted" { k = $3; sub(/: (a person|automation) refuted this( on [0-9-]+)?$/, "", k); left_refuted[k] = 1 }
   $1 == "M" { moved[$2, $3] = $4 }
   $1 == "E" { quoting = 1 }
   $1 == "F" { if (!($2 in bare)) barepaths[++nbare] = $2; bare[$2] = bare[$2] (bare[$2] == "" ? "" : ", ") $3; nf++ }
@@ -1828,6 +1980,16 @@ lists() {  # mode
       section("Concepts with no stamp, neither derived by the pen nor checked", ns, sbody)
       for (i = 1; i <= nbare; i++) fbody = fbody "- " barepaths[i] ": " bare[barepaths[i]] "\n"
       section("Footnoted sources that carry no excerpt", nf, fbody)
+      # Who refuted each concept and on which day, as its label says it, and
+      # never the reason, which is text that a program did not write. A
+      # refutation that a closed pull request had before it is listed with
+      # the declined items alone, as a concept with no stamp is.
+      for (i = 1; i <= nc; i++) { p = order[i]; if ((p in refuted) && !(p in left_refuted)) { nref++; refd = refd "- " p ": " refuted[p] "\n" } }
+      section("Concepts with a current refutation", nref, refd)
+      # A refutation that the time of an edit ended, where the edit was made
+      # from a commit that did not hold the event.
+      for (i = 1; i <= nc; i++) { p = order[i]; if (("e", p) in moved) { nend++; endd = endd "- " p ": " moved["e", p] "\n" } }
+      if (git == 1) section("Refutations by a person, each ended by an edit made from a commit that did not hold it", nend, endd)
       section("Notes a person left that still wait", nw, w)
       section("Your own open questions", no, o)
       section("Open questions older than a person'"'"'s later confirmation", na, a)
@@ -1839,13 +2001,42 @@ lists() {  # mode
   }'
 }
 
+# Each concept that is a part of another, as `<part>\t<whole>`: each target
+# of its `isPartOf` that is a concept of this bundle, resolved as the queue
+# resolves a relation. A retired concept is left out on either side.
+parts_of() {
+  printf '%s\n' "$all" | awk -F'\t' -v base="$(bundle_base)" "$resolve_fn"'
+  $1 == "C" { nc++; order[nc] = $2; if ($4 != "deprecated") live[$2] = 1 }
+  $1 == "I" { cid[$2] = $3 }
+  $1 == "L" && $3 == "isPartOf" { nl++; lp[nl] = $2; lt[nl] = $4 }
+  END { ids(); for (k = 1; k <= nl; k++) { t = resolve(lt[k], lp[k]); if (t != "" && t != lp[k] && (t in live) && (lp[k] in live)) print lp[k] "\t" t } }'
+}
+# Awk functions over those lines, read from the file `parts`. `reaches` says
+# whether one concept is another or a part of it, directly or through the
+# parts between them, and `mark` names a concept and each whole above it.
+# shellcheck disable=SC2016 # awk's own variables, not the shell's
+part_fn='
+function wholes(  line, e) { while ((getline line < parts) > 0) { split(line, e, "\t"); nwhole[e[1]]++; whole[e[1], nwhole[e[1]]] = e[2] } close(parts) }
+function reaches(x, y, depth,  k) {
+  if (x == y) return 1
+  if (depth < 8) for (k = 1; k <= nwhole[x]; k++) if (reaches(whole[x, k], y, depth + 1)) return 1
+  return 0
+}
+function mark(p, depth,  k) { named[p] = 1; if (depth < 8) for (k = 1; k <= nwhole[p]; k++) mark(whole[p, k], depth + 1) }'
+
+# A question about a part is a question about its whole too, so a concept
+# that was split keeps its count. One line of the ledger counts once for a
+# concept.
 repeats() {  # concepts the ledger names more than once: readers keep asking about them
   [ -f "$root/.lokf/questions.md" ] || { echo "Concepts readers asked about more than once: none"; return 0; }
-  awk '
+  parts_of > "$tmp/parts"
+  awk -v parts="$tmp/parts" "$part_fn"'
+  BEGIN { wholes() }
   /^- [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [A-Za-z]+ / {
     line = $0; i = index(line, ": `"); if (i) line = substr(line, 1, i - 1)
     n = split(line, f, " ")
-    for (k = 4; k <= n; k++) { p = f[k]; sub(/,$/, "", p); if (p ~ /\.md$/) seen[p]++ }
+    for (k = 4; k <= n; k++) { p = f[k]; sub(/,$/, "", p); if (p ~ /\.md$/) mark(p, 0) }
+    for (p in named) { seen[p]++; delete named[p] }
   }
   END { for (p in seen) if (seen[p] > 1) { n2++; out = out "- " p " (" seen[p] " times)\n" }
         print "Concepts readers asked about more than once: " (n2 ? n2 : "none"); if (n2) printf "%s", out }' "$root/.lokf/questions.md" | { IFS= read -r first; printf '%s\n' "$first"; LC_ALL=C sort; }
@@ -1857,13 +2048,15 @@ repeats() {  # concepts the ledger names more than once: readers keep asking abo
 # Each concept that names another counts once for it, never for itself, and
 # every list here leaves retired concepts out. `queue` prints Worth ten
 # minutes today, in the order that ktl-curator/references/trust-fields.md
-# gives, and `lists` prints the rest.
+# gives, and `lists` prints the rest. `queue-quotes` prints nothing: it exits
+# 0 when one of the five concepts of the queue quotes each of its moved
+# sources, which is when the toolkit can change a line, and else 1.
 #
 # The `isolated` forms ignore direction and relations to another bundle, and
 # leave out an Organization or a Person, which only `author` and `publisher`
 # reach, and the sources map. They print the whole list, ten of each for the
 # work list, moving on by ten each month, or the counts for the report.
-ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
+ranked() {  # queue | queue-quotes | lists | isolated | isolated-worklist | isolated-count
   local base
   base="$(bundle_base)"
   { printf '%s\n' "$all"; printf '%s\n' "$times"; } | awk -F'\t' -v mode="$1" -v today="$today" -v now="$now" -v base="$base" "$label_fn$resolve_fn"'
@@ -1874,15 +2067,27 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
   function relies(n) { return n == 1 ? "1 other concept relies on this" : n " other concepts rely on this" }
   function before(a, b) {  # a ranks ahead of b in the queue
     if (grp[a] != grp[b]) return grp[a] < grp[b]
+    if (kept[a] + 0 != kept[b] + 0) return kept[a] + 0 < kept[b] + 0
     if (relied[a] != relied[b]) return relied[a] > relied[b]
     if (gat[a] != gat[b]) return gat[a] > gat[b]
     return a < b
   }
   function section(title, n, body) { print title ": " (n ? n : "none"); if (n) printf "%s", body }
+  # What the toolkit found for a concept that quotes each of its moved
+  # sources: `gone` when a file does not hold its passage, `holds` when each
+  # file does, and nothing when the toolkit did not give a verdict.
+  function passages(p,  i) {
+    if (quotes != "checked" || !(p in nquoted)) return ""
+    for (i = 1; i <= nquoted[p]; i++) if ((p, quoted[p, i]) in qgone) return "gone"
+    return "holds"
+  }
   $1 == "C" { nc++; order[nc] = $2; row[$2] = $0 }
   $1 == "I" { cid[$2] = $3; ctype[$2] = $4; csrc[$2] = $5 }
   $1 == "L" { nl++; lp[nl] = $2; lf[nl] = $3; lt[nl] = $4 }
   $1 == "M" && $2 == "c" { cmoved[$3] = 1 }
+  $1 == "M" && $2 == "q" { nquoted[$3] = NF - 3; for (k = 4; k <= NF; k++) quoted[$3, k - 3] = $k }
+  $1 == "N" { quotes = $2 }
+  $1 == "G" { qgone[$2, $3] = 1 }
   $1 == "K" { held_back[$2] = 1 }
   END {
     ids()
@@ -1951,12 +2156,27 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
     m = 0
     for (i = 1; i <= nc; i++) {
       p = order[i]; if (!(p in live)) continue; $0 = row[p]
-      why = ""; g = 0
-      if (due()) why = also(why, "past its review date (" review() ")")
-      if (edited()) why = also(why, "edited since a person last confirmed it")
-      else if (p in cmoved) why = also(why, "confirmed by a person, and a source moved since")
-      if (why != "") g = 1
-      else if ($4 == "draft" && $12 > 0) { g = 2; why = ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft, with an open question") }
+      why = refuted(); g = 0
+      # A draft with an open question that a person refuted is a concept
+      # that person sent back. The next step belongs to the librarian, so the
+      # refutation alone does not put it in the first group.
+      front = (why != "" && !($20 == "person" && $4 == "draft" && $12 > 0))
+      if (due()) { why = also(why, "past its review date (" review() ")"); front = 1 }
+      if (edited()) { why = also(why, "edited since a person last confirmed it"); front = 1 }
+      else if (p in cmoved) {
+        # A concept whose only reason to be in the first group is a moved
+        # source, each of which still holds the passage quoted from it, is
+        # last in that group. A refutation that did not put the concept
+        # there is no such reason.
+        said = passages(p)
+        if (said == "holds" && !front) kept[p] = 1
+        front = 1
+        if (said == "holds") said = (nquoted[p] == 1 ? ", the quoted passage holds" : ", each quoted passage holds")
+        else if (said == "gone") said = (nquoted[p] == 1 ? ", the quoted passage is gone" : ", a quoted passage is gone")
+        why = also(why, "confirmed by a person, and a source moved since" said)
+      }
+      if (front) g = 1
+      else if ($4 == "draft" && $12 > 0) { g = 2; why = also(why, ($9 > 0 ? reopened($2, $12, day($8)) : "still a draft, with an open question")) }
       else if ($10 == 0) { g = 3; why = unchecked() ($4 == "draft" ? ", still a draft" : "") }
       else if ($4 == "draft") { g = 4; why = ($9 > 0 ? "reopened" : "still a draft") }
       else if ($9 == 0) { g = 4; why = "checked by automation only" }
@@ -1965,12 +2185,63 @@ ranked() {  # queue | lists | isolated | isolated-worklist | isolated-count
       m++; lst[m] = p; grp[p] = g; qwhy[p] = why; ttl[p] = $3
     }
     for (i = 2; i <= m; i++) { p = lst[i]; j = i - 1; while (j > 0 && before(p, lst[j])) { lst[j + 1] = lst[j]; j-- } lst[j + 1] = p }
+    if (mode == "queue-quotes") { for (i = 1; i <= m && i <= 5; i++) if (lst[i] in nquoted) exit 0; exit 1 }
     print "Worth ten minutes today: " (m ? (m < 5 ? m : 5) " of " m " waiting" : "none")
     for (i = 1; i <= m && i <= 5; i++) {
       p = lst[i]
       printf "%d. %s (%s) - %s - %s\n", i, ttl[p], (ctype[p] != "" ? ctype[p] : "no type"), qwhy[p], (csrc[p] != "" ? csrc[p] : "no source recorded")
     }
   }'
+}
+
+# ---- the size of a body ---------------------------------------------------------
+# The limit in bytes: 32768, or the whole number above 0 that
+# KNOWLEDGE_CONCEPT_BYTES holds. Any other value leaves the limit at 32768,
+# and a line on standard error says so.
+size_limit() {
+  local n="${KNOWLEDGE_CONCEPT_BYTES:-}"
+  case "$n" in
+    "") n=32768 ;;
+    *[!0-9]*) n=0 ;;
+    *) n="$(as_number "$n")" ;;
+  esac
+  if [ "$n" = 0 ]; then
+    echo "${0##*/}: KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit is 32768 bytes" >&2
+    n=32768
+  fi
+  printf '%s\n' "$n"
+}
+
+# The section of concepts whose body is over the limit, the largest first.
+# One awk reads every concept that is not retired and that no closed pull
+# request holds back (a K line of `declined_held`), and counts the bytes
+# after the line that closes the frontmatter, as `extract` finds that line.
+# LC_ALL=C makes the length of a line its bytes, so a character of UTF-8
+# counts as the bytes that encode it, and a CRLF line ending as two. Awk
+# counts a line break after the last line, which a file may lack, so the
+# shell takes that byte off again.
+oversized() {
+  local limit bytes path last
+  limit="$(size_limit)"
+  { printf '%s\n' "$times"; printf '%s\n' "$all"; } \
+    | awk -F'\t' '$1 == "K" { held[$2] = 1 } $1 == "C" && $4 != "deprecated" && !($2 in held) { print $2 }' > "$tmp/sized"
+  KR_LIST="$tmp/sized" KR_BUNDLE="$bundle" awk -v limit="$limit" '
+    function out() { if (n > limit + 0) print n "\t" substr(file, length(dir) + 1) }
+    BEGIN { dir = ENVIRON["KR_BUNDLE"] "/"; BOM = sprintf("%c%c%c", 239, 187, 191)
+      while ((getline p < ENVIRON["KR_LIST"]) > 0) { f = dir p; if ((getline x < f) >= 0) ARGV[ARGC++] = f; close(f) }
+      close(ENVIRON["KR_LIST"]) }
+    FNR == 1 { if (NR > 1) out(); file = FILENAME; n = 0; body = 0; l = $0; sub(/\r$/, "", l); if (substr(l, 1, 3) == BOM) l = substr(l, 4); fm = (l == "---"); next }
+    body { n += length($0) + 1; next }
+    fm { l = $0; sub(/\r$/, "", l); if (l == "---") { fm = 0; body = 1 } }
+    END { if (NR > 0) out() }' < /dev/null \
+    | while IFS=$'\t' read -r bytes path; do
+        last="$(tail -c 1 "$bundle/$path" 2>/dev/null | wc -l)"
+        [ "$((last))" -eq 1 ] || bytes=$((bytes - 1))
+        printf '%s\t%s\n' "$bytes" "$path"
+      done | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -k2,2 \
+    | awk -F'\t' -v limit="$limit" '
+        $1 + 0 > limit + 0 { n++; body = body "- " $2 ": " $1 " bytes\n" }
+        END { print "Concepts with a body over " limit " bytes" (n ? "; split each by its own headings into concepts that each answer one question: " n : ": none"); if (n) printf "%s", body }'
 }
 
 # ---- quiet -------------------------------------------------------------------
@@ -2021,7 +2292,7 @@ quiet() {
     echo "Work may wait: git holds no full history of this bundle (no git, a shallow clone, or a gitignored .lokf/), so nothing says what moved"
     return 1
   fi
-  local unstamped moved_n notes feedback scan asked_n left_n with="" norec=""
+  local unstamped moved_n notes refuted_n feedback scan asked_n left_n with="" norec=""
   scan="$(note_scan; declined_rest)"
   # A clone whose settings do not fetch the run records can miss a source
   # that changed while the pull request of a run waited; the work list says how.
@@ -2030,21 +2301,22 @@ quiet() {
   unstamped=$((unstamped - $(printf '%s\n' "$scan" | awk -F'\t' '$1 == "D" && $2 == "stamp" { n++ } END { print n + 0 }')))
   moved_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "w" { n++ } END { print n + 0 }')"
   notes="$(printf '%s\n' "$scan" | grep -c '^new$' || true)"
+  refuted_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "r" { n++ } END { print n + 0 }')"
   feedback=$(($(waiting_feedback) - $(printf '%s\n' "$scan" | awk -F'\t' '$1 == "D" && $2 == "feedback" { n += $6 } END { print n + 0 }')))
   # What is set aside, and why, so that a quiet week says what it left.
   asked_n="$(printf '%s\n' "$times" | awk -F'\t' '$1 == "M" && $2 == "a" { n++ } END { print n + 0 }')"
   left_n="$({ printf '%s\n' "$times"; printf '%s\n' "$scan"; } | awk -F'\t' '$1 == "D" && $2 != "added" { n += $6 } END { print n + 0 }')"
   [ "$asked_n" -eq 0 ] || with="concepts whose moved source the librarian's own question covers: $asked_n"
   [ "$left_n" -eq 0 ] || with="${with}${with:+ · }left from a pull request a person closed without merging: $left_n"
-  if [ "$unstamped" -eq 0 ] && [ "$moved_n" -eq 0 ] && [ "$notes" -eq 0 ] && [ "$feedback" -eq 0 ]; then
+  if [ "$unstamped" -eq 0 ] && [ "$moved_n" -eq 0 ] && [ "$notes" -eq 0 ] && [ "$refuted_n" -eq 0 ] && [ "$feedback" -eq 0 ]; then
     if [ -z "$with" ]; then
-      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, every concept carries a stamp, and no reader feedback waits${norec}"
+      echo "Quiet: no source moved since its concept's stamp, no person left a note since the librarian last looked, no concept was refuted since, every concept carries a stamp, and no reader feedback waits${norec}"
     else
       echo "Quiet: nothing new waits for the librarian. Already with a person: $with${norec}"
     fi
     return 0
   fi
-  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback${with:+ · already with a person: $with}${norec}"
+  echo "Work waits: concepts whose source moved: $moved_n · notes a person left since the librarian last looked: $notes · concepts with no stamp: $unstamped · reader feedback: $feedback · concepts refuted since the librarian last looked: $refuted_n${with:+ · already with a person: $with}${norec}"
   return 1
 }
 
@@ -2054,15 +2326,25 @@ quiet() {
 # request with this, from a clean checkout, never from what the agent
 # reported. A path is printed only when it is made of the characters a
 # concept path may hold. Each confirmed concept that the change touches is
-# named with what the change does to its label.
+# named with what the change does to its label. So is each concept whose
+# refutation the change ends. Any edit ends a refutation, and an edit made
+# for another reason leaves the refuted claim as it was.
 # shellcheck disable=SC2016 # awk's own fields, not the shell's
 standing_fn='$1 == "C" { if ($9 == 0) print "none"; else if (edited()) print "edited"; else print "confirmed" }'
+# The concept as HEAD holds it is on the first line, and as the change leaves
+# it on the second, which is empty when the change removes it. A refutation
+# that a person made has ended when no person refutes the concept any more.
+# A retired concept is left out, as in every other list.
+# shellcheck disable=SC2016
+ended_fn='NR == 1 && $4 != "deprecated" { was = $20; words = refuted() }
+NR == 2 { is = $20 }
+END { if (was != "" && (is == "" || (was == "person" && is != was))) print words }'
 changes() {
   if [ "$have_git" != 1 ] || ! git -C "$root" rev-parse -q --verify HEAD >/dev/null 2>&1; then
     echo "Changes: not compared here, since this folder has no git history"
     return 0
   fi
-  local line st path rel top pfx added=0 changed=0 removed=0 demoted="" ndemoted=0 hidden=0 was is wasrow nowrow does fb_was led_now led_was
+  local line st path rel top pfx added=0 changed=0 removed=0 demoted="" ndemoted=0 hidden=0 was is wasrow nowrow does fb_was led_now led_was ended="" nended=0 unnamed=0
   # Git names each changed path from the top of the work tree, which is above
   # $root when the sidecar sits in a subfolder of a larger repository.
   top="$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" || top="$root"
@@ -2084,6 +2366,12 @@ changes() {
     case "$st" in A*) ;; *) wasrow="$(git -C "$root" show "HEAD:$path" 2>/dev/null | awk -v path="$rel" -v SQ="'" "$extract" | awk -F'\t' '$1 == "C"')" ;; esac
     case "$st" in D*) ;; *) nowrow="$(awk -v path="$rel" -v SQ="'" "$extract" "$top/$path" 2>/dev/null | awk -F'\t' '$1 == "C"')" ;; esac
     case "${wasrow:+w}${nowrow:+n}" in "") continue ;; n) added=$((added + 1)); continue ;; w) removed=$((removed + 1)) ;; *) changed=$((changed + 1)) ;; esac
+    does="$(printf '%s\n' "$wasrow" "$nowrow" | awk -F'\t' "$label_fn$ended_fn")"
+    if [ -n "$does" ]; then
+      nended=$((nended + 1))
+      [ -n "$nowrow" ] || does="$does, and the concept is removed"
+      case "$rel" in *[!a-z0-9._/-]*) unnamed=$((unnamed + 1)) ;; *) ended="${ended}- ${rel}: ${does}"$'\n' ;; esac
+    fi
     was="$(printf '%s\n' "$wasrow" | awk -F'\t' "$label_fn$standing_fn")"
     case "$was" in ""|none) continue ;; esac
     ndemoted=$((ndemoted + 1))
@@ -2110,6 +2398,11 @@ changes() {
   echo "Confirmed by a person, and changed or removed here: $ndemoted"
   printf '%s' "$demoted"
   [ "$hidden" -eq 0 ] || echo "- and $hidden more, whose paths hold characters this report does not print"
+  if [ "$nended" -gt 0 ]; then
+    echo "Refutations that this change ends: $nended"
+    printf '%s' "$ended"
+    [ "$unnamed" -eq 0 ] || echo "- and $unnamed more, whose paths hold characters this report does not print"
+  fi
   fb_was="$(git -C "$root" show "HEAD:${pfx}.lokf/feedback.md" 2>/dev/null | grep -c '^- \*\*' || true)"
   led_now="$(grep -c '^- ' "$root/.lokf/questions.md" 2>/dev/null || true)"
   led_was="$(git -C "$root" show "HEAD:${pfx}.lokf/questions.md" 2>/dev/null | grep -c '^- ' || true)"
@@ -2182,8 +2475,11 @@ EOF
       # What is expected comes from a file of its own and the reply from
       # standard input, so no line of a reply can pass for an expected one.
       printf '%s\n' "$questions" > "$tmp/expected"
-      awk -v gone="$gone" -v expected="$tmp/expected" '
-      BEGIN { while ((getline line < expected) > 0) { split(line, e, "\t"); want[++m] = " " e[1] " " } }
+      # A bundle that cannot be read to its end is scored with no parts.
+      all="$(facts 2>/dev/null)" || all=""
+      parts_of > "$tmp/parts"
+      awk -v gone="$gone" -v expected="$tmp/expected" -v parts="$tmp/parts" "$part_fn"'
+      BEGIN { wholes(); while ((getline line < expected) > 0) { split(line, e, "\t"); want[++m] = " " e[1] " " } }
       {
         line = $0; sub(/\r$/, "", line)
         if (line !~ /^[ \t>*-]*Q[0-9]+[:.)]/) next
@@ -2194,8 +2490,8 @@ EOF
       }
       END {
         for (i = 1; i <= m; i++) {
-          hit = 0; n = split(substr(want[i], 2), e, " ")
-          for (j = 1; j <= n; j++) if (i in picks && index(picks[i], " " e[j] " ")) hit = 1
+          hit = 0; n = split(substr(want[i], 2), e, " "); g = (i in picks) ? split(picks[i], got, " ") : 0
+          for (j = 1; j <= n; j++) for (k = 1; k <= g; k++) if (reaches(got[k], e[j], 0)) hit = 1
           if (hit) hits++; else missed = missed "- question " i " did not reach " substr(want[i], 2, length(want[i]) - 2) ((i in picks) ? "" : " (no answer read)") "\n"
         }
         printf "Retrieval from the index: %d of %d reader questions reach their concept\n%s", hits, m, missed
@@ -2578,8 +2874,8 @@ vocabulary_fit() {
 # labels it, so a concept that lost its `type` shows here and nowhere else.
 not_concepts() {
   [ -s "$tmp/notype" ] || return 0
-  awk -v dir="$bundle/" '{ p = $0; if (substr(p, 1, length(dir)) == dir) p = substr(p, length(dir) + 1); sub(/^\//, "", p); n++; body = body "- " p "\n" }
-    END { print "Markdown files with no type, which are not concepts: " n; printf "%s", body }' "$tmp/notype"
+  LC_ALL=C sort "$tmp/notype" | awk '{ n++; body = body "- " $0 "\n" }
+    END { print "Markdown files with no type, which are not concepts: " n; printf "%s", body }'
 }
 
 # ---- the commands ------------------------------------------------------------
@@ -2614,13 +2910,14 @@ case "$cmd" in
     if [ -s "$tmp/touched" ] || [ -s "$tmp/added" ] || [ -s "$tmp/handled" ]; then
       times="$times"$'\n'"$(note_scan | grep -v '^new$' || true; declined_rest)"
     fi
-    echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths and dates only)"
+    echo "Work list for ktl-librarian - $today (computed by knowledge-report.sh from frontmatter and git; paths, dates and sizes only)"
     lists worklist
     [ ! -s "$tmp/norecords" ] || echo "Run records of the scheduled librarian: this clone does not fetch the branch that holds them, so this list can miss a source that changed while a run's pull request waited. If that librarian runs in this repository, run this once, then ask for the list again: git remote set-branches --add origin 'knowledge-run-records*' && git fetch origin"
     echo "Reader feedback waiting: $(waiting_feedback)"
     repeats
     times="$times"$'\n'"$(declined_held)"
     ranked isolated-worklist
+    oversized
     ;;
   quiet)
     [ $# -eq 0 ] || usage
@@ -2631,6 +2928,14 @@ case "$cmd" in
   report)
     [ $# -eq 0 ] || usage
     times="$(moved)"
+    # The toolkit runs only when what it says can change a line of the queue:
+    # one of the five is a concept that quotes each of its moved sources.
+    case "$times" in *$'M\tq\t'*)
+      if ranked queue-quotes; then
+        quotes_load
+        [ -z "$quote_state" ] || times="$times"$'\n'"$(printf 'N\t%s\n' "$quote_state"; awk -F'\t' '{ print "G\t" $1 "\t" $2 }' "$tmp/quote_gone")"
+      fi ;;
+    esac
     unsigned=""; unsigned_ok=0; unsigned_load || unsigned_ok=1
     [ "$unsigned_ok" != 0 ] || unsigned="$(awk 'END { print NR }' "$tmp/unsigned")"
     echo "Knowledge bundle report - $today (computed by knowledge-report.sh; nothing here is stored)"

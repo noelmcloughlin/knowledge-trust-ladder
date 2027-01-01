@@ -52,7 +52,7 @@ Apply the first row that fits. Naming a concept unlocks only the eighth row.
 | A concept with a `human:` event under `revised` | Never reword it. List it as edited by a person. |
 | A concept with a `human:` event under `verified` | Never reword it. List it as confirmed by a person, with what the check found, for the curator. |
 | A concept with `status: deprecated` | Never reword it. |
-| A concept with a `refuted` event | Never reword it. List it as refuted. |
+| A concept with a current `refuted` event | Never reword it. List it as refuted. An event that a later edit ended does not count. |
 | A concept whose frontmatter the script cannot read | Skip it and say so. |
 | A concept with no `generated.by` | Skip it and list it, because nobody recorded who wrote it. Reword it only when the person names it. |
 | Any other concept | Reword the body. |

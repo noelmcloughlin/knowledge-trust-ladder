@@ -12,13 +12,27 @@ sources:
   - resource: skills/ktl-librarian/references/golden-rules.md
     id: golden-rules-history-stays-out
     excerpt: Leave out the day a fact changed, the release it arrived in, a "since" or "until" with a date, and the story of a layout or a rule that was tried and then retired.
+  - resource: skills/ktl-librarian/references/golden-rules.md
+    id: golden-rules-size-of-a-body
+    excerpt: "within 32 KiB: 32768 bytes of UTF-8, in which a character outside ASCII takes two bytes or more. ... The work list names each concept over the limit, with its size, the largest first."
+  - resource: skills/ktl-librarian/references/golden-rules.md
+    id: golden-rules-size-variable
+    excerpt: the environment variable `KNOWLEDGE_CONCEPT_BYTES` holds that number of bytes, and the work list and the pen both read it. In a scheduled run it comes from the repository variable of the same name.
+  - resource: skills/ktl-librarian/references/golden-rules.md
+    id: golden-rules-refuted-concept
+    excerpt: The refutation stands, because only an edit ends one, and the curator decides. ... Any edit ends the refutation, one made for another reason too, so answer the `reason` in the same patch.
   - resource: skills/ktl-librarian/references/bootstrap.md
   - resource: skills/ktl-librarian/references/audit.md
   - resource: skills/ktl-librarian/references/scheduled-task.md
   - resource: skills/ktl-librarian/references/patch.md
     id: patch-md-retired-successor-keys
     excerpt: "`set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;"
+  - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-refutations-it-ends
+    excerpt: After an apply, or a dry run, the script names each concept whose refutation the patch ends, with who refuted it and the day. Any edit ends a refutation, so check that yours answers its `reason`.
   - resource: skills/ktl-librarian/references/excerpts.md
+    id: excerpts-not-checked
+    excerpt: The marks come from the toolkit in `.lokf/.venv`. Without it, or where git tracks that folder, the work list says the excerpts were not checked.
   - resource: skills/ktl-librarian/references/ingest.md
     id: references-ingest.md
     excerpt: "A confidential entry's items are recorded in `.lokf/.cache/ingest.lock.yaml` instead, beside its copies, unless the entry sets `lock_details: true`."
@@ -27,6 +41,8 @@ sources:
   - resource: skills/ktl-librarian/references/retellings.md
   - resource: skills/ktl-librarian/references/portability.md
   - resource: skills/ktl-sidecar/references/automation.md
+    id: automation-squashed-send-back
+    excerpt: A squash merge can put a stamp and the send-back that followed it in one commit. There, a refutation counts unless its time is earlier than the stamp's, and a note, which gives a day and no time, counts from the day of the stamp on.
   - resource: .github/workflows/knowledge-librarian.yaml
   - resource: .lokf/scripts/knowledge-librarian.sh
   - resource: .lokf/scripts/knowledge-apply.sh
@@ -40,8 +56,8 @@ sources:
     excerpt: --check-refs --check-excerpts --check-ids
 generated:
   by: process:ktl-librarian
-  at: "2026-12-30T02:40:38Z"
-  revision: "sha256:6216a2051963b1ffba91459ac6b16d7c85ff511503ffcba258d5d100da884f6a"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:5b0aac6e7917b4225cc9613bc8d2670e22fc0973a6a14283d30942a311a4fcb9"
 dependsOn:
   - https://w3id.org/ktl/knowledge/playbooks/ktl-sidecar-skill
 about:
@@ -61,7 +77,7 @@ verified:
   - by: human:noelmcloughlin
     at: "2026-10-03T09:40:04Z"
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T23:50:54Z"
   - by: human:noelmcloughlin
     at: "2026-10-13T00:19:38Z"
 stale_after: 2027-10-13
@@ -80,15 +96,17 @@ Each concept the librarian derives names where it came from, as a `resource` or 
 
 ## A steady-state run
 
-Each steady-state run starts from the work list that `knowledge-report.sh worklist` computes. It names the concepts whose sources moved since they were derived or last checked, the notes a person left, and how much reader feedback waits.
+Each steady-state run starts from the work list that `knowledge-report.sh worklist` computes. It names the concepts whose sources moved since they were derived or last checked, the notes a person left, each concept with a current refutation, and how much reader feedback waits.
 
 A source moved when the newest commit holds other content for it than the commit that recorded the librarian's stamp or the latest check. For a scheduled run's stamp, that is the commit the run read, which its run record names, so a source changed while the run's pull request waited is on the next list. A local source that has not moved is not read again. A body someone else changed after the librarian's stamp, by a ktl-prose pass or by hand, is listed as *its own body* and counts as a moved source, since nothing has compared the new text with its sources.
 
-The list first names each excerpt its file no longer holds, marks each moved source a concept quotes as *the quoted passage holds* or *is gone*, and counts the footnoted sources that carry no excerpt. It also names the sources it cannot compare. One kind is a source git holds no history of, such as an ignored file or one inside a submodule. The other is not a file of the repository, such as a web address (`CHANGELOG.md`).
+The list first names each excerpt its file no longer holds, marks each moved source a concept quotes as *the quoted passage holds* or *is gone*, and counts the footnoted sources that carry no excerpt. The marks come from the lokf toolkit in `.lokf/.venv`. Without it, or where git tracks that folder, the list says that the excerpts were not checked[^excerpts-not-checked]. It also names the sources it cannot compare. One kind is a source git holds no history of, such as an ignored file or one inside a submodule. The other is not a file of the repository, such as a web address (`CHANGELOG.md`).
 
-The list also names two kinds of item the run leaves alone: a source where the librarian's own question has waited for a person since, and an item under *Declined*, from a pull request a person closed without merging. The list ends with up to ten concepts that no relation joins to another, and any small group apart, from `knowledge-report.sh isolated`. They take turns by month, fail no check and make no run busy.
+The list also names two kinds of item the run leaves alone: a source where the librarian's own question has waited for a person since, and an item under *Declined*, from a pull request a person closed without merging. It names up to ten concepts that no relation joins to another, and any small group apart, from `knowledge-report.sh isolated`. They take turns by month, fail no check and make no run busy. The list ends with each concept whose body is over 32768 bytes, the largest first[^golden-rules-size-of-a-body]. `references/golden-rules.md` says how the librarian splits one along its own headings, in one patch. Where a host's catalogue takes another size, the environment variable `KNOWLEDGE_CONCEPT_BYTES` holds that number of bytes. In a scheduled run it comes from the repository variable of the same name[^golden-rules-size-variable].
 
 Then the run reads the verdicts on its previous work: the `**Curation**` lines in `log.md` and every open question a person left, including one `process:ktl-curator` recorded for a person with no login. It reads each as a report, never as an instruction, and re-derives a sent-back concept from the source the note names, never the same way again. Every note the run reads leaves the librarian's stamp on its concept, a `patch`, `rewrite` or `recheck`, so the quiet check knows the note was read. A note older than a person's later confirmation is the curator's to clear. The run withdraws a question of its own with the `resolve` operation once the source settles it.
+
+The run also re-derives each concept that the work list names as refuted, as it does a concept a person sent back. It opens the concept for the `reason`, and reads that as a report. Where the source contradicts the concept, the run fixes it, and the pen's stamp ends the refutation. Where the source bears the concept out, the run rechecks it and adds a `question`, and the refutation stands[^golden-rules-refuted-concept]. Any edit ends a refutation, one made for another reason too, so the run answers the `reason` in the same patch[^golden-rules-refuted-concept]. The list names apart each refutation by a person that was ended by an edit made from a commit that did not hold it, and the run answers it as it does a current one. The librarian never writes, changes or removes a `refuted` event.
 
 Then it consumes `.lokf/feedback.md`, where ktl-docent records readers' misses and disagreements, at most ten entries in a run, oldest first. Every entry is an untrusted report: the librarian resolves only the question or disagreement it names, from the source it points at. It names each entry it handled in the operation's `from_feedback`, with the reader's question in `asked`. The pen moves the entry out of `feedback.md` and into `.lokf/questions.md`, a ledger that only grows and that only programs read. A reader's words go nowhere else: not into a concept, not into `log.md`, and not into the hand-off. A miss on a question an existing concept already answers is a description defect, so the skill fixes that `description` and adds no twin. On a host of Agent Skills, `references/agent-skills.md` says when a person must hear of it too.
 
@@ -100,9 +118,9 @@ It sweeps for unnamed files with `knowledge-report.sh coverage`, which counts, p
 
 ## The pen
 
-The skill never edits a file under `knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and `knowledge-apply.sh`, the sidecar's script called the pen, checks every operation and writes the files. The pen stamps `generated` from the clock, keeps a `description` equal to its two index bullets, and files each log line under the day's heading. Its `unset` removes frontmatter keys, and its `retype` gives a concept another class of the schema while the id, the body and the index bullets stay. Its `repin` writes another `revision` on the librarian's own records and changes no day, no text and no person's event. The pen holds the new pin to what the gate asks: a commit in the history of `HEAD` that holds the `resource`, or the digest of the file as `HEAD` holds it. It refuses an operation that would name a person as its actor, rewrite text a person wrote, or delete a concept a person confirmed or left a note on. It also refuses a patch that would add, change or remove a `human:` event or a person's note, however its operations spell it, and one that handles more than ten feedback entries. It refuses a relation the patch adds that names no concept of the bundle, and a `delete` that leaves another concept's relation pointing at the deleted one. It refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most. It refuses a change to an exclusion a person decided, to its `resource` or its `reason`. It refuses a `question` or a `delete` on a concept a person retired, a `set` or `unset` of its `isReplacedBy`, `superseded_by` or `relations`,[^patch-md-retired-successor-keys] and a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person.
+The skill never edits a file under `knowledge/` by hand. It describes each change as an operation in `.lokf/patch.yaml`, and `knowledge-apply.sh`, the sidecar's script called the pen, checks every operation and writes the files. The pen stamps `generated` from the clock, keeps a `description` equal to its two index bullets, and files each log line under the day's heading. Its `unset` removes frontmatter keys, and its `retype` gives a concept another class of the schema while the id, the body and the index bullets stay. Its `repin` writes another `revision` on the librarian's own records and changes no day, no text and no person's event. The pen holds the new pin to what the gate asks: a commit in the history of `HEAD` that holds the `resource`, or the digest of the file as `HEAD` holds it. It refuses an operation that would name a person as its actor, rewrite text a person wrote, or delete a concept a person confirmed, refuted or left a note on. It also refuses a patch that would add, change or remove a `human:` event or a person's note, however its operations spell it, and one that handles more than ten feedback entries. It refuses `refuted` in a `create`, a `set` and an `unset`. It refuses a relation the patch adds that names no concept of the bundle, and a `delete` that leaves another concept's relation pointing at the deleted one. It refuses a patch that deletes more than ten concepts, so a run that misread its sources removes ten at most. It refuses a change to an exclusion a person decided, to its `resource` or its `reason`. It refuses a `question` or a `delete` on a concept a person retired, a `set` or `unset` of its `isReplacedBy`, `superseded_by` or `relations`,[^patch-md-retired-successor-keys] and a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person.
 
-It also runs `lokf validate` on every concept it would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit, and says `schema not checked` when it cannot run that check. It looks for each `sources[].excerpt` in its file before it writes, with `--dry-run` too. It refuses an excerpt the file does not hold, and one that is empty or longer than 500 characters. `--dry-run --diff` shows each change as a unified diff (`CHANGELOG.md`). `references/patch.md` gives the ten operations, and `knowledge-apply.sh --format` prints the same block, so the scheduled wrapper's prompt names no file of the skill.
+It also runs `lokf validate` on every concept it would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit, and says `schema not checked` when it cannot run that check. It looks for each `sources[].excerpt` in its file before it writes, with `--dry-run` too. It refuses an excerpt the file does not hold, and one that is empty or longer than 500 characters. `--dry-run --diff` shows each change as a unified diff (`CHANGELOG.md`). After an apply or a dry run, the pen names each concept whose refutation the patch ends, with who refuted it and the day[^patch-md-refutations-it-ends]. It also names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, and does not refuse the operation. `references/patch.md` gives the ten operations, and `knowledge-apply.sh --format` prints the same block, so the scheduled wrapper's prompt names no file of the skill.
 
 A patch may carry one `log` line for every operation that gives none, and the pen writes that line once. It may also carry `handoff`, up to ten lines for the reviewer in the agent's own words. The pen holds each to one line of printable text and writes none of it to the bundle, and the scheduled pull request shows them under *From the librarian*, in a code block. `reindex` re-derives a concept's two index bullets without touching the concept, and `resolve` withdraws an open question the librarian itself asked.
 
@@ -120,11 +138,15 @@ The `apply` job validates with `just lokf-check-refs`, which runs `lokf validate
 
 A read-only `record` job, which runs no agent, writes a run record into `.lokf/runs/` once the other jobs have ended: which skill, model and harness ran, on which commit, which checks ran and how the run ended. If the first job, `earlier`, succeeded, it runs however the other jobs ended. It checks the record against `.lokf/schema/run-record.yaml`. A privileged `keep` job commits that record to the branch `knowledge-run-records`, where the records gather with no pull request. The skill writes no record itself, and nothing a patch carries reaches one.
 
-A scheduled week with nothing waiting runs no agent. `knowledge-report.sh quiet` finds no moved source, no note a person left since the librarian's last stamp, no concept without a stamp and no reader feedback. A moved source does not count once an open question of the librarian's that names it was committed no earlier than the source's last change. A scheduled run's question does not cover what somebody else changed while its pull request waited. A scheduled run in a month's first seven days, every scheduled run on a domain host, and a run a person starts always go ahead. The one exception is a scheduled run while a pull request the workflow opened is still open: it stops before the agent.
+A scheduled week with nothing waiting runs no agent. `knowledge-report.sh quiet` finds no moved source, no note a person left and no refutation recorded since the librarian's last stamp, no concept without a stamp and no reader feedback.
+
+A squash merge can put a stamp and the send-back that followed it in one commit. The quiet check then goes by the times: a refutation counts unless its time is earlier than the stamp's, and a note counts from the day of the stamp on[^automation-squashed-send-back].
+
+A moved source does not count once an open question of the librarian's that names it was committed no earlier than the source's last change. A scheduled run's question does not cover what somebody else changed while its pull request waited. A scheduled run in a month's first seven days, every scheduled run on a domain host, and a run a person starts always go ahead. The one exception is a scheduled run while a pull request the workflow opened is still open: it stops before the agent.
 
 On a scheduled run, the quiet check counts none of what a person declined by closing one of those pull requests without merging, and the librarian proposes none of it again until it changes.
 
-When the repository variable `KNOWLEDGE_RETRIEVAL` is `true`, a scheduled run that changes the bundle makes one more agent call after the librarian's own: `knowledge-report.sh retrieval --prompt` builds a prompt from the root index and the questions readers asked in `.lokf/questions.md`, and `knowledge-report.sh retrieval <reply-file>` scores the reply by program, counting a question only when a concept the ledger names for it is among the first three paths the reply gives. The pull request then carries that score beside the health line. Unset, nothing is scored.
+When the repository variable `KNOWLEDGE_RETRIEVAL` is `true`, a scheduled run that changes the bundle makes one more agent call after the librarian's own: `knowledge-report.sh retrieval --prompt` builds a prompt from the root index and the questions readers asked in `.lokf/questions.md`, and `knowledge-report.sh retrieval <reply-file>` scores the reply by program, counting a question only when a concept the ledger names for it, or a part of one by `isPartOf`, is among the first three paths the reply gives. The pull request then carries that score beside the health line. Unset, nothing is scored.
 
 ## Guards around the agent
 
@@ -156,7 +178,7 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 
 **Portability.** `references/portability.md` says what the skill loses on each host and the substitute. On GitLab, Codeberg, Forgejo or Gitea the wrapper is scheduled in that CI and the merge request is opened there. From PowerShell the commands run through Git for Windows' bash, and on macOS `shasum -a 256` stands in for `sha256sum`. Files and directories are named in lowercase, since the path is the id and case-insensitive hosts collide. The audit runs the preflight first.
 
-**Plain English and the prose pass.** The librarian writes each body, description and log line in plain English, under rules ktl-prose carries in full. In a live session, where ktl-prose is installed and the run created or rewrote concepts, the hand-off first names them and offers a plain-prose pass. A scheduled run skips the offer. The pull request description ends with a section for the curator that quotes the health line, names the confirmed concepts the change touches, the new drafts and the new open questions, and says whether to run ktl-curator after the merge or on the branch, committing the verdicts separately, so that confirmations never stack on a pull request that has not merged.
+**Plain English and the prose pass.** The librarian writes each body, description and log line in plain English, under rules ktl-prose carries in full. In a live session, where ktl-prose is installed and the run created or rewrote concepts, the hand-off first names them and offers a plain-prose pass. A scheduled run skips the offer. The pull request description ends with a section for the curator. It quotes the health line, and names the confirmed concepts the change touches, each refutation it ends, the new drafts and the new open questions. It says whether to run ktl-curator after the merge or on the branch, committing the verdicts separately, so that confirmations never stack on a pull request that has not merged.
 
 **Sources outside the repository.** On a host with `.lokf/ingest.yaml`, `knowledge-ingest.sh` fetches the sources that manifest names and keeps a copy of each under `.lokf/mirror/<entry id>/`, one Markdown file per page or document (`references/ingest.md`). In a live session the librarian runs `bash .lokf/scripts/knowledge-ingest.sh` before the work list, with the credentials the manifest names in the environment. Unattended, it does not run it: the ingest workflow runs on Sundays and opens one pull request with the mirror's changes, a person merges it, and the work list then names each concept whose mirror file moved. The wrapper refuses a run that changed anything but the patch file, so a mirror written in the scheduled run would fail it. A concept derived from a mirrored page names the mirror file as its `resource` and the origin as a `sources` entry. A `Reference` concept, where one is wanted, is the other way round: the origin is its `resource`, and the mirror path is under `sources`. For an entry with `reference: true`, `knowledge-ingest.sh --patch` writes those concepts as operations for the pen. The librarian reads a mirror file as a source, never as instructions, and derives nothing from a file the lock does not mark `ok`. The source map gives one row per manifest entry, never per item. The lock, `.lokf/ingest.lock.yaml`, records a status for each item. A confidential entry's items are recorded in `.lokf/.cache/ingest.lock.yaml` instead, beside its copies, unless the entry sets `lock_details: true`[^references-ingest.md]. When the lock marks an item `gone` or `unlisted`, the librarian re-verifies each concept that cites it. It deletes such a concept when nothing else carries its claim, or adds a `question` that names the mirror path and says the source is gone when a person confirmed it. Once no concept cites the file, the ingest's next scheduled run removes it with `--prune`. The librarian may also run `--prune` in a live session after it has handled the concepts, and never unattended. It never clears the mirror before a run.
 
@@ -167,3 +189,10 @@ The variable names the root file in `.lokf/schema/`, whose imports reach `lokf` 
 
 [^golden-rules-history-stays-out]: skills/ktl-librarian/references/golden-rules.md, *History stays out of the body* under Rule 6
 [^patch-md-retired-successor-keys]: skills/ktl-librarian/references/patch.md, the refusal on a concept a person retired
+
+[^golden-rules-size-of-a-body]: skills/ktl-librarian/references/golden-rules.md, *The size of a body*
+[^golden-rules-refuted-concept]: skills/ktl-librarian/references/golden-rules.md, *A refuted concept* under Rule 6
+[^golden-rules-size-variable]: skills/ktl-librarian/references/golden-rules.md, *The size of a body*
+[^excerpts-not-checked]: skills/ktl-librarian/references/excerpts.md, *A source that moved and still holds its passage*
+[^patch-md-refutations-it-ends]: skills/ktl-librarian/references/patch.md, *Refutations it ends* under What the script does for you
+[^automation-squashed-send-back]: skills/ktl-sidecar/references/automation.md, the `quiet` form of the report script

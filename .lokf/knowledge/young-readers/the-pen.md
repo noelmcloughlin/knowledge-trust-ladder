@@ -16,11 +16,11 @@ tags:
   - audience-13-18
 generated:
   by: process:ktl-librarian
-  at: "2026-12-27T11:58:36Z"
+  at: "2027-01-01T11:46:17Z"
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-26T22:49:00Z"
+    at: "2026-12-31T20:18:06Z"
 relatedTo:
   - https://w3id.org/ktl/knowledge/glossary/registrar
 ---
@@ -40,8 +40,8 @@ ktl-librarian never edits a file under `.lokf/knowledge/` by hand. It describes 
 - It stamps `generated` from the clock.
 - It keeps a concept's `description` equal to its two index bullets.
 - It files each line in `log.md`.
-- It can remove a frontmatter key, or give a concept another class, keeping its id, its body and its index bullets.
-- It can write another `revision` on the librarian's own records, once a rebase, an amend or a squash has replaced the commit, or a first one when there was none. This changes no day, no text and no person's event.
+- It can remove a frontmatter key. It can also give a concept another class, and the concept keeps its id, its body and its index bullets.
+- A rebase, an amend or a squash replaces a commit. The pen can then write another `revision` on the librarian's own records. It can also write a first one when there was none. This does not change a day, a text or a person's event.
 - It runs `lokf validate` on every concept a patch would write, when `.lokf/.venv` holds the toolkit. It does this with `--dry-run` too.
 - It moves a feedback entry the librarian handled into `.lokf/questions.md`. A patch handles ten entries at most.
 
@@ -51,7 +51,7 @@ The pen refuses:
 
 - a `human:` actor, which marks a person's record;
 - a rewrite of text a person wrote;
-- the deletion of a concept a person confirmed or left a note on;
+- the deletion of a concept a person confirmed, refuted or left a note on;
 - a `question` or a `delete` on a concept a person retired;
 - a change to the concept that replaced a retired one. Only a person names it;
 - a `log` line that starts with `**Curation**` or `**Deprecation**`. ktl-curator writes those two lines for a person.
@@ -62,7 +62,7 @@ It also refuses a patch that would add, change or remove a person's record. That
 
 In the scheduled run, the wrapper applies the patch file after the agent has finished. It refuses a run in which the agent changed any other file.
 
-In the agent's step, the pen only checks the patch. The wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`. So a run without `--dry-run` stops with exit code 2. It writes nothing, and it leaves the patch file for the wrapper.
+In the agent's step, the pen only checks the patch. The wrapper sets `KNOWLEDGE_PEN_DRY_RUN_ONLY`. So a run without `--dry-run` stops with exit code 2. It leaves the patch file for the wrapper.
 
 # What exit codes does the pen give?
 

@@ -32,7 +32,7 @@ The format's terms, such as *bundle*, *concept*, *frontmatter* and *actor*, mean
 
 - **Sidecar**: the `.lokf/` folder, which holds the bundle and its tools beside the repository's own files.
 
-- **Event**: a mapping in a concept's frontmatter that names who acted and when, as `by` and `at`, and may name the state of one source as `revision`. That source is the concept's `resource`, or else the first entry of its `sources`. An event pins that one source, and a program that computes a label compares each other source with the commit that recorded the event (section 8). The `generated` record is one event, and each entry of `verified` is one.
+- **Event**: a mapping in a concept's frontmatter that names who acted and when, as `by` and `at`, and may name the state of one source as `revision`. That source is the concept's `resource`, or else the first entry of its `sources`. An event pins that one source, and a program that computes a label compares each other source with the commit that recorded the event (section 8). The `generated` record is one event, and each entry of `verified` and of `refuted` is one.
 
 - **A person's record**: every mapping in the frontmatter whose `by` starts with `human:`, under any key, and every note that a person left under `## Open questions`. A note under `process:ktl-curator` counts as one, since that actor stands for a person.
 
@@ -62,7 +62,7 @@ Only these four rules move a concept on the ladder:
 
 2. **An edit drops it.** An event earlier than the last edit checked an earlier text, so it no longer counts. A concept edited after its latest confirmation reads *edited since a person last confirmed it* until a person confirms it again. One edited after automation last checked it reads *edited since automation last checked it* until automation checks it again.
 
-3. **Everything else flags it.** A question, a passed review date, a source that moved, a reader's dispute and a missing signature each add a label. They do not change the rung.
+3. **Everything else flags it.** A question, a refutation, a passed review date, a source that moved, a reader's dispute and a missing signature each add a label. They do not change the rung.
 
 4. **A retirement takes it off.** A retired concept does not stand on a rung or carry any other label.
 
@@ -85,9 +85,34 @@ A program that reads or writes a bundle finds these at fixed paths.
 | `.lokf/questions.md` | one line for each feedback entry that the librarian handled. It only grows |
 | `.lokf/curators/` | one public key per curator id, `<id>.asc` for GPG or `<id>.pub` for SSH |
 | `.lokf/justfile` | a line `schema := "<file>"` names the bundle's domain vocabulary, a path under `.lokf/` |
-| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and where each came from. A concept derived from a copy names the copy as its `resource`. A `Reference` concept names the origin instead, and so does a concept of a confidential entry, whose copy is not committed |
+| `.lokf/mirror/`, `.lokf/ingest.yaml`, `.lokf/ingest.lock.yaml` | copies of pages outside the repository, the manifest that selects them, and the lock, which records where each came from and how its last fetch ended (4.1). A concept derived from a copy names the copy as its `resource`. A `Reference` concept names the origin instead, and so does a concept of a confidential entry, whose copy is not committed |
 
 The `knowledge_bundle` link at the repository's root names `.lokf/knowledge/` for programs that hide a dot-folder. The rules do not depend on it.
+
+### 4.1 The mirror and the ingest's lock
+
+The ingest, `knowledge-ingest.py`, fetches the sources that `.lokf/ingest.yaml` names. It keeps one Markdown copy of each page, document or file, an *item*, under `.lokf/mirror/<entry id>/`. The lock maps each entry's id to a record under `entries`, and that record maps each item's id to the item's record under `items`. An item's `status` says how the last run that reached the item ended:
+
+| Status | Recorded when | The copy in the mirror |
+| --- | --- | --- |
+| `ok` | the source gave the item, or said that it had not changed | what the source gave. A run writes the copy only when its text or its header changed |
+| `gone` | the item's own address answered 404 or 410 | the last one fetched, left as it was. `since` is the time of the first run that recorded the item as `gone` or `unlisted` |
+| `unlisted` | the entry's selection does not return an item that an earlier run recorded, or returns it as a binary file | the last one fetched, left as it was, with `since` |
+| `failed` | a request did not complete, or its answer was neither the item nor a 404 or 410, as a bot challenge is. `reason` says which | the last one fetched, left as it was |
+| `refused` | the ingest did not fetch or write the item: for example its body is over `max_item_bytes`, its address is private, or its page does not hold text. `reason` says which | the last one fetched, left as it was |
+| `skipped` | the selection of a `git` entry returns a binary file that no run mirrored | none: the ingest does not write one |
+
+An item that no run fetched has no copy. An entry's record has a `status` of its own. It is `ok`, or it is `failed` or `refused` with a `reason` when the run stopped before the entry's items, as when the listing failed or returned more than `max_items`. The items then keep their records and their copies. A listing that answers 404 is `failed`, and not `gone`.
+
+Beside its `status`, the record of an item with a copy holds `path`, `origin`, `title`, `version`, `sha256` of the bytes fetched, `bytes`, `retrieved_at`, and `mirror_sha256`, the digest of the copy as written. It may hold more, such as the `etag` that the ingest sends the source on its next run.
+
+A copy opens with a header in YAML: `origin`, `title`, `ingest` (the entry's id), `kind`, `version`, `sha256`, `retrieved_at` and `converted_by`, and where they apply `redirected_to`, `last_modified`, `author`, `command_unchecked` and `license`. `retrieved_at` is the time of the run that fetched the bytes that the copy holds, and a later run that finds the same bytes does not move it. The header does not hold the status, and the lock does not record when a run last reached an item. When the entry's `authors` or `license` changes, the next run writes the header again of each copy that it does not fetch, and leaves the body as it was.
+
+A reader of a copy may conclude that the source held those bytes at `retrieved_at`. Only the lock says more: an `ok` copy is what the last run that reached the item found, and a `gone`, `unlisted`, `failed` or `refused` copy is the last one fetched before that outcome. The ingest removes a copy, and its record, in three cases. `--prune` removes the copy of a `gone` or `unlisted` item that no concept cites, once an earlier run recorded that status. An entry that leaves the manifest loses every copy. An entry whose `sensitivity` changes to or from `confidential` loses every copy in the mirror that it leaves, and the run fetches into the other each item that its source still gives.
+
+A concept cites a copy by its path from the repository's root, as its `resource` or among its `sources`. A program that computes *a source moved since the confirmation* (section 8) compares the copy as it compares any other file of the repository, by what git holds for it, and does not read the lock. A copy that the ingest left as it was has therefore not moved, whatever its status, and one that the ingest wrote again or removed has, its header alone included.
+
+The mirror and the lock sit in the sidecar, beside the bundle, and are not part of it. A bundle that is exported or copied out of its repository carries the path of a copy, as a `resource`. It does not carry the copy, its header or the lock, so its reader cannot tell a source that is gone from one whose fetch failed or from one that is current. The committed lock holds only the `status` and the `reason` of a confidential entry, whose copies and item records stay out of git, unless the entry sets `lock_details: true`.
 
 ## 5. Who writes what
 
@@ -104,6 +129,8 @@ The docent, an agent that answers readers, does not write anything in the bundle
 
 A person may also edit a concept by hand. Conventions 13 and 14 then hold the edit to what the pen does for an agent: an edit to a confirmed concept moves `generated.at`.
 
+Of the verdicts of 5.3, only *Wrong, send back* writes a `refuted` event, and the pen refuses one from an agent (5.2). A person, or a program other than these, may also write one in the concept directly. Section 7 holds a person's to that person.
+
 ### 5.1 Actors
 
 An actor is an OKF section 7 string, kept as a literal.
@@ -116,7 +143,7 @@ An actor is an OKF section 7 string, kept as a literal.
 
 - `<producer>/<version>` names another tool, as OKF allows on an event. A note under `## Open questions` takes a `human:` or a `process:` actor only (convention 4).
 
-- Any other `<scheme>:<id>` names an actor that is not a person, as OKF has a reader take it. `team:finance` is a group, and an event by it sets the rung *checked by automation only*, because it does not name the person who checked. A `by` that is neither `<scheme>:<id>` nor `<producer>/<version>`, such as a bare name or `human:` with no id, is not an actor, and its event does not count.
+- Any other `<scheme>:<id>` names an actor that is not a person, as OKF has a reader take it. `team:finance` is a group, and an event by it sets the rung *checked by automation only*, because it does not name the person who checked. A `by` that is neither `<scheme>:<id>` nor `<producer>/<version>`, such as a bare name or `human:` with no id, is not an actor, and its event does not count, except a `refuted` event (section 8).
 
 ### 5.2 The pen's operations
 
@@ -158,7 +185,7 @@ The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl
 
 - `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
 
-- `delete` on a concept with a `human:` event under `verified`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
+- `delete` on a concept with a `human:` event under `verified` or `refuted`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
 
 - `question` or `delete` on a concept a person retired, one with `status: deprecated`: a question would set it back to a draft, and a retired concept stays for links and history;
 
@@ -168,15 +195,17 @@ The pen refuses the whole file for any of the reasons that [patch.md](skills/ktl
 
 ### 5.3 The curator's verdicts
 
-A verdict is written only in a session that a person attends. *Confirm* and *Correct now* record that person's `human:<id>`, so they need an identity that the session can authenticate. The other three do not record a person's name.
+A verdict is written only in a session that a person attends. *Confirm* and *Correct now* record that person's `human:<id>` in an event, so they need an identity that the session can authenticate. The `refuted` event of *Wrong, send back* records it too, so a session writes that event only with such an identity. *Retire* and *Later* do not write an event.
 
 | Verdict | What it writes |
 | --- | --- |
 | Confirm | Appends a `human:<id>` event to `verified`, with `at` and, where the source's state is known, `revision`. Removes `status: draft`. Sets `stale_after` when the person accepts a date |
-| Wrong, send back | Sets `status: draft` and adds the person's note under `## Open questions`, under `human:<id>`, or under `process:ktl-curator` with no authenticated login. The content stays as it was. When the person wrote the text and releases it, `generated.by` becomes `process:ktl-curator` and the time stays |
+| Wrong, send back | Sets `status: draft` and adds the person's note under `## Open questions`, under `human:<id>`, or under `process:ktl-curator` with no authenticated login. Where the note says what is wrong with the concept, appends a `human:<id>` event to `refuted`, with `at`, the time of the verdict, and `reason`, one line in the person's own words. A note that names nothing wrong does not add an event, and neither does a session with no authenticated login. The content stays as it was. When the person wrote the text and releases it, `generated.by` becomes `process:ktl-curator` and the time stays |
 | Wrong, correct now | Makes the smallest edit that states the person's fact. Replaces `generated` with that person and the time, appends a `verified` event with the same time, and removes `status: draft` |
 | Retire | Sets `status: deprecated`, and `superseded_by` to the successor's path from the bundle's root when the person names one, in place of any `isReplacedBy`. Does not change anything else in the concept |
 | Later | Keeps or sets `status: draft`, and sets `stale_after` when the person names a date |
+
+A `refuted` event that a send-back writes is current until an edit (section 8). The librarian's fix stamps `generated`, which ends the refutation, and the event stays in the file. *Correct now* replaces `generated`, so it ends a refutation the same way. *Confirm*, *Later* and the clearing of a note do not end one, and a retired concept does not carry the label. A verdict does not change or remove a `refuted` event.
 
 A person's note is cleared only on that person's word. A session that changed something writes one `**Curation**` line in the root `log.md`, and one `**Deprecation**` line for each retirement, which links the successor when the person names one:
 
@@ -226,7 +255,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 1. The bundle's root log.md has one `## YYYY-MM-DD` heading per day: the bare ISO date, newest first, no duplicates. OKF §9 makes the date form a MUST, and the KTL Curator plugin finds today's section by that exact heading.
 
-2. Every `at:` is a quoted string, and a UTC time to the second, as `date -u +%Y-%m-%dT%H:%M:%SZ` writes it.
+2. Every `at:` is a quoted string, and a UTC time to the second, as `date -u +%Y-%m-%dT%H:%M:%SZ` writes it. Each `refuted` event has one.
 
 3. `verified` is a list, never a bare `{ by, at }` mapping, and carries at most one `process:ktl-librarian` event: the librarian replaces its own.
 
@@ -242,13 +271,13 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 9. Every concept is a file, not a symbolic link, and starts with a `---` frontmatter block that closes. It has no byte order mark or blank line in front of it, no space or tab after a `---` delimiter, and no other `---` inside it. Otherwise LOKF reads more or less of the file as frontmatter than this script does.
 
-10. The fields the provenance gates read line by line are spelt so that a line reader and a parser agree: `id`, `verified`, `generated`, and `by`, `at` and `revision` at any depth. Each has no quoted or explicit key, space before the colon, escape or block scalar, and none is given twice in one mapping. A value does not span lines or sit below its key, and a comment does not sit beside one, inside a flow form or between events. Under `verified`, `generated` and `revised` a value stays on one line and an event is a mapping. `generated` and `revised` hold one. `resource` keeps the same spellings, though a comment may follow it, and `sources` and `exclusions` have no flow form. The block has no tag, anchor, alias, merge key or tab, and is not indented whole or one flow mapping. Its only line break is the line feed.
+10. The fields the provenance gates read line by line are spelt so a line reader and a parser agree: `id`, `verified`, `generated`, `refuted`, and `by`, `at` and `revision` at any depth. Each has no quoted or explicit key, space before the colon, escape or block scalar, and none is given twice in one mapping. A value does not span lines or sit below its key, and a comment does not sit beside one, inside a flow form or between events. Under `verified`, `generated`, `revised` and `refuted` a value stays on one line and an event is a mapping. `generated` and `revised` hold one. `resource` keeps the same spellings, though a comment may follow it. `sources`, `exclusions` and `refuted` have no flow form. A `reason` under `refuted` has no escape other than `\"`, `\\` and `\/`. The block has no tag, anchor, alias, merge key or tab, and is not indented whole or one flow mapping. Its only line break is the line feed, and it holds neither U+FEFF nor U+10FFFF, which the pen writes only as an escape.
 
 11. No `at:` is later than the commit that first recorded it, or, before it is committed, than now. A time ahead of the clock, such as local time labelled `Z` or a round placeholder, sorts after the edits and confirmations that followed it, so a concept reads as edited since it was confirmed when it was not. A rename or a shallow clone can only make that commit look later, so the rule can miss a bad time but never flags a good one. A time with an offset other than `Z` is not compared. Outside git the rule is skipped.
 
 12. An index bullet that names a concept carries that concept's title and description, in the folder's index.md and in the root's. A concept that no index lists is not a finding.
 
-13. A concept labelled confirmed by a person still says what that person confirmed: an edit to its claims after the commit that recorded the latest confirmation must move `generated.at` past that confirmation. Its claims are its body and its frontmatter, less the open questions, KTL Registrar's `lokf:related` block, and `generated`, `verified`, `status`, `stale_after`, `timestamp`, `usage_window` and each source's `usage_count`. A retired concept is not read, and outside git the rule is skipped.
+13. A concept labelled confirmed by a person still says what that person confirmed: an edit to its claims after the commit that recorded the latest confirmation must move `generated.at` past that confirmation. Its claims are its body and its frontmatter, less the open questions, KTL Registrar's `lokf:related` block, and `generated`, `verified`, `refuted`, `status`, `stale_after`, `timestamp`, `usage_window` and each source's `usage_count`. A retired concept is not read, and outside git the rule is skipped.
 
 14. A commit that records a person's confirmation changes the verdict, not what the concept says, unless `generated.by` names that same person. The rule reads the commits after `--since <commit>`, up to `--head <commit>` or else HEAD, and is skipped without `--since`.
 
@@ -262,7 +291,7 @@ The question is one line of at most 300 characters, and a reader can see every c
 
 <!-- conventions:end -->
 
-Conventions 2, 3, 8, 10 and 18 are stricter than the format. OKF permits an unquoted datetime, a bare `verified` mapping, any file name and any YAML, and LOKF permits a blank reason and a material listed both ways. Every program that reads a bundle still reads a bare `verified` mapping as a one-item list, as OKF requires. A bundle written to the letter of OKF may fail these conventions: that is a policy of the gate, not a defect in the bundle.
+Conventions 2, 3, 8, 10 and 18 are stricter than the format. OKF permits an unquoted datetime, a bare `verified` mapping, any file name and any YAML, and LOKF permits a blank reason, a material listed both ways and a `refuted` event with no time. Every program that reads a bundle still reads a bare `verified` mapping as a one-item list, as OKF requires. A bundle written to the letter of OKF may fail these conventions: that is a policy of the gate, not a defect in the bundle.
 
 Five conventions read the bundle's commits: 6, 11, 13, 14 and 17. Outside git, 6, 11, 13 and 14 are skipped, and 17 reads the bullets under the newest day heading. Conventions 6, 14 and 17 read a pull request's own commits when the script is given `--since <base>` and `--head <last commit>`, and 14 is skipped without `--since`.
 
@@ -270,11 +299,11 @@ The script exits 0 when the bundle holds to every convention that it could check
 
 ## 7. A person's confirmation
 
-A `human:<id>` event claims that a named person checked a concept against its source. Nothing in the format proves the claim: any writer that can edit the file can type the string, and `lokf validate` accepts it. A gate therefore accepts the claim only with evidence from outside the bundle.
+A `human:<id>` event claims that a named person checked a concept against its source. Nothing in the format proves the claim: any writer that can edit the file can type the string, and `lokf validate` accepts it. A gate therefore accepts the claim only with evidence from outside the bundle. A person's `refuted` event makes the same claim with the opposite finding, and a gate holds it to the same evidence.
 
 ### 7.1 What the gate reads, and the evidence it takes
 
-The gate reads every `human:` event that a change adds, changes or removes under `.lokf/knowledge/`. An event here is an entry of the top-level `verified`, or the top-level `generated` record.
+The gate reads every `human:` event that a change adds, changes or removes under `.lokf/knowledge/`. An event here is an entry of the top-level `verified` or `refuted`, or the top-level `generated` record. A `refuted` entry is read with its `reason`, so a change to the reason changes the event.
 
 For each actor, the gate requires one of:
 
@@ -284,7 +313,7 @@ For each actor, the gate requires one of:
 
 An approval stands until the account requests changes or the approval is dismissed. It stands only while each changed concept that carries the person's name is byte for byte what the approved commit held, so a rebase that replaces the approved commit ends it.
 
-A repository that cannot sign and has nobody else to approve may turn on a third route, the attestation: a named reviewer of a protected environment approves each such pull request by hand. It records that a person with access vouched for the confirmation, and that person need not be the one that the event names.
+A repository that cannot sign and has nobody else to approve may turn on a third route, the attestation: a named reviewer of a protected environment approves each such pull request by hand. It records that a person with access vouched for the event, and that person need not be the one that the event names.
 
 A gate that cannot read the change, the reviews or the commits does not back anything, and it fails.
 
@@ -292,7 +321,7 @@ A gate that cannot read the change, the reviews or the commits does not back any
 
 A person's record is never removed without that person.
 
-- A `verified` event that a change removes needs its actor's backing, whether the event was struck out or its concept deleted.
+- A `verified` or `refuted` event that a change removes needs its actor's backing, whether the event was struck out or its concept deleted. An edit ends a refutation and leaves the event in the file (section 8), so a writer does not need to remove one.
 
 - A person's `generated` record may give way to another person's. The second person backs it, as an addition.
 
@@ -300,17 +329,17 @@ A person's record is never removed without that person.
 
 ### 7.3 With no forge
 
-`knowledge-provenance.sh` checks each such commit's signature against the key that `.lokf/curators/` holds for that id. A key that is not there does not name a curator. A change that adds or alters a person's key cannot also carry that person's confirmation. Until the folder holds a key, the script does not check anything and says so. Where the folder holds one, the gate on a forge runs this check as well, so each such commit carries that key's signature.
+`knowledge-provenance.sh` checks each such commit's signature against the key that `.lokf/curators/` holds for that id. A key that is not there does not name a curator. A change that adds or alters a person's key cannot also carry that person's confirmation or refutation. Until the folder holds a key, the script does not check anything and says so. Where the folder holds one, the gate on a forge runs this check as well, so each such commit carries that key's signature.
 
 The script's `--unattended` form does not take a key. It refuses any change to a person's record, and is what an agent's own pull request runs.
 
 ### 7.4 What a confirmation covers
 
-Conventions 13 and 14 tie the confirmation to the text that the person saw. An edit after the confirmation moves `generated.at` past it, and the commit that records a confirmation changes the verdict and not what the concept says.
+Conventions 13 and 14 tie the confirmation to the text that the person saw. An edit after the confirmation moves `generated.at` past it, and the commit that records a confirmation changes the verdict and not what the concept says. A `refuted` event is not part of what the concept says, so a change that records one on a confirmed concept is not an edit, and the confirmation stays. Convention 14 does not read a `refuted` event.
 
-The gate holds only a person's `verified` and `generated` events to that person. It does not read these:
+The gate holds only a person's `verified`, `refuted` and `generated` events to that person. It does not read these:
 
-- a `human:` actor under `revised`, `refuted`, an exclusion's `by` or a source's `author`;
+- a `human:` actor under `revised`, an exclusion's `by` or a source's `author`;
 
 - a person's note under `## Open questions`;
 
@@ -329,6 +358,7 @@ A program reports the labels below. It computes each one on every read and does 
 | Confirmed by a person | a current `verified` event by a `human:` actor | `verified`, `generated`, `revised` | `lokf:verified` -> `prov:wasAssociatedWith` |
 | Checked by automation only | a current `verified` event, and no event by a `human:` actor | `verified`, `generated`, `revised` | same |
 | Nobody has checked this yet | no current `verified` event, and no event by a `human:` actor. Where automation checked an earlier text, the label reads *edited since automation last checked it* and gives both days | `verified`, `generated`, `revised` | - |
+| Refuted | a current `refuted` event. The label reads *a person refuted this* when a `human:` actor recorded one, and otherwise *automation refuted this*, with the day of the latest such event when it has a time. The rung stays. A later confirmation does not end a refutation, and an edit does. Never on a retired concept | `refuted`, `generated`, `revised` | `lokf:refuted` -> `prov:wasAssociatedWith` |
 | Still a draft | `status: draft`, and no `human:` `verified` event | `status`, `verified` | `schema:creativeWorkStatus` |
 | Reopened | `status: draft` on a concept with a `human:` `verified` event: the pen's `question` and the curator's *send back* set it. The label gives the earliest open question asked on or after the confirmation's day, or else the earliest of all, with its asker and how many wait in all. The confirmation still counts as one, so the rung stays | `status`, `verified`, `## Open questions` | same |
 | Retired | `status: deprecated`; names its successor when its `superseded_by`, or else its `isReplacedBy`, names one | `status`, `superseded_by`, `isReplacedBy` | same, and `dcterms:isReplacedBy` |
@@ -345,7 +375,13 @@ A program reports the labels below. It computes each one on every read and does 
 
 Every concept is counted under exactly one of *confirmed by a person*, *edited since a person last confirmed it*, *checked by automation only*, *nobody has checked this yet* and *retired*. The other labels overlap them: a concept can be confirmed by a person and past its review date. A retired concept does not carry any other label.
 
-The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. A `verified` event counts when its `by` is an actor (section 5.1) and its `at` reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current, and none counts as a person's, so the concept reads *nobody has checked this yet*. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
+The last edit of a concept is the later of `generated.at` and `revised.at`. The pen writes only `generated`, and LOKF lets another producer record an edit as `revised`. On a concept with no `generated`, the older `timestamp` takes its place, and one that does not read counts as absent.
+
+A `verified` event counts when its `by` is an actor (section 5.1) and its `at` reads as a time, as OKF section 5.2 requires. It is current when its `at` is not earlier than the last edit, or when no edit is recorded, and only a current event sets the rung, as OKF section 5.3 sets the trust tier. When the time of a recorded edit does not read, no event is current, and none counts as a person's, so the concept reads *nobody has checked this yet*. Two times are compared whole, in UTC, and never by their day. A program that cannot read a time leaves the concept out of the label that needs it.
+
+A `refuted` event counts whatever its `by` holds, as LOKF's toolkit reads it: a program does not drop a refutation for an actor that it cannot read. The event is a person's when its `by` is a `human:` actor. LOKF says of one: "A refutation is active while it is not older than the last meaningful change (`generated.at` or `revised.at`); it never changes the trust tier, which OKF derives from `verified` alone, and a consumer surfaces it beside the tier." So a `refuted` event is current unless its `at` reads as a time earlier than the last edit, and a current one never changes the rung. LOKF does not require an `at` on a refutation. An event with no time, or with a time that does not read, is therefore current. No edit ends such an event, so convention 2 asks each one for its time. Every `refuted` event is current when the time of a recorded edit does not read: a program does not read what it cannot date as settled.
+
+A `verified` event does not end a refutation, whichever is later. A concept can therefore read *confirmed by a person* and *a person refuted this* together, until an edit answers the refutation. A concept that a person sent back with a refutation (5.3) is also a draft. Its label gives the refutation after the rung, and *reopened* or *still a draft* after that: *confirmed by a person, 2026-01-06, a person refuted this on 2026-01-20, reopened 2026-01-20 by ada: 1 question waits*. LOKF does not say which of several refutations a consumer shows. KTL names a person's before automation's, and gives the day of the latest current event of the kind it names. A label does not carry the `reason`, which is text that a program did not write.
 
 The parsing notes in [trust-fields.md](skills/ktl-curator/references/trust-fields.md#parsing-notes) decide each edge case, and are part of this section. They say how a relation target is resolved, which fields are relation fields and which classes the vocabulary holds.
 
@@ -353,7 +389,7 @@ The parsing notes in [trust-fields.md](skills/ktl-curator/references/trust-field
 
 | Input | What is read |
 | --- | --- |
-| A concept's frontmatter | `type`, `status`, `stale_after`, `generated`, `revised`, `verified`, `resource`, `sources`, and each relation |
+| A concept's frontmatter | `type`, `status`, `stale_after`, `generated`, `revised`, `verified`, `refuted`, `resource`, `sources`, and each relation |
 | A concept's body | the bullets under the `## Open questions` heading, outside a code fence |
 | The root `index.md` | `base_iri`, against which a relation target is resolved |
 | `.lokf/feedback.md` | the count of entries, and the path and day of each Disagreement that names a concept (5.4) |
@@ -366,13 +402,19 @@ With no git history, a program leaves out *a source moved since the confirmation
 
 A report lists at most five concepts for a person to check next, in this order. A concept is in the first group that fits it. Within a group, the concept most relied on comes first, then the newest `generated.at`, then the path:
 
-1. Past its review date, edited since a person last confirmed it, or confirmed by a person with a source that moved since.
+1. Refuted, past its review date, edited since a person last confirmed it, or confirmed by a person with a source that moved since.
 
 2. Reopened, or still a draft, **with** an open question: a bullet in convention 4's shape under `## Open questions` (the **librarian** or a previous session asked for a human).
 
 3. Nobody has checked this yet, or edited since automation last checked it.
 
 4. Reopened or still a draft without open questions; checked by automation only.
+
+A concept that a person refuted and sent back (5.3) is a draft with an open question, and it waits for the librarian. The refutation alone does not put it in the first group: it is in the second, unless it is in the first for another reason. Its line gives the refutation and then the reopening: *a person refuted this on 2026-01-20; reopened 2026-01-20 by ada: 1 question waits*.
+
+A program that can run LOKF's excerpt check, `lokf validate --check-excerpts`, reads it for each concept of the first group that is confirmed by a person, has a source that moved, and carries an `excerpt` for each of its moved sources. The concept's line in the queue adds *the quoted passage holds*, or *each quoted passage holds* for several, when each file holds its passage, and *the quoted passage is gone*, or *a quoted passage is gone*, when one does not.
+
+A concept whose passages all hold comes after the others of the first group when the moved source is its only reason to be in that group. Those that come after keep the order of a group among themselves. Every other concept keeps its place: one with a passage that is gone, one with a moved source that does not carry an `excerpt`, and one whose own body moved. So does one that is in the group for another reason as well. A program that cannot run the check leaves every concept in its place, and its lines do not speak of a passage. The order does not clear a flag: the concept reads *a source moved since* until a person confirms it again.
 
 ## 9. Security considerations
 
@@ -416,6 +458,7 @@ KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` packag
 
 | Section | Applied by | Copies of the text |
 | --- | --- | --- |
+| 4.1 | `knowledge-ingest.py`, the ingest | [ingest-reference.md](docs/ingest-reference.md), and [ingest.md](skills/ktl-librarian/references/ingest.md) |
 | 5.2 | `knowledge-apply.sh`, the pen | [patch.md](skills/ktl-librarian/references/patch.md) |
 | 5.3 | `ktl-curator`, and the KTL Curator plugin | [review-session.md](skills/ktl-curator/references/review-session.md) |
 | 5.4 | `knowledge-feedback.sh`, and the pen | [feedback.md](skills/ktl-docent/references/feedback.md) |
@@ -423,4 +466,4 @@ KTL's releases, `vMAJOR.MINOR.PATCH`, are a separate track, as the `lokf` packag
 | 7 | the `provenance` job of `knowledge-registrar.yaml`, and `knowledge-provenance.sh` | [gate.md](skills/ktl-sidecar/references/gate.md) |
 | 8 | `knowledge-report.sh`, and the KTL Curator plugin | [trust-fields.md](skills/ktl-curator/references/trust-fields.md) |
 
-Contract check 24, in `scripts/validate-repository.sh`, holds four copies to this page word for word: the conventions in the script's header, the operations and the refusals in patch.md, and the label table and the queue's order in trust-fields.md. `tests/test_conformance.py` holds `knowledge-report.sh` to the expected values of section 10.
+Contract check 24, in `scripts/validate-repository.sh`, holds four copies to this page word for word: the conventions in the script's header, the operations and the refusals in patch.md, and the label table and the queue's order in trust-fields.md. `tests/test_conformance.py` holds `knowledge-report.sh` to the expected values of section 10. Check 24 does not read the two pages of section 4.1.

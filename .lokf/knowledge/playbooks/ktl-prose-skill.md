@@ -33,11 +33,12 @@ definedBy:
   - https://w3id.org/ktl/knowledge/references/agent-skills-specification
 generated:
   by: process:ktl-librarian
-  at: "2026-12-28T23:12:07Z"
+  at: "2027-01-01T11:46:17Z"
+  revision: "sha256:12bafc9f89426847f64f225e6f82f835b116dd343a0db93d287bc943d9034bf4"
 status: draft
 verified:
   - by: process:ktl-librarian
-    at: "2026-12-27T11:58:36Z"
+    at: "2026-12-31T23:50:54Z"
 ---
 # Overview
 
@@ -74,7 +75,7 @@ It rewords only a body an agent wrote that no person has confirmed. It never rew
 - a concept with a `human:` event under `revised`;
 - a concept with a `human:` event under `verified`;
 - a retired concept;
-- a concept with a `refuted` event;
+- a concept with a current `refuted` event, which is one that a later edit has not ended;
 - a concept whose frontmatter the script cannot read.
 
 A concept with no `generated.by` is reworded only when a person names it. Naming a confirmed concept does not unlock it, because a confirmation is a person's time spent against a source and a rewording must not spend it. Such an edit would also leave the concept reading as confirmed, and `knowledge-conventions.sh` fails it under its rule 13.

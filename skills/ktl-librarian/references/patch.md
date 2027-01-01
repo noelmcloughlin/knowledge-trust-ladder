@@ -84,7 +84,7 @@ ops:
   - op: reindex                  # both index bullets re-derived from the frontmatter; the concept is not written
     path: policies/retention.md
 
-  - op: delete                   # the file and its index bullets; refused when a person confirmed it or left a note on it, or an index names it in a sentence; ten to a patch at most
+  - op: delete                   # the file and its index bullets; refused when a person confirmed it, refuted it or left a note on it, or an index names it in a sentence; ten to a patch at most
     path: services/legacy-sync.md
     log: "**Removal**: Legacy Sync; `services/legacy-sync/` was deleted in a1b2c3d."
 
@@ -122,6 +122,8 @@ Each operation takes `op`, `path` and the keys below, and the script refuses any
 - **Carry-overs.** `rewrite` keeps the `<!-- lokf:related -->` block and the `## Open questions` section from the old body when the new body lacks them. An edit may not target text inside either. So leave `## Open questions` out of a `rewrite` body: a body that brings its own replaces the section, and the script refuses that when a person's note would go with it.
 - **Blank lines.** `insert_after` keeps one blank line at most before its content, however many the content opens with. The content goes in otherwise as written, so a paragraph that continues a list item needs the item's indent.
 - **Confirmed concepts it edits.** After an apply, or a dry run, the script names each concept a person confirmed that the patch edits. Each reads as *edited since a person last confirmed it* until the curator looks again, so name them in the hand-off.
+- **Refutations it ends.** After an apply, or a dry run, the script names each concept whose refutation the patch ends, with who refuted it and the day. Any edit ends a refutation, so check that yours answers its `reason`.
+- **A long body.** After an apply, or a dry run, the script names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, with its size. It does not refuse the operation. The work list then names the concept, and [golden-rules.md](golden-rules.md#the-size-of-a-body) says how to split it.
 - **Lines for the reviewer.** `handoff` carries what a reviewer should know that is not a change to the bundle: the same send-back twice, a source that did not answer, entries left for the next run. The script prints the lines and writes none of them to the bundle. Each becomes one line of printable text, with any backtick turned into `'`. In a scheduled run the wrapper passes them to the pull request, which shows them as the librarian's own words in a code block. Write them yourself, and never quote a reader.
 
 ## What it refuses
@@ -139,7 +141,7 @@ Any one of these refuses the whole file:
 - `recheck` of a concept that the same patch creates, patches, rewrites or retypes: a check counts when a later run makes it;
 - `create` or `set` carrying `generated`, `verified`, `revised`, `refuted`, `status`, `stale_after`, `timestamp`, `by`, `at` or `revision`, in any letter case; `set` carrying `id` or `type`, since `retype` changes a type; an `id` that is not `base_iri` plus the path. One spelling in other letters passes: a slot that the domain vocabulary declares in exactly those letters on the concept's class, as a published schema's `Status` is, with a value that names no person;
 - `patch`, `rewrite`, `retype`, `set` or `delete` on a concept whose `generated.by` starts with `human:` (a person wrote that text; add a `question` instead);
-- `delete` on a concept with a `human:` event under `verified`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
+- `delete` on a concept with a `human:` event under `verified` or `refuted`, or with a person's note or a curator's send-back under `## Open questions` (add a `question` saying the source is gone; the curator retires it);
 - `question` or `delete` on a concept a person retired, one with `status: deprecated`: a question would set it back to a draft, and a retired concept stays for links and history;
 - `set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;
 - `unset` of `title` or `description`, of a key `set` may not carry, of a key the concept does not hold, or of a key that `set` names too;
@@ -165,7 +167,7 @@ Any one of these refuses the whole file:
 
 In a live session, then run `just lokf-validate`, `just lokf-check-refs` and `bash scripts/knowledge-conventions.sh knowledge` as section 2 says. In a scheduled run the workflow runs them after the wrapper applies the file.
 
-The script writes a touched concept's frontmatter back with double quotes where a value needs quoting and keeps the blank line after the closing `---` as it found it. An operation that does not change a frontmatter key, such as `resolve`, writes the block back as the file held it, comments and folded lines too. A value YAML would read as a number, a boolean or a time goes back as the text the file held: `1.10` stays `1.10`, and an unquoted time on a person's event stays as that person's commit wrote it. The script keeps the conventions it knows, and checks the schema of what it writes when `.lokf/.venv` holds the toolkit. The relation targets are the toolkit's to check.
+The script writes a touched concept's frontmatter back with double quotes where a value needs quoting and keeps the blank line after the closing `---` as it found it. It uses single quotes for a value that holds a double quote or a character above U+FFFF, such as an emoji, which double quotes would hold as an escape. An operation that does not change a frontmatter key, such as `resolve`, writes the block back as the file held it, comments and folded lines too. A value YAML would read as a number, a boolean or a time goes back as the text the file held: `1.10` stays `1.10`, and an unquoted time on a person's event stays as that person's commit wrote it. The script keeps the conventions it knows, and checks the schema of what it writes when `.lokf/.venv` holds the toolkit. The relation targets are the toolkit's to check.
 
 ## A fault in the host's own text
 

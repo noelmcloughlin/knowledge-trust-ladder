@@ -23,6 +23,12 @@ sources:
   - resource: skills/ktl-librarian/references/patch.md
     id: patch-md-retired-successor-keys
     excerpt: "`set` or `unset` carrying `isReplacedBy`, `superseded_by` or `relations`, in any letter case, on a concept a person retired: its successor is that person's word;"
+  - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-long-body
+    excerpt: After an apply, or a dry run, the script names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, with its size. It does not refuse the operation.
+  - resource: skills/ktl-librarian/references/patch.md
+    id: patch-md-refutations-it-ends
+    excerpt: After an apply, or a dry run, the script names each concept whose refutation the patch ends, with who refuted it and the day. Any edit ends a refutation, so check that yours answers its `reason`.
 about:
   - https://w3id.org/ktl/knowledge/glossary/knowledge-bundle
 relatedTo:
@@ -30,8 +36,8 @@ relatedTo:
   - https://w3id.org/ktl/knowledge/explanation/why-a-registrar-role
 generated:
   by: process:ktl-librarian
-  at: "2026-12-26T23:58:42Z"
-  revision: "sha256:37ff76eadb097075db7d489229d9815a1a1df790a839d54db66fb7c3207f5d5d"
+  at: "2027-01-01T11:46:17Z"
+  revision: "accedfcde60fc494b7cb97388d2e8ca1539ccf2f"
 status: draft
 verified:
   - by: process:ktl-librarian
@@ -50,9 +56,11 @@ The pen:
 - removes a frontmatter key with `unset`, and gives a concept another class with `retype`, keeping its id, its body and its index bullets;
 - writes another `revision` on the librarian's own records with `repin`, once a rebase, an amend or a squash has replaced the commit, or a first one where those records have none, and changes no day, no text and no person's event;
 - runs `lokf validate` on every concept a patch would write, with `--dry-run` too, when `.lokf/.venv` holds the toolkit;
+- names each concept that the patch edits and a current `refuted` event records as wrong, with who refuted it and the day, since any edit ends a refutation;[^patch-md-refutations-it-ends]
+- names each concept whose body a `create`, a `patch` or a `rewrite` leaves over 32768 bytes, with its size, and does not refuse the operation;[^patch-md-long-body]
 - moves a feedback entry the librarian handled into `.lokf/questions.md`, ten to a patch at most.[^patch-md-feedback-ten-per-patch]
 
-It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
+It refuses a `human:` actor, a rewrite of text a person wrote, and the deletion of a concept a person confirmed, refuted or left a note on. It also refuses a patch after which any concept it writes would hold a person's record other than the one the file held. That record is each mapping whose `by` names a person, under any key and with every key it holds, so an exclusion a person decided keeps its `resource` and `reason`. It is also each person's note, with the indented lines under it and in the order the file held.
 
 The pen also refuses a `question` or a `delete` on a concept a person retired, one with `status: deprecated`, and a `set` or `unset` that touches its `isReplacedBy`, `superseded_by` or `relations`, since its successor is that person's word.[^patch-md-retired-successor-keys] It refuses a `log` line that starts with `**Curation**` or `**Deprecation**`, the two lines ktl-curator writes for a person. It refuses a path that is `index.md` or `log.md`.
 
@@ -70,3 +78,6 @@ The pen is the librarian's only way to write the bundle, and the bundle has thre
 [^patch-md-exit-code-2]: skills/ktl-librarian/references/patch.md, the `2` bullet under Exit codes
 
 [^patch-md-retired-successor-keys]: skills/ktl-librarian/references/patch.md, the refusal on a concept a person retired
+
+[^patch-md-long-body]: skills/ktl-librarian/references/patch.md, *A long body* under What the script does for you
+[^patch-md-refutations-it-ends]: skills/ktl-librarian/references/patch.md, *Refutations it ends* under What the script does for you

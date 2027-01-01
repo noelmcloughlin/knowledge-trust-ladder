@@ -91,16 +91,18 @@ The mirror is tracked, and stays so: the work list, the gate and coverage all re
 
 ## The lock
 
-The lock, `.lokf/ingest.lock.yaml`, records the same per item, with one of these statuses:
+The lock, `.lokf/ingest.lock.yaml`, records each item's origin, title, version, digest and retrieval time, the path and size of its copy, and one of these statuses:
 
 - `ok` for a current copy;
-- `gone` after a 404 or 410;
+- `gone` after a 404 or 410 from the item's own address;
 - `unlisted` when the selector no longer returns it, or returns a file that is binary now;
 - `failed` when a request did not complete, or its answer was not the page;
 - `refused`, with the reason;
 - `skipped` for a binary file that a `git` entry's include matches.
 
-Only an answer of 200 carries a page. Any other status is `failed`, and so is an answer that a header marks as a bot challenge: `x-amzn-waf-action` with `challenge` or `captcha` from AWS WAF, and `cf-mitigated: challenge` from Cloudflare. An `http` page with no text is `refused`. In each case the copy in the mirror stays as it was. A block page under 200 with ordinary headers reads as any other page, so it is written, and the summary names each `http` page fetched with under half the text of its last copy.
+An entry's record has a status too: `failed` or `refused`, with the reason, when the run stopped before the entry's items, as when its listing answered 404. Its items then keep their records and their copies.
+
+Only an answer of 200 carries a page. A 304 says that the copy is current, and a 404 or 410 that the page is gone. Any other status is `failed`, and so is an answer of any status that a header marks as a bot challenge: `x-amzn-waf-action` with `challenge` or `captcha` from AWS WAF, and `cf-mitigated: challenge` from Cloudflare. An `http` page with no text is `refused`. In each case the copy in the mirror stays as it was. A block page under 200 with ordinary headers reads as any other page, so it is written, and the summary names each `http` page fetched with under half the text of its last copy.
 
 The mirror and the lock change only when content changes, or when the entry's `authors`, `license` or `convert` changes, or the version of a converter, which each header names as `converted_by`. The entry's record keeps a digest of those, and when it differs the next run fetches and converts every item again. It writes a file only when the text or a header line then differs. A file whose source holds the same bytes and whose Markdown is the same stays as it is: `retrieved_at` says when those bytes were first fetched, and `converted_by` names the converter that wrote the file. The same holds for a page that answers again after a failed run. A file it cannot fetch, such as one whose page left the selection, gets only its header written again.
 
@@ -110,7 +112,7 @@ Each item's record keeps `mirror_sha256`, the digest of its file as written. A f
 
 A committed mirror is published as far as the repository is, so the script refuses what the repository's visibility does not allow. `public` may be committed anywhere. `internal`, the default, may be committed to a private repository only. `confidential` is never committed: the copy goes to the ignored `.lokf/.cache/mirror/`, a concept names the origin as its `resource`, the work list cannot compare it, and a scheduled librarian reads text that no person reviewed.
 
-A confidential entry's records go to `.lokf/.cache/ingest.lock.yaml`, beside its copies. The committed lock says only how the entry's last run went, so no page's title, address or author is committed. The summary counts the entry's items and names none. With `lock_details: true`, the committed lock records the entry's items. The script refuses a `confidential` entry when git does not ignore the cache or tracks a file in it. When an entry's sensitivity or `lock_details` changes, its next run moves its records and removes its files from the old folder, then fetches them into the new one.
+A confidential entry's records go to `.lokf/.cache/ingest.lock.yaml`, beside its copies. The committed lock says only how the entry's last run went, so no page's title, address or author is committed. The summary counts the entry's items and names none. With `lock_details: true`, the committed lock records the entry's items. The script refuses a `confidential` entry when git does not ignore the cache or tracks a file in it. When an entry's sensitivity changes to or from `confidential`, its next run removes its files from the old folder, then fetches them into the new one. When only the `lock_details` of a confidential entry changes, its next run moves its records to the other lock and leaves its files where they are.
 
 The workflow passes the repository's visibility from the forge. By hand, the script asks `gh` when it is signed in, and otherwise counts the repository as public until `--visibility private` says otherwise.
 

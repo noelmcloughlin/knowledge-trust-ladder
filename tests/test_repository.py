@@ -247,6 +247,11 @@ RELEASING = [
     "FIX: a",
     "chore!: a",
     "docs(x)!: a",
+    "some-type!: a",
+    "some-type(scope)!: a",
+    "build.deps(x)!: a",
+    "!: a",
+    "(x)!: a",
     "docs: a\n\nBREAKING CHANGE: b",
     "docs: a\n\nBREAKING-CHANGE: b",
     "docs: a\n\nbreaking change: b",
@@ -269,6 +274,9 @@ RELEASING_NOTHING = [
     "style: a",
     "test: a",
     "ci: a",
+    "some-type: a",
+    "feat-x: a",
+    "a b!: c",
     "Fix the thing (#46)",
 ]
 
@@ -318,9 +326,9 @@ def test_the_plan_job_passes_over_a_commit_the_analyzer_releases_nothing_for(pla
 
 @pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
 def test_a_title_must_release_as_a_squash_merge_of_the_commits_would(plan):
-    for title in ("feat: a (#1)", "fix(report): a", "perf: a", "security(ci): a", "docs!: a"):
+    for title in ("feat: a (#1)", "fix(report): a", "perf: a", "security(ci): a", "docs!: a", "some-type!: a", "build.deps(x)!: a"):
         assert title_passes(plan, title), title
-    for title in ("Fix the thing (#46)", "docs: a", "perf a", 'Revert "feat: a"', "revert: feat: a"):
+    for title in ("Fix the thing (#46)", "docs: a", "perf a", "some-type: a", "a b!: c", 'Revert "feat: a"', "revert: feat: a"):
         refused = title_passes(plan, title)
         assert refused.rc == 1 and "retitle the pull request" in refused.out, title
     for title in ('Revert "feat: a" (#12)', "revert: feat: a"):

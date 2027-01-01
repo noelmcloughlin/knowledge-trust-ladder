@@ -10,7 +10,7 @@ The agent ran `knowledge-preflight.sh` and `knowledge-report.sh`, worked out the
 
 ```text
 Knowledge bundle - Knowledge Trust Ladder - 2026-11-12
-Confirmed by a person: 4 of 65 · Checked by automation only: 42 · Nobody has checked: 2 · Drafts: 43 · Reopened: 14 · Past review date: 0 · Edited since confirmed: 17 · Retired: 0 · Not tied to a signed commit: 8
+Confirmed by a person: 4 of 65 · Checked by automation only: 42 · Nobody has checked: 2 · Drafts: 43 · Reopened: 14 · Past review date: 0 · Refuted: 0 · Edited since confirmed: 17 · Retired: 0 · Not tied to a signed commit: 8
 
 Worth ten minutes today
 1. Knowledge bundle (GlossaryTerm) - edited since a person last confirmed it; 27 other concepts rely on this - skills/ktl-sidecar/templates/README.md
@@ -203,7 +203,7 @@ $ bash .lokf/scripts/knowledge-provenance.sh origin/main
 OK - 4 concept(s) hold a person's record new, changed or removed in origin/main..HEAD, each signed by the key on file for its curator
 ```
 
-*The four are the concepts confirmed or corrected. A send-back and a retirement add no event, so the provenance script does not count them.*
+*The four are the concepts confirmed or corrected. A retirement does not add an event, and a send-back did not add one as the skill stood on that day, so the provenance script did not count them. A send-back whose note says what is wrong records a `refuted` event in the person's name, which the script counts.*
 
 ## Notes
 
