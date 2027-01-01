@@ -162,6 +162,19 @@ jobs:
         id: clock
         run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+      # A KNOWLEDGE_CONCEPT_BYTES that is not a whole number above 0 leaves
+      # the limit at 32768. The work list and the pen say so on standard
+      # error, which the log of a later job holds at most, so each run says
+      # it here. The value is not printed.
+      - name: Check the size limit
+        run: |
+          case "${KNOWLEDGE_CONCEPT_BYTES:-}" in
+            "") exit 0 ;;
+            *[!0-9]*) ;;
+            *[1-9]*) exit 0 ;;
+          esac
+          echo "::warning::KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit stays at 32768 bytes. Set the repository variable to a number of bytes, or delete it."
+
       # A pull request this workflow opened comes from a branch of this
       # repository named knowledge-librarian/..., which `publish` pushes. Two
       # things are read off them. One still open means the last change waits
