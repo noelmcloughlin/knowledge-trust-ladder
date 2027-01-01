@@ -36,6 +36,7 @@ All notable changes to this repository are documented here, in the [Keep a Chang
 - **The pen writes a character above U+FFFF, such as an emoji, as itself in a value that needs quotes**, where it wrote an escape that the report printed as it stood.
 - **The pages that say what a signature or an approval backs name a person's refutation beside a confirmation.**
 - **The curator's query of the concepts most relied on leaves out a retired concept and counts a relation written as a path or under `relations`, as the report does**, and its page says where the two still differ.
+- **The prose skill rewords a concept again once an edit has ended its refutation**, where any `refuted` event in the file held the concept back for good.
 - **The curator skill's scope names `superseded_by`, which *Retire* writes, and its count of unsigned commits is said to read `verified` events.**
 - **The excerpts page says that an excerpt cannot hold the text of a Markdown link, which the toolkit's check reads as a note.**
 - **The ingest reference says what the lock records for an item, that a 404 or 410 is `gone` and a 304 leaves the copy, and that an entry has a status of its own.**
